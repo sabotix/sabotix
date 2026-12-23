@@ -9,12 +9,28 @@
   <meta name="description" content="Tarayıcı raporlarınızı tek veri modelinde birleştirir, her bulguyu proje bağlamı ve tehdit istihbaratıyla puanlar, kararı insana bırakır. AGPL-3.0-only lisanslı özgür yazılım.">
   <link rel="alternate" hreflang="en" href="https://sabotix.app/">
   <link rel="alternate" hreflang="tr" href="https://sabotix.app/tr/">
+  <link rel="canonical" href="https://sabotix.app/tr/">
+  <link rel="alternate" hreflang="x-default" href="https://sabotix.app/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Sabotix">
+  <meta property="og:url" content="https://sabotix.app/tr/">
+  <meta property="og:title" content="1.000 bulgu. 7 karar.">
+  <meta property="og:description" content="Tarayıcı raporlarınızı tek veri modelinde birleştirir, her bulguyu proje bağlamı ve tehdit istihbaratıyla puanlar, kararı insana bırakır. AGPL-3.0-only lisanslı özgür yazılım.">
+  <meta property="og:image" content="https://sabotix.app/assets/share-tr.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="../assets/logo.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../assets/landing.css">
   <link rel="stylesheet" href="../assets/story.css">
   <script src="../assets/story-data.tr.js" defer></script>
   <script src="../assets/story.js" defer></script>
   <script src="../assets/field.js" defer></script>
+  <script src="../assets/wheel.js" defer></script>
+  <script src="../assets/counter.js" defer></script>
+  <!-- github:start -->
+  <script src="../assets/github.js" defer></script>
+  <!-- github:end -->
   <!-- demo-form:start -->
   <link rel="stylesheet" href="../assets/demo.css">
   <script src="../assets/demo.js" defer></script>
@@ -33,6 +49,9 @@
       <a href="#demo"><span class="demo-long">Demo isteyin</span><span class="demo-short">Demo</span></a>
       <!-- demo-form:end -->
       <a href="https://docs.sabotix.app/tr/">Kılavuz</a>
+      <!-- github:start -->
+      <a class="gh-link" href="https://github.com/sabotix/sabotix"><svg class="gh" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg><span class="gh-name">GitHub</span><span class="stars" data-stars hidden>★ <b></b><span class="sr"> yıldız</span></span></a>
+      <!-- github:end -->
       <a href="/" lang="en" hreflang="en">English</a>
     </nav>
   </header>
@@ -40,9 +59,27 @@
   <div class="hero" id="top">
     <!-- The picture (assets/field.js) draws 1,000 sample findings by score; without JavaScript the text stands alone. -->
     <section class="opening" aria-labelledby="hero-title">
-      <h1 id="hero-title">1.000 bulgu.<br>7 karar.</h1>
+      <h1 id="hero-title"><span id="hero-count"><span class="sr">1.000</span><b aria-hidden="true">1.000</b> bulgu.</span><br>7 karar.</h1>
       <p>Sabotix tarayıcı raporlarınızı birleştirir, her bulguyu puanlar ve insanlara yalnızca insan gerektireni getirir.</p>
-      <p class="actions"><a class="btn btn-primary" href="#story">İzleyin</a> <a class="btn" href="https://docs.sabotix.app/tr/">Kılavuzu okuyun</a></p>
+      <p class="actions"><a class="btn btn-primary" href="https://demo.sabotix.app/">Canlı demoyu deneyin</a> <a class="btn" href="#story">İzleyin</a></p>
+    </section>
+    <!-- The wheel (assets/wheel.js): famous CVEs take another turn. -->
+    <section class="wheel" id="wheel" aria-label="Meşhur CVE’lerin dönme dolabı">
+      <svg class="wheel-legs" viewBox="-240 -240 480 500" aria-hidden="true" focusable="false"><path d="M0 0L-80 260M0 0L80 260"/></svg>
+      <div class="wheel-ring">
+        <svg viewBox="-240 -240 480 480" aria-hidden="true" focusable="false"><circle r="180"/><circle r="150"/><path d="M0 0L0.0 -180.0"/><path d="M0 0L127.3 -127.3"/><path d="M0 0L180.0 -0.0"/><path d="M0 0L127.3 127.3"/><path d="M0 0L0.0 180.0"/><path d="M0 0L-127.3 127.3"/><path d="M0 0L-180.0 0.0"/><path d="M0 0L-127.3 -127.3"/></svg>
+        <ul>
+          <li class="cabin-arm a0"><div class="cabin" data-id="CVE-2026-142748"><span class="cabin-face" aria-hidden="true">⚖️</span><b>NemesIIS</b><span class="cabin-line">Yaması salı çıktı. Çarşamba her yerdeydi.</span></div></li>
+          <li class="cabin-arm a1"><div class="cabin" data-id="CVE-2026-111497"><span class="cabin-face" aria-hidden="true">🥖</span><b>Node2Shell</b><span class="cabin-line">Brotli küçük ekmek demek. Sunucuyu yedi.</span></div></li>
+          <li class="cabin-arm a2"><div class="cabin" data-id="CVE-2021-44228"><span class="cabin-face" aria-hidden="true">🪵</span><b>Log4Shell</b><span class="cabin-line">Tek satır log yazdı. Hafta sonunuzu yedi.</span></div></li>
+          <li class="cabin-arm a3"><div class="cabin" data-id="CVE-2026-109618"><span class="cabin-face" aria-hidden="true">🐘</span><b>php2shell</b><span class="cabin-line">Belleği bitti. Fikirleri bitmedi.</span></div></li>
+          <li class="cabin-arm a4"><div class="cabin" data-id="CVE-2026-123007"><span class="cabin-face" aria-hidden="true">🏋️</span><b>nginx2root</b><span class="cabin-line">128 GB gönderin. Yine de root değil.</span></div></li>
+          <li class="cabin-arm a5"><div class="cabin" data-id="CVE-2026-114938"><span class="cabin-face" aria-hidden="true">☕</span><b>Java4Shell</b><span class="cabin-line">Yine Java. Kahveleri koyun.</span></div></li>
+          <li class="cabin-arm a6"><div class="cabin" data-id="CVE-2021-34527"><span class="cabin-face" aria-hidden="true">🖨️</span><b>PrintNightmare</b><span class="cabin-line">Suçlu yine yazıcı çıktı.</span></div></li>
+          <li class="cabin-arm a7"><div class="cabin" data-id="CVE-2025-55182"><span class="cabin-face" aria-hidden="true">⚛️</span><b>React2Shell</b><span class="cabin-line">Ön yüz kütüphanesi. Arka taraf derdi.</span></div></li>
+        </ul>
+      </div>
+      <div class="wheel-hub"><span aria-hidden="true" class="wheel-id"></span><span aria-hidden="true" class="wheel-line"></span><button type="button" data-pause="Durdur" data-play="Döndür">Durdur</button></div>
     </section>
     <div class="field" id="field" role="img" aria-label="Örnek veri: 0 ile 1000 arasındaki puanına göre dizilmiş 1.000 bulgu. Yedisi yüksek uçta ayrı duruyor."></div>
     <p class="axis"><span>Puan 0</span><span>Örnek veri</span><span>1000</span></p>
@@ -51,6 +88,7 @@
   <main id="main" tabindex="-1">
     <section id="story" class="band story" aria-labelledby="story-title">
       <h2 id="story-title">Bir zafiyet olsaydınız</h2>
+      <p class="play-hint"><b>Etkileşimli</b> Bir zafiyet seçin, onun yerine karar verin, sonunu görün.</p>
       <!-- The script (assets/story.js, text in assets/story-data.tr.js) replaces the contents of the mount.
            Without JavaScript, this fallback stays. -->
       <div id="story-mount" class="story-mount">
@@ -60,14 +98,32 @@
 
     <section class="band own" aria-labelledby="own-title">
       <h2 id="own-title">Sizin sunucunuz. Sizin veriniz.</h2>
-      <p>Özgür yazılım, ücretli sürümü yok, kendi sunucunuzda çalışır. İnternet olmadan da çalışır. Kaynak kodu yakında GitHub'da.</p>
-      <p class="actions"><a class="btn btn-primary" href="https://docs.sabotix.app/tr/">Kılavuzu okuyun</a></p>
+      <p>Özgür yazılım, ücretli sürümü yok, kendi sunucunuzda çalışır. İnternet olmadan da çalışır.
+        <!-- github-soon:start -->
+        Kaynak kodu yakında GitHub'da.
+        <!-- github-soon:end -->
+        <!-- github:start -->
+        Kaynak kodu GitHub'da.
+        <!-- github:end -->
+      </p>
+      <p class="actions">
+        <!-- github:start -->
+        <a class="btn btn-primary" href="https://github.com/sabotix/sabotix"><svg class="gh" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg>GitHub’da yıldız verin</a>
+        <!-- github:end -->
+        <a class="btn" href="https://docs.sabotix.app/tr/">Kılavuzu okuyun</a>
+      </p>
     </section>
 
     <section id="features" class="band features" aria-labelledby="features-title">
       <h2 id="features-title">SecOps süreciniz.<br>Tek ürün.</h2>
       <p class="lead">Sabotix, ilk taramadan denetime kadar tüm kurumun zafiyet yönetimini tek başına yürütür.</p>
-      <ol class="chain"><li>Tara</li><li>Birleştir</li><li>Puanla</li><li>Karar ver</li><li>Düzelt</li><li>Doğrula</li><li>Kanıtla</li></ol>
+      <dl class="steps">
+        <div><dt>Toplar</dt><dd>Yirmiden fazla tarayıcının raporunu CI, API veya dosya yüklemesiyle okur, kendisi de tarama yapar.</dd></div>
+        <div><dt>Önceliklendirir</dt><dd>Önem, proje bağlamı, EPSS ve CISA KEV’i tek puanda birleştirir, SLA süresini başlatır.</dd></div>
+        <div><dt>Karara bağlar</dt><dd>Yanlış pozitif ve risk kabulü onaydan geçer, kimse kendi talebini onaylayamaz.</dd></div>
+        <div><dt>Bağlanır</dt><dd>GitLab, GitHub, Azure DevOps, Bitbucket, Jira, e-posta, Slack, Microsoft Teams ve SIEM.</dd></div>
+        <div><dt>Raporlar</dt><dd>Güvenlik durumu ve akış analizleri, tarama raporları, zamanlanmış raporlar ve denetim kaydı.</dd></div>
+      </dl>
       <div class="big">
         <article>
           <div class="demo score" aria-hidden="true"><b>905</b><span class="bar"><i class="sev"></i><i class="threat"></i><i class="ctx"></i></span><small>önem</small><small>tehdit</small><small>bağlam</small></div>

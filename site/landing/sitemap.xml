@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+  <url>
+    <loc>https://sabotix.app/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://sabotix.app/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://sabotix.app/tr/"/>
+  </url>
+  <url>
+    <loc>https://sabotix.app/tr/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://sabotix.app/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://sabotix.app/tr/"/>
+  </url>
+  <url>
+    <loc>https://sabotix.app/privacy/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://sabotix.app/privacy/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://sabotix.app/tr/privacy/"/>
+  </url>
+  <url>
+    <loc>https://sabotix.app/tr/privacy/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://sabotix.app/privacy/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://sabotix.app/tr/privacy/"/>
+  </url>
+</urlset>

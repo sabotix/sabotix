@@ -318,6 +318,11 @@ def _read_threat_intel(reads, page):
     from models.native import NativeVulnIntel
     if reads.session.execute(select(exists(select(NativeVulnIntel.cve)))).scalar():
         return DONE, gettext('Threat intelligence data is present. Automatic downloads are off.'), links
+    from services import intel_onboarding_service
+    if intel_onboarding_service.question_is_open(reads.settings):
+        # INTEL-ON-01: the checklist page draws that question above its items.
+        return TODO, gettext('Automatic downloads are off. EPSS scores and KEV marks stay empty until you answer the '
+                             'question at the top of this page or upload the files.'), links
     return TODO, gettext('Automatic downloads are off. EPSS scores and KEV marks stay empty until you turn them on or '
                          'upload the files.'), links
 

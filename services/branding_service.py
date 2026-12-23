@@ -6,7 +6,7 @@ from markupsafe import Markup
 import markdown
 from PIL import Image
 
-from services.product_identity import source_code_url
+from services.product_identity import source_code_url, website_url
 from services.locale_service import FALLBACK_LOCALE, normalize_locale
 from services.settings_service import DASHBOARD_URL_CACHE_KEY, SettingsService
 from utils.sanitizer import sanitize_html
@@ -63,7 +63,7 @@ class BrandingService:
         # NAV-DEPUPD-01: RENOVATE_REFRESH_ENABLED rides the same query for the sidebar (services/navigation.py), whose
         # read of it is then a memo hit; the value is not part of the branding context.
         values = SettingsService().get_many(['SITE_NAME', 'HEADER_TEXT', 'FOOTER_TEXT', 'SITE_LOGO_MIME',
-                                             'FAVICON_MIME', 'DEFAULT_LOCALE', 'SOURCE_CODE_URL',
+                                             'FAVICON_MIME', 'DEFAULT_LOCALE', 'SOURCE_CODE_URL', 'WEBSITE_URL',
                                              'RENOVATE_REFRESH_ENABLED'])
         raw = {
             'site_name': (values['SITE_NAME'] or '').strip() or DEFAULT_SITE_NAME,
@@ -77,6 +77,8 @@ class BrandingService:
             # OSS-01 R-02: where the footer's "Source code" link points ('' = no link); the operator's setting, else
             # the upstream repository. Same cache-entry caveat as default_locale (read with .get()).
             'source_url': source_code_url(values['SOURCE_CODE_URL']),
+            # Where the website link of the header, the footer and the sign-in page points ('' = no link).
+            'website_url': website_url(values['WEBSITE_URL']),
         }
         if cache:
             cache.set(_CTX_KEY, raw, timeout=CACHE_TTL)
@@ -91,6 +93,7 @@ class BrandingService:
             'footer_html': Markup(raw['footer_html']) if raw['footer_html'] else None,
             # An entry cached before the key existed (a rolling deploy) has none: the upstream address till it ends.
             'source_url': raw.get('source_url', source_code_url(None)),
+            'website_url': raw.get('website_url', website_url(None)),
         }
 
     @staticmethod

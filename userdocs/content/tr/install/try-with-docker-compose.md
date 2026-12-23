@@ -2,7 +2,6 @@
 title: Paneli Docker Compose ile deneme
 type: how-to
 audience: [admin]
-public: false
 verified: 0.9.15
 updated: 2026-12-23
 endpoints: []
@@ -26,15 +25,15 @@ Neleri var, neleri yok:
 - **Development kipi.** Kurulum `APP_MODE` değeri `development` olarak çalışır; girişin http üzerinden çalışmasını bu kip sağlar. Bu kipte e-postalar ile Slack ve Teams mesajları bastırılır ([E-posta sunucusu, SIEM iletimi ve uygulama modu](../administration/mail-siem-and-mode.md)).
 - **Yedek yok, ikinci makine yok.** Sizin yerinize yedek alan bir şey yoktur; makine bozulursa devralan da yoktur. [Yedek almak](maintain-docker-compose.md#backup) bölümü yedeği elle nasıl alacağınızı gösterir.
 - **Bir tarama runner'ı var ve Tarama başlat açık.** Kurulum bir tarama runner'ı başlatır ve Tarama başlat'ı Trivy, Semgrep ve Gitleaks ile açar. github.com ya da gitlab.com üzerindeki herkese açık bir depo token istemez; başka her depo, kendi token'ınızla bir bağlantı ister ([Tarama yapmak](#run-scan)).
-- **Runner'ın tarayıcı verisi dışında varsayılan olarak hiçbir dış bağlantı yok.** Tehdit istihbaratı, AI incelemesi, kaynak kod ve Jira bağlantıları bir yönetici kurana kadar kapalıdır. Tarama runner'ı ilk açılışında tarayıcı veritabanlarını internetten indirir ([Makineden neler çıkar](#outbound)).
+- **Runner'ın tarayıcı verisi dışında varsayılan olarak hiçbir dış bağlantı yok.** Zafiyet istihbaratı indirmeleri, bir yönetici girişten sonra [bunlarla ilgili soruyu](../threat-intel/sources-and-feed.md#first-run-question) cevaplayana kadar kapalıdır; AI incelemesi, kaynak kod ve Jira bağlantıları bir yönetici kurana kadar kapalıdır. Tarama runner'ı ilk açılışında tarayıcı veritabanlarını internetten indirir ([Makineden neler çıkar](#outbound)).
 
 Bir ekip için ya da kaybetmeyi göze alamayacağınız veri için [Kubernetes'e kurun](installation-guide.md).
 
 ## Neler gerekir {#requirements}
 
 - **x86_64 ya da aarch64 bir makinede Compose'lu Docker.** `docker compose version` bir sürüm yazdırmalı. Kaynaktan derlenen imajlarla, Ubuntu 24.04 üzerinde Docker 29.1.3 ve Compose 2.40.3 ile, x86_64 ve aarch64 üzerinde çalıştırıldı. Başka sürümler, Docker Desktop ve eski `docker-compose` komutu denenmedi ([Desteklenen sürümler](supported-versions.md)).
-- **Yaklaşık 2,3 GiB bellek.** Kurulum boştayken bu kadar, bir tarama çalışırken daha fazla. Keycloak ve panel yaklaşık 0,8 GiB'ı, tarama runner'ı henüz tarayıcı verisini indirirken 0,3 GiB'ı aldı; kalanını zamanlayıcı, PostgreSQL ve Valkey kullandı. Tarama runner'ı sınırı olan 4 GiB'a kadar kullanabilir; bizim çalıştırmamızda, küçük bir depoyla, en yüksek ölçümü 0,7 GiB oldu. Yuvarlaktır.
-- **Yaklaşık 10 GB disk.** Verileriniz için gereken yerin üstüne: imajlar için yaklaşık 4,8 GB (panel yaklaşık 0,8 GB, tarama runner'ı yaklaşık 2,4 GB, PostgreSQL, Valkey ve Keycloak birlikte yaklaşık 1,6 GB) ve runner'ın indirdiği tarayıcı verisi için yaklaşık 3,4 GiB ([Tarama yapmak](#run-scan)). Panel ve tarama runner'ı 2026-12-22'de linux/amd64 üzerinde ölçüldü.
+- **Yaklaşık 2,3 GiB bellek.** Kurulum boştayken bu kadar, bir tarama çalışırken daha fazla. Keycloak ve panel yaklaşık 0,8 GiB'ı, tarama runner'ı henüz tarayıcı verisini indirirken 0,3 GiB'ı aldı; kalanını zamanlayıcı, PostgreSQL ve Valkey kullandı. Tarama runner'ı sınırı olan 4 GiB'a kadar kullanabilir; bizim çalıştırmamızda, küçük bir depoyla, en yüksek ölçümü 0,7 GiB oldu. Zafiyet istihbaratı indirmelerini açarsanız panel, birkaç dakika süren ilk indirme sırasında yaklaşık 1,2 GiB'a kadar, sonrasında yaklaşık 0,9 GiB bellek kullanır. Yuvarlaktır.
+- **Yaklaşık 10 GB disk.** Verileriniz için gereken yerin üstüne: imajlar için yaklaşık 4,8 GB (panel yaklaşık 0,8 GB, tarama runner'ı yaklaşık 2,4 GB, PostgreSQL, Valkey ve Keycloak birlikte yaklaşık 1,6 GB) ve runner'ın indirdiği tarayıcı verisi için yaklaşık 3,4 GiB ([Tarama yapmak](#run-scan)). Zafiyet istihbaratı indirmelerini açarsanız PostgreSQL volume'ünde yaklaşık 1,4 GB daha gerekir: yaklaşık 0,5 GB veri, kalanı yazma öncesi günlüğü (WAL). Panel ve tarama runner'ı 2026-12-22'de, zafiyet istihbaratı indirmeleri 2026-12-23'te linux/amd64 üzerinde ölçüldü.
 - `curl`, `tar` ve `gzip` bulunan **bir Linux ya da macOS kabuğu.** Windows kabuğu denenmedi.
 - **Boş 8080 ve 8081 portları.** Başka portları ilk açılıştan önce de ayarlayabilirsiniz ([Bir ayarı değiştirmek](#settings)).
 - İndirme için **internet erişimi.** Ne Git ne de derleme gerekir.
@@ -116,6 +115,8 @@ Derleme herkese açık temel imajları ve tarayıcıları indirir.
 5. Keycloak yeni bir parola ister. Bir parola belirleyin.
 6. Panel açılır. Hesabınızın rolü `admin`'dir; panel bunu ilk girişte Keycloak'taki `admin` grubundan alır.
 
+İlk sayfa ayrıca **Zafiyet istihbaratı indirmeleri** sorusunu sorar. **Aç ve şimdi indir** herkese açık EPSS, KEV ve güvenlik duyurusu dosyalarını hemen indirir; **Kapalı kalsın** hiçbir şey indirmez ([Makineden neler çıkar](#outbound)).
+
 Tarayıcınız `keycloak.localhost` adresini açamıyorsa, `.localhost` ile biten adı çoğu sistem makinenin kendisine çözer, sizinki çözmüyor demektir. Makinenin hosts dosyasına şu satırı ekleyin (Linux ve macOS'ta `/etc/hosts`, Windows'ta `C:\Windows\System32\drivers\etc\hosts`), sonra sayfayı yeniden yükleyin:
 
 ```
@@ -188,7 +189,8 @@ Bunu ilk açılıştan önce yapın. Keycloak realm'ini bu adreslerden yalnızca
 
 - **Sizin başlattığınız indirmeler.** Docker, panelin, Keycloak'ın ve tarama runner'ının imajlarını `ghcr.io` adresinden, PostgreSQL ve Valkey imajlarını Docker Hub'dan, `dast` profiliyle de ZAP'ın imajını `ghcr.io` adresinden çeker. Bunlar ağ ister.
 - **Tarama runner'ı.** Runner ilk açılışında, sonra da günde bir kez, tarayıcı veritabanlarını tarayıcıların kendi herkese açık kaynaklarından indirir ([Tarama yapmak](#run-scan)). Bir tarama, deposunu bağladığınız ana makineden klonlar.
-- **Bir yöneticinin açtıkları.** Panel, bir yönetici bir yolu kurana ya da bir kişi herkese açık bir depoyu ekleyene ya da taratana kadar başka bir ana makineye bağlanmaz: tehdit istihbaratı indirmeleri, kendi anahtarınızla bir AI incelemesi sağlayıcısı, kaynak kod ve Jira bağlantıları, bir posta sunucusu, bir sohbet webhook'u ya da bir SIEM. **Entegrasyonlar › Dış bağlantılar** her yolu, açık olup olmadığını ve nereye gittiğini listeler ([Kubernetes'e kurulum](installation-guide.md#air-gapped)).
+- **Bir yönetici açarsa zafiyet istihbaratı indirmeleri.** Soru cevaplanmadan önce panel hiçbir sunucudan kendiliğinden tehdit verisi istemez. **Aç ve şimdi indir** sonrasında üç sunucudan, herkese açık dosyaları bütün olarak, hemen ve sonra her gece indirir: EPSS puanları (yaklaşık 3 MB) `epss.empiricalsecurity.com` adresinden, CISA KEV kataloğu (yaklaşık 2 MB) `www.cisa.gov` adresinden, OSV güvenlik duyurusu arşivleri (toplam yaklaşık 310 MB) `osv-vulnerabilities.storage.googleapis.com` adresinden. İstekler projeleriniz, paketleriniz ya da bulgularınız hakkında bir şey söylemez; üç sunucu ağ adresinizi görür, OSV sunucusu hangi ekosistemlerin seçili olduğunu da görür. **Kapalı kalsın** sonrasında hiçbir şey indirilmez ([Tehdit istihbaratı kaynakları](../threat-intel/sources-and-feed.md#first-run-question)).
+- **Bir yöneticinin açtıkları.** Panel, bir yönetici bir yolu açana ya da kurana veya bir kişi herkese açık bir depoyu ekleyene ya da taratana kadar başka bir ana makineye bağlanmaz: zafiyet istihbaratı indirmeleri, kendi anahtarınızla bir AI incelemesi sağlayıcısı, kaynak kod ve Jira bağlantıları, bir posta sunucusu, bir sohbet webhook'u ya da bir SIEM. **Entegrasyonlar › Dış bağlantılar** her yolu, açık olup olmadığını ve nereye gittiğini listeler ([Kubernetes'e kurulum](installation-guide.md#air-gapped)).
 
 ## Ayrıca bakın {#see-also}
 

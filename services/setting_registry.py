@@ -495,7 +495,7 @@ _SPECS += (
     # INT-03 (K11): the intel feed has no ecosystem setting of its own; it applies, and will download, these.
     SettingSpec('VULN_INTEL_ADVISORY_ECOSYSTEMS', 'multi', ','.join(ADVISORY_ECOSYSTEMS), ADVISORY_DATA_PAGE,
                 lazy_gettext('Ecosystems to sync'),
-                lazy_gettext("Each is one OSV dump; Maven's is by far the largest. The intel feed follows the same list "
+                lazy_gettext("Each is one OSV dump; npm's is by far the largest. The intel feed follows the same list "
                              'and leaves the other ecosystems out.'),
                 choices=ADVISORY_ECOSYSTEMS),
     SettingSpec('VULN_INTEL_OSV_BASE_URL', 'url', 'https://osv-vulnerabilities.storage.googleapis.com',
@@ -883,22 +883,28 @@ _SPECS += (
                                      'upload to, read and scan their own Products and Projects.')),
 )
 
-# -- Instance branding / Source code (OSS-01 R-02) ---------------------------------------------------------------------
+# -- Instance branding / Links (OSS-01 R-02, website link) -------------------------------------------------------------
 # The product is published under the AGPL; section 13 gives every user of a network service the right to the source of
 # the version they use. The footer links to the address built into this version (services/product_identity.py); an
 # operator who runs a modified version points the link at their own source here. The branding context caches the
 # footer's address, so a save or reset drops that entry (the literal equals services/branding_service._CTX_KEY, held
 # equal by tests/test_oss_01_source_link.py; an import would bring the image library into the registry).
-SOURCE_CODE_PAGE = ('branding', 'Source code')
+# WEBSITE_URL is the second link of the section (the section was "Source code" while it held one).
+LINKS_PAGE = ('branding', 'Links')
 BRANDING_CONTEXT_CACHE_KEYS = ('branding:context',)
 
 _SPECS += (
-    SettingSpec('SOURCE_CODE_URL', 'url', '', SOURCE_CODE_PAGE, lazy_gettext('Source code address'),
+    SettingSpec('SOURCE_CODE_URL', 'url', '', LINKS_PAGE, lazy_gettext('Source code address'),
                 lazy_gettext('Where the "Source code" link in the page footer points. The product is licensed under '
                              'the AGPL-3.0, which gives everyone who uses it over a network a right to the source of '
                              'the version they use: if you run a modified version, enter the address of your own '
                              'source here. An http or https address. Empty: the address built into this version is '
                              'used, if it has one.'),
+                edit_role=ADMIN, invalidates=BRANDING_CONTEXT_CACHE_KEYS),
+    SettingSpec('WEBSITE_URL', 'url', '', LINKS_PAGE, lazy_gettext('Website address'),
+                lazy_gettext('Where the website link in the page header, the page footer and the sign-in page points. '
+                             'The link shows the instance name. An http or https address. Empty: the address built '
+                             'into this version is used, if it has one.'),
                 edit_role=ADMIN, invalidates=BRANDING_CONTEXT_CACHE_KEYS),
 )
 

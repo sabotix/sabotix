@@ -35,7 +35,8 @@ PROFILES = ('in-app', 'public')
 # Anything that loads from another host. `<a href>` is a link, not a load, and is not checked.
 REMOTE = re.compile(r'^\s*(?:[a-z][a-z0-9+.-]*:)?//', re.I)
 CSS_REMOTE = re.compile(r'(?:@import\s+(?:url\()?|url\()\s*["\']?\s*(?:[a-z][a-z0-9+.-]*:)?//', re.I)
-CDN_NAMES = ('unpkg', 'jsdelivr', 'googleapis', 'gstatic', 'cdnjs', 'bootstrapcdn')
+# Google's two script and font hosts by name: a page may name its storage host, where the OSV advisories come from.
+CDN_NAMES = ('unpkg', 'jsdelivr', 'fonts.googleapis', 'ajax.googleapis', 'gstatic', 'cdnjs', 'bootstrapcdn')
 #: The only exceptions to the scan: none.
 ALLOWED_REMOTE = ()
 VERIFIED_LINE = 'doc-verified'

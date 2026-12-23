@@ -38,6 +38,8 @@ ENV_ONLY = {
     'DATABASE_URL': 'The database itself: read before there is a database to hold settings, and a credential.',
     'DEMO_SHARED_ACCOUNT': 'SITE-01: the shared account of a public demo, set by the Helm chart (demo.sharedAccount) and '
                            'nowhere else; deployment wiring, not something to change in a running demo.',
+    'DEMO_REQUEST_URL': 'SITE-01: where a public demo sends somebody who asks for a demo of their own, set by the Helm '
+                        'chart (demo.requestUrl); read only together with DEMO_SHARED_ACCOUNT.',
     'DB_MAX_OVERFLOW': 'Connection pool size, fixed when the engine is built at boot (OPS-01); pod sizing that nobody '
                        'tunes on a running system.',
     'DB_POOL_SIZE': 'Connection pool size, fixed when the engine is built at boot (OPS-01); pod sizing that nobody '
@@ -121,6 +123,8 @@ APP_STATE = {
     'REVIEW_CASE_STALE_SWEEP_CURSOR': 'Where the daily review-case stale sweep resumes.',
     'SCAN_STREAM_QUEUE_DIGEST_FINGERPRINT': 'Fingerprint of the last operator-queue digest, so an unchanged queue does '
                                             'not notify again.',
+    'THREAT_INTEL_DOWNLOADS_DECISION': 'INTEL-ON-01: that an administrator answered the threat intelligence question, '
+                                       'and how (on or off); written once with the answer, never edited.',
     'UPLOAD_HEALTH_DIGEST_STATE': 'What the last upload-health digest reported (JSON).',
     'VULN_INTEL_KEV_LAST_CATALOG_VERSION': 'The last KEV catalog version fetched.',
 }
@@ -246,6 +250,9 @@ DYNAMIC_READERS = {
     ('routes/dashboard.py', '_prefetch_metrics_settings'): 'Reads in one get_many() the keys the three metrics '
                                                            'pages go on to read one by one (each is named at its '
                                                            'own get(); this only fills the per-request memo).',
+    ('services/intel_onboarding_service.py', '_prefetch'): 'Reads in one get_many() the decision (APP_STATE) and the '
+                                                           'registry keys the threat intelligence card reads by name '
+                                                           'right after it.',
     ('routes/projects.py', 'finding_details'): 'Reads in one get_many() the FINDING_PAGE_SETTING_KEYS the finding '
                                                 'page goes on to read one by one (each is named at its own get(); '
                                                 'this only fills the per-request memo).',

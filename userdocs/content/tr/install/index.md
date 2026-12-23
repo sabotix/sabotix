@@ -2,7 +2,6 @@
 title: Kurulum
 type: concept
 audience: [admin]
-public: false
 verified: 0.9.15
 updated: 2026-12-23
 endpoints: []
@@ -26,7 +25,7 @@ enabled_by:
 
 | Yol | Makine | Bellek ve disk | Ağ |
 |---|---|---|---|
-| Docker Compose | Docker ve Compose kurulu x86_64 ya da aarch64 | Boşta yaklaşık 2,3 GiB, tarama sırasında daha fazla. Yaklaşık 10 GB disk. | İmajları ve tarayıcı verisini indirir. |
+| Docker Compose | Docker ve Compose kurulu x86_64 ya da aarch64 | Boşta yaklaşık 2,3 GiB, tarama sırasında daha fazla. Yaklaşık 10 GB disk; zafiyet istihbaratı indirmeleriyle yaklaşık 1,4 GB daha. | İmajları ve tarayıcı verisini indirir. |
 | Kubernetes | NetworkPolicy uygulayan bir ağ eklentisi olan Kubernetes 1.30 ya da sonrası ve Helm 3 | Varsayılan değerlerle: istenen 3,7 GiB bellek ve 1,6 CPU, 26 GiB volume. | TLS'li iki ana makine adı. |
 | Tarama runner'ı | Docker kurulu x86_64 ya da aarch64, ya da bir küme | Tarama sırasında 4 GiB'a kadar bellek, imaj ve tarayıcı verisi için birkaç GiB. | Panele https; depolarınıza ve tarayıcıların veri kaynaklarına dışarı bağlantı. |
 

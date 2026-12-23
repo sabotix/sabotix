@@ -24,6 +24,9 @@ data:
   MANUAL_SCAN_DISPATCH_MODE: runner
   {{- if and .Values.demo.enabled .Values.demo.sharedAccount }}
   DEMO_SHARED_ACCOUNT: {{ .Values.demo.sharedAccount | quote }}
+  {{- with .Values.demo.requestUrl }}
+  DEMO_REQUEST_URL: {{ . | quote }}
+  {{- end }}
   {{- end }}
   {{- if .Values.extraCA.existingConfigMap }}
   REQUESTS_CA_BUNDLE: /etc/ca-bundle/ca-bundle.crt

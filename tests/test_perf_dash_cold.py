@@ -49,7 +49,10 @@ NOW = datetime.now(timezone.utc)
 # a scan result exist" and one `system_setting` read of the dashboard address (the cached answer was just cleared). The
 # fixture sets the address and has a Project and a scan result, so all three items are done and the card draws nothing
 # (no third statement for the person's own "do not show" row).
-DASHBOARD_COLD_STATEMENTS = 25
+# INTEL-ON-01: 25 -> 27 for the threat intelligence question an administrator of this seed has not answered (both
+# download switches off, the feed off): one `system_setting` read for every key the card needs, and one read of the
+# ingest log for each source's last load.
+DASHBOARD_COLD_STATEMENTS = 27
 POSTURE_COLD_STATEMENTS = 17
 
 

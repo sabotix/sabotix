@@ -625,9 +625,10 @@ PATHS = (
     # The three direct downloads are off while the intel feed is on (INT-03 K9), which carries the same data.
     OutboundPath(
         'epss', 'threat_intel', lazy_gettext('EPSS scores'),
-        _at_chain(lambda time: gettext('Daily download of the exploit prediction scores (%(time)s), and the Fetch '
-                                       'now button. Off while the intel feed is on: it takes this download\'s '
-                                       'place.', time=time)),
+        _at_chain(lambda time: gettext('Daily download of the exploit prediction scores (%(time)s), the first '
+                                       'download when an administrator turns the downloads on, and the Fetch now '
+                                       'button. Off while the intel feed is on: it takes this download\'s place.',
+                                       time=time)),
         ('VULN_INTEL_AUTO_FETCH_ENABLED', 'VULN_INTEL_EPSS_URL'), _VULN_INTEL_PAGE,
         _vuln_intel_url('VULN_INTEL_EPSS_URL'),
         lambda s: _direct_download(s, 'VULN_INTEL_AUTO_FETCH_ENABLED'),
@@ -636,8 +637,9 @@ PATHS = (
         feed=covered('epss')),
     OutboundPath(
         'kev', 'threat_intel', lazy_gettext('CISA KEV catalog'),
-        lazy_gettext('Daily download of the known exploited vulnerabilities catalog, with EPSS. Off while the intel '
-                     'feed is on: it takes this download\'s place.'),
+        lazy_gettext('Daily download of the known exploited vulnerabilities catalog, with EPSS, and the first '
+                     'download when an administrator turns the downloads on. Off while the intel feed is on: it takes '
+                     'this download\'s place.'),
         ('VULN_INTEL_AUTO_FETCH_ENABLED', 'VULN_INTEL_KEV_URL'), _VULN_INTEL_PAGE,
         _vuln_intel_url('VULN_INTEL_KEV_URL'),
         lambda s: _direct_download(s, 'VULN_INTEL_AUTO_FETCH_ENABLED'),
@@ -647,8 +649,9 @@ PATHS = (
     OutboundPath(
         'osv_advisories', 'threat_intel', lazy_gettext('OSV advisory archives'),
         _at_chain(lambda time: gettext('Daily download of one advisory archive per ecosystem, after the %(time)s '
-                                       'EPSS and KEV download. Off while the intel feed is on: it takes this '
-                                       'download\'s place.', time=time)),
+                                       'EPSS and KEV download, and the first download when an administrator turns the '
+                                       'downloads on. Off while the intel feed is on: it takes this download\'s '
+                                       'place.', time=time)),
         ('VULN_INTEL_ADVISORY_AUTO_FETCH_ENABLED', 'VULN_INTEL_OSV_BASE_URL', 'VULN_INTEL_ADVISORY_ECOSYSTEMS'),
         _settings_page('advisory'), _osv_advisories,
         lambda s: _direct_download(s, 'VULN_INTEL_ADVISORY_AUTO_FETCH_ENABLED'),

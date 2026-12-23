@@ -114,9 +114,11 @@ demo:
   timeZone: Europe/Istanbul
   # The database that may be wiped. The reset refuses when DATABASE_URL leads to another one.
   database: ""
-  # The e-mail of the shared account every visitor signs in with (made in Keycloak, group `manager`). Its language stays
-  # in each visitor's session.
+  # The e-mail of the shared account every visitor signs in with (made in Keycloak, group `manager`). It opens most of
+  # what a security administrator opens and can change nothing. Its language stays in each visitor's session.
   sharedAccount: ""
+  # Where a refused change sends a visitor who wants more: an https address. Empty: no link.
+  requestUrl: ""
   # A Secret you made whose entry `password` is that account's password. It is PRINTED ON THE SIGN-IN PAGE: never a
   # password used anywhere else. Empty: the page shows the demo banner without an account.
   existingSecret: ""

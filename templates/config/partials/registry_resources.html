@@ -12,7 +12,7 @@
     <h2 class="mb-0 text-body d-flex align-items-center gap-2" style="font-size: 13.5px; font-weight: 600;">{{ icon('cpu', size=14, cls='text-primary') }} {{ registry_title }}</h2>
     <p class="text-muted mb-0" style="font-size: 12px;">{% trans %}Requests and limits of each scanner container, for the next scan. CPU in cores or millicores (<code>2</code>, <code>500m</code>), memory and disk in <code>Mi</code>/<code>Gi</code>. A value in <strong>bold</strong> is saved here; the others come from the environment or the default.{% endtrans %}</p>
   </div>
-  <form action="{{ url_for('config.save_registry_settings') }}" method="POST">
+  <form action="{{ url_for('config.save_registry_settings') }}" method="POST" data-unsaved-title="{{ registry_title|forceescape }}">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <input type="hidden" name="group" value="{{ section.group }}">
     <div class="table-responsive">
@@ -32,7 +32,7 @@
               <input type="hidden" name="original__{{ f.spec.key }}" value="{{ f.value }}">
               <div class="d-flex align-items-center gap-1">
                 <input type="text" name="{{ f.spec.key }}" value="{{ f.value }}" aria-label="{{ f.spec.label }}" class="form-control form-control-sm m {% if f.source == 'database' %}fw-bold{% endif %}" style="width: 88px;" spellcheck="false" autocomplete="off" {% if not f.editable %}disabled{% endif %}>
-                {% if f.source == 'database' and f.editable %}<button type="submit" formaction="{{ url_for('config.reset_registry_setting') }}" name="key" value="{{ f.spec.key }}" class="btn btn-link btn-sm p-0 text-muted" title="{{ _('Reset %(name)s to the environment or default value', name=f.spec.label) }}" aria-label="{{ _('Reset %(name)s', name=f.spec.label) }}">{{ icon('rotate-ccw', size=11) }}</button>{% endif %}
+                {% if f.source == 'database' and f.editable %}<button type="submit" form="{{ section.anchor }}-reset" name="key" value="{{ f.spec.key }}" class="btn btn-link btn-sm p-0 text-muted" title="{{ _('Reset %(name)s to the environment or default value', name=f.spec.label) }}" aria-label="{{ _('Reset %(name)s', name=f.spec.label) }}">{{ icon('rotate-ccw', size=11) }}</button>{% endif %}
               </div>
               {% if f.error %}<div style="font-size: 11px; color: var(--sev-critical);" data-error="{{ f.spec.key }}">{{ f.error }}</div>{% endif %}
             </td>
@@ -47,4 +47,11 @@
       {% if not section.fields[0].editable %}<span class="text-muted" style="font-size: 12px;">{{ _('Admin only.') }}</span>{% endif %}
     </div>
   </form>
+  {#- Reset posts this form, not the section's: a Reset button owned by the section's form comes before Save, so Enter in a
+    field pressed it. Outside that form Save is its only button, and a reset sends the key alone. -#}
+  {% if section.fields|selectattr('editable')|selectattr('source', 'equalto', 'database')|list %}
+  <form id="{{ section.anchor }}-reset" action="{{ url_for('config.reset_registry_setting') }}" method="POST" class="d-none">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  </form>
+{% endif %}
 </section>

@@ -46,6 +46,17 @@ class Entry:
 
 
 ENTRIES = (
+    # Settings save guard, release 0.9.18. These two roles save settings.
+    Entry('0.9.18', lazy_gettext('Settings no longer lose unsaved changes'),
+          lazy_gettext('A settings page now asks before it drops changes you have not saved. Pressing Enter in a field '
+                       'saves the section; before, it could delete a value saved there.'),
+          icon='circle-check', roles=('admin', 'sec_admin'), doc='administration/branding-and-language'),
+    # INTEL-ON-01, release 0.9.17. Only these roles are asked the question.
+    Entry('0.9.17', lazy_gettext('Turn on EPSS and KEV data with one answer'),
+          lazy_gettext('An installation that has not decided yet now asks whether to download the EPSS scores, the CISA '
+                       'KEV catalogue and security advisories. It lists what comes from where and how often. "Turn on '
+                       'and download now" starts the download at once instead of the next night.'),
+          icon='download', roles=('admin', 'sec_admin'), doc='threat-intel/sources-and-feed'),
     # UPG-01 KEV fix, release 0.9.16.
     Entry('0.9.16', lazy_gettext('The upgrade plan follows the live KEV list'),
           lazy_gettext('A package whose vulnerability is in the CISA KEV catalogue is now marked in the upgrade plan '

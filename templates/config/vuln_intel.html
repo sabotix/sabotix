@@ -1,12 +1,17 @@
 {% extends "base.html" %}
 {% from 'partials/icons.html' import icon %}
 {% import 'partials/components.html' as ui %}
+{% import 'setup/_intel_question.html' as intel_ui %}
 
 {% block title %}{{ _('Vuln intelligence') }} | {{ site_name }}{% endblock %}
 
 {% block content %}
 {% set head_sub %}{% trans %}EPSS exploit-probability scores and the CISA Known Exploited Vulnerabilities catalog feed the "exploitability" component of the priority score. Both are optional — unused, the score simply doesn't include that signal.{% endtrans %}{% endset %}
 {{ ui.page_head(_('Vuln intelligence'), subtitle=head_sub) }}
+
+{% if intel_card %}
+<div class="mb-4">{{ intel_ui.intel_question(intel_card) }}</div>
+{% endif %}
 
 {# SET-02 groups B and A, each section its own form. The daily-fetch switch (first row of the feeds section) and the
    No-Fix switch (first row of the No-Fix section) used to be a card of their own with one form that wrote both keys

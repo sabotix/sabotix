@@ -30,7 +30,7 @@ os.environ.setdefault("FLASK_SECRET_KEY", "test-secret")
 
 from tests import pg_support
 from tests import sql_counter
-from services.product_identity import source_code_url  # noqa: E402
+from services.product_identity import source_code_url, website_url  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -467,8 +467,8 @@ class CwePageRouteTest(unittest.TestCase):
     def test_the_only_outside_link_is_the_mitre_definition(self):
         _, html = self.get(f"/cwe/{CWE}")
         outside = re.findall(r'<a [^>]*href="(https?://[^"]+)"[^>]*>', self.content(html))
-        # The footer's link to the product's own source, on a tree that names one, is not this page's.
-        self.assertEqual([link for link in outside if link != source_code_url()], [MITRE])
+        # The footer's links to the product's own source and website, on a tree that names them, are not this page's.
+        self.assertEqual([link for link in outside if link not in (source_code_url(), website_url())], [MITRE])
         anchor = re.search(rf'<a [^>]*href="{re.escape(MITRE)}"[^>]*>', html).group(0)
         self.assertIn('target="_blank"', anchor)
         self.assertIn('rel="noopener noreferrer"', anchor)

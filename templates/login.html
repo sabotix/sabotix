@@ -163,8 +163,13 @@
         </form>
         {% endblock %}
 
-        {% if footer_html %}
-        <footer class="login-footer">{{ footer_html }}</footer>
+        {% if footer_html or website_url %}
+        <footer class="login-footer">
+            {% if footer_html %}{{ footer_html }}{% endif %}
+            {% if website_url %}
+            <p><a href="{{ website_url|safe_href }}" rel="noopener noreferrer" target="_blank" title="{{ _('%(site)s website (opens in a new tab)', site=site_name) }}" data-website-link="sign-in">{{ icon('globe', size=12, cls='me-1') }}{{ site_name }}</a></p>
+            {% endif %}
+        </footer>
         {% endif %}
     </section>
 </main>

@@ -2,7 +2,6 @@
 title: Install a scan runner
 type: how-to
 audience: [admin]
-public: false
 verified: 0.9.15
 updated: 2026-12-23
 endpoints:

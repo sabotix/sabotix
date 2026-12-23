@@ -18,12 +18,12 @@ from sqlalchemy.engine import make_url
 from sqlalchemy.pool import NullPool
 
 from deploy.demo import catalog, company, generate, guard
-from tests import pg_support
+from tests import pg_support, sql_counter
 
 ROOT = Path(__file__).resolve().parents[1]
 SCHEMA = 'dbtest_demo_live'
 VISITOR = 'visitor@example.com'
-TRIAL = ('kc-trial-1', 'Trial Person', 'trial.person@example.com')
+TRIAL = ('kc-trial-1', 'Trial Person', 'trial.person@customer.test')
 
 
 def reset_command():
@@ -66,6 +66,7 @@ class DemoSeed(unittest.TestCase):
             from app import create_app
             cls.app = create_app()
         cls.app.config['TESTING'] = True
+        cls.app.config['SESSION_COOKIE_SECURE'] = False     # the test client speaks http
         cls.plan, _files = generate.build(date.today())
         cls.ctx = cls.app.app_context()
         cls.ctx.push()
@@ -231,13 +232,32 @@ class DemoSeed(unittest.TestCase):
         self.assertEqual({r[0] for r in rows}, {'confirmed', 'needs_review'})
         self.assertTrue(all(r[1] for r in rows))
 
+    # -- threat intelligence ---------------------------------------------------------------------------------------
+
+    def test_the_threat_intel_question_is_recorded_as_answered_and_nothing_is_downloaded(self):
+        """INTEL-ON-01: both resets write the record, so no role is asked; the two switches stay off."""
+        values = dict(self.rows('SELECT key, value FROM system_setting'))
+        self.assertEqual(values['THREAT_INTEL_DOWNLOADS_DECISION'], 'off')
+        for key in ('VULN_INTEL_AUTO_FETCH_ENABLED', 'VULN_INTEL_ADVISORY_AUTO_FETCH_ENABLED'):
+            self.assertEqual(values[key], 'false', key)
+
     # -- demo mode ------------------------------------------------------------------------------------------------
 
     def test_the_banner_the_sign_in_note_and_the_switches(self):
         values = dict(self.rows('SELECT key, value FROM system_setting'))
-        self.assertIn('Demo', values['HEADER_TEXT'])
-        self.assertIn('her gece sıfırlanır', values['HEADER_TEXT'])
-        self.assertIn(VISITOR, values['FOOTER_TEXT'])
+        from services.branding_service import BrandingService
+        for key, shown in (('HEADER_TEXT', ('Limited demo account:', 'Kısıtlı demo hesabı:', 'Wobblewick Freight',
+                                            'her gece sıfırlanır', '<span class="small">')),
+                           ('FOOTER_TEXT', ('Limited account / Kısıtlı hesap:', VISITOR))):
+            markup = BrandingService._render_markdown(values[key])
+            for text_shown in shown:
+                self.assertIn(text_shown, markup)
+            # One paragraph of three lines; both links survive the sanitizer and open a new tab.
+            self.assertEqual((markup.count('<p>'), markup.count('<br')), (1, 2), markup)
+            for address in ('https://sabotix.app/#demo', 'https://sabotix.app/tr/#demo'):
+                link = next(part for part in markup.split('<a ')[1:] if f'href="{address}"' in part).split('>', 1)[0]
+                self.assertIn('target="_blank"', link)
+                self.assertIn('rel="noopener noreferrer"', link)
         for key in ('AI_REVIEW_ENABLED', 'MANUAL_SCAN_ENABLED', 'HINTS_ENABLED', 'INTEGRATION_WEBHOOKS_ENABLED'):
             self.assertEqual(values[key], 'false', key)
         self.assertIn(guard.MARKER_KEY, values)
@@ -254,49 +274,150 @@ class DemoSeed(unittest.TestCase):
 
     # -- what a visitor opens --------------------------------------------------------------------------------------
 
-    def table_counts(self):
-        names = [r[0] for r in self.rows('SELECT table_name FROM information_schema.tables '
-                                         'WHERE table_schema = :schema', schema=SCHEMA)]
-        return {name: self.one(f'SELECT count(*) FROM {SCHEMA}."{name}"') for name in names}
+    #: What no page may show: planted before the walk.
+    PLANTED = {
+        'administrator': 'real.admin@customer.test', 'her name': 'Robin Realname', 'trial address': TRIAL[2],
+        'trial name': TRIAL[1], 'token prefix': 'sec_live_abc', 'pod': 'dashboard-scheduler-7f9c', 'log': 'planted-log-line',
+        'mail server': 'smtp.planted.internal', 'secret': 'AIzaPlantedSecret', 'callback': 'planted.svc.cluster.local',
+        'client address': '203.0.113.77',
+    }
 
-    def test_the_shared_account_reads_every_page_and_reading_writes_nothing(self):
+    def plant(self):
         from models import db
-        from models.dashboard import User
+        from models.dashboard import ApiToken, AuditLog, ScheduledJobRun, User
+        from models.native import NativeAppUser, NativeTeamMember, NativeTestImport
+        from services.settings_service import SettingsService
+        team = self.one('SELECT min(id) FROM n_team')       # first: `rows` ends the transaction
+        admin = User('kc-admin', self.PLANTED['her name'], self.PLANTED['administrator'])
+        admin.role = 'admin'
         visitor = User('kc-visitor', 'Demo Visitor', VISITOR)
         visitor.role = 'manager'
-        db.session.add(visitor)
+        db.session.add_all([admin, visitor])
+        for address, first, last in ((self.PLANTED['administrator'], 'Robin', 'Realname'),
+                                     (TRIAL[2], *TRIAL[1].split())):
+            db.session.add(NativeAppUser(username=address, email=address, first_name=first, last_name=last))
+        db.session.flush()
+        for user_id in ('kc-admin', TRIAL[0]):
+            db.session.add(NativeTeamMember(team_id=team, user_id=user_id, role='member'))
+        db.session.add(ApiToken(name='planted', token_hash='0' * 64, token_prefix=self.PLANTED['token prefix'],
+                                created_by_email=self.PLANTED['administrator']))
+        db.session.add(AuditLog(user_name=self.PLANTED['her name'], user_email=self.PLANTED['administrator'],
+                                user_role='admin', action='planted', ip_address=self.PLANTED['client address']))
+        for status in ('failed', 'success'):
+            db.session.add(ScheduledJobRun(job_name='vuln_intel_fetch' if status == 'failed' else 'take_snapshot',
+                                           status=status, error=self.PLANTED['log'], host=self.PLANTED['pod']))
+        imported = (db.session.query(NativeTestImport).filter_by(test_id=self.ids['test_id'])
+                    .order_by(NativeTestImport.id.desc()).first())
+        imported.initiator_type, imported.api_token_prefix = 'api_token', self.PLANTED['token prefix']
         db.session.commit()
-        client = self.app.test_client()
-        with client.session_transaction() as session:
-            session['_user_id'] = 'kc-visitor'
-            session['_fresh'] = True
-        ids = {'project_id': self.one("SELECT id FROM n_product WHERE name = 'portal-web'"),
-               'finding_id': self.vulnerability('react2shell')[0]['id'],
-               'product_id': self.one("SELECT id FROM n_product WHERE name = 'portal-web'")}
-        before = self.table_counts()
-        failed, opened = [], 0
-        with mock.patch.dict(os.environ, {'DEMO_SHARED_ACCOUNT': VISITOR}):
-            for rule in self.app.url_map.iter_rules():
-                if 'GET' not in rule.methods or rule.endpoint.startswith(('static', 'auth.')):
-                    continue
-                if any(argument not in ids for argument in rule.arguments):
-                    continue
-                path = rule.build({argument: ids[argument] for argument in rule.arguments})[1]
-                response = client.get(path)
-                opened += 1
-                if response.status_code >= 500:
-                    failed.append((path, response.status_code))
-            for path in ('/', f"/finding/{ids['finding_id']}"):
-                self.assertEqual(client.get(path).status_code, 200, path)
-        after = self.table_counts()
-        written = {name: (before.get(name), count) for name, count in after.items() if before.get(name) != count}
-        print(f'opened {opened} GET pages; rows written by reading: {written}')
-        self.assertEqual(failed, [])
-        self.assertGreater(opened, 80)
-        # What reading may write: the audit trail of an export, the list of scanners a settings page fills in the first
-        # time, and a classification computed once. None of it is a visitor's input.
-        self.assertLessEqual(set(written), {'audit_log', 'audit_log_outbox', 'n_scan_tool', 'finding_classification'},
-                             written)
+        settings = SettingsService()
+        for key, value in (('MAIL_SERVER', self.PLANTED['mail server']), ('GOOGLE_AI_STUDIO_API_KEY',
+                                                                           self.PLANTED['secret']),
+                           ('MANUAL_SCAN_CALLBACK_BASE_URL', f"http://{self.PLANTED['callback']}")):
+            settings.set(key, value)
+        self.assertEqual(self.one("SELECT count(*) FROM dashboard_user WHERE id IN ('kc-admin', 'kc-visitor')"), 2)
+
+    def arguments_of(self, rule):
+        """The values a visitor would find for the rule's arguments; None when the demo has no such row."""
+        own = {
+            'config.edit_prioritization_engine': {'id': 'n_prioritization_engine'},
+            'config.product_access': {'id': 'n_product'}, 'config.product_type_access': {'id': 'n_product_type'},
+            'teams.team_detail': {'id': 'n_team'},
+        }.get(rule.endpoint, {})
+        tables = {'env_id': 'n_environment', 'product_type_id': 'n_product_type', 'test_id': None,
+                  'ra_id': 'n_risk_acceptance', 'pid': 'n_parser_definition', 'internal_id': 'n_internal_advisory',
+                  'report_id': 'n_scan_report', 'schedule_id': 'n_scan_report_schedule', **own}
+        fixed = {'cve_id': 'CVE-2025-55182', 'n': 79, 'raw': 'CWE-79', 'tab': 'secops', 'user_id': 'kc-visitor',
+                 'target': 'gitlab', 'slug': 'trivy-scan', 'version': '2025', 'code': 'A01', 'identifier': 'A01', 'lang': 'en',
+                 'path': 'index.html', 'note_id': 1, **self.ids}
+        found = {}
+        for argument in rule.arguments:
+            if tables.get(argument):
+                found[argument] = self.one(f'SELECT min(id) FROM {tables[argument]}')
+            else:
+                found[argument] = fixed.get(argument, self.ids['project_id'] if argument in (
+                    'prod_id', 'engagement_id') else None)
+        return None if None in found.values() else found
+
+    def fingerprint(self):
+        names = [r[0] for r in self.rows('SELECT table_name FROM information_schema.tables '
+                                         'WHERE table_schema = :schema', schema=SCHEMA)]
+        return {name: self.one(f"SELECT md5(coalesce(string_agg(t::text, '|' ORDER BY t::text), '')) "
+                               f'FROM {SCHEMA}."{name}" t') for name in names}
+
+    def test_a_visitor_opens_the_pages_changes_no_row_and_is_shown_nobody(self):
+        from models import db
+        from services.demo_routes import OPEN_PAGES, OPEN_SETTINGS, OPEN_WRITES
+        self.ids = {'project_id': self.one("SELECT id FROM n_product WHERE name = 'portal-web'"),
+                    'product_id': self.one("SELECT id FROM n_product WHERE name = 'portal-web'"),
+                    'finding_id': self.vulnerability('react2shell')[0]['id']}
+        self.ids['test_id'] = self.one('SELECT max(t.id) FROM n_test t JOIN n_environment e ON e.id = t.environment_id '
+                                       'WHERE e.product_id = :id', id=self.ids['project_id'])
+        trial = self.one("SELECT id FROM n_product WHERE name = 'trial-sandbox-1'")
+        self.plant()
+        pages, writes, without_a_row = [], [], []
+        queries = {'scope.options': 'action=manage&kind=project', 'integration.streams': 'scanner=Trivy%20Scan'}
+        for rule in self.app.url_map.iter_rules():
+            if rule.endpoint == 'static' or rule.endpoint.startswith('auth.'):
+                continue
+            arguments = self.arguments_of(rule)
+            if rule.endpoint in OPEN_PAGES and 'GET' in rule.methods:
+                if rule.endpoint == 'config.settings':
+                    pages += [f'/config/settings/{category}' for category in sorted(OPEN_SETTINGS)]
+                elif arguments is None:
+                    without_a_row.append(rule.endpoint)
+                elif rule.endpoint in queries:
+                    pages.append(f'{rule.rule}?{queries[rule.endpoint]}')
+                else:
+                    pages.append(rule.build(arguments, append_unknown=False)[1])
+            if rule.endpoint not in OPEN_WRITES:
+                path = rule.build({name: (arguments or {}).get(name, 1) for name in rule.arguments},
+                                  append_unknown=False)[1]
+                writes += [(method, path) for method in sorted(rule.methods & {'POST', 'PUT', 'PATCH', 'DELETE'})]
+        pages += [f'/project/{trial}', f'/config/products/{trial}/access', '/findings?per_page=100']
+        before = self.fingerprint()
+        engine = db.engine
+        db.session.remove()
+        self.ctx.pop()          # each request then has an application context, and with it a `g`, of its own
+        broken, shown, led_on, wrote = [], [], [], []
+        try:
+            with mock.patch.dict(os.environ, {'DEMO_SHARED_ACCOUNT': VISITOR}):
+                client = self.app.test_client()
+                with client.session_transaction() as session:
+                    session['_user_id'], session['_fresh'] = 'kc-visitor', True
+                self.assertIn('nav-section-title', client.get('/').get_data(as_text=True), 'not signed in')
+                for path in pages:
+                    try:
+                        with sql_counter.statements(engine, kinds=('insert', 'update', 'delete')) as written:
+                            response = client.get(path)
+                        wrote += [(path, statement[:160]) for statement in written]
+                    except Exception as error:
+                        broken.append((path, repr(error)[:300]))
+                        continue
+                    text_sent = response.get_data(as_text=True)
+                    if response.status_code >= 400 or '/auth/login' in response.headers.get('Location', ''):
+                        broken.append((path, response.status_code))
+                    elif response.status_code != 200:
+                        led_on.append((path, response.status_code, response.headers.get('Location')))
+                    for what, value in self.PLANTED.items():
+                        at = text_sent.lower().find(value.lower())
+                        if at >= 0:
+                            shown.append((path, what, text_sent[max(0, at - 60):at + 60]))
+                refused = {client.open(path, method=method, data={'x': '1'}).status_code for method, path in writes}
+        finally:
+            self.ctx.push()
+        after = self.fingerprint()
+        print(f'opened {len(pages)} pages, sent {len(writes)} writes; no row to open: {sorted(set(without_a_row))}')
+        print('answered with a redirect:', led_on)
+        print('shown:', shown)
+        print('wrote:', wrote)
+        self.assertEqual(shown, [])
+        self.assertEqual(broken, [])
+        self.assertLessEqual(refused, {303, 403})
+        self.assertEqual(wrote, [])
+        self.assertEqual([name for name in after if before.get(name) != after[name]], [])
+        self.assertGreater(len(pages), 110)
+        self.assertGreater(len(writes), 200)
 
 
 if __name__ == '__main__':

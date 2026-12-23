@@ -3,7 +3,7 @@ title: Instance branding, language, and hints
 type: how-to
 audience: [admin, sec_admin]
 verified: 0.9.13
-updated: 2026-12-22
+updated: 2026-12-23
 endpoints:
   - config.settings
   - branding.get_logo
@@ -18,6 +18,7 @@ settings:
   - HEADER_TEXT
   - FOOTER_TEXT
   - SOURCE_CODE_URL
+  - WEBSITE_URL
   - DEFAULT_LOCALE
   - HINTS_ENABLED
   - HINTS_DEFAULT_FREQUENCY
@@ -50,6 +51,10 @@ On this page you set the site name, add a header banner and footer text, and upl
 
 Banner content is automatically sanitized to remove unsafe HTML and scripts before rendering.
 
+### Saving a page with more than one section {#unsaved-changes}
+
+A settings page can hold several parts that are saved separately: the fields at the top with their own **Save changes** bar, and sections further down, each with its own **Save changes** button. If you select one of these buttons while another part has unsaved changes, nothing is sent yet and the bar at the bottom of the page tells you which changes are not saved. Select **Save changes** (or **Save all**, when more than one part has changes) to keep them, **Continue without them** to carry on and drop them, or **Cancel** to stay on the page.
+
 ### Uploading logo and favicon {#uploading-logo-and-favicon}
 
 The dashboard keeps the logo and favicon in its database, so every copy of the dashboard shows the same images.
@@ -69,17 +74,29 @@ To revert visual assets back to default system icons:
 
 Browsers keep a logo or favicon for up to an hour, so a reset can take that long to show in an open browser.
 
-## Licence and the source code link {#source-code-link}
+## Licence, source code and website links {#source-code-link}
 
 The product is free software, licensed under the GNU Affero General Public License version 3 (AGPL-3.0). Among other things, that licence gives everyone who uses the dashboard over a network the right to the source code of the version they use. For that reason the page footer states the licence and shows a **Source code** link when the installation has an address for its source.
 
 By default the link points at the address built into the version you run. If you run a modified version, point the link at your own source instead:
 
 1. Open **Administration › Instance branding**.
-2. In **Administration › Instance branding › Source code link**, enter the address in **Source code address** (`SOURCE_CODE_URL`, default empty). It must be an http or https address, for example the page of your fork.
+2. In **Administration › Instance branding › Links**, enter the address in **Source code address** (`SOURCE_CODE_URL`, default empty). It must be an http or https address, for example the page of your fork.
 3. Select **Save changes**.
 
-Selecting **Reset** next to the field restores the built-in address. A version that has no built-in address shows neither the licence line nor the link until you enter one. The sign-in page does not carry the link.
+Selecting **Reset** next to the field restores the built-in address. A version that has no built-in address shows neither the licence line nor the link until you enter one. The sign-in page does not carry the source code link.
+
+### Website link {#website-link}
+
+The dashboard links to the product's website in the top bar beside the help button, in the page footer and on the sign-in page. The link shows your site name (in the top bar of a narrow screen, only an icon) and opens in a new tab. The dashboard itself sends nothing to that website.
+
+To point the link at another address, for example your own security team's page:
+
+1. Open **Administration › Instance branding**.
+2. In **Administration › Instance branding › Links**, enter the address in **Website address** (`WEBSITE_URL`, default empty). It must be an http or https address.
+3. Select **Save changes**.
+
+An empty field means the address built into the version you run; **Reset** next to the field goes back to it. A version that has no built-in address shows no website link until you enter one.
 
 ## Setting default language {#default-language}
 

@@ -16,7 +16,7 @@
             <strong>{{ _('%(count)s best-effort audit event(s) were not recorded in the last %(hours)s hours.', count=audit_write_health.count, hours=audit_write_health.window_hours) }}</strong>
             {% if audit_write_health.latest %}
             {% trans action=audit_write_health.latest.action, time=audit_write_health.latest.occurred_at.strftime('%Y-%m-%d %H:%M:%S UTC') %}Latest: <span class="m">{{ action }}</span> at {{ time }}.{% endtrans %}
-            <span class="text-muted">{{ audit_write_health.latest.error }}</span>
+            {% if show_internals %}<span class="text-muted">{{ audit_write_health.latest.error }}</span>{% endif %}
             {% endif %}
             {{ _('Critical state changes use atomic audit transactions and fail as a whole instead of appearing here.') }}
         </div>
@@ -225,7 +225,7 @@
                     {% endif %}
                 </h3>
             </div>
-            {% if sc.status == 'leader' %}
+            {% if sc.status == 'leader' and show_internals %}
             <div class="small text-muted text-end" data-scheduler-leader="{{ sc.leader.host }}:{{ sc.leader.pid }}">
                 {% trans host=sc.leader.host, pid=sc.leader.pid %}<span class="font-monospace">{{ host }}</span>, process {{ pid }}{% endtrans %}<br>
                 {% if sc.leader.since %}{% trans since=sc.leader.since.strftime(utc_format) %}Leader since {{ since }}{% endtrans %}<br>{% endif %}
@@ -239,7 +239,7 @@
         {% elif sc.status == 'unknown' %}
         <p class="small mb-0 mt-2 text-muted">{{ _('Without Valkey/Redis every process has its own cache, so this page cannot see the process that runs the scheduler.') }}</p>
         {% endif %}
-        {% if sc.candidate %}
+        {% if sc.candidate and show_internals %}
         <p class="small mb-0 mt-2 text-muted" data-scheduler-candidate="{{ sc.candidate.state }}">
             {% if sc.candidate.state == 'waiting_for_schema' %}
                 {% if sc.candidate.pending %}
@@ -469,7 +469,7 @@
                         <td class="small text-muted">
                             {% if job and job.started_at %}
                             <span class="text-body font-monospace">{{ job.started_at.strftime('%Y-%m-%d %H:%M:%S') }}</span>
-                            {% if job.host %}
+                            {% if job.host and show_internals %}
                             {# OPS-03 (migration 200): the pod and process that ran it. #}
                             <br><span class="font-monospace" data-job-host="{{ job.host }}" title="{{ _('Pod and process that ran it') }}">{{ job.host }}</span>
                             {% endif %}
@@ -494,7 +494,7 @@
                             {% endif %}
                             {% if item.possible_double_fire %}
                             <span class="badge bg-warning text-dark me-1" title="{{ _('Possible double-fire detected (overlapping execution window in last 24h)') }}">{{ icon('zap', size=12, cls='me-1') }}{{ _('Double-Fire') }}</span>
-                            {% if item.hosts_24h|length > 1 %}
+                            {% if item.hosts_24h|length > 1 and show_internals %}
                             <div class="small text-muted mt-1" data-double-fire-hosts="{{ item.hosts_24h|join(' ') }}">{% trans hosts=item.hosts_24h|join(', ') %}Processes in the last 24 hours: <span class="font-monospace">{{ hosts }}</span>{% endtrans %}</div>
                             {% endif %}
                             {% endif %}
@@ -503,11 +503,13 @@
                             {% endif %}
                         </td>
                         <td class="text-end pe-4">
-                            {% if job and job.failure_text %}
+                            {% if job and job.failure_text and show_internals %}
                             <button class="btn btn-sm btn-outline-danger" data-bs-toggle="collapse" data-bs-target="#error-{{ loop.index }}">
                                 {{ icon('bug', size=12, cls='me-1') }}{{ _('View Error') }}
                             </button>
-                            {% elif job and job.info_note %}
+                            {% elif job and job.failure_text %}
+                            <span class="text-muted small fst-italic">{{ _('Not shown') }}</span>
+                            {% elif job and job.info_note and show_internals %}
                             {# A successful run's note is information, not an error: neutral button, no red. #}
                             <button class="btn btn-sm btn-outline-secondary" data-bs-toggle="collapse" data-bs-target="#note-{{ loop.index }}">
                                 {{ icon('info', size=12, cls='me-1') }}{{ _('Note') }}
@@ -517,7 +519,7 @@
                             {% endif %}
                         </td>
                     </tr>
-                    {% if job and job.info_note %}
+                    {% if job and job.info_note and show_internals %}
                     <tr class="collapse bg-light" id="note-{{ loop.index }}">
                         <td colspan="7" class="p-3 ps-4 pe-4">
                             <div class="small text-muted" data-job-note>
@@ -527,7 +529,7 @@
                         </td>
                     </tr>
                     {% endif %}
-                    {% if job and job.failure_text %}
+                    {% if job and job.failure_text and show_internals %}
                     <tr class="collapse bg-light" id="error-{{ loop.index }}">
                         <td colspan="7" class="p-3 ps-4 pe-4">
                             <div class="alert alert-danger mb-0 font-monospace small">

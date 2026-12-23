@@ -260,6 +260,7 @@ paths = [
   '''^tests/test_cigen_04_review_fixes\.py$''',
   '''^tests/test_cvp_03_cve_source_record\.py$''',
   '''^tests/test_int_09_p8_no_github_lookup\.py$''',
+  '''^tests/test_intel_on_01_decision\.py$''',
   '''^tests/test_intg_03_runner_clone\.py$''',
   '''^tests/test_intg_07_ado_clone\.py$''',
   '''^tests/test_intg_07_ado_connection\.py$''',

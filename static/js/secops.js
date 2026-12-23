@@ -3227,6 +3227,129 @@ document.addEventListener('DOMContentLoaded', () => {
 // One form holds every tab, so switching tabs never loses what was typed. The fragment (#section-<name>) opens a
 // tab and the form carries it in `active_section`, so a save comes back to the same tab. The save bar says how many
 // fields changed and in which tabs, and each such tab shows a dot.
+// The unsaved fields of a settings form: every field against its state when the page settled (the recipients chips
+// rewrite their hidden field on load, so the baseline is taken after the page's own DOMContentLoaded handlers).
+function trackUnsaved(form) {
+    const SKIP = new Set(['csrf_token', 'active_category', 'active_section']);
+    const fieldState = (el) => (el.type === 'checkbox' || el.type === 'radio') ? String(el.checked) : el.value;
+    const fields = () => Array.from(form.elements).filter((el) => el.name && !SKIP.has(el.name) && !el.disabled
+        && !['submit', 'button', 'file'].includes(el.type));
+    let baseline = null;
+    setTimeout(() => { baseline = new Map(fields().map((el) => [el, fieldState(el)])); }, 0);
+    return {
+        form,
+        changed: () => fields().filter((el) => baseline && baseline.has(el) && baseline.get(el) !== fieldState(el)),
+    };
+}
+
+// The settings page has several forms, and a save sends only its own. When one is submitted while another has
+// unsaved fields, the submit is held and the save bar asks: save them, continue without them, or cancel.
+function initUnsavedGuard(main, saveBar, refreshBar) {
+    const box = document.getElementById('unsavedGuard');
+    const row = document.getElementById('settingsSaveRow');
+    if (!saveBar || !box || !row) return;
+    const trackers = [main, ...Array.from(document.querySelectorAll('form[data-unsaved-title]'), trackUnsaved)];
+    const message = box.querySelector('[data-guard-message]');
+    const saveOne = box.querySelector('[data-guard-save]');
+    const saveAll = box.querySelector('[data-guard-save-all]');
+    let held = null;     // the submit being asked about
+    let passing = false; // true while this code submits a form itself
+
+    const send = (form, submitter) => {
+        passing = true;
+        try { form.requestSubmit(submitter || null); } finally { passing = false; }
+    };
+
+    function close() {
+        held = null;
+        delete saveBar.dataset.guard;
+        box.classList.add('d-none');
+        row.classList.remove('d-none');
+        saveOne.disabled = saveAll.disabled = false;
+        refreshBar();
+    }
+
+    function ask(form, submitter, others) {
+        const pressed = trackers.find((t) => t.form === form);
+        const toSave = pressed && pressed.changed().length ? [pressed, ...others] : others;
+        held = { form, submitter, toSave };
+        const sections = others.filter((t) => t !== main).map((t) => t.form.dataset.unsavedTitle);
+        message.textContent = [
+            others.includes(main) ? box.dataset.msgAbove : '',
+            sections.length ? box.dataset.msgSections.replace('__SECTIONS__', sections.join(', ')) : '',
+        ].filter(Boolean).join(' ');
+        saveOne.hidden = toSave.length !== 1;
+        saveAll.hidden = toSave.length === 1;
+        saveBar.dataset.guard = '1';
+        saveBar.classList.remove('d-none');
+        row.classList.add('d-none');
+        box.classList.remove('d-none');
+
+        const focus = () => (toSave.length === 1 ? saveOne : saveAll).focus();
+        // Sent from a dialog (logo upload, the report's confirmation): the dialog's backdrop would cover the bar, so it
+        // closes first. Bootstrap gives the focus back to the dialog's opener when it has closed; take it after that.
+        const modal = document.querySelector('.modal.show');
+        if (modal && window.bootstrap) {
+            modal.addEventListener('hidden.bs.modal', () => setTimeout(focus, 0), { once: true });
+            window.bootstrap.Modal.getOrCreateInstance(modal).hide();
+        } else {
+            focus();
+        }
+    }
+
+    // Saves every unsaved form. The browser can send one; the others go in the background first, and the messages of
+    // all of them show on the page the last one returns to.
+    async function save() {
+        const { toSave } = held;
+        const invalid = toSave.find((t) => !t.form.checkValidity());
+        if (invalid) {
+            close();
+            invalid.form.reportValidity();
+            return;
+        }
+        // Last, by the browser: a section whose change asks for a confirmation, else a section, else the form above.
+        const last = toSave.find((t) => t.changed().some((el) => el.closest('[data-needs-confirm]')))
+            || toSave.filter((t) => t !== main).pop() || main;
+        saveOne.disabled = saveAll.disabled = true;
+        for (const t of toSave.filter((other) => other !== last)) {
+            let redirected = false;
+            try {
+                const response = await fetch(t.form.getAttribute('action'), {
+                    method: 'POST', body: new URLSearchParams(new FormData(t.form)), redirect: 'manual',
+                });
+                redirected = response.type === 'opaqueredirect';  // every accepted save answers with a redirect
+            } catch (_) { /* handled below */ }
+            if (!redirected) {
+                send(t.form);  // not saved: let the browser send it, so the server's answer is on screen
+                return;
+            }
+        }
+        send(last.form);
+    }
+
+    document.addEventListener('submit', (event) => {
+        if (passing || event.defaultPrevented) return;  // a script of the form already handles this one
+        const others = trackers.filter((t) => t.form !== event.target && t.changed().length);
+        if (!others.length) return;
+        event.preventDefault();
+        ask(event.target, event.submitter, others);
+    });
+    saveOne.addEventListener('click', save);
+    saveAll.addEventListener('click', save);
+    box.querySelector('[data-guard-continue]').addEventListener('click', () => {
+        const { form, submitter } = held;
+        close();
+        send(form, submitter);
+    });
+    const cancel = () => {
+        const { submitter } = held;
+        close();
+        if (submitter) submitter.focus();
+    };
+    box.querySelector('[data-guard-cancel]').addEventListener('click', cancel);
+    box.addEventListener('keydown', (event) => { if (event.key === 'Escape') cancel(); });
+}
+
 function initSettingsTabs(form = document.getElementById('settingsForm')) {
     if (!form) return;
     const tablist = document.getElementById('settings-tabs');
@@ -3234,7 +3357,6 @@ function initSettingsTabs(form = document.getElementById('settingsForm')) {
     const discard = document.getElementById('settingsDiscard');
     const saveBar = document.getElementById('saveBar');
     const summary = document.getElementById('settingsUnsavedSummary');
-    const SKIP = new Set(['csrf_token', 'active_category', 'active_section']);
 
     const bar = initTabBar(tablist, {
         onSelect(tab, { quiet }) {
@@ -3260,18 +3382,11 @@ function initSettingsTabs(form = document.getElementById('settingsForm')) {
         }, true);
     }
 
-    // What is unsaved: every field against its state when the page settled (the recipients chips rewrite their
-    // hidden field on load, so the baseline is taken after the page's own DOMContentLoaded handlers).
-    const fieldState = (el) => (el.type === 'checkbox' || el.type === 'radio') ? String(el.checked) : el.value;
-    const fields = () => Array.from(form.elements).filter((el) => el.name && !SKIP.has(el.name) && !el.disabled
-        && !['submit', 'button', 'file'].includes(el.type));
-    let baseline = null;
+    const tracker = trackUnsaved(form);
 
     function refresh() {
-        if (!baseline) return;
         const changed = new Map();  // panel id -> changed field names
-        fields().forEach((el) => {
-            if (!baseline.has(el) || baseline.get(el) === fieldState(el)) return;
+        tracker.changed().forEach((el) => {
             const panel = el.closest('.settings-section');
             const key = panel ? panel.id : '';
             if (!changed.has(key)) changed.set(key, new Set());
@@ -3283,7 +3398,7 @@ function initSettingsTabs(form = document.getElementById('settingsForm')) {
             const dot = t.querySelector('.tab-bar-dot');
             if (dot) dot.hidden = !changed.has(t.getAttribute('aria-controls'));
         });
-        if (saveBar) saveBar.classList.toggle('d-none', count === 0);
+        if (saveBar) saveBar.classList.toggle('d-none', count === 0 && !saveBar.dataset.guard);
         if (summary) {
             const names = tabs.filter((t) => changed.has(t.getAttribute('aria-controls')))
                 .map((t) => t.dataset.tab.replace(/-/g, ' '));
@@ -3292,10 +3407,7 @@ function initSettingsTabs(form = document.getElementById('settingsForm')) {
         }
     }
 
-    setTimeout(() => {
-        baseline = new Map(fields().map((el) => [el, fieldState(el)]));
-        refresh();
-    }, 0);
+    setTimeout(refresh, 0);  // after the tracker has taken its baseline
     ['input', 'change'].forEach((type) => form.addEventListener(type, refresh));
     form.addEventListener('click', () => setTimeout(refresh, 0));  // chip add/remove change a hidden field
 
@@ -3307,6 +3419,8 @@ function initSettingsTabs(form = document.getElementById('settingsForm')) {
             window.location.reload();
         });
     }
+
+    initUnsavedGuard(tracker, saveBar, refresh);
 
     // Test Connection: only rendered where a real test exists; the button carries its endpoint.
     form.querySelectorAll('[data-settings-test]').forEach((button) => {

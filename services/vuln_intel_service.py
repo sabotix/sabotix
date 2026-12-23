@@ -285,6 +285,46 @@ def feed_refreshed_at():
     return min(values) if len(values) == 2 else None
 
 
+#: INTEL-ON-01: how many CVEs the EPSS and KEV ingests read and write at a time, as plain rows. One ORM object per CVE
+#: (the EPSS file has over 400 000) took about 1.4 GiB in the process that ran the ingest.
+INTEL_ROW_CHUNK = 5000
+
+
+def _upsert_intel(session, rows, columns):
+    """Insert or update n_vuln_intel rows by CVE; of an existing row only `columns` and `updated_at` are set. The caller
+    passes changed rows only, each CVE once. No ORM object is made and nothing is committed."""
+    from sqlalchemy.dialects.postgresql import insert
+    from models.native import NativeVulnIntel
+    if not rows:
+        return
+    statement = insert(NativeVulnIntel.__table__)
+    session.execute(statement.on_conflict_do_update(
+        index_elements=['cve'],
+        set_={name: statement.excluded[name] for name in (*columns, 'updated_at')}), rows)
+
+
+def _write_epss_chunk(session, scores, written_at):
+    """Apply `scores`, the next [(cve, score)] of an EPSS file in file order. Returns (changes, reverted): how many of
+    them changed the value as it was by then (a CVE twice in a file counts each time), and the CVEs that changed and
+    ended at the stored value again, which are not written but whose findings are still scored again."""
+    from sqlalchemy import select
+    from models.native import NativeVulnIntel
+    stored = dict(session.execute(select(NativeVulnIntel.cve, NativeVulnIntel.epss_score)
+                                  .where(NativeVulnIntel.cve.in_([cve for cve, _score in scores]))).all())
+    current = dict(stored)
+    changed = {}                                        # a CVE once, in the order it first changed
+    updated = 0
+    for cve, score in scores:
+        if cve not in current or current[cve] != score:
+            current[cve] = score
+            updated += 1
+            changed[cve] = True
+    reverted = {cve for cve in changed if cve in stored and stored[cve] == current[cve]}
+    _upsert_intel(session, [{'cve': cve, 'epss_score': current[cve], 'updated_at': written_at}
+                            for cve in changed if cve not in reverted], ('epss_score',))
+    return updated, reverted
+
+
 def ingest_epss_file(stream_or_bytes, session, mode='manual', uploaded_by_id=None):
     """
     Parses a FIRST.org EPSS bulk file (CSV, optionally gzip'd): a
@@ -296,8 +336,7 @@ def ingest_epss_file(stream_or_bytes, session, mode='manual', uploaded_by_id=Non
     CVE's EPSS score actually changed in this ingest -- see
     _recompute_findings_for_cves() for why this matters.
     """
-    from models import db
-    from models.native import NativeVulnIntel, NativeVulnIntelIngestLog
+    from models.native import NativeVulnIntelIngestLog
 
     raw = _maybe_gunzip(_read_all_bytes(stream_or_bytes))
     text = raw.decode('utf-8', errors='replace')
@@ -305,10 +344,11 @@ def ingest_epss_file(stream_or_bytes, session, mode='manual', uploaded_by_id=Non
 
     processed = 0
     updated = 0
-    changed_cves = set()
+    reverted = set()
+    written_at = datetime.now(timezone.utc)             # one `updated_at` for the rows this file changes
     if lines:
         reader = csv.DictReader(lines)
-        existing = {row.cve: row for row in session.query(NativeVulnIntel).all()}
+        chunk = []
         for row in reader:
             cve = (row.get('cve') or '').strip()
             if not cve:
@@ -318,23 +358,22 @@ def ingest_epss_file(stream_or_bytes, session, mode='manual', uploaded_by_id=Non
             except (TypeError, ValueError):
                 continue
             processed += 1
-            intel = existing.get(cve)
-            if not intel:
-                intel = NativeVulnIntel(cve=cve, epss_score=score)
-                session.add(intel)
-                existing[cve] = intel
-                updated += 1
-                changed_cves.add(cve)
-            elif intel.epss_score != score:
-                intel.epss_score = score
-                updated += 1
-                changed_cves.add(cve)
+            chunk.append((cve, score))
+            if len(chunk) >= INTEL_ROW_CHUNK:
+                changes, back = _write_epss_chunk(session, chunk, written_at)
+                updated += changes
+                reverted |= back
+                chunk = []
+        if chunk:
+            changes, back = _write_epss_chunk(session, chunk, written_at)
+            updated += changes
+            reverted |= back
 
     session.add(NativeVulnIntelIngestLog(source='epss', mode=mode, uploaded_by_id=uploaded_by_id, record_count=processed))
     session.commit()
     _record_feed_refresh('epss')
 
-    _recompute_findings_for_cves(changed_cves, session)
+    _recompute_findings_for_cves(reverted, session, written_at=written_at if updated else None)
 
     logger.info(f"vuln_intel: EPSS ingest ({mode}) processed={processed} updated={updated}")
     return {'processed': processed, 'updated': updated}
@@ -382,7 +421,7 @@ def ingest_kev_file(stream_or_bytes, session, mode='manual', uploaded_by_id=None
     changes nothing and returns `rejected` with the reason. The old code read
     any such file as "every CVE left the catalog" and cleared every flag.
     """
-    from models import db
+    from sqlalchemy import select
     from models.native import NativeVulnIntel, NativeVulnIntelIngestLog
 
     raw = _maybe_gunzip(_read_all_bytes(stream_or_bytes))
@@ -406,9 +445,16 @@ def ingest_kev_file(stream_or_bytes, session, mode='manual', uploaded_by_id=None
     updated = 0
     changed_cves = set()
 
-    existing = {row.cve: row for row in session.query(NativeVulnIntel).all()}
+    # The rows this catalog can change, as plain tuples: the listed ones and those it names, not the whole table.
     incoming = {(v.get('cveID') or '').strip() for v in vulns if isinstance(v, dict)} - {''}
-    listed = [cve for cve, row in existing.items() if row.kev_listed]
+    columns = select(NativeVulnIntel.cve, NativeVulnIntel.kev_listed, NativeVulnIntel.kev_date_added,
+                     NativeVulnIntel.kev_due_date, NativeVulnIntel.kev_ransomware_use)
+    stored = {row[0]: tuple(row[1:]) for row in session.execute(columns.where(NativeVulnIntel.kev_listed.is_(True)))}
+    listed = list(stored)
+    named = sorted(incoming - stored.keys())
+    for start in range(0, len(named), INTEL_ROW_CHUNK):
+        for row in session.execute(columns.where(NativeVulnIntel.cve.in_(named[start:start + INTEL_ROW_CHUNK]))):
+            stored[row[0]] = tuple(row[1:])
     unlisted = [cve for cve in listed if cve not in incoming]
     limit = max(KEV_MAX_UNLIST_ABSOLUTE, int(len(listed) * KEV_MAX_UNLIST_SHARE))
     if len(unlisted) > limit:
@@ -417,6 +463,7 @@ def ingest_kev_file(stream_or_bytes, session, mode='manual', uploaded_by_id=None
         logger.error("vuln_intel: KEV ingest (%s) rejected: %s; no KEV flag changed", mode, reason)
         return {'processed': 0, 'updated': 0, 'rejected': reason}
 
+    current = dict(stored)                              # cve -> (listed, date added, due date, ransomware use)
     for v in vulns:
         if not isinstance(v, dict):
             continue
@@ -425,39 +472,25 @@ def ingest_kev_file(stream_or_bytes, session, mode='manual', uploaded_by_id=None
             continue
         current_cves.add(cve)
         processed += 1
-        date_added = _parse_kev_date(v.get('dateAdded'))
-        due_date = _parse_kev_date(v.get('dueDate'))
-        ransomware_use = (v.get('knownRansomwareCampaignUse') or '').strip() or None
-
-        intel = existing.get(cve)
-        if not intel:
-            intel = NativeVulnIntel(
-                cve=cve, kev_listed=True, kev_date_added=date_added,
-                kev_due_date=due_date, kev_ransomware_use=ransomware_use,
-            )
-            session.add(intel)
-            existing[cve] = intel
-            updated += 1
-            changed_cves.add(cve)
-        elif (not intel.kev_listed or intel.kev_date_added != date_added
-              or intel.kev_due_date != due_date or intel.kev_ransomware_use != ransomware_use):
-            intel.kev_listed = True
-            intel.kev_date_added = date_added
-            intel.kev_due_date = due_date
-            intel.kev_ransomware_use = ransomware_use
+        entry = (True, _parse_kev_date(v.get('dateAdded')), _parse_kev_date(v.get('dueDate')),
+                 (v.get('knownRansomwareCampaignUse') or '').strip() or None)
+        if current.get(cve) != entry:
+            current[cve] = entry
             updated += 1
             changed_cves.add(cve)
 
     # Clear kev_listed (and its associated fields) for anything previously
     # listed but absent from this release.
-    for cve, intel in existing.items():
-        if intel.kev_listed and cve not in current_cves:
-            intel.kev_listed = False
-            intel.kev_date_added = None
-            intel.kev_due_date = None
-            intel.kev_ransomware_use = None
-            updated += 1
-            changed_cves.add(cve)
+    for cve in unlisted:
+        current[cve] = (False, None, None, None)
+        updated += 1
+        changed_cves.add(cve)
+
+    written_at = datetime.now(timezone.utc)
+    rows = [dict(zip(('cve', 'kev_listed', 'kev_date_added', 'kev_due_date', 'kev_ransomware_use', 'updated_at'),
+                     (cve, *current[cve], written_at)))
+            for cve in sorted(changed_cves) if stored.get(cve) != current[cve]]
+    _upsert_intel(session, rows, ('kev_listed', 'kev_date_added', 'kev_due_date', 'kev_ransomware_use'))
 
     session.add(NativeVulnIntelIngestLog(source='kev', mode=mode, uploaded_by_id=uploaded_by_id, record_count=processed))
     session.commit()
@@ -536,7 +569,20 @@ def _recompute_limits(session=None):
     return RECOMPUTE_BATCH_SIZE, RECOMPUTE_MAX_FINDINGS
 
 
-def _recompute_findings_for_cves(changed_cves, session, finding_ids=None):
+def _finding_cves_written_at(session, written_at):
+    """(the CVEs a finding carries among the intel rows written at `written_at`, how many rows were written then). An
+    EPSS file changes hundreds of thousands of rows; only the CVEs of findings are worth holding and asking about."""
+    from sqlalchemy import DateTime, cast, func, select
+    from models.native import NativeFinding, NativeVulnIntel
+    # Cast as the insert cast it into the column, so both sides are in the database session's own time zone.
+    written = NativeVulnIntel.updated_at == cast(written_at, DateTime)
+    carried = select(NativeFinding.cve.label('cve')).union(select(NativeFinding.resolved_cve)).subquery()
+    cves = set(session.execute(select(NativeVulnIntel.cve).join(carried, carried.c.cve == NativeVulnIntel.cve)
+                               .where(written)).scalars())
+    return cves, session.execute(select(func.count()).select_from(NativeVulnIntel).where(written)).scalar()
+
+
+def _recompute_findings_for_cves(changed_cves, session, finding_ids=None, written_at=None):
     """Retroactively rescore every NativeFinding carrying one of `changed_cves`
     -- called after an EPSS or KEV ingest actually changes data, so findings
     that were scored before their CVE had vuln-intel data (or before it
@@ -554,6 +600,9 @@ def _recompute_findings_for_cves(changed_cves, session, finding_ids=None):
     the `resolved_cve` from our advisory table. `finding_ids`, when given, rescores exactly those findings instead
     (the advisory sync, after it changed their resolved CVE); `changed_cves` is then only for the log line.
 
+    `written_at` (the EPSS ingest) adds the CVEs of findings whose intel row was written with that `updated_at`, so the
+    caller need not hold every CVE its file changed.
+
     Findings that become KEV/urgent here also have their acceptances reconciled
     immediately (see threat_intel_service.revoke_or_escalate_acceptances): an
     automatic acceptance is retired on the spot instead of waiting for the daily
@@ -563,7 +612,7 @@ def _recompute_findings_for_cves(changed_cves, session, finding_ids=None):
     committed. Returns a summary dict.
     """
     summary = {'recomputed': 0, 'failed': 0, 'revoked_ras': [], 'escalated_ras': [], 'capped': False}
-    if not changed_cves and not finding_ids:
+    if not changed_cves and not finding_ids and written_at is None:
         return summary
     try:
         from models.native import NativeFinding, NativeTest, NativeEnvironment, NativeProject
@@ -572,7 +621,15 @@ def _recompute_findings_for_cves(changed_cves, session, finding_ids=None):
         from services.advisory_identity import effective_cve, effective_cve_in
 
         batch_size, max_findings = _recompute_limits(session)
-        changed = list(changed_cves or ())
+        changed = set(changed_cves or ())
+        changed_total = len(changed)
+        if written_at is not None:
+            carried, written = _finding_cves_written_at(session, written_at)
+            changed |= carried
+            changed_total += written
+        if finding_ids is None and not changed:
+            return summary
+        changed = list(changed)
         which = (NativeFinding.id.in_(sorted(finding_ids)) if finding_ids is not None
                  else effective_cve_in(changed))
         last_id = 0
@@ -633,7 +690,7 @@ def _recompute_findings_for_cves(changed_cves, session, finding_ids=None):
             logger.info(
                 "vuln_intel: recomputed %s finding(s) across %s changed CVE(s) "
                 "(%s failed, %s automatic RA(s) retired, %s human RA(s) escalated).",
-                summary['recomputed'], len(changed), summary['failed'],
+                summary['recomputed'], changed_total, summary['failed'],
                 len(summary['revoked_ras']), len(summary['escalated_ras']))
     except Exception:
         logger.exception("vuln_intel: retroactive recompute pass failed")

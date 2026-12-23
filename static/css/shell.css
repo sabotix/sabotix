@@ -217,6 +217,18 @@ body {
     gap: 8px;
 }
 
+/* The website link beside the help button: an icon, and the instance name from lg up. */
+.topbar-website {
+    height: 32px;
+    min-width: 32px;
+    flex-shrink: 0;
+    font-size: 12px;
+}
+
+.topbar-website-name {
+    max-width: 140px;
+}
+
 /* --- Global Search Bar --- */
 .global-search-container {
     position: relative;

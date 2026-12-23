@@ -1,0 +1,126 @@
+{#- INTEL-ON-01: the threat intelligence question and, after "on", the state of the first download.
+
+    `card` is `services/intel_onboarding_service.card(db.session, current_user)`: None for everybody who may not
+    answer, and when there is nothing to ask or to report; the macro then draws nothing.
+
+        {% import 'setup/_intel_question.html' as intel_ui %}
+        {{ intel_ui.intel_question(intel_card) }}
+
+    No script: the two buttons are one plain POST form with the CSRF token (routes/setup.py). -#}
+{% import 'partials/components.html' as ui %}
+{% from 'partials/icons.html' import icon %}
+
+{% macro intel_question(card) %}
+{% if card %}
+{% set names = {'epss': _('EPSS scores (FIRST)'), 'kev': _('CISA KEV catalog'), 'osv': _('OSV advisories')} %}
+<div class="card no-print" data-intel-question="{{ card.mode }}">
+  <div class="card-header fw-semibold d-flex align-items-center gap-2">
+    {{ icon('shield-alert', size=16) }} {{ _('Threat intelligence downloads') }}
+  </div>
+  <div class="card-body d-flex flex-column gap-3 small">
+  {% if card.mode == 'ask' %}
+    <div>
+      {{ _('Findings are ranked with public threat data: how likely a CVE is to be exploited (EPSS), whether it is already being exploited (CISA KEV), and which package versions an advisory names (OSV, which includes GitHub advisories).') }}
+      {% if not card.has_data %}
+      <span data-intel-no-data>{{ _('This installation has none of it yet, so exploit scores are empty and no finding is marked as exploited.') }}</span>
+      {% endif %}
+    </div>
+
+    {# One list at every width: the host is never cut off, it wraps. #}
+    <ul class="list-group list-group-flush" aria-label="{{ _('What is downloaded') }}">
+      {% for source in card.sources %}
+      <li class="list-group-item px-0" data-intel-source="{{ source.key }}">
+        <div class="fw-semibold">{{ names[source.key] }}</div>
+        <div>
+          {% if source.key == 'epss' %}
+          {{ _('One file with the score of every CVE, about 3 MB') }}
+          {% elif source.key == 'kev' %}
+          {{ _('One file with every known exploited CVE, about 2 MB') }}
+          {% elif card.every_ecosystem %}
+          {{ _('One archive per ecosystem (%(ecosystems)s), about 310 MB together', ecosystems=card.ecosystems|join(', ')) }}
+          {% else %}
+          {{ _('One archive per ecosystem (%(ecosystems)s)', ecosystems=card.ecosystems|join(', ')) }}
+          {% endif %}
+        </div>
+        <div class="text-muted text-break">
+          <span lang="en" data-intel-host>{{ source.host }}</span> ·
+          {% if source.key == 'osv' %}
+          {{ _('Now, then every night after EPSS and KEV') }}
+          {% else %}
+          {{ _('Now, then every night at %(time)s', time=card.time) }}
+          {% endif %}
+        </div>
+        {% if source.switch_on %}<div class="text-muted">{{ _('The daily download is on.') }}</div>{% endif %}
+        {% if source.loaded_at %}
+        <div class="text-muted" data-intel-last-load>
+          {% if source.mode == 'manual' %}{{ _('Uploaded by hand: %(time)s UTC', time=source.loaded_at|ldate('yMMMdHm')) }}{% else %}{{ _('Downloaded: %(time)s UTC', time=source.loaded_at|ldate('yMMMdHm')) }}{% endif %}
+        </div>
+        {% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+
+    <div>{% trans %}<strong>What is sent:</strong> only the download requests. Each file is public and the same for everyone, so a request says nothing about your projects, packages or findings. The three hosts see this installation's network address.{% endtrans %}</div>
+    <div>{% trans %}<strong>Not included:</strong> AI review, the NVD lookups and the package registry checks. They send finding text, CVE ids or package names, and each has its own switch.{% endtrans %}</div>
+
+    <form method="post" action="{{ url_for('setup.threat_intel') }}" class="d-flex flex-wrap gap-2">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" name="choice" value="on" class="btn btn-sm btn-primary px-3 fw-semibold d-inline-flex align-items-center gap-1">
+        {{ icon('download', size=14) }} {{ _('Turn on and download now') }}
+      </button>
+      <button type="submit" name="choice" value="off" class="btn btn-sm btn-light border px-3">{{ _('Keep off') }}</button>
+    </form>
+
+    <div class="text-muted">
+      {% trans vuln_url=url_for('config.config_vuln_intel'), advisory_url=url_for('config.settings', category='advisory'), features_url=url_for('config.connected_features'), sources_url=url_for('data_sources.index') %}You can change this later under <a href="{{ vuln_url }}">Settings › Vuln intelligence</a> and <a href="{{ advisory_url }}">Settings › Advisory</a>. Without internet access, keep it off and upload the files there. <a href="{{ features_url }}">Connected features</a> lists every path; <a href="{{ sources_url }}">Data sources</a> lists each licence.{% endtrans %}
+    </div>
+  {% else %}
+    <div>{{ _('The downloads are on. This card goes away when the first download has succeeded.') }}</div>
+    <ul class="list-group list-group-flush">
+      {% for source in card.sources %}
+      <li class="list-group-item px-0 d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-2"
+          data-intel-source="{{ source.key }}" data-intel-source-status="{{ source.status }}">
+        <div class="d-flex flex-column gap-1">
+          <div class="fw-semibold">{{ names[source.key] }}</div>
+          {% if source.status == 'loaded' %}
+          <div class="text-muted">
+            {{ _('Loaded: %(time)s UTC', time=source.loaded_at|ldate('yMMMdHm')) }} ·
+            {{ ngettext('%(num)s record', '%(num)s records', source.records) }}
+          </div>
+          {% elif source.status == 'downloading' %}
+          <div class="text-muted">{{ _('Downloading from %(host)s. Refresh this page to see the result.', host=source.host) }}</div>
+          {% elif source.status == 'failed' %}
+          <div>{{ _('The download from %(host)s failed. Job health has the details.', host=source.host) }}</div>
+          {% elif source.status == 'unfinished' %}
+          <div>{{ _('The download from %(host)s started and did not finish.', host=source.host) }}</div>
+          {% elif source.status == 'missing' %}
+          <div>{{ _('Nothing has been downloaded from %(host)s yet.', host=source.host) }}</div>
+          {% else %}
+          <div class="text-muted">{{ _('The daily download has been turned off.') }}</div>
+          {% endif %}
+          {% if source.status in ('failed', 'unfinished', 'missing') %}
+          {# Each source's Fetch now button is on the page of its own settings. #}
+          {% set fetch_url = url_for('config.settings', category='advisory') ~ '#registry-advisory-advisory-data' if source.key == 'osv' else url_for('config.config_vuln_intel') %}
+          <div class="d-flex flex-wrap column-gap-3 row-gap-1">
+            <a href="{{ fetch_url }}" class="d-inline-flex align-items-center gap-1" data-intel-fetch-now>{{ _('Fetch now') }} {{ icon('arrow-right', size=12) }}</a>
+            <a href="{{ url_for('config.job_health') }}" class="d-inline-flex align-items-center gap-1">{{ _('Job health') }} {{ icon('arrow-right', size=12) }}</a>
+          </div>
+          {% endif %}
+        </div>
+        <div class="flex-shrink-0">
+          {% if source.status == 'loaded' %}{{ ui.chip(pgettext('threat intel download', 'Loaded'), icon_name='circle-check') }}
+          {% elif source.status == 'downloading' %}{{ ui.chip(pgettext('threat intel download', 'Downloading'), tone='accent', icon_name='loader-circle') }}
+          {% elif source.status == 'failed' %}{{ ui.chip(pgettext('threat intel download', 'Failed'), icon_name='circle-alert') }}
+          {% elif source.status == 'unfinished' %}{{ ui.chip(pgettext('threat intel download', 'Not finished'), icon_name='triangle-alert') }}
+          {% elif source.status == 'missing' %}{{ ui.chip(pgettext('threat intel download', 'Not downloaded'), icon_name='circle-dashed') }}
+          {% else %}{{ ui.chip(pgettext('threat intel download', 'Off'), icon_name='circle-dashed') }}
+          {% endif %}
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+  </div>
+</div>
+{% endif %}
+{% endmacro %}

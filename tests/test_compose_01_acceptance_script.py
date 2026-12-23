@@ -1966,3 +1966,338 @@ def test_the_target_is_test_equipment_outside_the_product():
                                                                    ROOT / 'scan-runner' / 'Dockerfile']:
         text = path.read_text(encoding='utf-8')
         assert 'dast_target' not in text and ca.DAST_TARGET_HOST not in text, path
+
+
+# --------------------------------------------------------------------------------------------------------------------
+# Threat intelligence (--with-threat-intel, INTEL-ON-01)
+# --------------------------------------------------------------------------------------------------------------------
+
+def load_watch():
+    spec = importlib.util.spec_from_file_location('egress_watch_under_test',
+                                                  ROOT / 'scripts' / 'compose_acceptance_egress_watch.py')
+    module = importlib.util.module_from_spec(spec)
+    previous = sys.dont_write_bytecode
+    sys.dont_write_bytecode = True
+    try:
+        spec.loader.exec_module(module)
+    finally:
+        sys.dont_write_bytecode = previous
+    return module
+
+
+WEB_IP, SCHEDULER_IP, RUNNER_IP = '172.20.0.5', '172.20.0.6', '172.21.0.3'
+ADDRESSES = {'web': WEB_IP, 'scheduler': SCHEDULER_IP}
+CARD_ASK = ('<div data-intel-question="ask">'
+            + ''.join(f'<td lang="en" data-intel-host>{host}</td>' for host in ca.THREAT_HOSTS)
+            + '<form method="post" action="/config/setup/threat-intel"><input type="hidden" name="csrf_token" value="t">'
+              '<button type="submit" name="choice" value="on">on</button>'
+              '<button type="submit" name="choice" value="off">off</button></form></div>')
+CARD_STATUS = ('<div data-intel-question="status"><li class="x"\n data-intel-source="epss" '
+               'data-intel-source-status="downloading"></li></div>')
+
+
+def event(kind, src, t=1.0, **more):
+    return dict({'kind': kind, 'src': src, 'dst': '203.0.113.9', 'port': 443, 't': t}, **more)
+
+
+class IntelBrowser(FakeBrowser):
+    def __init__(self, docker, finding_page='<span class="m">EPSS 12.3%</span>'):
+        super().__init__()
+        self.docker, self.finding_page = docker, finding_page
+
+    def get(self, url):
+        if url.endswith('/finding/7'):
+            return ca.Page(200, url, {}, self.finding_page)
+        if url.endswith('/'):
+            if not self.docker.answered:
+                return ca.Page(200, url, {}, CARD_ASK)
+            return ca.Page(200, url, {}, '' if self.docker.finished() else CARD_STATUS)
+        return super().get(url)
+
+    def post(self, url, fields):
+        if url.endswith('/config/setup/threat-intel'):
+            self.posted.append((url, dict(fields)))
+            self.docker.answer_question()
+            return ca.Page(302, url, {'Location': '/config/setup'}, '')
+        return super().post(url, fields)
+
+    def follow(self, page, limit=15):
+        return ca.Page(200, 'http://localhost:8080/config/setup', {}, CARD_STATUS)
+
+
+class IntelDocker(FakeDocker):
+    """The watcher, the sampler, the workers and the database rows of the threat intelligence steps."""
+
+    def __init__(self, before=(), after=None, advisory_status='success', finish_after=2, **more):
+        super().__init__(**more)
+        self.events = list(before)
+        self.after = [event('tls', WEB_IP, name=host) for host in ca.THREAT_HOSTS] if after is None else list(after)
+        self.advisory_status, self.finish_after = advisory_status, finish_after
+        self.answered, self.polls = False, 0
+        self.worker_pid = 11
+
+    def answer_question(self):
+        self.answered = True
+        self.events += self.after
+
+    def finished(self):
+        return self.polls >= self.finish_after
+
+    def watch_text(self):
+        lines = ['WATCH-READY {"interfaces": ["br-a"], "t": 0}']
+        lines += ['WATCH ' + json.dumps(e) for e in self.events]
+        return '\n'.join(lines + ['WATCH-STATS {"packets": 9, "dropped": 0}'])
+
+    def answer(self, args, kw):
+        if args[:2] == ['docker', 'network'] and args[2] == 'ls' and '-q' in args:
+            return result(args, out='aaaaaaaaaaaa1111\nbbbbbbbbbbbb2222\n')
+        if args[:3] == ['docker', 'network', 'inspect']:
+            return result(args, out='aaaaaaaaaaaa1111|172.20.0.0/16\nbbbbbbbbbbbb2222|172.21.0.0/16\n')
+        if args[:2] in (['docker', 'create'], ['docker', 'cp'], ['docker', 'start'], ['docker', 'rm']):
+            return result(args)
+        if args[:2] == ['docker', 'logs']:
+            return result(args, out=self.watch_text())
+        return super().answer(args, kw)
+
+    def compose(self, args, kw, binary):
+        _, _, sub, rest = self.split(args)
+        if sub == 'create':
+            return result(args)
+        if sub == 'exec' and 'sampler' in rest:
+            return result(args, out='SAMPLE 10 100 50 0 40 0\nSAMPLE 11 900 700 5 100 4096\nSAMPLE 12 500 300 0 9 0\n'
+                                    'PEAK 1000\n')
+        if sub == 'exec' and 'du' in rest:
+            return result(args, out=f"{(2 if self.answered else 1) * 1024 ** 2}\t/var/lib/postgresql\n")
+        if sub == 'exec' and ca.INTEL_WORKERS_PROBE in rest:
+            processes = [{'pid': 1, 'ppid': 0, 'hwm': 10, 'rss': 5},
+                         {'pid': self.worker_pid, 'ppid': 1, 'hwm': 20, 'rss': 5}]
+            return result(args, out=json.dumps({'processes': processes, 'peak': 500, 'oom_kill': 0}))
+        return super().compose(args, kw, binary)
+
+    def inspect_one(self, cid):
+        container = super().inspect_one(cid)
+        service = cid.split('__')[2]
+        container['RestartCount'] = 0
+        if service in ADDRESSES:
+            container['NetworkSettings']['Networks'] = {'backend': {'IPAddress': ADDRESSES[service]}}
+        return container
+
+    def exec(self, args, rest, binary):
+        sql = rest[rest.index('-c') + 1] if '-c' in rest and 'psql' in rest else ''
+        if 'FROM n_vuln_intel_ingest_log' in sql:
+            if not self.answered:
+                return result(args)
+            return result(args, out='epss|300000|auto|1\nkev|1400|auto|2\nadvisory|5000|auto|3\n')
+        if 'FROM scheduled_job_run' in sql:
+            if not self.answered:
+                return result(args)
+            self.polls += 1
+            advisory = self.advisory_status if self.finished() else 'running'
+            return result(args, out=f'vuln_intel_fetch|success|1|2|\n'
+                                    f'advisory_intel_fetch|{advisory}|2|3|a note\n')
+        if 'FROM system_setting' in sql:
+            if not self.answered:
+                return result(args)
+            rows = [f'{ca.INTEL_DECISION_KEY}|on'] + [f'{key}|true' for key in ca.INTEL_SWITCHES]
+            return result(args, out='\n'.join(rows) + '\n')
+        if 'pg_database_size' in sql:
+            return result(args, out=f"{(2 if self.answered else 1) * 1024 ** 2}\n")
+        if 'pg_stat_user_tables' in sql:
+            return result(args, out='n_vuln_intel|1048576\n')
+        if 'FROM n_vuln_intel WHERE' in sql:
+            return result(args, out='300000|1400|5000|5|5|5\n')
+        if sql.startswith('SELECT f.id FROM n_finding f'):
+            return result(args, out='7\n')
+        return super().exec(args, rest, binary)
+
+
+def intel_context(tmp_path, docker, *extra):
+    clock = FakeClock()
+    args = ca.parse_args(['--head', 'x', '--evidence', str(tmp_path / 'e.md'), '--project', P1, '--restore-project', P2,
+                          '--with-threat-intel', *extra])
+    ctx = ca.Context(args, runner=docker, http=FakeHttp(), sleep=clock.sleep, clock=clock)
+    ctx.facts.update(up_ok=True, image='localhost/dashboard:0.0.0')
+    ctx.state.update(browser=IntelBrowser(docker), admin_password='Aa1!x')
+    return ctx
+
+
+def intel_walk(ctx):
+    """The threat intelligence steps in order, the project started where `up` would start it."""
+    results = {}
+    for name in [ctx.INTEL_WATCH[0]] + [n for n, _ in ctx.INTEL_PLAN]:
+        results[name] = ctx.run_step(name, getattr(ctx, f'step_{name}'), True)
+        if name == 'intel_watch':
+            ctx.runner.start_project(P1)
+    return results
+
+
+def failed(results):
+    return {name: rec.notes for name, rec in results.items() if rec.status != 'pass'}
+
+
+def test_the_intel_steps_are_added_only_with_the_switch_which_implies_sign_in(tmp_path):
+    plain = ca.parse_args(['--head', 'x', '--evidence', str(tmp_path / 'e.md')])
+    assert not plain.with_threat_intel and not plain.with_sign_in
+    assert ca.Context(plain, runner=FakeDocker(), http=FakeHttp()).plan() == ca.Context.PLAN
+    args = ca.parse_args(['--head', 'x', '--evidence', str(tmp_path / 'e.md'), '--with-threat-intel'])
+    assert args.with_sign_in, '--with-threat-intel implies --with-sign-in'
+    names = [name for name, _ in ca.Context(args, runner=FakeDocker(), http=FakeHttp()).plan()]
+    assert names.index('intel_watch') == names.index('up') - 1, 'the watcher listens before the first start'
+    at = names.index('import_fixture') + 1
+    assert names[at:at + len(ca.Context.INTEL_PLAN)] == [n for n, _ in ca.Context.INTEL_PLAN]
+    assert names.index('intel_watch_removed') < names.index('down_up'), 'the watcher goes before `down`'
+    assert len(names) == len(ca.Context.PLAN) + len(ca.Context.INTEL_PLAN) + 1, 'no DAST or Run scan step'
+    assert all(name in ca.STEP_TITLES for name in names)
+
+
+def test_with_run_scan_and_dast_the_intel_steps_come_first_and_nothing_else_moves(tmp_path):
+    def names(*extra):
+        args = ca.parse_args(['--head', 'x', '--evidence', str(tmp_path / 'e.md'), *extra])
+        return [name for name, _ in ca.Context(args, runner=FakeDocker(), http=FakeHttp()).plan()]
+
+    intel = {ca.Context.INTEL_WATCH[0]} | {n for n, _ in ca.Context.INTEL_PLAN}
+    for extra in (('--with-run-scan',), ('--with-dast',), ('--with-run-scan', '--with-dast')):
+        both = names(*extra, '--with-threat-intel')
+        assert [n for n in both if n not in intel] == names(*extra)
+        assert both.index('intel_watch_removed') < both.index(names(*extra)[names(*extra).index('import_fixture') + 1])
+
+
+def test_the_keycloak_image_reaches_the_compose_environment(tmp_path, monkeypatch):
+    monkeypatch.setenv('INSTALL_KEYCLOAK_IMAGE', 'inherited:1')
+    plain = ca.parse_args(['--head', 'x', '--evidence', str(tmp_path / 'e.md')])
+    assert 'INSTALL_KEYCLOAK_IMAGE' not in ca.Context(plain, runner=FakeDocker(), http=FakeHttp()).env
+    args = ca.parse_args(['--head', 'x', '--evidence', str(tmp_path / 'e.md'), '--keycloak-image', 'kc:1'])
+    assert ca.Context(args, runner=FakeDocker(), http=FakeHttp()).env['INSTALL_KEYCLOAK_IMAGE'] == 'kc:1'
+
+
+def test_a_green_intel_walk(tmp_path):
+    docker = IntelDocker(before=[event('tls', RUNNER_IP, name='mirror.gcr.io')])
+    ctx = intel_context(tmp_path, docker)
+    results = intel_walk(ctx)
+    assert not failed(results), failed(results)
+    create = next(c for c in docker.calls if c[:2] == ['docker', 'create'])
+    assert create[create.index('--network') + 1] == 'host' and create[create.index('--cap-add') + 1] == 'NET_RAW'
+    assert create[-2:] == ['br-aaaaaaaaaaaa=172.20.0.0/16', 'br-bbbbbbbbbbbb=172.21.0.0/16'], 'its own bridges only'
+    assert ctx.state['browser'].posted == [('http://localhost:8080/config/setup/threat-intel',
+                                            {'csrf_token': 't', 'choice': 'on'})]
+    assert ctx.watcher is None and ctx.sampler is None
+    assert ctx.facts['intel_tmp_max'] == 4096 and ctx.facts['intel_memory']['anon_max'] == 700
+    assert ctx.facts['intel_memory']['anon_end'] == 300 and ca.parse_samples('SAMPLE 11 9 7 0 0 0')['anon_at'] == 11
+    assert any('mirror.gcr.io' in note for note in results['intel_no_request_before'].notes)
+    lines = '\n'.join(ca.intel_measurements(ctx.facts))
+    assert 'not measured' not in lines and '`/` during the download' in lines, lines
+
+
+def test_a_connection_of_web_before_the_answer_fails_that_step(tmp_path):
+    results = intel_walk(intel_context(tmp_path, IntelDocker(before=[event('tcp', WEB_IP)])))
+    assert results['intel_no_request_before'].status == 'fail'
+    assert any('web: tcp 203.0.113.9:443' in note for note in results['intel_no_request_before'].notes)
+
+
+def test_a_fourth_host_after_the_answer_fails(tmp_path):
+    after = [event('tls', WEB_IP, name=host) for host in ca.THREAT_HOSTS] + [event('dns', SCHEDULER_IP, name='x.test')]
+    results = intel_walk(intel_context(tmp_path, IntelDocker(after=after)))
+    assert results['intel_after'].status == 'fail'
+    assert any('scheduler: dns x.test' in note for note in results['intel_after'].notes)
+
+
+def test_a_finding_page_without_a_score_after_the_download_fails(tmp_path):
+    ctx = intel_context(tmp_path, IntelDocker())
+    ctx.state['browser'] = IntelBrowser(ctx.runner, finding_page='<h1>no score</h1>')
+    results = intel_walk(ctx)
+    assert results['intel_after'].status == 'fail'
+    assert any('shows no EPSS score' in note for note in results['intel_after'].notes)
+
+
+def test_a_failed_advisory_download_fails_its_step_and_the_run_goes_on(tmp_path):
+    results = intel_walk(intel_context(tmp_path, IntelDocker(advisory_status='failed')))
+    assert results['intel_advisories'].status == 'fail' and results['intel_footprint'].status == 'pass'
+
+
+def test_a_download_that_never_ends_fails_after_the_timeout(tmp_path):
+    ctx = intel_context(tmp_path, IntelDocker(finish_after=10 ** 9), '--intel-timeout', '20')
+    results = intel_walk(ctx)
+    assert results['intel_advisories'].status == 'fail'
+    assert any('within 20 s' in note for note in results['intel_advisories'].notes)
+
+
+def test_a_web_worker_replaced_during_the_download_fails_the_footprint(tmp_path):
+    docker = IntelDocker()
+    original = docker.answer_question
+
+    def answer_and_kill():
+        original()
+        docker.worker_pid = 99
+
+    docker.answer_question = answer_and_kill
+    results = intel_walk(intel_context(tmp_path, docker))
+    assert results['intel_footprint'].status == 'fail'
+    assert any('web processes changed' in note for note in results['intel_footprint'].notes)
+
+
+def test_the_watcher_is_removed_by_the_clean_up_before_the_project(tmp_path):
+    docker = IntelDocker()
+    ctx = intel_context(tmp_path, docker)
+    ctx.run_step('intel_watch', ctx.step_intel_watch, True)
+    ctx.owned[P1] = True
+    ctx.cleanup()
+    removal = next(i for i, c in enumerate(docker.calls) if c[:3] == ['docker', 'rm', '-f'])
+    down = next(i for i, c in enumerate(docker.calls) if c[:2] == ['docker', 'compose'] and 'down' in c)
+    assert removal < down and ctx.watcher is None
+
+
+def _frame(source, target, protocol, body):
+    ip = bytes([0x45, 0]) + (20 + len(body)).to_bytes(2, 'big') + bytes(5) + bytes([protocol, 0, 0])
+    ip += bytes(int(p) for p in source.split('.')) + bytes(int(p) for p in target.split('.'))
+    return bytes(12) + b'\x08\x00' + ip + body
+
+
+def _tcp(port, flags, data=b''):
+    return (40000).to_bytes(2, 'big') + port.to_bytes(2, 'big') + bytes(8) + bytes([0x50, flags]) + bytes(6) + data
+
+
+def _client_hello(name):
+    sni = (len(name) + 3).to_bytes(2, 'big') + b'\x00' + len(name).to_bytes(2, 'big') + name.encode()
+    extensions = b'\x00\x17\x00\x00' + b'\x00\x00' + len(sni).to_bytes(2, 'big') + sni
+    hello = b'\x03\x03' + bytes(32) + b'\x00' + b'\x00\x02\x13\x01' + b'\x01\x00' \
+        + len(extensions).to_bytes(2, 'big') + extensions
+    # The length fields may claim more than the first segment holds (a large post-quantum ClientHello).
+    return b'\x16\x03\x01\x08\x00' + b'\x01\x00\x07\xfc' + hello
+
+
+def test_the_watcher_reads_connections_names_and_queries_of_the_containers_only():
+    watch = load_watch()
+    nets = [__import__('ipaddress').ip_network('172.20.0.0/16')]
+    syn = watch.read_frame(_frame(WEB_IP, '203.0.113.9', 6, _tcp(443, 0x02)), nets)
+    assert syn == [{'src': WEB_IP, 'dst': '203.0.113.9', 'kind': 'tcp', 'port': 443}]
+    hello = watch.read_frame(_frame(WEB_IP, '203.0.113.9', 6, _tcp(443, 0x18, _client_hello('www.cisa.gov'))), nets)
+    assert [(e['kind'], e['name']) for e in hello] == [('tls', 'www.cisa.gov')]
+    query = bytes(2) + b'\x01\x00\x00\x01' + bytes(6) + b'\x07example\x04test\x00\x00\x01\x00\x01'
+    udp = (5000).to_bytes(2, 'big') + (53).to_bytes(2, 'big') + (8 + len(query)).to_bytes(2, 'big') + bytes(2)
+    asked = watch.read_frame(_frame(WEB_IP, '198.51.100.2', 17, udp + query), nets)
+    assert [(e['kind'], e['name']) for e in asked] == [('dns', 'example.test')]
+    assert watch.read_frame(_frame(WEB_IP, '172.20.0.2', 6, _tcp(5432, 0x02)), nets) == [], 'inside the installation'
+    assert watch.read_frame(_frame('203.0.113.9', WEB_IP, 6, _tcp(443, 0x12)), nets) == [], 'towards a container'
+    assert watch.read_frame(_frame(WEB_IP, '203.0.113.9', 6, _tcp(443, 0x10)), nets) == [], 'a bare acknowledgement'
+    ready, events, stats = ca.parse_watch_log('WATCH-READY {"t": 1}\nnoise\nWATCH {"kind": "tcp"}\nWATCH broken\n'
+                                              'WATCH-STATS {"dropped": 0}\n')
+    assert ready == {'t': 1} and events == [{'kind': 'tcp'}] and stats == {'dropped': 0}
+
+
+def test_the_script_and_the_watcher_name_the_same_markers():
+    watch = load_watch()
+    assert (ca.WATCH_READY, ca.WATCH_EVENT, ca.WATCH_STATS) == (watch.READY, watch.EVENT, watch.STATS)
+
+
+def test_the_hosts_steps_and_switches_are_the_products():
+    from urllib.parse import urlsplit
+
+    from services import intel_onboarding_service as product
+    from services.setting_registry import default_of
+    urls = ('VULN_INTEL_EPSS_URL', 'VULN_INTEL_KEV_URL', 'VULN_INTEL_OSV_BASE_URL')
+    assert ca.THREAT_HOSTS == tuple(urlsplit(default_of(key)).hostname for key in urls)
+    assert (ca.INTEL_EPSS_KEV_STEP, ca.INTEL_ADVISORY_STEP) == (product.EPSS_KEV_STEP, product.ADVISORY_STEP)
+    assert ca.INTEL_DECISION_KEY == product.DECISION_KEY and ca.INTEL_SWITCHES == product.SWITCHES
+    template = (ROOT / 'templates' / 'setup' / '_intel_question.html').read_text(encoding='utf-8')
+    for marker in ('data-intel-question="{{ card.mode }}"', 'data-intel-host>', 'data-intel-source-status="'):
+        assert marker in template, marker

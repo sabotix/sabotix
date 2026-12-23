@@ -55,7 +55,7 @@
     introEyebrow: 'Simulation',
     introQ: 'Who are you?',
     introText: 'Pick who you are. Then watch what happens to you.',
-    start: '\u25B6 start',
+    start: '\u25B6 Play',
     note: '\u201CReal\u201D marks the true state of that CVE. The other options are scenarios, and the rows and scores are samples.',
     introLive: 'Pick an identity to start. Six tracks: React, a container image, Maven, npm, Python and your own code.',
 

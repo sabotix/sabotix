@@ -131,7 +131,8 @@
 .sx-tk { font-family: var(--font-mono); font-size: 0.8rem; font-weight: 600; background: var(--ink); color: var(--canvas); border-radius: var(--radius); padding: 0.1rem 0.55rem; }
 .sx-ch { font-weight: 700; font-size: 1rem; }
 .sx-cp { color: var(--ink-2); font-size: 0.88rem; }
-.sx-gotext { font-family: var(--font-mono); font-size: 0.75rem; font-weight: 600; color: var(--accent); }
+.sx-gotext { margin-top: auto; padding: 0.35rem 0.9rem; border-radius: 99px; background: var(--accent); color: var(--on-accent); font-size: 0.9rem; font-weight: 600; }
+.sx-idcard:hover .sx-gotext { background: var(--spark); color: var(--spark-ink); }
 .sx-note { margin: 0; max-width: 72ch; font-size: 0.82rem; color: var(--ink-2); }
 
 /* ending */

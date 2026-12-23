@@ -2,7 +2,6 @@
 title: Install on Kubernetes
 type: how-to
 audience: [admin]
-public: false
 verified: 0.9.15
 updated: 2026-12-23
 endpoints:
@@ -260,6 +259,8 @@ kubectl -n dashboard-deps exec -it deploy/keycloak -- /opt/keycloak/bin/kcadm.sh
 2. Open `https://dashboard.example.com`, select **Continue**, sign in and set a new password.
 3. Open **Administration › Authentication** and select **Test Connection**.
 
+After sign-in, the dashboard also asks about **Threat intelligence downloads**: whether to download public EPSS, KEV and advisory files. It downloads none of them by itself until you answer ([The question on a new installation](../threat-intel/sources-and-feed.md#first-run-question)).
+
 Keycloak's own administrator, `temp-admin` in the realm `master`, is temporary. Make a permanent one and delete it. [First setup](../start/first-setup.md) lists what to set next.
 
 ## Add a scan runner {#scan-runner}
@@ -395,9 +396,10 @@ The dashboard needs no licence key, and no feature is locked without one. The co
 The dashboard contacts no other host until an administrator turns a path on. The **Connected features** page lists every path, whether it is on and where it goes.
 
 1. Bring the images and the source of the release into your network, and name your registry in `dashboard.yaml` and `deps.yaml`. `charts/dashboard-deps/values.yaml` names the other images.
-2. Upload the EPSS, KEV and OSV advisory files by hand on **Vuln intelligence**.
-3. Give the scan runners their scanner databases from inside your network.
-4. Leave **Settings › Scans › Runner › Scan public repositories without a token** off, as it is at first.
+2. After the first sign-in, select **Keep off** on the card **Threat intelligence downloads**.
+3. Upload the EPSS and KEV files by hand on **Settings › Vuln intelligence**, and the OSV advisory files on **Settings › Advisory**.
+4. Give the scan runners their scanner databases from inside your network.
+5. Leave **Settings › Scans › Runner › Scan public repositories without a token** off, as it is at first.
 
 ## See also {#see-also}
 

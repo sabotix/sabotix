@@ -55,7 +55,7 @@
     introEyebrow: 'Simülasyon',
     introQ: 'Sen kimsin?',
     introText: 'Kim olduğunu seç. Sonra başına gelenleri izle.',
-    start: '\u25B6 başla',
+    start: '\u25B6 Oyna',
     note: '\u201CGerçek\u201D işareti o CVE\u2019nin gerçek durumunu gösterir. Diğer seçenekler senaryo; satırlar ve puanlar örnek.',
     introLive: 'Başlamak için bir kimlik seç. Altı yol var: React, container imajı, Maven, npm, Python ve kendi kodun.',
 

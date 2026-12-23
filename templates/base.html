@@ -207,6 +207,18 @@
                 {{ icon('circle-help', size=14, cls='text-muted') }}
             </a>
 
+            {# The product's website, or the operator's (WEBSITE_URL). The logo keeps the link to the home page; this
+               one is quiet: no border, the instance name only where the bar has room (lg and up). #}
+            {% if website_url %}
+            <a class="btn btn-sm px-2 rounded d-inline-flex align-items-center justify-content-center gap-1 text-muted topbar-website"
+               href="{{ website_url|safe_href }}" rel="noopener noreferrer" target="_blank"
+               title="{{ _('%(site)s website (opens in a new tab)', site=site_name) }}"
+               aria-label="{{ _('%(site)s website (opens in a new tab)', site=site_name) }}" data-website-link="header">
+                {{ icon('globe', size=14) }}
+                <span class="topbar-website-name d-none d-lg-inline-block text-truncate">{{ site_name }}</span>
+            </a>
+            {% endif %}
+
             <!-- Theme Toggle -->
             <button id="themeToggleBtn" class="btn btn-sm btn-light border px-2 rounded" onclick="toggleTheme()"
                     title="{{ _('Switch to dark theme') }}" aria-label="{{ _('Switch to dark theme') }}"
@@ -257,13 +269,22 @@
             </div>
             {# OSS-01 R-02 (AGPL section 13): the licence and the source of this version, shown when the installation has
                an address for the source (the published tree always has one; an operator can set their own). Without
-               an address the line is not shown at all. The address is http(s) by construction
-               (services/product_identity.source_code_url) and goes through |safe_href all the same. #}
-            {% if source_code_url %}
-            <div class="d-flex align-items-center justify-content-center gap-2 mt-1" data-source-footer>
-                <span data-licence>{{ _('Licensed under %(licence)s', licence=licence_name) }}</span>
-                <span aria-hidden="true">&middot;</span>
-                <a href="{{ source_code_url|safe_href }}" class="d-inline-flex align-items-center gap-1" rel="noopener noreferrer" target="_blank" data-source-link>{{ icon('code', size=12) }}{{ _('Source code') }}</a>
+               an address the licence line and the source link are not shown at all. The website link sits beside them
+               and needs only its own address. Both addresses are http(s) by construction
+               (services/product_identity) and go through |safe_href all the same. #}
+            {% if source_code_url or website_url %}
+            <div class="d-flex flex-wrap align-items-center justify-content-center gap-2 mt-1">
+                {% if source_code_url %}
+                <div class="d-flex flex-wrap align-items-center justify-content-center gap-2" data-source-footer>
+                    <span data-licence>{{ _('Licensed under %(licence)s', licence=licence_name) }}</span>
+                    <span aria-hidden="true">&middot;</span>
+                    <a href="{{ source_code_url|safe_href }}" class="d-inline-flex align-items-center gap-1" rel="noopener noreferrer" target="_blank" data-source-link>{{ icon('code', size=12) }}{{ _('Source code') }}</a>
+                </div>
+                {% endif %}
+                {% if source_code_url and website_url %}<span aria-hidden="true">&middot;</span>{% endif %}
+                {% if website_url %}
+                <a href="{{ website_url|safe_href }}" class="d-inline-flex align-items-center gap-1" rel="noopener noreferrer" target="_blank" title="{{ _('%(site)s website (opens in a new tab)', site=site_name) }}" data-website-link="footer">{{ icon('globe', size=12) }}{{ site_name }}</a>
+                {% endif %}
             </div>
             {% endif %}
         </footer>

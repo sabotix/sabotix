@@ -112,3 +112,30 @@ def test_a_kubernetes_api_group_is_not_the_deployment_directory(tmp_path):
     assert _scan(tmp_path) == []
     _write(tmp_path, 'en/install/installation-guide/index.html', 'see .k8s for the values\n')
     assert any('.k8s' in line for line in _scan(tmp_path))
+
+
+def test_the_note_that_the_images_open_soon_goes_under_the_first_heading():
+    import hooks_public  # needs the docs group, like hooks above
+    for lang in ('en', 'tr'):
+        for page in PAGES:
+            text = (CONTENT / lang / f'{page}.md').read_text(encoding='utf-8')
+            marked = hooks_public.images_soon_note(text, lang, f'{page}.md')
+            note = f'!!! warning "{hooks_public.IMAGES_SOON[lang][0]}"'
+            assert marked.count(note) == 1, f'{lang}/{page}'
+            assert marked.index('\n# ') < marked.index(note) < marked.index('\n## '), f'{lang}/{page}'
+
+
+def test_the_installation_pages_are_public():
+    for lang in ('en', 'tr'):
+        for page in PAGES:
+            assert 'public: false' not in (CONTENT / lang / f'{page}.md').read_text(encoding='utf-8'), f'{lang}/{page}'
+
+
+def test_the_repository_link_goes_at_the_end_of_the_header(monkeypatch, tmp_path):
+    import hooks_public
+    (tmp_path / 'services').mkdir()
+    (tmp_path / 'services' / 'product_identity.py').write_text("SOURCE_REPOSITORY_URL = 'https://git.example/a/b'\n", encoding='utf-8')
+    monkeypatch.setattr(hooks_public.common, 'REPO_ROOT', tmp_path)
+    output = hooks_public.add_repository_link('<header><nav>x</nav>\n</header><nav></nav>', 'en', 'index.md')
+    assert output.index('x') < output.index('href="https://git.example/a/b"') < output.index('</header>')
+    assert output.count('git.example') == 1

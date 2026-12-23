@@ -9,12 +9,28 @@
   <meta name="description" content="Collects your scanners' reports into one data model, scores each finding with project context and threat intelligence, and leaves the decisions to people. Self-hosted, free software under AGPL-3.0-only.">
   <link rel="alternate" hreflang="en" href="https://sabotix.app/">
   <link rel="alternate" hreflang="tr" href="https://sabotix.app/tr/">
+  <link rel="canonical" href="https://sabotix.app/">
+  <link rel="alternate" hreflang="x-default" href="https://sabotix.app/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Sabotix">
+  <meta property="og:url" content="https://sabotix.app/">
+  <meta property="og:title" content="1,000 findings. 7 decisions.">
+  <meta property="og:description" content="Collects your scanners' reports into one data model, scores each finding with project context and threat intelligence, and leaves the decisions to people. Self-hosted, free software under AGPL-3.0-only.">
+  <meta property="og:image" content="https://sabotix.app/assets/share-en.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
   <link rel="stylesheet" href="assets/landing.css">
   <link rel="stylesheet" href="assets/story.css">
   <script src="assets/story-data.en.js" defer></script>
   <script src="assets/story.js" defer></script>
   <script src="assets/field.js" defer></script>
+  <script src="assets/wheel.js" defer></script>
+  <script src="assets/counter.js" defer></script>
+  <!-- github:start -->
+  <script src="assets/github.js" defer></script>
+  <!-- github:end -->
   <!-- demo-form:start -->
   <link rel="stylesheet" href="assets/demo.css">
   <script src="assets/demo.js" defer></script>
@@ -33,6 +49,9 @@
       <a href="#demo"><span class="demo-long">Request a demo</span><span class="demo-short">Demo</span></a>
       <!-- demo-form:end -->
       <a href="https://docs.sabotix.app/en/">Docs</a>
+      <!-- github:start -->
+      <a class="gh-link" href="https://github.com/sabotix/sabotix"><svg class="gh" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg><span class="gh-name">GitHub</span><span class="stars" data-stars hidden>★ <b></b><span class="sr"> stars</span></span></a>
+      <!-- github:end -->
       <a href="/tr/" lang="tr" hreflang="tr">Türkçe</a>
     </nav>
   </header>
@@ -40,9 +59,27 @@
   <div class="hero" id="top">
     <!-- The picture (assets/field.js) draws 1,000 sample findings by score; without JavaScript the text stands alone. -->
     <section class="opening" aria-labelledby="hero-title">
-      <h1 id="hero-title">1,000 findings.<br>7 decisions.</h1>
+      <h1 id="hero-title"><span id="hero-count"><span class="sr">1,000</span><b aria-hidden="true">1,000</b> findings.</span><br>7 decisions.</h1>
       <p>Sabotix merges your scanners' reports, scores every finding, and brings people only what needs a person.</p>
-      <p class="actions"><a class="btn btn-primary" href="#story">See it work</a> <a class="btn" href="https://docs.sabotix.app/en/">Read the docs</a></p>
+      <p class="actions"><a class="btn btn-primary" href="https://demo.sabotix.app/">Try the live demo</a> <a class="btn" href="#story">See it work</a></p>
+    </section>
+    <!-- The wheel (assets/wheel.js): famous CVEs take another turn. -->
+    <section class="wheel" id="wheel" aria-label="A Ferris wheel of famous CVEs">
+      <svg class="wheel-legs" viewBox="-240 -240 480 500" aria-hidden="true" focusable="false"><path d="M0 0L-80 260M0 0L80 260"/></svg>
+      <div class="wheel-ring">
+        <svg viewBox="-240 -240 480 480" aria-hidden="true" focusable="false"><circle r="180"/><circle r="150"/><path d="M0 0L0.0 -180.0"/><path d="M0 0L127.3 -127.3"/><path d="M0 0L180.0 -0.0"/><path d="M0 0L127.3 127.3"/><path d="M0 0L0.0 180.0"/><path d="M0 0L-127.3 127.3"/><path d="M0 0L-180.0 0.0"/><path d="M0 0L-127.3 -127.3"/></svg>
+        <ul>
+          <li class="cabin-arm a0"><div class="cabin" data-id="CVE-2026-142748"><span class="cabin-face" aria-hidden="true">⚖️</span><b>NemesIIS</b><span class="cabin-line">Patched on Tuesday. Everywhere by Wednesday.</span></div></li>
+          <li class="cabin-arm a1"><div class="cabin" data-id="CVE-2026-111497"><span class="cabin-face" aria-hidden="true">🥖</span><b>Node2Shell</b><span class="cabin-line">Brotli means bread roll. It ate the server.</span></div></li>
+          <li class="cabin-arm a2"><div class="cabin" data-id="CVE-2021-44228"><span class="cabin-face" aria-hidden="true">🪵</span><b>Log4Shell</b><span class="cabin-line">Logged one line. Ate your weekend.</span></div></li>
+          <li class="cabin-arm a3"><div class="cabin" data-id="CVE-2026-109618"><span class="cabin-face" aria-hidden="true">🐘</span><b>php2shell</b><span class="cabin-line">Ran out of memory. Not out of ideas.</span></div></li>
+          <li class="cabin-arm a4"><div class="cabin" data-id="CVE-2026-123007"><span class="cabin-face" aria-hidden="true">🏋️</span><b>nginx2root</b><span class="cabin-line">Send it 128 GB. Still not root.</span></div></li>
+          <li class="cabin-arm a5"><div class="cabin" data-id="CVE-2026-114938"><span class="cabin-face" aria-hidden="true">☕</span><b>Java4Shell</b><span class="cabin-line">Java again. Bring coffee.</span></div></li>
+          <li class="cabin-arm a6"><div class="cabin" data-id="CVE-2021-34527"><span class="cabin-face" aria-hidden="true">🖨️</span><b>PrintNightmare</b><span class="cabin-line">It is always the printer.</span></div></li>
+          <li class="cabin-arm a7"><div class="cabin" data-id="CVE-2025-55182"><span class="cabin-face" aria-hidden="true">⚛️</span><b>React2Shell</b><span class="cabin-line">A front-end library. A back-end problem.</span></div></li>
+        </ul>
+      </div>
+      <div class="wheel-hub"><span aria-hidden="true" class="wheel-id"></span><span aria-hidden="true" class="wheel-line"></span><button type="button" data-pause="Pause" data-play="Spin">Pause</button></div>
     </section>
     <div class="field" id="field" role="img" aria-label="Sample data: 1,000 findings placed by score from 0 to 1000. Seven stand apart at the high end."></div>
     <p class="axis"><span>Score 0</span><span>Sample data</span><span>1000</span></p>
@@ -51,6 +88,7 @@
   <main id="main" tabindex="-1">
     <section id="story" class="band story" aria-labelledby="story-title">
       <h2 id="story-title">If you were a vulnerability</h2>
+      <p class="play-hint"><b>Interactive</b> Pick a vulnerability, make its choices, and see how it ends.</p>
       <!-- The script (assets/story.js, text in assets/story-data.en.js) replaces the contents of the mount.
            Without JavaScript, this fallback stays. -->
       <div id="story-mount" class="story-mount">
@@ -75,14 +113,32 @@
 
     <section class="band own" aria-labelledby="own-title">
       <h2 id="own-title">Your servers. Your data.</h2>
-      <p>Free software, self-hosted, no paid tier. It also runs without internet access. The source code opens soon on GitHub.</p>
-      <p class="actions"><a class="btn btn-primary" href="https://docs.sabotix.app/en/">Read the docs</a></p>
+      <p>Free software, self-hosted, no paid tier. It also runs without internet access.
+        <!-- github-soon:start -->
+        The source code opens soon on GitHub.
+        <!-- github-soon:end -->
+        <!-- github:start -->
+        The source code is on GitHub.
+        <!-- github:end -->
+      </p>
+      <p class="actions">
+        <!-- github:start -->
+        <a class="btn btn-primary" href="https://github.com/sabotix/sabotix"><svg class="gh" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg>Star on GitHub</a>
+        <!-- github:end -->
+        <a class="btn" href="https://docs.sabotix.app/en/">Read the docs</a>
+      </p>
     </section>
 
     <section id="features" class="band features" aria-labelledby="features-title">
       <h2 id="features-title">Your SecOps process.<br>One product.</h2>
       <p class="lead">On its own, Sabotix runs vulnerability management for the whole organisation, from the first scan to the audit.</p>
-      <ol class="chain"><li>Scan</li><li>Merge</li><li>Score</li><li>Decide</li><li>Fix</li><li>Verify</li><li>Prove</li></ol>
+      <dl class="steps">
+        <div><dt>Collects</dt><dd>Reads the reports of more than twenty scanners from CI, an API or an upload, and runs scans itself.</dd></div>
+        <div><dt>Prioritises</dt><dd>Turns severity, project context, EPSS and CISA KEV into one score, with SLA deadlines.</dd></div>
+        <div><dt>Decides</dt><dd>False positives and risk acceptances go through approval, and nobody approves their own.</dd></div>
+        <div><dt>Connects</dt><dd>GitLab, GitHub, Azure DevOps, Bitbucket, Jira, e-mail, Slack, Microsoft Teams and SIEM.</dd></div>
+        <div><dt>Reports</dt><dd>Posture and flow analytics, scan reports, scheduled reports and an audit log.</dd></div>
+      </dl>
       <div class="big">
         <article>
           <div class="demo score" aria-hidden="true"><b>905</b><span class="bar"><i class="sev"></i><i class="threat"></i><i class="ctx"></i></span><small>severity</small><small>threat</small><small>context</small></div>

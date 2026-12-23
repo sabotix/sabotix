@@ -66,6 +66,7 @@ separate jobs did. The dates are UTC dates (`utc_today`): at 05:15 Turkey time t
 """
 import gc
 import logging
+import threading
 
 logger = logging.getLogger(__name__)
 
@@ -447,11 +448,34 @@ def _steps():
 INTEL_CHAIN_STEPS = tuple(name for name, _step in _steps())
 
 
+#: INTEL-ON-01: the steps the first download runs, when an administrator turns the downloads on: the chain's two
+#: direct downloads. They are the chain's own steps, with their switches, daily claims and `job_run` records.
+FIRST_FETCH_STEPS = ('vuln_intel_fetch', 'advisory_intel_fetch')
+
+
 def run_intel_chain(app):
     """Run the steps in order, each after the one before it has ended, each in an app context of its own."""
+    _run_steps(app, _steps())
+
+
+def run_first_fetch(app):
+    """INTEL-ON-01: EPSS and KEV, then the advisories, now instead of at the next chain. No claim or rule of its own: a
+    day one of the two steps already claimed is not downloaded again, by this or by the chain."""
+    _run_steps(app, [(name, step) for name, step in _steps() if name in FIRST_FETCH_STEPS])
+
+
+def start_first_fetch(app):
+    """`run_first_fetch` on a thread of its own, so the request that turned the downloads on returns at once."""
+    thread = threading.Thread(target=run_first_fetch, args=(app,), daemon=True, name='intel_first_fetch')
+    thread.start()
+    return thread
+
+
+def _run_steps(app, steps):
+    """The chain's loop: each step in an app context of its own, a failed one logged and the next still run."""
     from models import db
     from services import licence_gate
-    for name, step in _steps():
+    for name, step in steps:
         with app.app_context():
             try:
                 # PROD-05 (K18 b): an installation without a valid licence runs only the first step, which asks the

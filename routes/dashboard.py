@@ -318,10 +318,13 @@ def index():
     # then one EXISTS decides: a person without access to any Project sees the text they see today.
     installation_empty = _installation_empty() if not products else False
     from models import db
-    from services import setup_checklist
+    from services import intel_onboarding_service, setup_checklist
     setup_card = setup_checklist.card(db.session, current_user)
+    # INTEL-ON-01: the threat intelligence question, then its download's state; nothing is read for other roles.
+    intel_card = intel_onboarding_service.card(db.session, current_user)
 
     return render_template('index.html', installation_empty=installation_empty, setup_card=setup_card,
+                           intel_card=intel_card,
                            products=filtered, stats=g_stats, current_month=month,
                            product_types=available_types, current_type=selected_type, 
                            current_q=request.args.get('q', ''), current_person=request.args.get('person', ''),

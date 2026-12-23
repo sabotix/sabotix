@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { afterEach, beforeEach, describe, test } from 'node:test';
 
-import worker, { CONSENT_TEXT_VERSION, MAX_BODY_BYTES, PATH, retentionCutoff, validate } from '../src/worker.js';
+import worker, { CONSENT_TEXT_VERSION, MAX_BODY_BYTES, PATH, retentionCutoff, STARS_PATH, validate } from '../src/worker.js';
 
 const SITE = 'https://sabotix.app';
 const MIGRATION = readFileSync(new URL('../migrations/0001_demo_requests.sql', import.meta.url), 'utf8');
@@ -86,6 +86,37 @@ const noPersonalData = () => {
     }
   }
 };
+
+describe('the star count', () => {
+  const ask = async (fetching, method = 'GET') => {
+    const calls = [];
+    globalThis.fetch = async (url, options) => { calls.push({ url: String(url), headers: options.headers }); return fetching(); };
+    const request = new Request(SITE + STARS_PATH, { method, headers: { 'CF-Connecting-IP': '203.0.113.7', 'User-Agent': 'Probe/1.0' } });
+    const response = await worker.fetch(request, {}, context());
+    return { calls, response, text: await response.text() };
+  };
+
+  test('is passed on, kept for an hour, and tells GitHub nothing about the visitor', async () => {
+    const { calls, response, text } = await ask(() => new Response(JSON.stringify({ stargazers_count: 128 })));
+    assert.deepEqual(JSON.parse(text), { stars: 128 });
+    assert.equal(response.headers.get('Cache-Control'), 'public, max-age=3600');
+    assert.equal(calls.length, 1);
+    assert.ok(!JSON.stringify(calls).includes('203.0.113.7') && !JSON.stringify(calls).includes('Probe'));
+  });
+
+  test('is null when GitHub refuses, fails or sends something else', async () => {
+    for (const fetching of [() => new Response('{}', { status: 404 }), () => { throw new Error('down'); },
+      () => new Response('<html>'), () => new Response('{"stargazers_count":"<b>"}')]) {
+      const { response, text } = await ask(fetching);
+      assert.equal(response.status, 200);
+      assert.deepEqual(JSON.parse(text), { stars: null });
+    }
+  });
+
+  test('answers GET only', async () => {
+    assert.equal((await ask(() => new Response('{}'), 'POST')).response.status, 405);
+  });
+});
 
 describe('a valid request', () => {
   test('is stored with the consent off unless ticked, and nothing about the connection', async () => {

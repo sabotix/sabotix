@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% import 'partials/components.html' as ui %}
 {% from 'partials/icons.html' import icon %}
+{% import 'setup/_intel_question.html' as intel_ui %}
 
 {#- ONBOARD-01 part A: the setup checklist. Every row is read from the installation when the page is drawn
     (services/setup_checklist.py); nothing about progress is stored, no connection is tested from here and nothing
@@ -15,6 +16,8 @@
 <div class="d-flex flex-column gap-3 mb-4" data-setup-checklist>
   {{ ui.page_head(_('Setup checklist'),
                   subtitle=_('What this installation has set up, read from its current state. No step is forced, and no step blocks another.')) }}
+
+  {{ intel_ui.intel_question(intel_card) }}
 
   {% for group, label, rows in groups %}
   <div class="card" data-setup-group="{{ group }}">

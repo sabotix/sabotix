@@ -1,4 +1,4 @@
-Sabotix scan runner 0.9.16: written offer for source code
+Sabotix scan runner 0.9.18: written offer for source code
 ==========================================================
 
 This image contains software that is distributed under licences which ask us to make its source code

@@ -218,14 +218,16 @@
 
         // Send Manager Report Confirmation & Loading State
         const confirmSendBtn = document.getElementById('sendManagerReportModalConfirmBtn');
-        if (confirmSendBtn) {
-            confirmSendBtn.addEventListener('click', () => {
+        const sendForm = document.getElementById('sendManagerReportForm');
+        if (confirmSendBtn && sendForm) {
+            // requestSubmit, not submit(): the unsaved-changes bar (secops.js) sees the submit and may hold it.
+            confirmSendBtn.addEventListener('click', () => sendForm.requestSubmit());
+            sendForm.addEventListener('submit', (event) => setTimeout(() => {
+                if (event.defaultPrevented) return;  // held: the button stays usable
                 confirmSendBtn.disabled = true;
                 confirmSendBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>';
                 confirmSendBtn.appendChild(document.createTextNode(T.sending));
-                const form = document.getElementById('sendManagerReportForm');
-                if (form) form.submit();
-            });
+            }, 0));
         }
     }
 

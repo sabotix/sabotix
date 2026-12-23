@@ -3,7 +3,7 @@ title: Görünüm ve marka, varsayılan dil ve sayfa ipuçları
 type: how-to
 audience: [admin, sec_admin]
 verified: 0.9.13
-updated: 2026-12-22
+updated: 2026-12-23
 endpoints:
   - config.settings
   - branding.get_logo
@@ -18,6 +18,7 @@ settings:
   - HEADER_TEXT
   - FOOTER_TEXT
   - SOURCE_CODE_URL
+  - WEBSITE_URL
   - DEFAULT_LOCALE
   - HINTS_ENABLED
   - HINTS_DEFAULT_FREQUENCY
@@ -50,6 +51,10 @@ Bu sayfada site adını belirler, üst bant ve alt bilgi metni ekler, logo ve fa
 
 Bant içerikleri, görüntülenmeden önce güvenli olmayan HTML ve komut dosyalarını temizlemek amacıyla otomatik olarak filtreden geçirilir.
 
+### Birden çok bölümü olan sayfayı kaydetme {#unsaved-changes}
+
+Bir ayar sayfasında ayrı ayrı kaydedilen birkaç kısım olabilir: kendi **Değişiklikleri kaydet** çubuğu olan üstteki alanlar ve her biri kendi **Değişiklikleri kaydet** düğmesine sahip alttaki bölümler. Bir kısımda kaydedilmemiş değişiklik varken başka birinin düğmesine basarsanız henüz hiçbir şey gönderilmez; sayfanın altındaki çubuk hangi değişikliklerin kaydedilmediğini söyler. Değişiklikleri korumak için **Değişiklikleri kaydet**'e (birden çok kısımda değişiklik varsa **Tümünü kaydet**'e), onları bırakıp devam etmek için **Kaydetmeden devam et**'e, sayfada kalmak için **İptal**'e tıklayın.
+
 ### Logo ve favicon yükleme {#uploading-logo-and-favicon}
 
 Panel logoyu ve favicon'u veritabanında saklar; böylece panelin her kopyası aynı görselleri gösterir.
@@ -69,17 +74,29 @@ Görsel öğeleri varsayılan sistem simgelerine döndürmek için:
 
 Tarayıcılar logoyu ve favicon'u bir saate kadar saklar; bu yüzden bir sıfırlama açık bir tarayıcıda o kadar geç görünebilir.
 
-## Lisans ve kaynak kod bağlantısı {#source-code-link}
+## Lisans, kaynak kod ve web sitesi bağlantıları {#source-code-link}
 
 Ürün özgür yazılımdır ve GNU Affero Genel Kamu Lisansı sürüm 3 (AGPL-3.0) ile lisanslıdır. Bu lisans, paneli ağ üzerinden kullanan herkese, kullandığı sürümün kaynak koduna erişme hakkı tanır. Bu nedenle, kurulumun kaynağı için bir adresi varsa sayfanın alt bilgisinde lisans belirtilir ve **Kaynak kod** bağlantısı görünür.
 
 Bağlantı varsayılan olarak çalıştırdığınız sürümün içinde bulunan adrese gider. Değiştirilmiş bir sürüm çalıştırıyorsanız bağlantıyı kendi kaynağınıza yöneltin:
 
 1. **Sistem yönetimi › Görünüm ve marka** sayfasını açın.
-2. **Sistem yönetimi › Görünüm ve marka › Kaynak kod bağlantısı** bölümünde **Kaynak kod adresi** (`SOURCE_CODE_URL`, varsayılan boş) alanına adresi girin. Adres http ya da https olmalıdır; örneğin çatalınızın (fork) sayfası.
+2. **Sistem yönetimi › Görünüm ve marka › Bağlantılar** bölümünde **Kaynak kod adresi** (`SOURCE_CODE_URL`, varsayılan boş) alanına adresi girin. Adres http ya da https olmalıdır; örneğin çatalınızın (fork) sayfası.
 3. **Değişiklikleri kaydet** düğmesini seçin.
 
-Alanın yanındaki **Sıfırla** düğmesi yerleşik adresi geri getirir. Yerleşik adresi olmayan bir sürüm, siz bir adres girene kadar lisans satırını da bağlantıyı da göstermez. Giriş sayfasında bu bağlantı yer almaz.
+Alanın yanındaki **Sıfırla** düğmesi yerleşik adresi geri getirir. Yerleşik adresi olmayan bir sürüm, siz bir adres girene kadar lisans satırını da bağlantıyı da göstermez. Giriş sayfasında kaynak kod bağlantısı yer almaz.
+
+### Web sitesi bağlantısı {#website-link}
+
+Panel; üst çubukta yardım düğmesinin yanında, sayfanın alt bilgisinde ve giriş sayfasında ürünün web sitesine bağlantı verir. Bağlantıda site adınız yazar (dar ekranda üst çubukta yalnız bir simge görünür) ve bağlantı yeni sekmede açılır. Panelin kendisi o web sitesine hiçbir şey göndermez.
+
+Bağlantıyı başka bir adrese, örneğin güvenlik ekibinizin sayfasına yöneltmek için:
+
+1. **Sistem yönetimi › Görünüm ve marka** sayfasını açın.
+2. **Sistem yönetimi › Görünüm ve marka › Bağlantılar** bölümünde **Web sitesi adresi** (`WEBSITE_URL`, varsayılan boş) alanına adresi girin. Adres http ya da https olmalıdır.
+3. **Değişiklikleri kaydet**'e tıklayın.
+
+Boş alan, çalıştırdığınız sürümün içinde bulunan adres demektir; alanın yanındaki **Sıfırla** ona döner. Yerleşik adresi olmayan bir sürüm, siz bir adres girene kadar web sitesi bağlantısı göstermez.
 
 ## Varsayılan dili ayarlama {#default-language}
 

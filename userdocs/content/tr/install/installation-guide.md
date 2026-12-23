@@ -2,7 +2,6 @@
 title: Kubernetes'e kurulum
 type: how-to
 audience: [admin]
-public: false
 verified: 0.9.15
 updated: 2026-12-23
 endpoints:
@@ -260,6 +259,8 @@ kubectl -n dashboard-deps exec -it deploy/keycloak -- /opt/keycloak/bin/kcadm.sh
 2. `https://dashboard.example.com` adresini açın, **Devam et**'i seçin, giriş yapın ve yeni bir parola belirleyin.
 3. **Sistem yönetimi › Kimlik doğrulama** sayfasını açın ve **Bağlantıyı test et**'i seçin.
 
+Girişten sonra panel ayrıca **Zafiyet istihbaratı indirmeleri** sorusunu sorar: herkese açık EPSS, KEV ve güvenlik duyurusu dosyaları indirilsin mi. Siz cevaplayana kadar bunların hiçbirini kendiliğinden indirmez ([Yeni kurulumdaki soru](../threat-intel/sources-and-feed.md#first-run-question)).
+
 Keycloak'ın kendi yöneticisi, `master` realm'indeki `temp-admin`, geçicidir. Kalıcı bir yönetici oluşturun ve onu silin. Sırada ne ayarlanacağını [İlk kurulum](../start/first-setup.md) sayfası listeler.
 
 ## Tarama runner'ı ekleyin {#scan-runner}
@@ -395,9 +396,10 @@ Panel lisans anahtarı istemez ve hiçbir özellik lisans olmadan kilitlenmez. K
 Panel, bir yönetici bir yolu açana kadar başka bir ana makineye bağlanmaz. **Dış bağlantılar** sayfası her yolu, açık olup olmadığını ve nereye gittiğini listeler.
 
 1. İmajları ve sürümün kaynağını ağınıza taşıyın, `dashboard.yaml` ile `deps.yaml` içinde kendi registry adresinizi yazın. Diğer imajları `charts/dashboard-deps/values.yaml` adlandırır.
-2. EPSS, KEV ve OSV güvenlik duyurusu dosyalarını **Zafiyet istihbaratı** sayfasından elle yükleyin.
-3. Tarama runner'larına tarayıcı veritabanlarını ağınızın içinden verin.
-4. **Ayarlar › Taramalar › Runner › Herkese açık depoları token olmadan tara** ayarını, başlangıçta olduğu gibi kapalı bırakın.
+2. İlk girişten sonra **Zafiyet istihbaratı indirmeleri** kartında **Kapalı kalsın**'ı seçin.
+3. EPSS ve KEV dosyalarını **Ayarlar › Zafiyet istihbaratı** sayfasından, OSV güvenlik duyurusu dosyalarını **Ayarlar › Güvenlik duyurusu** sayfasından elle yükleyin.
+4. Tarama runner'larına tarayıcı veritabanlarını ağınızın içinden verin.
+5. **Ayarlar › Taramalar › Runner › Herkese açık depoları token olmadan tara** ayarını, başlangıçta olduğu gibi kapalı bırakın.
 
 ## Ayrıca bakın {#see-also}
 

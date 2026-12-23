@@ -4,5 +4,5 @@ description: The dashboard - a web Deployment and a scheduler Deployment. Postgr
 type: application
 version: 0.1.0
 # The application version this chart was written for; the default image tag.
-appVersion: "0.9.16"
+appVersion: "0.9.18"
 kubeVersion: ">=1.30.0-0"

@@ -2,6 +2,49 @@
 
 ## [Unreleased]
 
+## [0.9.18] - 2026-12-23
+
+- Enter in a settings field saves; it used to delete a saved value of that section.
+- A settings page asks before it drops unsaved changes.
+- The header, the footer and the sign-in page link to the website, and an administrator can change the address.
+
+### Added
+- The page header (beside the help button), the page footer and the sign-in page link to the product's website by default, under the instance name. A new setting, **Website address** (`WEBSITE_URL`, Instance branding > Links, admin only), points the link elsewhere. The page itself sends no request there.
+
+### Changed
+- The "Source code link" section of Instance branding is now called "Links".
+
+### Fixed
+- Pressing Enter in a field of a settings section saves the section. It used to press the first **Reset** button and delete a saved value.
+- On a settings page, saving one section no longer drops the unsaved changes of another without a word: the bar at the bottom says which changes are not saved and offers to save them, to continue without them, or to cancel.
+
+## [0.9.17] - 2026-12-23
+
+- A new installation asks an administrator once whether to download EPSS scores, the CISA KEV catalogue and security advisories, and starts at once.
+- The EPSS and KEV downloads take far less memory, the nightly run included.
+- Dependencies with known vulnerabilities are updated.
+
+### Added
+- A new installation asks an administrator whether to turn on the EPSS, CISA KEV and advisory downloads: what is downloaded, from where, how often and what is sent. "Turn on and download now" fetches at once instead of at the next 05:15; nothing is requested before the answer. An upgraded installation with one of the two switches off is asked once, and no setting changes by itself (INTEL-ON-01).
+- The Compose acceptance run can answer the threat intelligence question and measure the first download (`scripts/compose_acceptance.py --with-threat-intel`): connections to other hosts before and after the answer, load times, web memory, `/tmp`, database growth, web workers and page answers. `--keycloak-image` names the Keycloak image of a run with `--image` (INTEL-ON-01 part G).
+
+### Changed
+- The landing page has a sitemap, a robots.txt, canonical addresses and an image for shared links (OSS-01).
+- The shared account of a public demo sees the menus and pages a security administrator sees, administrator pages excepted, and changes nothing: one guard refuses every write outside a list of three (sign-in, sign-out, language) and every page not listed as open, with "This is a demo; changes are switched off." and a link to ask for a demo (`DEMO_REQUEST_URL`, chart value `demo.requestUrl`). Its stored role stays `manager`; names, e-mail addresses and API token prefixes of real accounts are taken out of what it is sent; it can neither make nor use an API token. The strip and the sign-in note say the account is limited. Nothing changes where `DEMO_SHARED_ACCOUNT` is not set (SITE-01).
+- The landing page says in five lines what the product does, and marks the vulnerability story as interactive (OSS-01).
+- The findings in the landing page's title keep growing and flood after 20 seconds; the seven decisions stay (OSS-01).
+- The landing page opens with a Ferris wheel of famous CVEs; it can be paused (OSS-01).
+- The landing page's first button opens the live demo (OSS-01).
+- The landing page can link to the public repository with its star count, asked by the site and not by the reader's browser. Off until the repository is public (OSS-01).
+- The public guide has the installation pages. While the published images cannot be pulled without a sign-in they carry a note, and the guide's header links to the public repository (OSS-01).
+
+### Fixed
+- The first threat intelligence download no longer takes about 1.4 GiB of memory: the EPSS and CISA KEV ingests read and write in chunks without one object per CVE, the same for the nightly run, Fetch now and uploads (INTEL-ON-01).
+- The threat intelligence question is a list instead of a table, so the hosts are readable on a phone (INTEL-ON-01).
+- Dependencies with known vulnerabilities are updated: flask 3.1.3, pypdf 7.4.2 and svglib 2.6.0 in the application, certifi 2026.11.20 in the scan runner, pymdown-extensions 11.0.1 in the documentation tools.
+- `demo.sh status` no longer stops after the version line (SITE-01).
+- `outside-check.sh` of the public demo asks again when a connection drops instead of stopping halfway (SITE-01).
+
 ## [0.9.16] - 2026-12-23
 
 - The upgrade plan follows the live KEV list: packages with known exploited vulnerabilities are marked and rank higher.

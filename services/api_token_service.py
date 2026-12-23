@@ -5,6 +5,7 @@ import logging
 import threading
 from datetime import datetime, timezone, timedelta
 from models import db, ApiToken, ApiTokenScope
+from services import demo_mode
 from services.settings_service import SettingsService
 
 logger = logging.getLogger(__name__)
@@ -126,6 +127,8 @@ def generate_api_token(name: str, scopes: str = "read,import,gate", created_by_e
         self_service=bool(self_service),
         created_by_user_id=created_by_user_id,
     )
+    if demo_mode.owns_token(token):
+        raise PermissionError('the shared account of a public demo has no API token')
     db.session.add(token)
     db.session.flush()
     for project_id in dict.fromkeys(project_ids or ()):
@@ -290,6 +293,8 @@ def resolve_api_token(raw_token: str) -> ApiToken | LegacyTokenWrapper | None:
              .first())
     if token:
         if hmac.compare_digest(token.token_hash, target_hash):
+            if demo_mode.owns_token(token):     # SITE-01: the shared account of a public demo has no token
+                return None
             if token.self_service and not self_service_creator_allows(token):
                 _note_lost_access_refusal(token)
                 return None

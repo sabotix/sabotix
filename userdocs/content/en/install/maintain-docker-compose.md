@@ -2,7 +2,6 @@
 title: Run and maintain the Docker Compose installation
 type: how-to
 audience: [admin]
-public: false
 verified: 0.9.15
 updated: 2026-12-23
 endpoints: []

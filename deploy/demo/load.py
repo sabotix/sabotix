@@ -31,20 +31,34 @@ SETTINGS = {
     'ISSUE_RULES_ENABLED': 'false',
     'INTEGRATION_WEBHOOKS_ENABLED': 'false',
     'RENOVATE_REFRESH_ENABLED': 'false',
+    # INTEL-ON-01: the first-run question about threat intelligence downloads is recorded as answered, so no card is
+    # drawn and nobody can start a download that would replace the seeded EPSS and KEV values. The two switches stay as
+    # the migrations seed them: off.
+    'THREAT_INTEL_DOWNLOADS_DECISION': 'off',
 }
 
+#: Where a visitor asks for a demo of their own. `{: ...}` is Markdown's attribute list: the link opens a new tab, and the
+#: sanitizer adds the `rel`.
+_ASK_EN = '**[Request a demo](https://sabotix.app/#demo){: target="_blank"}**'
+_ASK_TR = '**[Demo isteyin](https://sabotix.app/tr/#demo){: target="_blank"}**'
+
 #: Shown on every page after sign-in (the branding setting HEADER_TEXT). One text for both languages: the setting is not
-#: translated.
-BANNER = ('**Demo** · sample data of the fictitious company Wobblewick Freight · AI reviews made beforehand · reset every night  \n'
-          '**Demo** · hayali Wobblewick Freight şirketinin örnek verisi · AI incelemeleri önceden yapıldı · her gece sıfırlanır')
+#: translated. One paragraph of three lines: the strip lays paragraphs side by side.
+BANNER = ('**Limited demo account:** you can look at everything here except administrator pages, and change nothing. '
+          f'Want to try it with your own data? {_ASK_EN}  \n'
+          '**Kısıtlı demo hesabı:** yönetici sayfaları dışında her şeye bakabilir, hiçbir şeyi değiştiremezsiniz. '
+          f'Kendi verinizle denemek ister misiniz? {_ASK_TR}  \n'
+          '<span class="small">Fictitious company Wobblewick Freight · AI reviews made beforehand · reset every night / '
+          'Hayali Wobblewick Freight şirketi · AI incelemeleri önceden yapıldı · her gece sıfırlanır</span>')
 
 
 def sign_in_note(email, password):
     """FOOTER_TEXT: the foot of the sign-in page and of every page. Without an account to show, the banner alone."""
     if not email or not password:
         return BANNER
-    return (f'**Demo account / Demo hesabı:** `{email}` · **Password / Parola:** `{password}`  \n'
-            'Read only. Everybody shares it. / Salt okunur. Herkes aynı hesabı kullanır.')
+    return (f'**Limited account / Kısıtlı hesap:** `{email}` · **Password / Parola:** `{password}`  \n'
+            f'Read only. Everybody shares it. {_ASK_EN}  \n'
+            f'Salt okunur. Herkes aynı hesabı kullanır. {_ASK_TR}')
 
 
 class LoadError(RuntimeError):
@@ -89,6 +103,7 @@ class _Loader:
         self.licence_policy()
         self.timeline()
         self.ai_reviews()
+        self.first_views()
         self.recompute()
         backdate.snapshots(self.db.session, today=self.today)
         self.carried_accounts()
@@ -320,6 +335,17 @@ class _Loader:
                 **{key: entry[key] for key in ('verdict', 'assessment', 'confidence', 'evidence_quality', 'reason_code',
                                                'reasoning', 'prompt_version', 'parse_mode', 'model_used',
                                                'machine_verified')}))
+        self.db.session.commit()
+
+    def first_views(self):
+        """What a page would write the first time somebody opens it: the scanner catalog and each finding's source. A
+        visitor's reading then writes nothing."""
+        from models.native import NativeFinding
+        from services import scanner_catalog_service
+        scanner_catalog_service.list_catalog(self.db.session)
+        for finding in self.db.session.query(NativeFinding).all():
+            self.findings_service.set_finding_classification(
+                finding.id, self.findings_service._determine_auto_classification(finding), commit=False)
         self.db.session.commit()
 
     def recompute(self):

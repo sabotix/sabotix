@@ -27,7 +27,7 @@ OPERATOR = 'https://git.example.net/ops/our-fork'
 SAVE = '/config/settings/registry/save'
 RESET = '/config/settings/registry/reset'
 BRANDING = '/config/settings/branding'
-GROUP = 'branding|Source code'
+GROUP = 'branding|Links'
 # Neither an address nor the export's placeholder spelling (a test must read the same in both trees).
 NOT_AN_ADDRESS = '<NOT_FILLED_IN>'
 
@@ -267,17 +267,18 @@ class SettingTest(SourceLinkTestCase):
         from services.branding_service import _CTX_KEY
         spec = registry.spec_for('SOURCE_CODE_URL')
         self.assertIsNotNone(spec)
-        self.assertEqual((spec.type, spec.default, spec.group), ('url', '', ('branding', 'Source code')))
+        self.assertEqual((spec.type, spec.default, spec.group), ('url', '', ('branding', 'Links')))
         self.assertEqual(spec.edit_role, 'admin')
         self.assertFalse(spec.secret or spec.confirm)
         self.assertEqual(spec.invalidates, (_CTX_KEY,))
         self.assertIn('source', str(spec.help).lower())
-        self.assertEqual([s.key for s in registry.specs_in(registry.SOURCE_CODE_PAGE)], ['SOURCE_CODE_URL'])
+        self.assertEqual([s.key for s in registry.specs_in(registry.LINKS_PAGE)],
+                         ['SOURCE_CODE_URL', 'WEBSITE_URL'])
 
     def test_the_section_is_saved_from_its_page(self):
         from routes.config import _REGISTRY_PAGES, _REGISTRY_PAGE_ARGS
-        self.assertEqual(_REGISTRY_PAGES[('branding', 'Source code')], 'config.settings')
-        self.assertEqual(_REGISTRY_PAGE_ARGS[('branding', 'Source code')], {'category': 'branding'})
+        self.assertEqual(_REGISTRY_PAGES[('branding', 'Links')], 'config.settings')
+        self.assertEqual(_REGISTRY_PAGE_ARGS[('branding', 'Links')], {'category': 'branding'})
 
     def test_validation_takes_only_http_and_https(self):
         from services import setting_registry as registry
@@ -294,7 +295,7 @@ class SettingTest(SourceLinkTestCase):
         self.login('r2-admin')
         page = self.client.get(BRANDING).get_data(as_text=True)
         self.assertIn('data-setting="SOURCE_CODE_URL"', page)
-        self.assertIn('data-registry-group="branding|Source code"', page)
+        self.assertIn('data-registry-group="branding|Links"', page)
         self.assertIn('Source code address', page)
 
     def test_a_security_admin_cannot_open_the_page_or_save(self):
@@ -359,7 +360,7 @@ class SettingTest(SourceLinkTestCase):
         with self.app.test_request_context('/'):
             self.assertEqual(BrandingService.get_branding_context()['source_url'], '')
         self.assertIn('branding:context', cache.data)
-        result = registry.save(registry.SOURCE_CODE_PAGE,
+        result = registry.save(registry.LINKS_PAGE,
                                {'SOURCE_CODE_URL': OPERATOR, 'original__SOURCE_CODE_URL': ''}, 'admin')
         self.assertEqual(result.saved, ['SOURCE_CODE_URL'])
         self.assertNotIn('branding:context', cache.data)

@@ -12,3 +12,6 @@ opentelemetry-instrumentation-threading==0.58b0
 opentelemetry-semantic-conventions==0.58b0
 opentelemetry-util-http==0.58b0
 wrapt==1.17.3
+# Security floor (CVE-2026-144304). certifi is not a requirement of Semgrep 1.177.0 itself, so nothing else moves it:
+# the script keeps a locked version while it still fits.
+certifi>=2026.10.18

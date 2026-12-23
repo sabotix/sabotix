@@ -1,4 +1,4 @@
-Sabotix scan runner 0.9.16: third-party notices
+Sabotix scan runner 0.9.18: third-party notices
 ===============================================
 Scan runner image. Generated from scan-runner/Dockerfile, scan-runner/semgrep-requirements.txt and third_party/manifest.json.
 
@@ -1369,7 +1369,7 @@ licences.txt.
   attrs                                          26.1.0       MIT
   boltons                                        21.0.0       BSD-3-Clause
   bracex                                         3.0.1        MIT
-  certifi                                        2026.7.22    MPL-2.0
+  certifi                                        2026.11.20   MPL-2.0
   cffi                                           2.1.1        MIT-0
   charset-normalizer                             3.5.2        MIT
   click                                          8.4.2        BSD-3-Clause

@@ -163,10 +163,11 @@ class GeneratedFilesTestCase(unittest.TestCase):
             with self.subTest(lang=lang):
                 rows = {c[1]: c for c in table_rows(self.text(lang, "settings-table.md")) if len(c) == 6}
                 self.assertEqual(rows["`API_KEY`"][5], "—")                  # names API v1 and v2
-                self.assertEqual(rows["`VULN_INTEL_OSV_BASE_URL`"][3], "—")  # a googleapis.com address
-                self.assertNotIn("googleapis", self.text(lang, "settings-table.md").lower())
+                # INTEL-ON-01: the installation question names this download host, so the guide does too
+                self.assertEqual(rows["`VULN_INTEL_OSV_BASE_URL`"][3],
+                                 "`https://osv-vulnerabilities.storage.googleapis.com`")
         self.assertTrue([p for p in self.problems if p.code == "GEN-03" and "API_KEY" in p.message])
-        self.assertTrue([p for p in self.problems if p.code == "GEN-03" and "VULN_INTEL_OSV_BASE_URL" in p.message])
+        self.assertFalse([p for p in self.problems if p.code == "GEN-03" and "VULN_INTEL_OSV_BASE_URL" in p.message])
 
     def test_every_page_group_has_a_title_and_ids_are_unique(self):
         for lang in LANGUAGES:

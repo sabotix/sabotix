@@ -120,7 +120,7 @@ nav:
       - E-posta, SIEM ve mod: administration/mail-siem-and-mode.md
       - AI incelemesi ayarları: administration/ai-review-settings.md
   # --- Yönetim (DOCS-90, 92..96): administration/...
-  # --- Kurulum (PROD-02-F5): install/... (sayfalar TODO'lar bitene kadar public: false)
+  # --- Kurulum (PROD-02-F5): install/... (operator_pages.txt)
   - Kurulum:
       - Kurulum: install/index.md
       - Docker Compose ile deneme: install/try-with-docker-compose.md

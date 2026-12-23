@@ -566,7 +566,22 @@
     {% if not is_readonly %}
     <!-- Sticky Bottom Bar -->
     <div id="saveBar" class="sticky-save shadow-lg d-none">
-        <div class="d-flex align-items-center justify-content-between p-3 px-4 text-white">
+        {# A button of another form was pressed while something on the page is unsaved (secops.js
+           initUnsavedGuard): the bar then asks first. Without the script it is never shown. #}
+        <div id="unsavedGuard" class="d-none p-3 px-4 text-white" role="alertdialog"
+             aria-labelledby="unsavedGuardMessage" aria-describedby="unsavedGuardDetail"
+             data-msg-above="{{ _('The changes above are not saved yet.') }}"
+             data-msg-sections="{{ _('Your changes in %(sections)s are not saved yet.', sections='__SECTIONS__') }}">
+            <div id="unsavedGuardMessage" class="fw-bold">{{ icon('triangle-alert', size=14, cls='me-2') }}<span data-guard-message></span></div>
+            <div id="unsavedGuardDetail" class="small mb-2">{{ _('The button you pressed does not save them.') }}</div>
+            <div class="d-flex flex-wrap align-items-center justify-content-end gap-2">
+                <button type="button" class="btn btn-link text-white text-decoration-none px-3" data-guard-cancel>{{ _('Cancel') }}</button>
+                <button type="button" class="btn btn-link text-white text-decoration-none px-3" data-guard-continue>{{ _('Continue without them') }}</button>
+                <button type="button" class="btn btn-light px-4 fw-bold shadow-sm" data-guard-save>{{ icon('save', size=14, cls='me-2 text-primary') }}{{ _('Save changes') }}</button>
+                <button type="button" class="btn btn-light px-4 fw-bold shadow-sm" data-guard-save-all>{{ icon('save', size=14, cls='me-2 text-primary') }}{{ _('Save all') }}</button>
+            </div>
+        </div>
+        <div id="settingsSaveRow" class="d-flex align-items-center justify-content-between p-3 px-4 text-white">
             <div class="small" aria-live="polite">
                 {{ icon('circle-dot', size=14, cls='me-2 opacity-75') }}
                 <span id="settingsUnsavedSummary" class="opacity-75">{{ _('Unsaved changes') }}</span>

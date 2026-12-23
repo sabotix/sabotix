@@ -2,7 +2,6 @@
 title: Try the dashboard with Docker Compose
 type: how-to
 audience: [admin]
-public: false
 verified: 0.9.15
 updated: 2026-12-23
 endpoints: []
@@ -26,15 +25,15 @@ What it has and lacks:
 - **Development mode.** The installation runs with `APP_MODE` set to `development`, which is what lets the sign-in work over http. In this mode the e-mails and the Slack and Teams messages are suppressed ([Mail server, SIEM forwarding, and application mode](../administration/mail-siem-and-mode.md)).
 - **No backup, no second machine.** Nothing takes backups for you, and nothing takes over when the machine fails. [Back up](maintain-docker-compose.md#backup) shows how to take one by hand.
 - **One scan runner, and Run scan is on.** The installation starts a scan runner and switches Run scan on with Trivy, Semgrep and Gitleaks. A public repository on github.com or gitlab.com needs no token; any other needs a connection with a token of your own ([Run a scan](#run-scan)).
-- **Nothing connected by default, except the runner's scanner data.** Threat intelligence, AI review, source code and Jira connections are off until an administrator sets them up. The scan runner downloads its scanner databases from the internet on its first start ([What leaves the machine](#outbound)).
+- **Nothing connected by default, except the runner's scanner data.** Threat intelligence downloads are off until an administrator answers [the question about them](../threat-intel/sources-and-feed.md#first-run-question) after sign-in; AI review, source code and Jira connections are off until an administrator sets them up. The scan runner downloads its scanner databases from the internet on its first start ([What leaves the machine](#outbound)).
 
 For a team, or for data you cannot lose, [install it on Kubernetes](installation-guide.md).
 
 ## What you need {#requirements}
 
 - **Docker with Compose, on x86_64 or aarch64.** `docker compose version` must print a version. It was run, with images built from the source, with Docker 29.1.3 and Compose 2.40.3 on Ubuntu 24.04, on x86_64 and on aarch64. Other versions, Docker Desktop and the older `docker-compose` command were not tried ([Supported versions](supported-versions.md)).
-- **About 2.3 GiB of memory** for the installation when it is idle, and more while a scan runs. Keycloak and the dashboard took about 0.8 GiB each, the scan runner 0.3 GiB while it was still downloading its scanner data, and the scheduler, PostgreSQL and Valkey the rest. The scan runner may use up to 4 GiB, its limit; in our run, with a small repository, its highest reading was 0.7 GiB. Rounded.
-- **About 10 GB of disk**, plus room for your data: about 4.8 GB for the images (the dashboard about 0.8 GB, the scan runner about 2.4 GB, PostgreSQL, Valkey and Keycloak about 1.6 GB together) and about 3.4 GiB for the scanner data the runner downloads ([Run a scan](#run-scan)). The dashboard and the scan runner were measured on linux/amd64 on 2026-12-22.
+- **About 2.3 GiB of memory** for the installation when it is idle, and more while a scan runs. Keycloak and the dashboard took about 0.8 GiB each, the scan runner 0.3 GiB while it was still downloading its scanner data, and the scheduler, PostgreSQL and Valkey the rest. The scan runner may use up to 4 GiB, its limit; in our run, with a small repository, its highest reading was 0.7 GiB. If you turn the threat intelligence downloads on, the dashboard takes up to about 1.2 GiB during the first one, which lasts a few minutes, and about 0.9 GiB afterwards. Rounded.
+- **About 10 GB of disk**, plus room for your data: about 4.8 GB for the images (the dashboard about 0.8 GB, the scan runner about 2.4 GB, PostgreSQL, Valkey and Keycloak about 1.6 GB together) and about 3.4 GiB for the scanner data the runner downloads ([Run a scan](#run-scan)). The threat intelligence downloads, if you turn them on, take about 1.4 GB more in PostgreSQL's volume: about 0.5 GB of data, the rest its write-ahead log. The dashboard and the scan runner were measured on linux/amd64 on 2026-12-22, the threat intelligence downloads on 2026-12-23.
 - **A Linux or macOS shell** with `curl`, `tar` and `gzip`. A Windows shell was not tried.
 - **Free ports 8080 and 8081** on the machine, or other ports you set before the first start ([Change a setting](#settings)).
 - **Internet access** for the download. You need neither Git nor a build.
@@ -116,6 +115,8 @@ The build downloads public base images and the scanners.
 5. Keycloak asks for a new password. Set one.
 6. The dashboard opens. Your account has the `admin` role, which the dashboard takes from your Keycloak group `admin` at this first sign-in.
 
+The first page also asks about **Threat intelligence downloads**. **Turn on and download now** downloads public EPSS, KEV and advisory files at once; **Keep off** downloads nothing ([What leaves the machine](#outbound)).
+
 If your browser cannot open `keycloak.localhost`, most systems resolve a name ending in `.localhost` to the machine itself, but yours does not. Add this line to the hosts file of the machine (`/etc/hosts` on Linux and macOS, `C:\Windows\System32\drivers\etc\hosts` on Windows), then reload the page:
 
 ```
@@ -188,7 +189,8 @@ After the images are in place, the dashboard, the scheduler, PostgreSQL and Valk
 
 - **Downloads you start.** Docker pulls the images of the dashboard, Keycloak and the scan runner from `ghcr.io`, the PostgreSQL and Valkey images from Docker Hub and, with the profile `dast`, ZAP's from `ghcr.io`. These need the network.
 - **The scan runner.** On its first start, and then once a day, the runner downloads its scanner databases from the scanners' own public sources ([Run a scan](#run-scan)). A scan clones its repository from the host you connected.
-- **What an administrator turns on.** The dashboard contacts no other host until an administrator sets a path up or a person adds or scans a public repository: threat intelligence downloads, an AI review provider with your own key, source code and Jira connections, a mail server, a chat webhook or a SIEM. **Integrations › Connected features** lists every path, whether it is on and where it goes ([Install on Kubernetes](installation-guide.md#air-gapped)).
+- **Threat intelligence downloads, if an administrator turns them on.** Before the question is answered, the dashboard asks no host for threat data by itself. After **Turn on and download now**, it downloads whole public files from three hosts, at once and then every night: the EPSS scores (about 3 MB) from `epss.empiricalsecurity.com`, the CISA KEV catalog (about 2 MB) from `www.cisa.gov`, and the OSV advisory archives (about 310 MB together) from `osv-vulnerabilities.storage.googleapis.com`. The requests say nothing about your projects, packages or findings; the three hosts see your network address, and the OSV host also sees which ecosystems are selected. After **Keep off**, nothing is downloaded ([Threat intelligence sources](../threat-intel/sources-and-feed.md#first-run-question)).
+- **What an administrator turns on.** The dashboard contacts no other host until an administrator turns a path on or sets it up, or a person adds or scans a public repository: threat intelligence downloads, an AI review provider with your own key, source code and Jira connections, a mail server, a chat webhook or a SIEM. **Integrations › Connected features** lists every path, whether it is on and where it goes ([Install on Kubernetes](installation-guide.md#air-gapped)).
 
 ## See also {#see-also}
 

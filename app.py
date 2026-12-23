@@ -577,6 +577,8 @@ def create_app(embedded_scheduler=None):
     login_manager.init_app(app)
     login_manager.login_view = "auth.login"
 
+    from services import demo_mode
+
     @login_manager.user_loader
     def load_user(user_id):
         user = db.session.get(User, user_id)
@@ -590,7 +592,8 @@ def create_app(embedded_scheduler=None):
                 flask_session.pop('_user_id', None)
                 flask_session.pop('_fresh', None)
             return None
-        return user
+        # SITE-01: the shared account of a public demo reads more than its stored role; everybody else is `user` as it is.
+        return demo_mode.account_for_request(user)
 
     # Interface language. BABEL_DEFAULT_LOCALE is only the last resort: the
     # admin's DEFAULT_LOCALE and the user's own choice are applied by
@@ -737,6 +740,8 @@ def create_app(embedded_scheduler=None):
     # run first among the before-request handlers (services/read_only_guard.py).
     from services import read_only_guard
     read_only_guard.register(app)
+    # SITE-01: what the shared demo account is sent never names another account (nothing without DEMO_SHARED_ACCOUNT).
+    app.after_request(demo_mode.mask_response)
 
     csrf.exempt(api_bp)
     csrf.exempt(api_v2_bp)
@@ -865,6 +870,8 @@ def create_app(embedded_scheduler=None):
             # OSS-01 R-02 (AGPL section 13): the footer's licence name and "Source code" link ('' = no link).
             licence_name=LICENCE_NAME,
             source_code_url=branding.get('source_url') or '',
+            # The website link of the header, the footer and the sign-in page ('' = no link).
+            website_url=branding.get('website_url') or '',
             has_custom_logo=branding['has_custom_logo'],
             has_custom_favicon=branding['has_custom_favicon'],
             intel_band=intel_band,

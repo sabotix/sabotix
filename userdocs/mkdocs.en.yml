@@ -103,7 +103,7 @@ nav:
       - Mail, SIEM and mode: administration/mail-siem-and-mode.md
       - AI review settings: administration/ai-review-settings.md
   # --- Administration (DOCS-90, 92..96): administration/...
-  # --- Installation (PROD-02-F5): install/... (the pages are public: false until their TODOs are gone)
+  # --- Installation (PROD-02-F5): install/... (operator_pages.txt)
   - Installation:
       - Install: install/index.md
       - Try with Docker Compose: install/try-with-docker-compose.md

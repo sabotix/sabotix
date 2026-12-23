@@ -4068,6 +4068,15 @@
     "/config/setup/card/restore"
    ]
   },
+  "setup.threat_intel": {
+   "api": false,
+   "methods": [
+    "POST"
+   ],
+   "rules": [
+    "/config/setup/threat-intel"
+   ]
+  },
   "standards.owasp_detail": {
    "api": false,
    "methods": [
@@ -4519,8 +4528,8 @@
  },
  "format": 1,
  "generated_from": {
-  "at": "2026-12-23T00:53:44Z",
-  "head": "4505af5f08efe7727a4541ded60647036f60dae8"
+  "at": "2026-12-23T11:08:47Z",
+  "head": "a3d70a5bd69091ad71ae1b910ab1f0a7c3ca59e5"
  },
  "highlight_keys": [
   "ai-review",
@@ -5965,6 +5974,22 @@
    "section": "General",
    "source": "meta",
    "type": "text"
+  },
+  "DEMO_REQUEST_URL": {
+   "advanced": false,
+   "confirm": false,
+   "default": null,
+   "editable_by": [],
+   "effect": "restart",
+   "help_en": "SITE-01: where a public demo sends somebody who asks for a demo of their own, set by the Helm chart (demo.requestUrl); read only together with DEMO_SHARED_ACCOUNT.",
+   "label_en": "",
+   "page": null,
+   "page_args": {},
+   "page_endpoint": null,
+   "secret": false,
+   "section": null,
+   "source": "env",
+   "type": "env"
   },
   "DEMO_SHARED_ACCOUNT": {
    "advanced": false,
@@ -10341,7 +10366,7 @@
    },
    "page_endpoint": "config.settings",
    "secret": false,
-   "section": "Source code",
+   "section": "Links",
    "source": "registry",
    "type": "url"
   },
@@ -10585,7 +10610,7 @@
     "sec_admin"
    ],
    "effect": "live",
-   "help_en": "Each is one OSV dump; Maven's is by far the largest. The intel feed follows the same list and leaves the other ecosystems out.",
+   "help_en": "Each is one OSV dump; npm's is by far the largest. The intel feed follows the same list and leaves the other ecosystems out.",
    "label_en": "Ecosystems to sync",
    "page": "advisory",
    "page_args": {
@@ -10678,6 +10703,26 @@
    "page_endpoint": "config.settings",
    "secret": false,
    "section": "Advisory data",
+   "source": "registry",
+   "type": "url"
+  },
+  "WEBSITE_URL": {
+   "advanced": false,
+   "confirm": false,
+   "default": "",
+   "editable_by": [
+    "admin"
+   ],
+   "effect": "live",
+   "help_en": "Where the website link in the page header, the page footer and the sign-in page points. The link shows the instance name. An http or https address. Empty: the address built into this version is used, if it has one.",
+   "label_en": "Website address",
+   "page": "branding",
+   "page_args": {
+    "category": "branding"
+   },
+   "page_endpoint": "config.settings",
+   "secret": false,
+   "section": "Links",
    "source": "registry",
    "type": "url"
   },
@@ -10781,6 +10826,8 @@
   }
  },
  "whats_new_versions": [
+  "0.9.18",
+  "0.9.17",
   "0.9.16",
   "0.9.15",
   "0.9.14",

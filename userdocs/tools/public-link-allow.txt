@@ -17,3 +17,4 @@ docs.github.com  # GitHub documentation
 .atlassian.com  # Jira and Bitbucket documentation
 learn.microsoft.com  # Azure DevOps and Entra documentation
 .cloudflare.com  # Cloudflare documentation
+github.com  # the source repository, in the header once it is public

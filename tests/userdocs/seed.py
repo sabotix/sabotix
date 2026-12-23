@@ -84,6 +84,9 @@ SETTINGS = {
     # NOFIX-REV-01 re-shoot: the awaiting-fix acceptances switch is on, as it is where acceptances exist (the monitoring
     # page shows a Feature disabled badge, a red band and a disabled Run sweep now button when it is off).
     'NO_FIX_AUTO_RA_ENABLED': 'true',
+    # INTEL-ON-01: the threat intelligence question is answered, so no shot of the Projects page, the setup checklist or
+    # Vuln intelligence carries its card; the two download switches stay as they are.
+    'THREAT_INTEL_DOWNLOADS_DECISION': 'off',
 }
 
 #: The environment variables the capture keeps from the machine: what Python and the browser need to start, the

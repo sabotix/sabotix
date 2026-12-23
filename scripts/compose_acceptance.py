@@ -48,6 +48,17 @@ Environment; the DAST runner's log and every log, `docker inspect` and `compose 
 secret values; the profile's containers and the target are removed afterwards. With `--with-run-scan` too, the DAST
 steps run right after the runner check and the repository scans run while the DAST runner is online, each checked to
 have gone to the runner `compose-runner`.
+
+Threat intelligence steps (`--with-threat-intel`, implies `--with-sign-in`; off by default, and without it the run is
+the same as before; INTEL-ON-01): between `compose create` and the first start a watcher starts as test equipment
+(scripts/compose_acceptance_egress_watch.py, in a container of the application image on the host network with NET_RAW
+alone, listening on the installation's own bridges). After the fixture upload, as the first administrator: the card is on
+the Projects page; until then web and scheduler opened no connection to another host and nothing is stored as
+downloaded; "Turn on and download now" is posted through the form; the run polls (`--intel-timeout`) until EPSS and KEV
+and then the advisories are loaded, asking for /ready and the Projects page all the while; it measures the web
+container's memory and /tmp (a sampler inside it, twice a second), the database's growth and the web workers; and it
+checks that web then talked to the three hosts of the card and no other. The watcher is removed before `down`. These
+steps need the internet; the download is the real one.
 """
 from __future__ import annotations
 
@@ -169,6 +180,19 @@ STEP_TITLES = {
     'dast_runner_log_clean': "The DAST runner's log has no error line; what the target served",
     'dast_no_secret': 'No secret value, the DAST runner token included, in `compose config`, `docker inspect` or a log',
     'dast_equipment_removed': "The target and the profile's containers are removed (before `down`)",
+    # --with-threat-intel
+    'intel_watch': 'A watcher of connections to other hosts (test equipment) listens before the first start',
+    'intel_question': 'The first administrator sees the threat intelligence question on the Projects page',
+    'intel_no_request_before': 'Before the answer: web and scheduler opened no connection to another host; nothing was '
+                               'downloaded',
+    'intel_turn_on': '"Turn on and download now", posted through the form, is stored and turns both switches on',
+    'intel_epss_kev': 'EPSS and KEV are loaded (timed from the answer)',
+    'intel_advisories': 'The advisories are loaded (timed from the answer)',
+    'intel_pages': '/ready and the Projects page answered all through the download',
+    'intel_footprint': 'Web memory, /tmp, database growth and web workers during the download',
+    'intel_after': 'After the download: the card is gone, a finding shows its EPSS score, web talked to the three hosts '
+                   'only',
+    'intel_watch_removed': 'The watcher is removed (before `down`)',
 }
 
 # --------------------------------------------------------------------------------------------------------------------
@@ -227,6 +251,67 @@ RUN_SCAN_DUMP_MAY_HOLD = {
     'connection-credential': "Integrations › Connections keeps a connection's credential in the dashboard's own "
                              'database in clear (table `system_setting`, key `INTEGRATION_CONNECTION_<id>_SECRET`)',
 }
+# --------------------------------------------------------------------------------------------------------------------
+# Threat intelligence (--with-threat-intel): the watcher, the sampler and what the download must show
+# --------------------------------------------------------------------------------------------------------------------
+
+#: Test equipment, not part of the product: copied into a container of the application image and removed before `down`.
+WATCH_PROGRAM = ROOT / 'scripts' / 'compose_acceptance_egress_watch.py'
+WATCH_PATH = 'opt/egress-watch/watch.py'
+#: The same names as the program's own (a test holds them equal).
+WATCH_READY = 'WATCH-READY '
+WATCH_EVENT = 'WATCH '
+WATCH_STATS = 'WATCH-STATS '
+WATCH_LABEL = 'acceptance.egress-watch'
+#: Where the three downloads of the question come from with the default settings (a test holds them equal to the
+#: registry's defaults).
+THREAT_HOSTS = ('epss.empiricalsecurity.com', 'www.cisa.gov', 'osv-vulnerabilities.storage.googleapis.com')
+#: The services whose silence the question promises.
+APP_SERVICES = ('web', 'scheduler')
+#: The chain steps (`job_run` names) and the ingest log's sources (`intel_onboarding_service`; a test holds them equal).
+INTEL_EPSS_KEV_STEP = 'vuln_intel_fetch'
+INTEL_ADVISORY_STEP = 'advisory_intel_fetch'
+INTEL_DECISION_KEY = 'THREAT_INTEL_DOWNLOADS_DECISION'
+INTEL_SWITCHES = ('VULN_INTEL_AUTO_FETCH_ENABLED', 'VULN_INTEL_ADVISORY_AUTO_FETCH_ENABLED')
+#: A job run that has ended (`job_health_service`): anything but `running`.
+INTEL_RUNNING = 'running'
+INTEL_OK = ('success', 'idle')
+INTEL_STOP_FILE = '/tmp/.acceptance-sampler-stop'
+#: Runs inside the web container: the cgroup's memory and the bytes used of /tmp (which counts a deleted, still open
+#: temporary file, as the advisory download's is) twice a second, until the stop file appears. Shell built-ins and
+#: coreutils only, so it adds next to nothing to what it measures. `$1` bounds the number of samples.
+INTEL_SAMPLER = (
+    'rm -f ' + INTEL_STOP_FILE + '; i=0; '
+    'while [ ! -e ' + INTEL_STOP_FILE + ' ] && [ "$i" -lt "$1" ]; do '
+    'read current < /sys/fs/cgroup/memory.current; anon=0; shmem=0; file=0; '
+    'while read key value; do case "$key" in anon) anon=$value;; shmem) shmem=$value;; file) file=$value;; esac; '
+    'done < /sys/fs/cgroup/memory.stat; '
+    'used=$(df -B1 --output=used /tmp | tail -n 1); '
+    'echo SAMPLE "$(date +%s)" "$current" "$anon" "$shmem" "$file" $used; '
+    'i=$((i+1)); sleep 0.5; done; '
+    'read peak < /sys/fs/cgroup/memory.peak; echo PEAK "$peak"'
+)
+#: Runs inside the web container: the gunicorn processes (pid, parent, peak and present resident size) and the
+#: cgroup's peak and kill counts, as one line of JSON.
+INTEL_WORKERS_PROBE = """
+import json, os
+processes = []
+for pid in os.listdir('/proc'):
+    if not pid.isdigit():
+        continue
+    try:
+        argv = open('/proc/%s/cmdline' % pid, 'rb').read().split(bytes(1))
+        status = dict(line.split(':', 1) for line in open('/proc/%s/status' % pid).read().splitlines() if ':' in line)
+    except OSError:
+        continue
+    if any(a.endswith(b'gunicorn') or a.startswith(b'gunicorn:') for a in argv) and 'VmHWM' in status:
+        processes.append({'pid': int(pid), 'ppid': int(status['PPid']), 'hwm': int(status['VmHWM'].split()[0]) * 1024,
+                          'rss': int(status['VmRSS'].split()[0]) * 1024})
+events = dict(line.split() for line in open('/sys/fs/cgroup/memory.events').read().splitlines())
+print(json.dumps({'processes': processes, 'peak': int(open('/sys/fs/cgroup/memory.peak').read()),
+                  'oom_kill': int(events.get('oom_kill', 0))}))
+"""
+
 # --------------------------------------------------------------------------------------------------------------------
 # DAST (--with-dast): the profile, the target and what the scan must show
 # --------------------------------------------------------------------------------------------------------------------
@@ -764,6 +849,94 @@ def container_address(networks_json, network):
     return address or None
 
 
+def watch_archive(program=WATCH_PROGRAM, path=WATCH_PATH):
+    return stand_in_archive(program, path)
+
+
+def parse_watch_log(log_text):
+    """(ready, events, statistics) from the watcher's log: the `WATCH-READY` object or None, every `WATCH` object in
+    order, and the last `WATCH-STATS` object or None."""
+    ready, events, stats = None, [], None
+    for line in (log_text or '').splitlines():
+        for marker in (WATCH_READY, WATCH_STATS, WATCH_EVENT):
+            if not line.startswith(marker):
+                continue
+            try:
+                value = json.loads(line[len(marker):])
+            except ValueError:
+                break
+            if marker == WATCH_READY:
+                ready = value
+            elif marker == WATCH_STATS:
+                stats = value
+            else:
+                events.append(value)
+            break
+    return ready, events, stats
+
+
+def describe_events(events, services):
+    """`{service: {what: count}}`: what each container asked for, by name where a name was seen. `services` maps a
+    container's address to its service; an address of a container that has ended stays an address."""
+    named = {(e['src'], e['dst']) for e in events if e['kind'] == 'tls'}
+    found = {}
+    for event in events:
+        if event['kind'] in ('tls', 'dns'):
+            what = f"{event['kind']} {event['name']}"
+        elif event['kind'] == 'tcp' and (event['src'], event['dst']) in named:
+            continue                                    # the SYN of a connection the TLS line names
+        else:
+            what = f"{event['kind']} {event['dst']}:{event['port']}"
+        per = found.setdefault(services.get(event['src'], event['src']), {})
+        per[what] = per.get(what, 0) + 1
+    return found
+
+
+def other_hosts(events, services, among=APP_SERVICES, allowed=()):
+    """What the containers of `among` sent to other hosts that is not a name in `allowed` (or a connection to an address
+    such a name was asked of): sorted `service: what` lines."""
+    mine = [e for e in events if services.get(e['src']) in among]
+    good = {(e['src'], e['dst']) for e in mine if e['kind'] == 'tls' and e['name'] in allowed}
+    bad = set()
+    for event in mine:
+        service = services[event['src']]
+        if event['kind'] in ('tls', 'dns'):
+            if event['name'] not in allowed:
+                bad.add(f"{service}: {event['kind']} {event['name']}")
+        elif (event['src'], event['dst']) not in good:
+            bad.add(f"{service}: {event['kind']} {event['dst']}:{event['port']}")
+    return sorted(bad)
+
+
+def parse_samples(text):
+    """The sampler's output as the highest value of each column, when anonymous memory was highest, the first and the
+    last sample, the number of samples and the kernel's own peak."""
+    found = {'samples': 0, 'current': 0, 'anon': 0, 'shmem': 0, 'file': 0, 'tmp': 0, 'kernel_peak': 0, 'anon_at': 0}
+    first, last = {}, {}
+    for line in (text or '').splitlines():
+        parts = line.split()
+        if len(parts) == 7 and parts[0] == 'SAMPLE' and all(p.isdigit() for p in parts[1:]):
+            values = dict(zip(('current', 'anon', 'shmem', 'file', 'tmp'), map(int, parts[2:])))
+            first, last = first or values, values
+            if values['anon'] > found['anon']:
+                found['anon_at'] = int(parts[1])
+            found['samples'] += 1
+            for key, value in values.items():
+                found[key] = max(found[key], value)
+        elif len(parts) == 2 and parts[0] == 'PEAK' and parts[1].isdigit():
+            found['kernel_peak'] = int(parts[1])
+    found['first'], found['last'] = first, last
+    return found
+
+
+def intel_card(page_html):
+    """(mode, hosts, statuses) of the threat intelligence card on a page; ('', [], {}) when there is none."""
+    mode = re.search(r'data-intel-question="(ask|status)"', page_html or '')
+    hosts = [h.strip() for h in re.findall(r'data-intel-host>([^<]*)<', page_html or '')]
+    statuses = dict(re.findall(r'data-intel-source="(\w+)"\s+data-intel-source-status="(\w+)"', page_html or ''))
+    return (mode.group(1) if mode else ''), hosts, statuses
+
+
 class _CheckedParser(html.parser.HTMLParser):
     def __init__(self, name):
         super().__init__(convert_charrefs=True)
@@ -984,17 +1157,33 @@ class Context:
     )
     DAST_END = (('dast_no_secret', True), ('dast_equipment_removed', True))
 
+    #: `--with-threat-intel`: the watcher is up before the first start; the rest after the fixture upload, so the
+    #: download has findings to score. Removed before `down` (its bridges go with the installation).
+    INTEL_WATCH = ('intel_watch', True)
+    INTEL_PLAN = (
+        ('intel_question', True), ('intel_no_request_before', True), ('intel_turn_on', True),
+        ('intel_epss_kev', True), ('intel_advisories', True), ('intel_pages', True), ('intel_footprint', True),
+        ('intel_after', True), ('intel_watch_removed', True),
+    )
+
     def plan(self):
-        """PLAN, with RUN_SCAN_PLAN after the fixture upload when `--with-run-scan` is given and the DAST steps when
+        """PLAN, with INTEL_PLAN when `--with-threat-intel` is given, RUN_SCAN_PLAN after the fixture upload when `--with-run-scan` is given and the DAST steps when
         `--with-dast` is (see DAST_PLAN)."""
         run_scan = getattr(self.args, 'with_run_scan', False)
         dast = getattr(self.args, 'with_dast', False)
-        if not run_scan and not dast:
+        intel = getattr(self.args, 'with_threat_intel', False)
+        if not run_scan and not dast and not intel:
             return self.PLAN
         steps = []
         for entry in self.PLAN:
+            if intel and entry[0] == 'up':
+                steps.append(self.INTEL_WATCH)
             steps.append(entry)
             if entry[0] != 'import_fixture':
+                continue
+            if intel:
+                steps.extend(self.INTEL_PLAN)
+            if not run_scan and not dast:
                 continue
             if not run_scan:
                 steps.extend(self.DAST_PLAN + self.DAST_END)
@@ -1029,6 +1218,8 @@ class Context:
         self.state = {}
         self.stand_in = None                # the stand-in git host's container name while it exists
         self.dast_target = None             # the DAST target's container name while it exists
+        self.watcher = None                 # the egress watcher's container name while it exists
+        self.sampler = None                 # the sampler running inside `web`
         self.started_at = utc_now()
 
         files = [COMPOSE_FILE] if args.image else [COMPOSE_FILE, BUILD_FILE]
@@ -1054,6 +1245,8 @@ class Context:
             env['INSTALL_DASHBOARD_IMAGE'] = self.args.image
         if getattr(self.args, 'runner_image', None):
             env['INSTALL_RUNNER_IMAGE'] = self.args.runner_image
+        if getattr(self.args, 'keycloak_image', None):
+            env['INSTALL_KEYCLOAK_IMAGE'] = self.args.keycloak_image
         return env
 
     def _run(self, args, **kw):
@@ -2554,6 +2747,372 @@ class Context:
 
     # ---- measurements, persistence, backup, removal -------------------------------------------------------------
 
+    # ---- threat intelligence (--with-threat-intel) -----------------------------------------------------------
+
+    def step_intel_watch(self, rec):
+        image = self.facts.get('image')
+        if not image:
+            raise StepSkip('skipped: the application image is not known (the config step did not read it)')
+        project = self.c1.project
+        self.touched.add(project)
+        created = self.dc(self.c1, 'create', timeout=900)
+        if not rec.check(created.returncode == 0, '`compose create` made the containers and networks, started nothing',
+                         self.describe(created, 'create')):
+            return
+        listed = self.docker('network', 'ls', '-q', '--filter', f'label={COMPOSE_PROJECT_LABEL}={project}')
+        ids = listed.stdout.split() if listed.returncode == 0 else []
+        inspected = self.docker('network', 'inspect', *ids, '--format',
+                                '{{.Id}}|{{range .IPAM.Config}}{{.Subnet}}{{end}}') if ids else listed
+        bridges = [f'br-{net[:12]}={subnet}' for net, _, subnet in
+                   (line.strip().partition('|') for line in inspected.stdout.splitlines()) if net and subnet]
+        if not rec.check(inspected.returncode == 0 and len(bridges) >= 2,
+                         f'{len(bridges)} bridge network(s) of the installation: {", ".join(bridges)}',
+                         f'the bridges of {project} could not be read'):
+            return
+        name = f'{project}-egress-watch'
+        create = self.docker(
+            'create', '--name', name, '--label', f'{WATCH_LABEL}={project}', '--network', 'host', '--user', '0',
+            '--cap-drop', 'ALL', '--cap-add', 'NET_RAW', '--security-opt', 'no-new-privileges:true',
+            '--memory', '256m', '--pids-limit', '64', '--entrypoint', 'python3', image, '-u', '/' + WATCH_PATH,
+            *bridges)
+        if create.returncode != 0:
+            raise CommandFailed(create)
+        self.watcher = name
+        copied = self.docker('cp', '-', f'{name}:/', input_bytes=watch_archive())
+        if copied.returncode != 0:
+            raise CommandFailed(copied)
+        started = self.docker('start', name)
+        if started.returncode != 0:
+            raise CommandFailed(started)
+        deadline = self.clock() + 60
+        while True:
+            logs = self.docker('logs', name)
+            ready = parse_watch_log(logs.stdout)[0]
+            if ready is not None or self.clock() >= deadline:
+                break
+            self.sleep(1)
+        if rec.check(ready is not None, 'the watcher listens',
+                     'the watcher did not report ready within 60 s: '
+                     + ' | '.join(tail_lines((logs.stdout or '') + '\n' + (logs.stderr or ''), 6))):
+            self.facts['watching'] = True
+        rec.note(f'container `{name}`: the application image, host network, NET_RAW alone, bound to the bridges above')
+
+    def watch_log(self):
+        logs = self.docker('logs', self.watcher)
+        if logs.returncode != 0:
+            raise CommandFailed(logs)
+        return parse_watch_log(logs.stdout)
+
+    def service_addresses(self):
+        """{address on an installation network: service} of the containers that are running."""
+        found = {}
+        for container in self.inspect_project(self.c1.project):
+            labels = (container.get('Config') or {}).get('Labels') or {}
+            for network in ((container.get('NetworkSettings') or {}).get('Networks') or {}).values():
+                if network.get('IPAddress'):
+                    found[network['IPAddress']] = labels.get(COMPOSE_SERVICE_LABEL, '?')
+        return found
+
+    def intel_rows(self):
+        """(ingest log rows, job runs) as the database holds them now; times in seconds since the epoch (UTC)."""
+        loads = [{'source': r[0], 'records': int(r[1]), 'mode': r[2], 't': float(r[3])} for r in self.dashboard_rows(
+            'SELECT source, record_count, mode, extract(epoch FROM created_at) FROM n_vuln_intel_ingest_log '
+            'ORDER BY id') if len(r) >= 4]
+        runs = {}
+        for r in self.dashboard_rows(
+                'SELECT job_name, status, extract(epoch FROM started_at), '
+                "coalesce(extract(epoch FROM finished_at), 0), replace(coalesce(error, ''), chr(10), ' ') "
+                f"FROM scheduled_job_run WHERE job_name IN ('{INTEL_EPSS_KEV_STEP}', '{INTEL_ADVISORY_STEP}') "
+                'ORDER BY started_at, id'):
+            if len(r) >= 5:
+                runs[r[0]] = {'status': r[1], 'started': float(r[2]), 'finished': float(r[3]),
+                              'note': '|'.join(r[4:])[:300]}
+        return loads, runs
+
+    def intel_settings(self):
+        keys = ', '.join(sql_literal(k) for k in (INTEL_DECISION_KEY,) + INTEL_SWITCHES)
+        return dict((r[0], r[1]) for r in self.dashboard_rows(
+            f"SELECT key, coalesce(value, '') FROM system_setting WHERE key IN ({keys}) ORDER BY key") if len(r) >= 2)
+
+    def database_sizes(self):
+        """(bytes of the `dashboard` database, bytes of the whole PostgreSQL volume, write-ahead log included)."""
+        database = int(self.dashboard_rows("SELECT pg_database_size('dashboard')")[0][0])
+        result = self.dc(self.c1, 'exec', '-T', 'postgres', 'du', '-sb', '/var/lib/postgresql', timeout=300)
+        sizes = parse_du(result.stdout) if result.returncode == 0 else {}
+        return database, sum(sizes.values()) if sizes else 0
+
+    def web_workers(self):
+        result = self.dc(self.c1, 'exec', '-T', 'web', 'python3', '-c', INTEL_WORKERS_PROBE, timeout=120)
+        if result.returncode != 0:
+            raise CommandFailed(result)
+        probe = json.loads(result.stdout.strip().splitlines()[-1])
+        container = self.service_container(self.c1.project, 'web') or {}
+        state = container.get('State') or {}
+        probe['restarts'] = container.get('RestartCount', 0)
+        probe['oom_killed'] = bool(state.get('OOMKilled'))
+        probe['started_at'] = state.get('StartedAt', '')
+        return probe
+
+    def step_intel_question(self, rec):
+        browser = self.state.get('browser')
+        if browser is None:
+            raise StepSkip('skipped: not signed in')
+        with localhost_names_resolve_to_loopback():
+            page = browser.get(self.dashboard_url + '/')
+        mode, hosts, _ = intel_card(page.text)
+        if not rec.check(page.status == 200 and mode == 'ask', 'the Projects page carries the question',
+                         f'GET / answered {page.status}; card: {mode or "none"}'):
+            return
+        rec.check(sorted(hosts) == sorted(THREAT_HOSTS), f'it names the three hosts: {", ".join(hosts)}',
+                  f'it names {hosts}, expected {list(THREAT_HOSTS)}')
+        choices = [form for form in parse_forms(page.text).forms if 'threat-intel' in form['action']]
+        rec.check(len(choices) == 1 and 'value="on"' in page.text and 'value="off"' in page.text,
+                  'it has the two buttons in one POST form', 'the form with the two buttons was not found')
+        if choices:
+            self.state['intel_form'] = {'action': choices[0]['action'], 'fields': dict(choices[0]['fields'])}
+
+    def step_intel_no_request_before(self, rec):
+        if not self.watcher or not self.facts.get('watching'):
+            raise StepSkip('skipped: the watcher is not listening')
+        ready, events, stats = self.watch_log()
+        services = self.service_addresses()
+        self.state['intel_services'] = services
+        self.state['intel_before_events'] = len(events)
+        window = time.time() - ready['t']
+        rec.note(f'watched for {window:.0f} s, from before the first start of any container; kernel counts: {stats}')
+        bad = other_hosts(events, services)
+        rec.check(not bad, 'web and scheduler sent nothing to another host: no connection, no datagram, no DNS query',
+                  f'web or scheduler sent to other hosts: {bad}')
+        asked = sorted({e['name'] for e in events if e.get('name') in THREAT_HOSTS})
+        rec.check(not asked, 'no container asked for or connected to a threat data host', f'asked for: {asked}')
+        for service, what in sorted(describe_events(events, services).items()):
+            if service not in APP_SERVICES:
+                rec.note(f'for information, {service} sent to other hosts: '
+                         + ', '.join(f'{k} x{v}' for k, v in sorted(what.items())[:20]))
+        loads, runs = self.intel_rows()
+        rec.check(not loads and not runs, 'no ingest log row and no run of either download step',
+                  f'{len(loads)} ingest log row(s), job run(s): {sorted(runs)}')
+        settings = self.intel_settings()
+        rec.check(INTEL_DECISION_KEY not in settings, 'no decision is stored', f'a decision is stored: {settings}')
+        rec.note('switches: ' + (', '.join(f'{k}={settings.get(k, "(no row)")}' for k in INTEL_SWITCHES)))
+        rec.note('not seen by this method: traffic of a container without a network, a lookup Docker answers itself or '
+                 'forwards from the host, anything outside the watched window (the nightly jobs did not fire unless '
+                 'the window crossed them)')
+
+    def step_intel_turn_on(self, rec):
+        browser, form = self.state.get('browser'), self.state.get('intel_form')
+        if browser is None or not form:
+            raise StepSkip('skipped: the question was not shown')
+        before = {'database': self.database_sizes(), 'workers': self.web_workers()}
+        self.state['intel_before'] = before
+        samples = int((2 * self.args.intel_timeout + 600) * 2)
+        self.sampler = self.runner.start(self.c1.args('exec', '-T', 'web', 'sh', '-c', INTEL_SAMPLER, 'sampler',
+                                                      samples), env=self.env, cwd=str(ROOT))
+        self.sleep(3)                                   # a baseline before the answer
+        with localhost_names_resolve_to_loopback():
+            self.state['intel_t0'] = time.time()
+            answered = browser.post(urllib.parse.urljoin(self.dashboard_url + '/', form['action']),
+                                    dict(form['fields'], choice='on'))
+            seconds = time.time() - self.state['intel_t0']
+            page = browser.follow(answered)
+        mode, _, statuses = intel_card(page.text)
+        rec.check(answered.status in (302, 303), f'the answer was accepted in {seconds:.2f} s (302)',
+                  f'the POST answered {answered.status}: {page_messages(page.text)}')
+        rec.note(f'the page it returns to: card `{mode or "none"}`, statuses {statuses or "none"}')
+        settings = self.intel_settings()
+        good = settings.get(INTEL_DECISION_KEY) == 'on' and all(
+            settings.get(k, '').lower() == 'true' for k in INTEL_SWITCHES)
+        if rec.check(good, 'the decision `on` is stored and both switches are on', f'stored: {settings}'):
+            self.facts['intel_on'] = True
+
+    def poll_pages(self):
+        """One request of each kind while a download runs: what answered, and how fast."""
+        polls = self.state.setdefault('intel_polls', [])
+        began = self.clock()
+        status, _, _ = self.http.request('GET', self.ready_url, timeout=20)
+        polls.append(('/ready', status, self.clock() - began))
+        browser = self.state.get('browser')
+        began = self.clock()
+        with localhost_names_resolve_to_loopback():
+            page = browser.get(self.dashboard_url + '/')
+        polls.append(('/', page.status, self.clock() - began))
+        _, _, statuses = intel_card(page.text)
+        if statuses:
+            seen = self.state.setdefault('intel_statuses', [])
+            if not seen or seen[-1] != statuses:
+                seen.append(statuses)
+
+    def wait_for_step(self, job):
+        """Poll until the newest run of `job` has ended, at most `--intel-timeout` after the answer."""
+        deadline = self.clock() + self.args.intel_timeout
+        while True:
+            self.poll_pages()
+            loads, runs = self.intel_rows()
+            run = runs.get(job)
+            if run and run['status'] != INTEL_RUNNING:
+                return loads, run
+            if self.clock() >= deadline:
+                return loads, run
+            self.sleep(2)
+
+    def _check_step(self, rec, job, sources, fact, label):
+        self.need('intel_on', 'the downloads were not turned on')
+        t0 = self.state['intel_t0']
+        loads, run = self.wait_for_step(job)
+        if not rec.check(bool(run) and run['status'] != INTEL_RUNNING, f'the `{job}` run ended',
+                         f'no ended `{job}` run within {self.args.intel_timeout} s ({run or "no run"})'):
+            return
+        rec.check(run['status'] in INTEL_OK, f'its status is `{run["status"]}`',
+                  f'its status is `{run["status"]}`: {run["note"]}')
+        for source in sources:
+            mine = [row for row in loads if row['source'] == source]
+            if not rec.check(bool(mine) and sum(r['records'] for r in mine) > 0,
+                             f'{source}: {sum(r["records"] for r in mine)} record(s) in {len(mine)} load(s), the last '
+                             f'{max((r["t"] for r in mine), default=t0) - t0:.0f} s after the answer',
+                             f'{source}: nothing loaded'):
+                continue
+            self.facts[f'intel_{source}_records'] = sum(r['records'] for r in mine)
+            self.facts[f'intel_{source}_seconds'] = max(r['t'] for r in mine) - t0
+        self.facts[fact] = run['finished'] - t0
+        rec.note(f'{label}: the run started {run["started"] - t0:.1f} s after the answer and ended '
+                 f'{run["finished"] - t0:.1f} s after it')
+
+    def step_intel_epss_kev(self, rec):
+        self._check_step(rec, INTEL_EPSS_KEV_STEP, ('epss', 'kev'), 'intel_epss_kev_seconds', 'EPSS and KEV')
+
+    def step_intel_advisories(self, rec):
+        self._check_step(rec, INTEL_ADVISORY_STEP, ('advisory',), 'intel_advisory_seconds', 'advisories')
+
+    def step_intel_pages(self, rec):
+        self.need('intel_on', 'the downloads were not turned on')
+        polls = self.state.get('intel_polls') or []
+        if not rec.check(bool(polls), 'the pages were asked for during the download', 'no page was asked for'):
+            return
+        for path in ('/ready', '/'):
+            mine = [p for p in polls if p[0] == path]
+            bad = [p for p in mine if p[1] != 200]
+            slowest = max(p[2] for p in mine)
+            self.facts['intel_page_ready' if path == '/ready' else 'intel_page_projects'] = (len(mine), len(bad), slowest)
+            rec.check(not bad, f'`{path}`: {len(mine)} request(s), all 200, slowest {slowest:.2f} s',
+                      f'`{path}`: {len(bad)} of {len(mine)} not 200 ({sorted({str(p[1]) for p in bad})}), '
+                      f'slowest {slowest:.2f} s')
+        for statuses in self.state.get('intel_statuses') or []:
+            rec.note('card statuses seen: ' + ', '.join(f'{k}={v}' for k, v in sorted(statuses.items())))
+
+    def stop_sampler(self):
+        if self.sampler is None:
+            return None
+        self.dc(self.c1, 'exec', '-T', 'web', 'touch', INTEL_STOP_FILE, timeout=60)
+        result = self.sampler.result(timeout=60)
+        self.sampler = None
+        return result
+
+    def step_intel_footprint(self, rec):
+        self.need('intel_on', 'the downloads were not turned on')
+        self.sleep(30)                                  # the sweeps after the advisories still run in this process
+        result = self.stop_sampler()
+        samples = parse_samples(result.stdout if result else '')
+        rec.check(samples['samples'] > 0 and samples['kernel_peak'] > 0, f'{samples["samples"]} samples taken in web',
+                  self.describe(result, 'sampler') if result else 'the sampler did not run')
+        after = self.web_workers()
+        before = self.state['intel_before']['workers']
+        first = samples.get('first') or {}
+        self.facts['intel_memory'] = {
+            'peak_before': before['peak'], 'peak': max(samples['kernel_peak'], after['peak']),
+            'current_start': first.get('current', 0), 'current_max': samples['current'],
+            'anon_start': first.get('anon', 0), 'anon_max': samples['anon'],
+            'anon_end': (samples.get('last') or {}).get('anon', 0)}
+        self.facts['intel_tmp_max'] = samples['tmp']
+        rec.note(f'web cgroup memory.peak (page cache and /tmp included, since the container started): '
+                 f'{human_bytes(before["peak"])} before the answer, {human_bytes(max(samples["kernel_peak"], after["peak"]))} after')
+        rec.note(f'highest samples: memory.current {human_bytes(samples["current"])} '
+                 f'(at the start {human_bytes(first.get("current", 0))}), anonymous memory {human_bytes(samples["anon"])} '
+                 f'(at the start {human_bytes(first.get("anon", 0))}), shmem {human_bytes(samples["shmem"])}, '
+                 f'page cache and shmem {human_bytes(samples["file"])}')
+        rec.note(f'anonymous memory was highest {samples["anon_at"] - self.state["intel_t0"]:.0f} s after the answer (the '
+                 f'EPSS load ended at {self.facts.get("intel_epss_seconds", 0):.0f} s, the advisories at '
+                 f'{self.facts.get("intel_advisory_seconds", 0):.0f} s); 30 s after the download it was '
+                 f'{human_bytes(self.facts["intel_memory"]["anon_end"])}')
+        rec.note(f'/tmp, highest sample of bytes used: {human_bytes(samples["tmp"])} of the 1 GiB tmpfs')
+        rec.check(samples['tmp'] < 1024 ** 3 * 0.9, '/tmp stayed below 90 % of its size', '/tmp came close to full')
+        old = {p['pid'] for p in before['processes']}
+        new = {p['pid'] for p in after['processes']}
+        worker_peak = max((p['hwm'] for p in after['processes']), default=0)
+        self.facts['intel_worker_peak'] = worker_peak
+        rec.note('gunicorn processes, peak resident size before -> after: ' + ', '.join(
+            f"{p['pid']}: "
+            f"{human_bytes(next((q['hwm'] for q in before['processes'] if q['pid'] == p['pid']), 0))} -> "
+            f"{human_bytes(p['hwm'])}" for p in sorted(after['processes'], key=lambda p: p['pid'])))
+        rec.check(old == new and bool(old), f'the same {len(new)} gunicorn processes as before the answer',
+                  f'web processes changed: gone {sorted(old - new)}, new {sorted(new - old)}')
+        rec.check(after['restarts'] == before['restarts'] and after['started_at'] == before['started_at']
+                  and not after['oom_killed'] and after['oom_kill'] == before['oom_kill'],
+                  f'web not restarted (RestartCount {after["restarts"]}), no out-of-memory kill',
+                  f'web restarts {before["restarts"]} -> {after["restarts"]}, OOMKilled {after["oom_killed"]}, '
+                  f'oom_kill {before["oom_kill"]} -> {after["oom_kill"]}')
+        self._check_logs(rec, self.c1, 'after the download,')
+        database, volume = self.database_sizes()
+        was_database, was_volume = self.state['intel_before']['database']
+        self.facts['intel_database'] = (was_database, database)
+        self.facts['intel_volume'] = (was_volume, volume)
+        rec.note(f'database `dashboard`: {human_bytes(was_database)} -> {human_bytes(database)} '
+                 f'(+{human_bytes(database - was_database)}); PostgreSQL volume with its write-ahead log: '
+                 f'{human_bytes(was_volume)} -> {human_bytes(volume)}')
+        tables = self.dashboard_rows('SELECT relname, pg_total_relation_size(relid) FROM pg_stat_user_tables '
+                                     'ORDER BY 2 DESC LIMIT 5')
+        rec.note('largest tables: ' + ', '.join(f'{r[0]} {human_bytes(int(r[1]))}' for r in tables if len(r) >= 2))
+
+    def step_intel_after(self, rec):
+        self.need('intel_on', 'the downloads were not turned on')
+        browser = self.state['browser']
+        with localhost_names_resolve_to_loopback():
+            page = browser.get(self.dashboard_url + '/')
+        mode, _, statuses = intel_card(page.text)
+        rec.check(page.status == 200 and not mode, 'the card is gone from the Projects page',
+                  f'GET / answered {page.status}; card `{mode}` {statuses}')
+        counts = self.dashboard_rows(
+            'SELECT (SELECT count(*) FROM n_vuln_intel WHERE epss_score IS NOT NULL), '
+            '(SELECT count(*) FROM n_vuln_intel WHERE kev_listed), (SELECT count(*) FROM n_advisory_intel), '
+            '(SELECT count(*) FROM n_finding f JOIN n_vuln_intel v ON v.cve = f.cve WHERE v.epss_score > 0), '
+            '(SELECT count(*) FROM n_finding), '
+            '(SELECT count(*) FROM n_finding WHERE extract(epoch FROM intel_scored_at) >= '
+            f'{int(self.state["intel_t0"])})')[0]
+        epss, kev, advisories, scored, findings, rescored = (int(v) for v in counts[:6])
+        rec.note(f'stored: {epss} CVE(s) with an EPSS score, {kev} on KEV, {advisories} advisory mapping(s)')
+        rec.check(scored > 0 and rescored > 0,
+                  f'{scored} of {findings} finding(s) have a CVE with an EPSS score; {rescored} scored again since the '
+                  f'answer', f'{scored} of {findings} finding(s) have a scored CVE, {rescored} scored again')
+        # What a person sees, without waiting for the night: the finding page reads the live intel row.
+        first = self.dashboard_rows('SELECT f.id FROM n_finding f JOIN n_vuln_intel v ON v.cve = f.cve '
+                                    'WHERE v.epss_score >= 0.001 ORDER BY f.id LIMIT 1')
+        if rec.check(bool(first), 'one of them has a score the page can show', 'none has a score of 0.1 % or more'):
+            with localhost_names_resolve_to_loopback():
+                page = browser.get(f'{self.dashboard_url}/finding/{int(first[0][0])}')
+            shown = re.search(r'>\s*EPSS (\d+\.\d)%\s*<', page.text)
+            rec.check(page.status == 200 and bool(shown),
+                      f'the page of finding {first[0][0]} shows `EPSS {shown.group(1) if shown else ""}%`',
+                      f'the page of finding {first[0][0]} answered {page.status} and shows no EPSS score')
+        _, events, stats = self.watch_log()
+        later = events[self.state.get('intel_before_events', 0):]
+        services = self.service_addresses()
+        services = dict(self.state.get('intel_services') or {}, **services)
+        for service, what in sorted(describe_events(later, services).items()):
+            rec.note(f'after the answer, {service}: ' + ', '.join(f'{k} x{v}' for k, v in sorted(what.items())[:20]))
+        asked = {e['name'] for e in later if e['kind'] == 'tls' and services.get(e['src']) == 'web'}
+        rec.check(set(THREAT_HOSTS) <= asked, 'web connected to each of the three hosts',
+                  f'web connected to {sorted(asked)}')
+        bad = other_hosts(later, services, allowed=THREAT_HOSTS)
+        rec.check(not bad, 'web and scheduler sent nothing else to another host', f'also sent: {bad}')
+        rec.check(bool(stats) and not stats.get('dropped'), f'the watcher dropped no packet ({stats})',
+                  f'the watcher dropped packets, so a connection may be missing: {stats}')
+
+    def step_intel_watch_removed(self, rec):
+        if not self.watcher:
+            raise StepSkip('skipped: no watcher was started')
+        removed = self.docker('rm', '-f', '-v', self.watcher)
+        if rec.check(removed.returncode == 0, f'`{self.watcher}` removed', self.describe(removed, 'rm')):
+            self.watcher = None
+
     def step_stats(self, rec):
         self.need('up_ok', 'the installation did not come up')
         self.sleep(self.args.idle_seconds)
@@ -2753,6 +3312,18 @@ class Context:
     def cleanup(self):
         """Remove what this run created and nothing else. A project it did not find empty is never touched."""
         notes = []
+        if self.sampler is not None:
+            try:
+                self.stop_sampler()
+            except Exception:
+                notes.append('clean-up: the sampler in `web` was not stopped; it ends with the container')
+        if self.watcher:
+            # Test equipment on the host network, bound to this installation's bridges.
+            removed = self.docker('rm', '-f', '-v', self.watcher)
+            notes.append(f'clean-up: removed the egress watcher `{self.watcher}`' if removed.returncode == 0
+                         else f'clean-up: could not remove the egress watcher `{self.watcher}`; remove it by hand')
+            if removed.returncode == 0:
+                self.watcher = None
         if self.dast_target:
             # Test equipment on the `runner` network too, removed before `down` for the same reason.
             removed = self.docker('rm', '-f', '-v', self.dast_target)
@@ -2802,6 +3373,35 @@ class Context:
 # Evidence
 # --------------------------------------------------------------------------------------------------------------------
 
+def intel_measurements(facts):
+    """The measurement lines of the threat intelligence steps; "not measured" where a step did not get there."""
+    def seconds(key):
+        value = facts.get(key)
+        return f'{value:.1f} s' if isinstance(value, (int, float)) else 'not measured'
+
+    lines = [f"- From the answer to EPSS loaded: {seconds('intel_epss_seconds')}; KEV loaded: "
+             f"{seconds('intel_kev_seconds')}; the EPSS and KEV run ended: {seconds('intel_epss_kev_seconds')}",
+             f"- From the answer to the last advisory load: {seconds('intel_advisory_seconds')}"]
+    memory = facts.get('intel_memory')
+    if memory:
+        lines.append(f"- Web container memory: cgroup peak {human_bytes(memory['peak_before'])} before the answer, "
+                     f"{human_bytes(memory['peak'])} after the download; sampled anonymous memory "
+                     f"{human_bytes(memory['anon_start'])} at the start, {human_bytes(memory['anon_max'])} highest, "
+                     f"{human_bytes(memory['anon_end'])} 30 s after the download; "
+                     f"largest gunicorn process peak {human_bytes(facts.get('intel_worker_peak', 0))}")
+    if facts.get('intel_tmp_max') is not None:
+        lines.append(f"- Web /tmp, highest sample: {human_bytes(facts['intel_tmp_max'])}")
+    for label, key in (('Database `dashboard`', 'intel_database'), ('PostgreSQL volume', 'intel_volume')):
+        if facts.get(key):
+            before, after = facts[key]
+            lines.append(f'- {label}: {human_bytes(before)} before, {human_bytes(after)} after')
+    for path, key in (('/ready', 'intel_page_ready'), ('/', 'intel_page_projects')):
+        if facts.get(key):
+            count, bad, slowest = facts[key]
+            lines.append(f'- `{path}` during the download: {count} request(s), {bad} not 200, slowest {slowest:.2f} s')
+    return lines
+
+
 def render_evidence(ctx):
     args, facts = ctx.args, ctx.facts
     lines = ['# COMPOSE-01 acceptance run', '']
@@ -2820,7 +3420,8 @@ def render_evidence(ctx):
                  f'build tag {getattr(args, "build_tag", None) or "as compose.yml names it"}, build file '
                  f'{"not used (--image)" if args.image else "used"}, --keep {args.keep}, --reuse {args.reuse}, '
                  f'--with-sign-in {args.with_sign_in}, --with-run-scan {getattr(args, "with_run_scan", False)}, '
-                 f'--with-dast {getattr(args, "with_dast", False)}'
+                 f'--with-dast {getattr(args, "with_dast", False)}, '
+                 f'--with-threat-intel {getattr(args, "with_threat_intel", False)}'
                  + (f', runner image {args.runner_image}' if getattr(args, 'runner_image', None) else ''))
     if ctx.interrupted:
         lines.append('- The run was interrupted; the steps below are what was reached.')
@@ -2838,6 +3439,8 @@ def render_evidence(ctx):
                        ('First migration run, from the web log', 'migration_window')):
         value = facts.get(key)
         lines.append(f'- {label}: {f"{value:.1f} s" if isinstance(value, (int, float)) else "not measured"}')
+    if getattr(args, 'with_threat_intel', False):
+        lines += intel_measurements(facts)
     if getattr(args, 'with_run_scan', False):
         value = facts.get('scanner_data_ready_seconds')
         lines.append(f'- Runner container start to Trivy announced (its scanner data downloaded): '
@@ -2948,6 +3551,13 @@ def parse_args(argv=None):
                         help='also start the `dast` profile and run a passive ZAP scan through the DAST Run scan page, '
                              'against a small web application the script starts (test equipment; implies '
                              '--with-sign-in)')
+    parser.add_argument('--with-threat-intel', action='store_true',
+                        help='also answer the threat intelligence question with "on" and measure the first download '
+                             '(EPSS, KEV, advisories; needs the internet; implies --with-sign-in)')
+    parser.add_argument('--intel-timeout', type=int, default=1800,
+                        help='seconds to wait for each of the two download steps')
+    parser.add_argument('--keycloak-image',
+                        help='the Keycloak image (INSTALL_KEYCLOAK_IMAGE), for a run with --image')
     parser.add_argument('--runner-image',
                         help='the scan runner image (INSTALL_RUNNER_IMAGE): the tag the build gives it, or the image '
                              'to use with --image')
@@ -2958,7 +3568,7 @@ def parse_args(argv=None):
     parser.add_argument('--up-timeout', type=int, default=900, help='seconds `up --wait` may take')
     parser.add_argument('--build-timeout', type=int, default=3600, help='seconds the build may take')
     args = parser.parse_args(argv)
-    if args.with_run_scan or args.with_dast:
+    if args.with_run_scan or args.with_dast or args.with_threat_intel:
         args.with_sign_in = True
     return args
 

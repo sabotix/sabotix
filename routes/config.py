@@ -15,7 +15,7 @@ from utils.roles import ADMIN, is_read_only, reads_everything, role_of
 from services.access_service import is_deactivated
 from services.environment_values import ENVIRONMENT_STATUSES, ENVIRONMENT_TYPES, checked_type_and_status
 from services.report_service import ReportService
-from services import product_identity, product_service
+from services import demo_mode, product_identity, product_service
 import logging
 import re
 import uuid
@@ -1382,9 +1382,10 @@ def settings(category):
                              (None, lazy_gettext('Electronic seal'), 'config/partials/_scan_report_signing.html')]
         signing_status = _scan_report_signing_status()
     elif category == 'branding':
-        # OSS-01 R-02: the address of the footer's "Source code" link (SOURCE_CODE_URL); the tab is admin-only.
-        from services.setting_registry import SOURCE_CODE_PAGE
-        registry_sections = [(_registry_section(SOURCE_CODE_PAGE), lazy_gettext('Source code link'),
+        # The addresses of the footer's "Source code" link (SOURCE_CODE_URL, OSS-01 R-02) and of the website link
+        # (WEBSITE_URL); the tab is admin-only.
+        from services.setting_registry import LINKS_PAGE
+        registry_sections = [(_registry_section(LINKS_PAGE), lazy_gettext('Links'),
                               'config/partials/registry_section.html')]
     elif category == 'authentication':
         # LOGIN-02 hotfix (0.8.3): where "Continue" on the sign-in page goes (KEYCLOAK_IDP_HINT).
@@ -5397,7 +5398,11 @@ def _vuln_intel_page(settings):
     last_epss = db.session.query(NativeVulnIntelIngestLog).filter_by(source='epss').order_by(NativeVulnIntelIngestLog.created_at.desc()).first()
     last_kev = db.session.query(NativeVulnIntelIngestLog).filter_by(source='kev').order_by(NativeVulnIntelIngestLog.created_at.desc()).first()
 
+    from services import intel_onboarding_service
+
     return render_template('config/vuln_intel.html',
+                           # INTEL-ON-01: the same card as on the Projects page and the setup checklist.
+                           intel_card=intel_onboarding_service.card(db.session, current_user),
                            registry_sections=[
                                (_registry_section(INTEL_SOURCES_PAGE), lazy_gettext('Feeds and the high-EPSS threshold'),
                                 'config/partials/registry_section.html'),
@@ -5976,7 +5981,7 @@ _REGISTRY_PAGES = {('threat-intel', 'No-Fix'): 'config.config_vuln_intel',
                    ('authentication', 'Sign-in'): 'config.settings',
                    ('threat-intel', 'Intel feed'): 'config.config_vuln_intel',
                    ('api-tokens', 'Self-service tokens'): 'config.api_tokens',
-                   ('branding', 'Source code'): 'config.settings'}
+                   ('branding', 'Links'): 'config.settings'}
 _REGISTRY_PAGE_ARGS = {('scans', 'Import and stream identity'): {'category': 'scans'},
                        ('scans', 'Coverage policy'): {'category': 'scans'},
                        ('scans', 'Runner'): {'category': 'scans'},
@@ -5993,7 +5998,7 @@ _REGISTRY_PAGE_ARGS = {('scans', 'Import and stream identity'): {'category': 'sc
                        ('connected-features', 'Automatic issues'): {},
                        ('authentication', 'Sign-in'): {'category': 'authentication'},
                        ('api-tokens', 'Self-service tokens'): {},
-                       ('branding', 'Source code'): {'category': 'branding'}}
+                       ('branding', 'Links'): {'category': 'branding'}}
 
 
 def _registry_section(group):
@@ -7485,6 +7490,8 @@ def job_health():
         runner_summary=runner_summary,
         settings_encryption=settings_encryption,
         runners_link=role_of(current_user) == ADMIN,
+        # SITE-01: not to the shared account of a public demo: host names and what an error said.
+        show_internals=not demo_mode.is_shared_account(current_user),
     )
 
 

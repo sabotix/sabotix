@@ -1,8 +1,11 @@
-// Demo requests from the landing page (site/landing): POST /api/demo-request. Everything else is a static asset.
+// Demo requests from the landing page (site/landing): POST /api/demo-request; and GET /api/stars.
+// Everything else is a static asset.
 // No dependencies. Only the fields of the form are stored (no IP address, no user agent) and no log line or error
 // message holds anything a person typed.
 
 export const PATH = '/api/demo-request';
+export const STARS_PATH = '/api/stars';
+const REPOSITORY_API = 'https://github.com/sabotix/sabotix'.replace('https://github.com/', 'https://api.github.com/repos/');
 export const MAX_BODY_BYTES = 8 * 1024;
 export const RETENTION_MONTHS = 12;
 // The version of the consent sentence beside the checkbox (data-consent-version in both pages): change it there and here.
@@ -173,9 +176,33 @@ export function retentionCutoff(now) {
   return cutoff.toISOString();
 }
 
+/** GET /api/stars: the repository's star count for the link on the page. Asks GitHub at most once an hour per data
+ *  centre and sends nothing of the visitor. `null` when GitHub does not answer: the page then shows no number. */
+async function starCount(request) {
+  if (request.method !== 'GET') return new Response(null, { status: 405, headers: { Allow: 'GET' } });
+  let stars = null;
+  try {
+    const response = await fetch(REPOSITORY_API, {
+      headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'landing-page' },
+      cf: { cacheEverything: true, cacheTtlByStatus: { '200-299': 3600, '400-599': 300 } },
+      signal: AbortSignal.timeout(5000),
+    });
+    const count = response.ok ? (await response.json()).stargazers_count : null;
+    if (Number.isInteger(count) && count >= 0) stars = count;
+  } catch {
+    // no number
+  }
+  return new Response(JSON.stringify({ stars }), { headers: {
+    'Content-Type': 'application/json',
+    'Cache-Control': `public, max-age=${stars === null ? 300 : 3600}`,
+    'X-Content-Type-Options': 'nosniff',
+  } });
+}
+
 export default {
   async fetch(request, env, ctx) {
     const { pathname } = new URL(request.url);
+    if (pathname === STARS_PATH) return starCount(request);
     if (pathname === PATH) return demoRequest(request, env, ctx);
     return env.ASSETS ? env.ASSETS.fetch(request) : new Response('Not found', { status: 404 });
   },

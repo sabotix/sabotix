@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% import 'partials/components.html' as ui %}
 {% import 'setup/_card.html' as setup_ui %}
+{% import 'setup/_intel_question.html' as intel_ui %}
 {% from 'partials/icons.html' import icon %}
 
 {% block title %}{{ _('Projects') }} | {{ site_name }}{% endblock %}
@@ -22,6 +23,10 @@
 {% endset %}
 
 {{ ui.page_head(_('Projects'), meta=head_meta, actions=head_actions) }}
+
+{% if intel_card %}
+<div class="mb-4">{{ intel_ui.intel_question(intel_card) }}</div>
+{% endif %}
 
 {% if setup_card %}
 <div class="mb-4">{{ setup_ui.setup_card(setup_card) }}</div>

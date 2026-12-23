@@ -16,6 +16,8 @@ Hiding a button is a courtesy; this guard is the guarantee. It does not replace 
   session user, so `current_user` is anonymous and the guard does not apply; the token's own scope does. A manager
   cannot make a token: `/config/api-tokens` and the integration wizard's token are admin and sec_admin only.
 - No audit row (a refused click is not a change); one INFO line, as `utils/auth._log_hidden_refusal` writes.
+- The shared account of a public demo (`services/demo_mode.py`) is asked about first: it has its own allow-list, which is
+  shorter, and closed pages as well.
 - The answer carries no exception text (SEC-07): `{'error': 'read_only_role'}` for JSON clients, else the 403 page
   with one fixed sentence.
 """
@@ -69,7 +71,10 @@ def refusal(user):
 def guard():
     """The before-request handler (`register`)."""
     from flask_login import current_user
-    return refusal(current_user)
+    from services import demo_mode
+    # SITE-01: the shared account of a public demo has its own, shorter lists, whatever its role (None for all others).
+    refused = demo_mode.refusal()
+    return refused if refused is not None else refusal(current_user)
 
 
 def register(app):

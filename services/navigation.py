@@ -67,6 +67,9 @@ class NavState:
     #: OSS-01: a licence is installed or the deployment requires one (`licence_service.in_force`). True by default for
     #: the same reason; `current_state` fills the real answer, for the roles that have a Licence item.
     licence_in_force: bool = True
+    #: SITE-01: which pages the person may open at all, asked with (endpoint, values). None (no limit) for everybody but the
+    #: shared account of a public demo, whose menu leaves out what services/demo_mode.py refuses.
+    page_open: Optional[Callable] = None
 
     @property
     def category(self):
@@ -98,6 +101,8 @@ class Item:
     toggle_active: bool = True
 
     def visible(self, state: NavState) -> bool:
+        if state.page_open is not None and self.endpoint and not state.page_open(self.endpoint, dict(self.values)):
+            return False
         return _visible(self.roles, self.when, state)
 
     def is_active(self, state: NavState) -> bool:
@@ -424,7 +429,7 @@ def current_state(read_only_role=False, reads_everything=False):
 
     if not has_request_context():
         return NavState(read_only_role=bool(read_only_role), reads_everything=bool(reads_everything))
-    from services import licence_service
+    from services import demo_mode, licence_service
 
     role = getattr(current_user, 'role', None)
     return NavState(
@@ -437,4 +442,5 @@ def current_state(read_only_role=False, reads_everything=False):
         dependency_updates_on=dependency_updates_on(),
         # Only the roles that have a Licence item pay for the question (it is the shared cached read the band uses).
         licence_in_force=licence_service.in_force() if role in STAFF else True,
+        page_open=demo_mode.page_is_open if demo_mode.is_shared_account(current_user) else None,
     )
