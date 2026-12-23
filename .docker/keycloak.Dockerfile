@@ -10,7 +10,7 @@
 FROM quay.io/keycloak/keycloak:26.8.4@sha256:2fb894a2f22d48cecaf538fa7c552e6cbd8958dbd4f39f5c2718fbdf37778b17 AS keycloak
 
 # The theme JAR and the notices. The same Python image as the published application image; nothing of it is kept.
-FROM --platform=$BUILDPLATFORM python:3.13.18-slim-trixie@sha256:608ead88b4be5e5f73e861b3fc7cc07076c9565a907051140a252e4d7be36534 AS parts
+FROM --platform=$BUILDPLATFORM python:3.15.3-slim-trixie@sha256:614f36057c9e5cc2d5e0f537d9e6986170e27bc010d05aefe969ab3e11da9f5f AS parts
 WORKDIR /src
 COPY . .
 # A whole second as the JAR's time: `kc.sh build` records it to the millisecond and a layer may not keep the fraction, and
