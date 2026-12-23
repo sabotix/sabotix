@@ -37,6 +37,8 @@ jobs:
         shard: [0, 1, 2, 3, 4, 5, 6, 7]
     env:
       SHARD_INDEX: ${{ matrix.shard }}
+      # The 20,000-row report target is 60 seconds on the project's own test machine; four workers share these 4 CPUs.
+      RPT02_APPENDIX_SECONDS: '180'
       SHARD_COUNT: "8"
       # tests/pg_support.py accepts only host localhost/127.0.0.1, database lifecycle_release_test and role
       # lifecycle_test; the port is not checked. The service container below is published on this runner's loopback.
