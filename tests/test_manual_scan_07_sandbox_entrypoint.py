@@ -21,7 +21,7 @@ jar, fails, prints the credential, names a foreign host, or sleeps. They check:
   that depend on each other, and the resolve.json schema.
 
 The real run (Maven and Gradle from this machine against a loopback registry that passes through to Maven Central, with a
-cache) skips with its reason when Maven, Gradle, a JDK or Maven Central are missing. It shows what no fake can: that
+cache) skips with its reason when Maven, Gradle, a JDK or a filled cache is missing. It shows what no fake can: that
 `MAVEN_BASEDIR` really keeps `.mvn/jvm.config`, `.mvn/maven.config` and `.mvn/extensions.xml` out, that a plugin bound to
 the `validate` phase does not run, that a repository named in a pom or a build script is answered by the registry, that a
 `gradle.properties` proxy has no effect, and that each `auth_type` reaches the registry as a header.
@@ -981,13 +981,10 @@ def _real_run_skip_reason():
     for tool in ('mvn', 'gradle', 'java'):
         if not shutil.which(tool):
             return f'{tool} is not installed here'
-    try:
-        urllib.request.urlopen(urllib.request.Request(
-            f'{CENTRAL}/org/apache/maven/plugins/maven-dependency-plugin/3.8.1/maven-dependency-plugin-3.8.1.pom',
-            method='HEAD'), timeout=15)
-    except (OSError, urllib.error.URLError) as exc:
-        if not (CACHE / 'org/apache/maven/plugins/maven-dependency-plugin/3.8.1/maven-dependency-plugin-3.8.1.pom').is_file():
-            return f'Maven Central is not reachable and the mirror cache is empty ({type(exc).__name__})'
+    # The suite's network guard (conftest.py) keeps the registry below from fetching what the cache lacks, and this function
+    # runs on import, which another test file does inside a test: it must not open a connection.
+    if not (CACHE / 'org/apache/maven/plugins/maven-dependency-plugin/3.8.1/maven-dependency-plugin-3.8.1.pom').is_file():
+        return 'the mirror cache (SECOPS_SANDBOX_MIRROR_CACHE) is empty, and tests may not download from Maven Central'
     return None
 
 
