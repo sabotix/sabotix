@@ -6,9 +6,9 @@
 # 1.177.0 asks for (opentelemetry-semantic-conventions 0.58b0 requires opentelemetry-api==1.37.0, and the SDK 1.37.0
 # requires 0.58b0 back), and wrapt stays on 1.x, which 0.58b0 requires anyway (wrapt<2).
 # At a Semgrep bump, check whether its requirements still fit these pins; the script fails when they do not.
-opentelemetry-instrumentation==0.58b0
-opentelemetry-instrumentation-requests==0.58b0
-opentelemetry-instrumentation-threading==0.58b0
-opentelemetry-semantic-conventions==0.58b0
-opentelemetry-util-http==0.58b0
+opentelemetry-instrumentation==0.67b2
+opentelemetry-instrumentation-requests==0.67b2
+opentelemetry-instrumentation-threading==0.67b2
+opentelemetry-semantic-conventions==0.67b2
+opentelemetry-util-http==0.67b2
 wrapt==1.17.3
