@@ -1,0 +1,135 @@
+{
+  "source": "https://github.com/DefectDojo/django-DefectDojo/blob/8b12d80ae30904fed44f5a84ff71f28da14bebaf/unittests/scans/fortify/audit.fvdl",
+  "license": "BSD-3-Clause (DefectDojo)",
+  "retrieved": "2026-09-29",
+  "checked": "Count and severity distribution re-derived from the raw report by a separate reader that does not use services/parsers (the tool's own severity field: riskcode, severity attribute, CVSS score, ...), and the values DefectDojo's unit test asserts for this file compared field by field. 2026-09-29, ea.",
+  "defectdojo": {
+    "test": "https://github.com/DefectDojo/django-DefectDojo/blob/8b12d80ae30904fed44f5a84ff71f28da14bebaf/unittests/tools/test_fortify_parser.py",
+    "count": "61 (for many_findings.fpr, the same scan packed as FPR; audit.fvdl itself has no DefectDojo test)",
+    "notes": [
+      "Same count as DefectDojo's many_findings.fpr test.",
+      "Severity: since the Fortify severity change (user decision 2026-10-04, the internal Fortify severity decision record) we compute Fortify's Priority Order from impact and likelihood, the formula DefectDojo uses, instead of mapping InstanceSeverity. Example: 1B87289954501EF8FD3861819DD98C27 (CSRF, public/category.html:222) is Low in both; it was Medium here before (InstanceSeverity 2.0)."
+    ]
+  },
+  "parser_key": "Fortify Scan",
+  "format_valid": true,
+  "scan_complete": true,
+  "count": 61,
+  "severities": {
+    "Medium": 2,
+    "Low": 59
+  },
+  "uids_sha256": "a5e276819b460bcc9c6c8991507815ff3fe0f59d2acbc2f78b54c5a33439b199",
+  "first_findings_by_uid": [
+    {
+      "unique_id_from_tool": "1B87289954501EF8FD3861819DD98C27",
+      "title": "CWE-352: Cross-Site Request Forgery (public/category.html:222)",
+      "severity": "Low",
+      "cve": "",
+      "cwe": "352",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "public/category.html",
+      "line": 222
+    },
+    {
+      "unique_id_from_tool": "23E28CD11BFCAD680405E5DFDC19B2AD",
+      "title": "CWE-352: Cross-Site Request Forgery (public/detail.html:203)",
+      "severity": "Low",
+      "cve": "",
+      "cwe": "352",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "public/detail.html",
+      "line": 203
+    },
+    {
+      "unique_id_from_tool": "378A7E1CCD7EAF9345EB7ABF7532086D",
+      "title": "CWE-352: Cross-Site Request Forgery (api/user/index.js:69)",
+      "severity": "Low",
+      "cve": "",
+      "cwe": "352",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "api/user/index.js",
+      "line": 69
+    },
+    {
+      "unique_id_from_tool": "378A7E1CCD7EAF9345EB7ABF7532086E",
+      "title": "CWE-352: Cross-Site Request Forgery (api/user/index.js:92)",
+      "severity": "Low",
+      "cve": "",
+      "cwe": "352",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "api/user/index.js",
+      "line": 92
+    },
+    {
+      "unique_id_from_tool": "3DC38DC403EDD7803A73A0899EBDC5ED",
+      "title": "CWE-352: Cross-Site Request Forgery (public/detail.html:221)",
+      "severity": "Low",
+      "cve": "",
+      "cwe": "352",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "public/detail.html",
+      "line": 221
+    },
+    {
+      "unique_id_from_tool": "42920BBE559DBC5B968B807FEB9A113C",
+      "title": "CWE-352: Cross-Site Request Forgery (api/user/index.js:219)",
+      "severity": "Low",
+      "cve": "",
+      "cwe": "352",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "api/user/index.js",
+      "line": 219
+    },
+    {
+      "unique_id_from_tool": "42920BBE559DBC5B968B807FEB9A113D",
+      "title": "CWE-352: Cross-Site Request Forgery (api/user/index.js:284)",
+      "severity": "Low",
+      "cve": "",
+      "cwe": "352",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "api/user/index.js",
+      "line": 284
+    },
+    {
+      "unique_id_from_tool": "4EFE8050E359006F813E9D49255D9C47",
+      "title": "CWE-352: Cookie Security - Missing SameSite Attribute (api/user/index.js:240)",
+      "severity": "Low",
+      "cve": "",
+      "cwe": "352",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "api/user/index.js",
+      "line": 240
+    },
+    {
+      "unique_id_from_tool": "4EFE8050E359006F813E9D49255D9C48",
+      "title": "CWE-352: Cookie Security - Missing SameSite Attribute (api/user/index.js:305)",
+      "severity": "Low",
+      "cve": "",
+      "cwe": "352",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "api/user/index.js",
+      "line": 305
+    },
+    {
+      "unique_id_from_tool": "525403EBED319BD7226D757147D2578A",
+      "title": "CWE-472: Hidden Field (public/basket.html:375)",
+      "severity": "Low",
+      "cve": "",
+      "cwe": "472",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "public/basket.html",
+      "line": 375
+    }
+  ]
+}

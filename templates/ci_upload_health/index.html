@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% import 'partials/components.html' as ui %}
+{% from 'partials/icons.html' import icon %}
+
+{#- CIH-01 part 1. CI upload health: one row per Project x scanner, in the projects the viewer holds a grant on (all of
+    them for admin, sec_admin and manager). The last successful upload, the last attempt, the refusals of the last 7 and
+    30 days and a status; the stale threshold is written next to the row so a wrong alarm is easy to read. Read only;
+    the data comes from `services/ci_upload_health_service.rows`. -#}
+
+{% block title %}{{ _('CI upload health') }} | {{ site_name }}{% endblock %}
+
+{% block content %}
+{% set head_actions %}
+{% if total_rows %}
+<a href="{{ url_for('ci_upload_health.uploads_csv', product_id=project_id, scanner=scan_tool_id, problems='1' if only_problems else None) }}" class="btn btn-outline-secondary btn-sm" data-cih-csv-link>
+    {{ icon('download', size=14, cls='me-2') }}{{ _('Download CSV') }}
+</a>
+{% endif %}
+{% endset %}
+{{ ui.page_head(_('CI upload health'),
+                subtitle=_('For each project and scanner: when the last upload was accepted, what the last attempt did, which uploads the server refused and what it warned about. Only the projects you hold a grant on.'),
+                actions=head_actions) }}
+
+{% if total_rows %}
+<div class="d-flex flex-wrap gap-2 mb-3" data-cih-counts>
+    {{ ui.chip(_('%(n)s last attempt failed', n=counts.failed), dot='var(--danger)') }}
+    {{ ui.chip(_('%(n)s stale', n=counts.stale), dot='var(--warning)') }}
+    {{ ui.chip(_('%(n)s with no accepted upload', n=counts.none), dot='var(--ink-3)') }}
+    {{ ui.chip(_('%(n)s current', n=counts.current), dot='var(--success)') }}
+</div>
+{% endif %}
+
+{% call ui.filter_bar(id='cihFilter', method='GET', action=url_for('ci_upload_health.uploads')) %}
+    {#- SELECTOR-STD-01 P9: the Projects with a row in the viewer's scope. Field `product_id`. Flat: the rows carry no Product, and one would cost a join in each of the three grouped statements. -#}
+    {{ ui.scope_select(project_options, mode='project', kind='filter', name='product_id', id='cihProject',
+                       value=project_id, label=_('Project'), hide_label=True) }}
+    <label for="cihScanner" class="visually-hidden">{{ _('Scanner') }}</label>
+    <select name="scanner" id="cihScanner" class="form-select form-select-sm" style="max-width: 14rem;">
+        <option value="">{{ _('All scanners') }}</option>
+        {% for sid, sname in scanners %}
+        <option value="{{ sid }}" {% if scan_tool_id == sid %}selected{% endif %}>{{ sname }}</option>
+        {% endfor %}
+    </select>
+    <div class="form-check form-check-inline mb-0">
+        <input class="form-check-input" type="checkbox" name="problems" value="1" id="cihProblems" {% if only_problems %}checked{% endif %}>
+        <label class="form-check-label small" for="cihProblems">{{ _('Only problems') }}</label>
+    </div>
+    <button type="submit" class="btn btn-sm btn-primary">{{ icon('search', size=13) }} {{ _('Apply') }}</button>
+    {% if project_id or scan_tool_id or only_problems %}
+    <a href="{{ url_for('ci_upload_health.uploads') }}" class="btn btn-sm btn-light border">{{ _('Clear') }}</a>
+    {% endif %}
+{% endcall %}
+
+{% if page.rows %}
+<div class="card" id="cihResults" data-cih-total="{{ page.total }}">
+    {% with rows=page.rows, show_project=True %}{% include 'ci_upload_health/_table.html' %}{% endwith %}
+    {{ ui.pagination(page.page, page.pages, url_for('ci_upload_health.uploads'),
+                     querystring_params={'product_id': project_id, 'scanner': scan_tool_id, 'problems': '1' if only_problems else ''},
+                     total_count=page.total, start_index=page.first, end_index=page.first + page.rows|length - 1,
+                     item_label=_('rows'), anchor='cihResults') }}
+</div>
+<p class="text-muted small mt-3">{{ _('A refused upload or a warning is kept for 30 days. The scanner of a refusal is the scan_type the pipeline sent; one that matches no scanner is listed as unknown. A warning is an accepted upload the server had something to say about; it does not change the status. A project that has never uploaded or been refused has no row.') }}</p>
+{% elif total_rows %}
+<div data-no-result>
+{{ ui.empty_state(icon='circle-check', title=_('No rows match'), message=_('No project and scanner match these filters.')) }}
+</div>
+{% else %}
+<div data-no-rows>
+{{ ui.empty_state(icon='upload', title=_('No uploads to show'),
+                  message=_('No upload or refusal was recorded for the projects you can see.')) }}
+</div>
+{% endif %}
+{% endblock %}

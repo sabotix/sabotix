@@ -1,0 +1,66 @@
+{
+  "count": 3,
+  "value": [
+    {
+      "id": "5febef5a-833d-4e14-b9c0-14cb638f91e6",
+      "name": "payments-api",
+      "url": "https://dev.azure.com/fabrikam/_apis/git/repositories/5febef5a-833d-4e14-b9c0-14cb638f91e6",
+      "project": {
+        "id": "eb6e4656-77fc-42a1-9181-4c6d8e9da5d1",
+        "name": "Payments",
+        "url": "https://dev.azure.com/fabrikam/_apis/projects/eb6e4656-77fc-42a1-9181-4c6d8e9da5d1",
+        "state": "wellFormed",
+        "revision": 411,
+        "visibility": "private",
+        "lastUpdateTime": "2026-09-30T08:15:21.437Z"
+      },
+      "defaultBranch": "refs/heads/main",
+      "size": 731248,
+      "remoteUrl": "https://fabrikam@dev.azure.com/fabrikam/Payments/_git/payments-api",
+      "sshUrl": "git@ssh.dev.azure.com:v3/fabrikam/Payments/payments-api",
+      "webUrl": "https://dev.azure.com/fabrikam/Payments/_git/payments-api",
+      "isDisabled": false,
+      "isInMaintenance": false
+    },
+    {
+      "id": "278d5cd2-584d-4b63-824a-2ba458937249",
+      "name": "Payments",
+      "url": "https://dev.azure.com/fabrikam/_apis/git/repositories/278d5cd2-584d-4b63-824a-2ba458937249",
+      "project": {
+        "id": "eb6e4656-77fc-42a1-9181-4c6d8e9da5d1",
+        "name": "Payments",
+        "url": "https://dev.azure.com/fabrikam/_apis/projects/eb6e4656-77fc-42a1-9181-4c6d8e9da5d1",
+        "state": "wellFormed",
+        "revision": 411,
+        "visibility": "private",
+        "lastUpdateTime": "2026-09-30T08:15:21.437Z"
+      },
+      "defaultBranch": "refs/heads/main",
+      "size": 10240,
+      "remoteUrl": "https://fabrikam@dev.azure.com/fabrikam/Payments/_git/Payments",
+      "sshUrl": "git@ssh.dev.azure.com:v3/fabrikam/Payments/Payments",
+      "webUrl": "https://dev.azure.com/fabrikam/Payments/_git/Payments",
+      "isDisabled": false,
+      "isInMaintenance": false
+    },
+    {
+      "id": "a9f3c1de-0d7e-4c55-9a43-6a1b2f0e7c88",
+      "name": "legacy-batch",
+      "url": "https://dev.azure.com/fabrikam/_apis/git/repositories/a9f3c1de-0d7e-4c55-9a43-6a1b2f0e7c88",
+      "project": {
+        "id": "eb6e4656-77fc-42a1-9181-4c6d8e9da5d1",
+        "name": "Payments",
+        "url": "https://dev.azure.com/fabrikam/_apis/projects/eb6e4656-77fc-42a1-9181-4c6d8e9da5d1",
+        "state": "wellFormed",
+        "revision": 411,
+        "visibility": "private",
+        "lastUpdateTime": "2026-09-30T08:15:21.437Z"
+      },
+      "size": 0,
+      "remoteUrl": "https://fabrikam@dev.azure.com/fabrikam/Payments/_git/legacy-batch",
+      "webUrl": "https://dev.azure.com/fabrikam/Payments/_git/legacy-batch",
+      "isDisabled": true,
+      "isInMaintenance": false
+    }
+  ]
+}

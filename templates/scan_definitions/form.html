@@ -1,0 +1,318 @@
+{% extends "base.html" %}
+{% import 'partials/components.html' as ui %}
+{% from 'partials/icons.html' import icon %}
+
+{#- SCANCFG-01 phase 4. The form of one scan definition, generated from the scanner's option catalogue
+    (`services/scan_definition_form.form_fields`): a typed input per option, then the extra arguments (one token per
+    line) and the scope. Nothing here validates: the service refuses what it does not take, and its sentence comes back
+    in the band above the form with what was typed still in place. Without a scanner the page is the first step: pick
+    one. No <fieldset> (see manual_scans/run_scan.html): groups are role="group". -#}
+
+{% set templates_page = scope.is_template %}
+{% if templates_page %}
+{% set edit_title = _('Edit scan template') %}{% set new_title = _('New scan template') %}{% set list_title = _('Scan templates') %}
+{% else %}
+{% set edit_title = _('Edit scan definition') %}{% set new_title = _('New scan definition') %}{% set list_title = _('Scan definitions') %}
+{% endif %}
+{% block title %}{{ edit_title if definition is not none else new_title }} | {{ scope.owner_name }} | {{ site_name }}{% endblock %}
+
+{% block content %}
+{% set editing = definition is not none %}
+{% set page_title = edit_title if editing else new_title %}
+<nav aria-label="{{ _('breadcrumb') }}" class="mb-2">
+    <ol class="breadcrumb mb-0">
+        <li class="breadcrumb-item"><a href="{{ url_for('dashboard.list_products') }}">{{ _('Products') }}</a></li>
+        {% if portfolio %}
+        <li class="breadcrumb-item"><a href="{{ url_for('dashboard.product_detail', product_type_id=portfolio.id) }}">{{ portfolio.name }}</a></li>
+        {% endif %}
+        {% if not templates_page %}
+        <li class="breadcrumb-item"><a href="{{ url_for('projects.project_page', project_id=project.id) }}">{{ project.name }}</a></li>
+        {% endif %}
+        <li class="breadcrumb-item"><a href="{{ scope.url('list') }}">{{ list_title }}</a></li>
+        <li class="breadcrumb-item active" aria-current="page">{{ page_title }}</li>
+    </ol>
+</nav>
+
+{% set head_actions %}
+<a href="{{ scope.url('list') }}" class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-1" data-definitions-back>
+    {{ icon('arrow-left', 14) }} {{ list_title }}
+</a>
+{% if editing %}
+<a href="{{ scope.url('history', definition_id=definition.id) }}" class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-1" data-definition-history-link>
+    {{ icon('history', 14) }} {{ _('History') }}
+</a>
+{% endif %}
+{% endset %}
+{{ ui.page_head(page_title, actions=head_actions) }}
+
+{% if error %}{{ ui.status_band(error, tone='danger', kind='definition-error') }}{% endif %}
+
+{% if not scanner %}
+<div class="card" data-definition-scanner-step>
+    <div class="card-body">
+        <h2 class="h6 fw-bold mb-1">{{ _('Which scanner is this definition for?') }}</h2>
+        <p class="text-muted small">{{ _('Its options depend on the scanner, and a definition cannot change its scanner later.') }}</p>
+        <div class="d-flex flex-wrap gap-2">
+            {% for name in scanners %}
+            <a class="btn btn-outline-secondary btn-sm" lang="en" data-definition-scanner="{{ name }}"
+               href="{{ scope.url('new', scanner=name) }}">{{ name }}</a>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% else %}
+<div class="card">
+    <div class="card-body">
+        <form method="POST" id="scanDefinitionForm" class="d-flex flex-column gap-3" data-definition-form="{{ scanner }}"
+              action="{{ scope.url('edit', definition_id=definition.id) if editing else scope.url('new') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="scanner" value="{{ scanner }}">
+            {% if editing %}<input type="hidden" name="expected_version" value="{{ expected_version }}">{% endif %}
+            {% if template %}<input type="hidden" name="from_template" value="{{ template.id }}">{% endif %}
+
+            <div class="row g-3">
+                <div class="col-md-5">
+                    <label class="form-label small fw-semibold" for="definitionName">{{ _('Name') }}</label>
+                    <input class="form-control form-control-sm font-monospace" id="definitionName" name="name" required maxlength="80"
+                           value="{{ name_value }}" autocomplete="off" placeholder="{{ _('gitleaks-strict') }}" {% if name_locked %}readonly data-definition-name-locked{% endif %}>
+                    {% if name_locked %}
+                    <div class="form-text">{{ _('This definition overrides the product template of the same name in this project, so the name stays. The template no longer applies here; later changes to it do not reach this project.') }}</div>
+                    {% else %}
+                    <div class="form-text">{{ _('Letters, digits, dot, underscore and hyphen. A CI scan names the definition it runs by this name, so renaming breaks the triggers that use the old one.') }}</div>
+                    {% endif %}
+                </div>
+                <div class="col-md-3">
+                    <span class="form-label small fw-semibold d-block">{{ _('Scanner') }}</span>
+                    <span class="form-control-plaintext" lang="en" data-definition-scanner-fixed>{{ scanner }}</span>
+                </div>
+                {% if not templates_page %}
+                <div class="col-md-4">
+                    {#- SELECTOR-STD-01 A14: the Project's Environments. A ZAP definition needs one (a web address belongs to one
+                        environment, which needs no repository, DAST-20-A); any other scanner may stay open to every one. -#}
+                    {% if scanner == 'ZAP' %}
+                    {{ ui.scope_select(environment_options, mode='environment', kind='action', name='environment_id', id='definitionEnvironment',
+                                       value=environment_value, label=_('Environment'), placeholder=_('Choose an environment'), project_id=project.id, level='maintainer',
+                                       empty_message=_('This Project has no Environment yet: create one before saving a web address scan.')) }}
+                    {% else %}
+                    {{ ui.scope_select(environment_options, mode='environment', kind='action', name='environment_id', id='definitionEnvironment',
+                                       value=environment_value, label=_('Environment'), required=False, placeholder=_('All environments'), project_id=project.id, level='maintainer',
+                                       empty_message=_('This Project has no Environment yet: the definition is open to every Environment it will have.')) }}
+                    {% endif %}
+                    <div class="form-text">{% if scanner == 'ZAP' %}{{ _('The environment this web address belongs to. It needs no repository.') }}{% else %}{{ _('Bind the definition to one environment, or leave it open to every environment of this project.') }}{% endif %}</div>
+                </div>
+                {% endif %}
+            </div>
+
+            {% if scanner == 'ZAP' %}
+            {#- DAST-20: where a ZAP definition runs from. The Scan readiness page's ZAP image row says whether this installation can run it. -#}
+            <div class="form-text" data-definition-zap-note>{{ _('A DAST scan definition saves one web address for one environment. It runs from Run scan, on a schedule or from CI once an administrator has set up ZAP for this installation; the ZAP image row of the Scan readiness page says whether that has been done.') }}</div>
+            {% endif %}
+            {% if scanner not in ('Trivy Image', 'ZAP') %}
+            <div>
+                <label class="form-label small fw-semibold" for="definitionScope">{{ _('Scope paths') }}</label>
+                <textarea class="form-control form-control-sm font-monospace" id="definitionScope" name="scope" rows="3" spellcheck="false"
+                          placeholder="{{ _('services/api') }}">{{ values.get('scope', '') }}</textarea>
+                <div class="form-text">{{ _('Directories of the repository to scan, one per line. Blank is the whole repository.') }}</div>
+            </div>
+            {% endif %}
+
+            {% for field in fields %}
+            {% set value = values.get(field.name, [] if field.multiple else '') %}
+            <div data-definition-option="{{ field.option }}">
+                {% if field.kind in ('enum_set', 'semgrep_rulesets') %}
+                <div role="group" aria-labelledby="label-{{ field.name }}">
+                    <div class="form-label small fw-semibold" id="label-{{ field.name }}">{{ field.label }}</div>
+                    {% if field.kind == 'semgrep_rulesets' and not field.choices %}
+                    <div class="form-text">{{ _('No ruleset is offered by this installation.') }}</div>
+                    {% endif %}
+                    <div class="d-flex flex-wrap gap-3">
+                        {% for choice in field.choices %}
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="{{ field.name }}" value="{{ choice }}" id="{{ field.name }}-{{ loop.index }}"
+                                   {% if choice in value %}checked{% endif %}>
+                            <label class="form-check-label small" for="{{ field.name }}-{{ loop.index }}">
+                                <span class="font-monospace">{{ choice }}</span>{% if field.notes.get(choice) %} <span class="text-muted">({{ field.notes[choice] }})</span>{% endif %}
+                            </label>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% elif field.readonly %}
+                {#- DAST-20-A: the stream title is shown, never posted (the service writes it once, at creation). -#}
+                <div class="form-label small fw-semibold">{{ field.label }}</div>
+                <div class="font-monospace small" data-definition-stream-title>{% if definition is not none and (definition.options or {}).get(field.option) %}{{ definition.options.get(field.option) }}{% else %}<span class="text-muted">{{ _('DAST and the name of the definition') }}</span>{% endif %}</div>
+                {% elif field.checkbox %}
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" name="{{ field.name }}" value="true" id="{{ field.name }}" {% if value == 'true' %}checked{% endif %}>
+                    <label class="form-check-label small fw-semibold" for="{{ field.name }}">{{ field.label }}</label>
+                </div>
+                {% else %}
+                <label class="form-label small fw-semibold" for="{{ field.name }}">{{ field.label }}</label>
+                {% if field.kind == 'bool' %}
+                <select class="form-select form-select-sm" id="{{ field.name }}" name="{{ field.name }}" style="max-width: 18rem;">
+                    <option value="" {% if not value %}selected{% endif %}>{{ _('Not set (default)') }}</option>
+                    <option value="true" {% if value == 'true' %}selected{% endif %}>{{ _('On') }}</option>
+                    <option value="false" {% if value == 'false' %}selected{% endif %}>{{ _('Off') }}</option>
+                </select>
+                {% elif field.kind == 'url' %}
+                <input class="form-control form-control-sm font-monospace" type="text" id="{{ field.name }}" name="{{ field.name }}" value="{{ value }}"
+                       maxlength="2048" autocomplete="off" spellcheck="false" inputmode="url"
+                       placeholder="{{ _('https://app.example.com/api/me') if field.option == 'auth_check_url' else (_('https://app.example.com/openapi.json') if field.option == 'api_spec_url' else _('https://app.example.com/')) }}"{% if field.option == 'target_url' %} required{% endif %}>
+                {% elif field.kind == 'text' %}
+                <input class="form-control form-control-sm font-monospace" type="text" id="{{ field.name }}" name="{{ field.name }}" value="{{ value }}"
+                       maxlength="{{ field.maximum }}" autocomplete="off" spellcheck="false" style="max-width: 18rem;" placeholder="{{ field.placeholder or field.default or '' }}">
+                {% elif field.kind == 'enum' and field.option == 'mode' %}
+                {#- DAST-20-A: passive is the default; active needs the host's permission and this explicit confirmation. -#}
+                <select class="form-select form-select-sm" id="{{ field.name }}" name="{{ field.name }}" style="max-width: 18rem;">
+                    <option value="passive" {% if value != 'active' %}selected{% endif %}>{{ _('Passive') }}</option>
+                    <option value="active" {% if value == 'active' %}selected{% endif %}>{{ _('Active') }}</option>
+                </select>
+                <div class="form-check mt-2" data-definition-zap-confirm>
+                    <input class="form-check-input" type="checkbox" name="confirm_active" id="confirm_active">
+                    <label class="form-check-label small" for="confirm_active">{{ _('I confirm that I am allowed to run an active scan against this address, and that it can change or delete data there. Needed only when the mode is Active.') }}</label>
+                </div>
+                <div class="form-text" data-definition-zap-confirm-api>{{ _('For an API scan the same confirmation is needed when operations that change data may be sent.') }}</div>
+                {% if zap_confirmation %}
+                <div class="form-text" data-definition-zap-confirmed>{{ _('Active mode confirmed by %(by)s on %(at)s for %(host)s.', by=zap_confirmation.by, at=zap_confirmation.at, host=zap_confirmation.host) }}</div>
+                {% endif %}
+                {% elif field.kind == 'enum' and field.option == 'api_source' %}
+                {#- DAST-20-E: a web scan (no document), or an API scan from an address on the target or a repository file. -#}
+                <select class="form-select form-select-sm" id="{{ field.name }}" name="{{ field.name }}" style="max-width: 28rem;" data-definition-api-source>
+                    {% for choice in field.choices %}
+                    <option value="{{ choice.value }}" {% if value == choice.value or (not value and choice.value == 'none') %}selected{% endif %}>{{ choice.label }}</option>
+                    {% endfor %}
+                </select>
+                {% elif field.kind == 'int' %}
+                <input class="form-control form-control-sm" type="number" id="{{ field.name }}" name="{{ field.name }}" style="max-width: 10rem;"
+                       min="{{ field.minimum }}" max="{{ field.maximum }}" value="{{ value }}">
+                {% elif field.kind == 'enum' %}
+                <select class="form-select form-select-sm" id="{{ field.name }}" name="{{ field.name }}" style="max-width: 18rem;">
+                    <option value="" {% if not value %}selected{% endif %}>{{ _('Not set (default)') }}</option>
+                    {% for choice in field.choices %}
+                    <option value="{{ choice }}" {% if value == choice %}selected{% endif %}>{{ choice }}</option>
+                    {% endfor %}
+                </select>
+                {% elif field.kind == 'registry_login' %}
+                {#- MS-07C-SEL: the logins this owner may keep (name and host only), "No login", or not set. -#}
+                <select class="form-select form-select-sm" id="{{ field.name }}" name="{{ field.name }}" style="max-width: 28rem;" data-definition-registry-login>
+                    <option value="" {% if not value %}selected{% endif %}>{{ _('Not set: the only login of the image registry, if there is one') }}</option>
+                    {% for choice in field.choices %}
+                    <option value="{{ choice.value }}" {% if value == choice.value %}selected{% endif %}>{{ choice.label }}</option>
+                    {% endfor %}
+                    <option value="none" {% if value == 'none' %}selected{% endif %}>{{ _('No login') }}</option>
+                </select>
+                {% elif field.kind == 'dast_login' %}
+                {#- DAST-20-D: the Product's scan logins (name and host only), or none: an unauthenticated scan. -#}
+                <select class="form-select form-select-sm" id="{{ field.name }}" name="{{ field.name }}" style="max-width: 28rem;" data-definition-dast-login>
+                    <option value="" {% if not value %}selected{% endif %}>{{ _('No login: scan without signing in') }}</option>
+                    {% for choice in field.choices %}
+                    <option value="{{ choice.value }}" {% if value == choice.value %}selected{% endif %}>{{ choice.label }}</option>
+                    {% endfor %}
+                </select>
+                {% else %}
+                <textarea class="form-control form-control-sm font-monospace" id="{{ field.name }}" name="{{ field.name }}" rows="3" spellcheck="false">{{ value }}</textarea>
+                {% endif %}
+                {% endif %}
+                <div class="form-text">{{ field.help }}{% if field.flags %} <span class="font-monospace" lang="en">{{ field.flags|join(' ') }}</span>{% endif %}</div>
+            </div>
+            {% endfor %}
+
+            <div data-definition-extra-args>
+                <label class="form-label small fw-semibold" for="definitionExtraArgs">{{ _('Extra arguments') }}</label>
+                <textarea class="form-control form-control-sm font-monospace" id="definitionExtraArgs" name="extra_args" rows="4" spellcheck="false"
+                         >{{ values.get('extra_args', '') }}</textarea>
+                <div class="form-text">{{ _('One argument per line, long form only (--name), the value on the next line or after an equals sign. Blank lines are ignored. A refusal names the position and the flag, never the value.') }}</div>
+                {% if extra_flags %}
+                <div class="form-text" data-definition-allowed-flags>
+                    {{ _('Allowed flags:') }}
+                    {% for flag, hint in extra_flags %}<span class="font-monospace" lang="en">{{ flag }}{% if hint %} {{ hint }}{% endif %}</span>{% if not loop.last %}, {% endif %}{% endfor %}
+                </div>
+                {% else %}
+                <div class="form-text">{{ _('This scanner takes no extra arguments.') }}</div>
+                {% endif %}
+            </div>
+
+            <div class="form-check form-switch">
+                <input class="form-check-input" type="checkbox" role="switch" name="enabled" id="definitionEnabled" {% if enabled_value %}checked{% endif %}>
+                <label class="form-check-label" for="definitionEnabled">{{ _('Enabled') }}</label>
+            </div>
+
+            <div class="d-flex align-items-center gap-2">
+                <button type="submit" class="btn btn-primary btn-sm" data-definition-save>{{ icon('sliders-horizontal', size=13) }} {{ _('Save scan definition') }}</button>
+                <a href="{{ scope.url('list') }}" class="btn btn-sm btn-light border">{{ _('Cancel') }}</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+{% if editing %}
+{#- SCANCFG-03: what this definition ran (newest first, each run linked) and the schedules that run it (each with its
+    edit link). A Project's definition runs in that Project only; a template's runs are listed with their Project. -#}
+<div class="row g-3 mt-1">
+    <section class="col-xl-7" aria-labelledby="definitionRunsTitle" data-definition-runs data-definition-runs-total="{{ runs|length }}">
+        <div class="card h-100">
+            <div class="card-header bg-white py-3 border-0 d-flex align-items-center gap-2">
+                {{ icon('zap', size=16) }}
+                <h2 class="h6 fw-bold mb-0" id="definitionRunsTitle">{{ _('Runs') }}</h2>
+            </div>
+            {% if runs %}
+            <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                    <thead class="text-muted small">
+                        <tr>
+                            <th scope="col">{{ _('Scan') }}</th>
+                            {% if templates_page %}<th scope="col">{{ _('Project') }}</th>{% endif %}
+                            <th scope="col">{{ _('Status') }}</th>
+                            <th scope="col">{{ _('Branch') }}</th>
+                            <th scope="col">{{ _('Version') }}</th>
+                            <th scope="col">{{ _('Queued') }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    {% for job, project_name in runs %}
+                        <tr data-definition-run="{{ job.id }}">
+                            <td class="small"><a href="{{ url_for('manual_scans.job_detail', job_id=job.id) }}">{{ _('Scan #%(id)s', id=job.id) }}</a></td>
+                            {% if templates_page %}<td class="small">{{ project_name or '—' }}</td>{% endif %}
+                            <td>{{ ui.chip(status_labels.get(job.status, job.status), tone=status_tones.get(job.status, 'default')) }}</td>
+                            <td class="small font-monospace">{{ job.ref }}</td>
+                            <td class="small"><span class="m">{{ job.definition_version or '—' }}</span></td>
+                            <td class="small text-muted">{{ job.queued_at|utc_to_ist|strftime('%Y-%m-%d %H:%M') if job.queued_at else '—' }}</td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="card-body pt-0"><p class="text-muted small mb-0" data-definition-runs-empty>{{ _('This definition has not run yet.') }}</p></div>
+            {% endif %}
+        </div>
+    </section>
+    <section class="col-xl-5" aria-labelledby="definitionSchedulesTitle" data-definition-schedules data-definition-schedules-total="{{ schedules|length }}">
+        <div class="card h-100">
+            <div class="card-header bg-white py-3 border-0 d-flex align-items-center gap-2">
+                {{ icon('calendar', size=16) }}
+                <h2 class="h6 fw-bold mb-0" id="definitionSchedulesTitle">{{ _('Schedules') }}</h2>
+            </div>
+            {% if schedules %}
+            <ul class="list-group list-group-flush">
+                {% for schedule, project_name in schedules %}
+                <li class="list-group-item d-flex justify-content-between align-items-start gap-2" data-definition-schedule="{{ schedule.id }}">
+                    <div class="small">
+                        <div class="fw-semibold">{{ project_name }}</div>
+                        <div>{% if schedule.cadence == 'weekly' and schedule.weekday is not none %}{{ _('%(cadence)s · %(day)s at %(time)s', cadence=schedule.cadence|enum_label('scan_cadence'), day=weekday_names[schedule.weekday], time=schedule.local_time) }}{% else %}{{ _('%(cadence)s at %(time)s', cadence=schedule.cadence|enum_label('scan_cadence', default=schedule.cadence|title), time=schedule.local_time) }}{% endif %}
+                            {{ ui.chip(pgettext('scan schedule state', 'enabled') if schedule.enabled else pgettext('scan schedule state', 'paused'), tone='ok' if schedule.enabled else 'neutral') }}</div>
+                        <div class="text-muted">{{ _('Next run') }}: {{ schedule.next_run_at|utc_to_ist|strftime('%Y-%m-%d %H:%M') if schedule.enabled and schedule.next_run_at else '—' }}</div>
+                    </div>
+                    <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('manual_scans.schedules', project_id=schedule.project_id) }}" data-definition-schedule-edit>{{ _('Edit') }}</a>
+                </li>
+                {% endfor %}
+            </ul>
+            {% else %}
+            <div class="card-body pt-0"><p class="text-muted small mb-0" data-definition-schedules-empty>{{ _('No schedule runs this definition.') }}</p></div>
+            {% endif %}
+        </div>
+    </section>
+</div>
+{% endif %}
+{% endif %}
+{% endblock %}

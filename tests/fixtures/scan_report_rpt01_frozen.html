@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+{#- RPT-01 (never write a constant through a filter, `{{ 'open'|enum_label(...) }}`: Jinja folds it when it compiles the template, in whatever language rendered first; labels come from `state_labels`): the customer-facing scan report for one Environment (services/scan_report_service.render_pdf).
+    Outside the design system on purpose, like the weekly reports: xhtml2pdf has no border-radius, inline-block,
+    rgba() or CSS variables, so the severity colours are the dashboard's tokens written as hex. Layout is tables.
+    No text-transform: it would turn Turkish "i" into "I"; headings are written as they should read.
+    Part 6 layout: the cover is drawn on the default page template (no header, full-bleed band); every page after
+    `<pdf:nexttemplate name="main" />` carries the header and footer frames. `<pdf:toc></pdf:toc>` lists the outlined
+    headings (h2 sections at level 0, the OWASP category h3.toc at level 1); the footer's page count already makes
+    xhtml2pdf build the document twice, so the table of contents costs no extra pass. -#}
+{% macro nr(value) -%}
+{%- if value is undefined or value is none or value == '' or value == [] -%}<font color="#64748b"><i>{{ _('Not recorded') }}</i></font>{%- else -%}{{ value }}{%- endif -%}
+{%- endmacro %}
+{% macro sev(name) -%}<font color="{{ severity_colours.get(name, '#6b7280') }}"><b>{{ name|enum_label('severity') }}</b></font>{%- endmacro %}
+{% macro owasp_code(f) -%}{% if f.owasp %}{{ f.owasp[0].code }}{% if f.owasp|length > 1 %}+{% endif %}{% else %}<font color="#94a3b8">—</font>{% endif %}{%- endmacro %}
+{% macro state_cell(f) -%}
+{{ f.state|enum_label('finding_state') }}<br /><font color="#64748b">{% if f.state == 'fixed' and f.closed_day %}{{ _('Closed %(date)s', date=f.closed_day|ldate('yMMMd')) }}{% elif f.state == 'risk_accepted' and f.ra_expires_day %}{{ _('Until %(date)s', date=f.ra_expires_day|ldate('yMMMd')) }}{% elif f.first_seen_day %}{{ _('Seen %(date)s', date=f.first_seen_day|ldate('yMMMd')) }}{% endif %}</font>
+{%- endmacro %}
+{% macro finding_rows(items, start) -%}
+{% for f in items %}
+<tr>
+    <td>{{ f.no }}</td>
+    <td>{{ sev(f.severity) }}</td>
+    <td>{{ f.category or f.title }}{% if f.cwe or f.cve %}<br /><font color="#64748b">{% if f.cwe %}{{ f.cwe }}{% endif %}{% if f.cwe and f.cve %} · {% endif %}{% if f.cve %}{{ f.cve }}{% endif %}</font>{% if f.kev %} <font color="#a51c2c"><b>KEV</b></font>{% endif %}{% endif %}</td>
+    <td>{{ owasp_code(f) }}</td>
+    <td class="brk">{{ nr(f.location) }}{% if f.line %}:{{ f.line }}{% elif f.component_version %}@{{ f.component_version }}{% endif %}</td>
+    <td>{{ state_cell(f) }}</td>
+    {% if has_fortify %}<td>{% if f.fortify %}{{ f.fortify.folder|enum_label('severity') }}{% endif %}</td>{% endif %}
+</tr>
+{% endfor %}
+{%- endmacro %}
+{% macro segments(parts) -%}
+{% for seg in parts %}
+{% if seg.kind == 'code' %}
+{% if seg.caption %}<p class="code-cap">{{ seg.caption }}</p>{% endif %}
+<table class="code"><tr><td bgcolor="#f1f5f9"><pre class="src">{% for line in seg.lines %}{{ line }}
+{% endfor %}</pre></td></tr></table>
+{% else %}<p class="ft">{{ seg.text }}</p>{% endif %}
+{% endfor %}
+{%- endmacro %}
+{% set cls_text = classification or _('Confidential') %}
+{% set report_title = doc.title or _('Application Security Scan Report') %}
+<html>
+
+<head>
+    <meta charset="utf-8">
+    <title>{{ report_title }} — {{ site_name }}</title>
+    <style>
+        @font-face { font-family: "DejaVu"; src: url("{{ fonts_dir }}/DejaVuSans.ttf"); }
+        @font-face { font-family: "DejaVu"; src: url("{{ fonts_dir }}/DejaVuSans-Bold.ttf"); font-weight: bold; }
+        @font-face { font-family: "DejaVu"; src: url("{{ fonts_dir }}/DejaVuSans-Oblique.ttf"); font-style: italic; }
+        @font-face { font-family: "DejaVu"; src: url("{{ fonts_dir }}/DejaVuSans-BoldOblique.ttf"); font-weight: bold; font-style: italic; }
+        @font-face { font-family: "DejaVuMono"; src: url("{{ fonts_dir }}/DejaVuSansMono.ttf"); }
+
+        /* The cover: one frame over the whole sheet, so the title band bleeds to the edges; the gutters are table cells. */
+        @page {
+            size: a4 portrait;
+            margin: 0;
+            @frame cover { left: 0; top: 0; width: 21cm; height: 29.7cm; }
+        }
+        /* Every page after the cover: header and footer frames. */
+        @page main {
+            size: a4 portrait;
+            margin: 2.45cm 1.6cm 2.1cm 1.6cm;
+            @frame header { -pdf-frame-content: headerContent; top: 0.9cm; margin-left: 1.6cm; margin-right: 1.6cm; height: 1.1cm; }
+            @frame footer { -pdf-frame-content: footerContent; bottom: 0.8cm; margin-left: 1.6cm; margin-right: 1.6cm; height: 0.9cm; }
+        }
+
+        body { font-family: "DejaVu", Helvetica, Arial, sans-serif; font-size: 8.5pt; color: #1e293b; line-height: 1.4; }
+        .page-break { page-break-before: always; }
+        .muted { color: #64748b; }
+        .small { font-size: 7pt; }
+        .tiny { font-size: 6.5pt; }
+        p { margin: 0 0 5px 0; }
+
+        /* Headings: h2 sections go into the table of contents (level 0); h3 does not, except h3.toc (level 1). */
+        h1 { font-size: 24pt; color: #ffffff; margin: 0 0 6px 0; -pdf-outline: false; }
+        h2 { font-size: 14pt; color: #0f172a; margin-top: 20px; margin-bottom: 9px; padding-bottom: 4px;
+             border-bottom: 2px solid #0f172a; -pdf-keep-with-next: true; -pdf-outline-level: 0; }
+        h2.plain { -pdf-outline: false; }
+        h3 { font-size: 10.5pt; color: #0f172a; margin-top: 14px; margin-bottom: 5px; -pdf-keep-with-next: true; -pdf-outline: false; }
+        h3.toc { -pdf-outline: true; -pdf-outline-level: 1; }
+        .pdftoclevel0 { font-size: 10pt; margin-top: 7px; color: #0f172a; }
+        .pdftoclevel1 { font-size: 8.5pt; margin-top: 3px; margin-left: 20px; color: #334155; }
+
+        /* Cover */
+        table.band { width: 100%; border-collapse: collapse; }
+        table.band td { background-color: #0f172a; color: #ffffff; padding: 0; }
+        .band-site { font-size: 10pt; font-weight: bold; color: #cbd5e1; }
+        .band-class { font-size: 10pt; font-weight: bold; color: #ffffff; }
+        .band-sub { font-size: 12pt; color: #cbd5e1; }
+        table.gut { width: 100%; border-collapse: collapse; }
+        table.gut td.g { width: 1.6cm; padding: 0; }
+        table.cover-kv { width: 100%; border-collapse: collapse; }
+        table.cover-kv td { padding: 5px 6px; border-bottom: 1px solid #e2e8f0; font-size: 9pt; vertical-align: top; }
+        table.cover-kv td.k { width: 32%; color: #475569; font-weight: bold; }
+        table.tiles { width: 100%; border-collapse: collapse; }
+        table.tiles td { width: 25%; text-align: center; padding: 9px 4px; border: 1px solid #cbd5e1; }
+        .tile-n { font-size: 17pt; font-weight: bold; color: #0f172a; }
+        .tile-l { font-size: 7.5pt; color: #475569; }
+        table.stamp { border-collapse: collapse; }
+        table.stamp td { border: 2px solid #a51c2c; color: #a51c2c; font-weight: bold; font-size: 15pt; text-align: center; padding: 7px 22px; }
+        table.band-foot { width: 100%; border-collapse: collapse; }
+        table.band-foot td { background-color: #0f172a; color: #cbd5e1; font-size: 8pt; padding: 0; }
+
+        /* Header and footer frames */
+        table.hf { width: 100%; border-collapse: collapse; }
+        table.hf td { font-size: 7.5pt; color: #64748b; padding: 0 0 3px 0; border-bottom: 1px solid #cbd5e1; vertical-align: bottom; }
+        table.ff { width: 100%; border-collapse: collapse; }
+        table.ff td { font-size: 7pt; color: #64748b; padding: 3px 0 0 0; border-top: 1px solid #cbd5e1; }
+
+        /* Key / value tables */
+        table.kv { width: 100%; border-collapse: collapse; margin-bottom: 10px; }
+        table.kv td { padding: 4px 6px; border-bottom: 1px solid #e2e8f0; font-size: 8.5pt; vertical-align: top; }
+        table.kv td.k { width: 30%; color: #475569; font-weight: bold; background-color: #f8fafc; }
+
+        /* Data tables */
+        table.dt { width: 100%; border-collapse: collapse; margin-bottom: 10px; }
+        table.dt th { background-color: #0f172a; color: #ffffff; font-weight: bold; text-align: left; padding: 4px 5px; font-size: 7pt; }
+        table.dt td { padding: 3px 5px; border-bottom: 1px solid #e2e8f0; font-size: 7pt; vertical-align: top; }
+        table.dt td.n, table.dt th.n { text-align: right; }
+        table.dt tr.total td { font-weight: bold; background-color: #f8fafc; border-top: 1px solid #94a3b8; }
+        /* The finding table has up to seven columns: tighter cells, its own single class (xhtml2pdf drops the rules of
+           a second class). It counts the padding on top of a column's width: the widths in the header row plus 6pt
+           per column must stay within the 505pt of the page. */
+        table.ftab { width: 100%; border-collapse: collapse; margin-bottom: 10px; }
+        table.ftab th { background-color: #0f172a; color: #ffffff; font-weight: bold; text-align: left; padding: 3px 3px; font-size: 6.5pt; }
+        table.ftab td { padding: 3px 3px; border-bottom: 1px solid #e2e8f0; font-size: 6.5pt; vertical-align: top; }
+
+        /* Executive summary */
+        table.risk { width: 100%; border-collapse: collapse; margin-bottom: 10px; }
+        table.risk td { padding: 8px 10px; vertical-align: top; }
+        table.risk td.lvl { width: 150px; color: #ffffff; text-align: center; }
+        .risk-l { font-size: 7.5pt; color: #ffffff; }
+        .risk-n { font-size: 16pt; font-weight: bold; color: #ffffff; }
+        table.risk td.why { background-color: #f8fafc; border: 1px solid #e2e8f0; font-size: 8pt; }
+        table.kpi { width: 100%; border-collapse: collapse; margin-bottom: 12px; }
+        table.kpi td { text-align: center; padding: 8px 4px; border: 1px solid #cbd5e1; width: 20%; }
+        .kpi-n { font-size: 18pt; font-weight: bold; color: #0f172a; }
+        .kpi-l { font-size: 7.5pt; color: #475569; }
+        table.bar { width: 100%; border-collapse: collapse; margin-bottom: 2px; }
+        table.bar td { padding: 2px 4px; font-size: 8pt; vertical-align: middle; }
+        table.rec { width: 100%; border-collapse: collapse; margin-bottom: 4px; }
+        table.rec td { padding: 4px 6px; font-size: 8.5pt; vertical-align: top; border-bottom: 1px solid #e2e8f0; }
+        table.rec td.num { width: 22px; font-weight: bold; color: #0f172a; }
+
+        /* OWASP section */
+        table.ocat { width: 100%; border-collapse: collapse; margin-bottom: 6px; -pdf-keep-with-next: true; }
+        table.ocat td { padding: 4px 6px; background-color: #f1f5f9; font-size: 9.5pt; font-weight: bold; color: #0f172a; }
+        table.ocat td.edge { width: 5px; padding: 0; background-color: #0f172a; }
+        table.ocat td.cnt { text-align: right; font-size: 8pt; font-weight: normal; color: #475569; }
+        .osum { font-size: 8pt; color: #475569; margin: 0 0 5px 0; }
+
+        /* One finding in the detail section */
+        table.fh { width: 100%; border-collapse: collapse; margin-top: 14px; -pdf-keep-with-next: true; }
+        table.fh td { padding: 5px 7px; background-color: #f1f5f9; font-size: 9pt; font-weight: bold; color: #0f172a; }
+        table.fh td.edge { width: 5px; padding: 0; }
+        table.fh td.sv { width: 70px; text-align: right; }
+        table.fk { width: 100%; border-collapse: collapse; margin-bottom: 4px; }
+        table.fk td { padding: 2px 6px; font-size: 7.5pt; vertical-align: top; border-bottom: 1px solid #eef2f7; }
+        table.fk td.k { width: 24%; color: #475569; }
+        .fl { font-size: 7.5pt; font-weight: bold; color: #0f172a; margin-top: 5px; margin-bottom: 1px; }
+        .ft { font-size: 7.5pt; margin: 0 0 2px 0; line-height: 1.25; }
+        .code-cap { font-size: 7pt; color: #475569; margin: 3px 0 1px 0; }
+        table.code { width: 100%; border-collapse: collapse; margin-bottom: 4px; }
+        table.code td { padding: 4px 6px; border: 1px solid #e2e8f0; }
+        pre.src { font-family: "DejaVuMono", Courier; font-size: 6.5pt; line-height: 1.25; margin: 0; }
+        table.fix { width: 100%; border-collapse: collapse; margin-top: 4px; margin-bottom: 4px; }
+        table.fix td { padding: 4px 7px; border: 1px solid #cbd5e1; background-color: #f8fafc; }
+        .hash { font-size: 7pt; }
+        /* Paths, URLs and hashes have no spaces to break at: wrap them anywhere (prose must not use this). */
+        .brk { -pdf-word-wrap: CJK; }
+        .note { font-size: 7.5pt; color: #475569; }
+
+        /* Approval block */
+        table.sig { width: 100%; border-collapse: collapse; margin-bottom: 10px; }
+        table.sig th { background-color: #0f172a; color: #ffffff; font-size: 8pt; text-align: left; padding: 4px 6px; width: 33%; }
+        table.sig td { border: 1px solid #cbd5e1; padding: 4px 6px; font-size: 8pt; vertical-align: top; }
+        table.sig td.k { color: #475569; }
+        table.sig td.sg { height: 36px; }
+    </style>
+</head>
+
+<body>
+
+    <!-- ═══ Cover ═══ -->
+    <table class="band">
+        <tr><td>
+            <table class="gut">
+                <tr><td class="g"></td><td style="padding-top: 1.5cm;">
+                    <table style="width: 100%;"><tr>
+                        <td class="band-site">{{ site_name }}</td>
+                        <td class="band-class" align="right">{{ cls_text }}</td>
+                    </tr></table>
+                    <div style="padding-top: 1.2cm;"></div>
+                    <h1{% if report_title|length > 56 %} style="font-size: 16pt;"{% endif %}>{{ report_title }}</h1>
+                    <p class="band-sub">{% if scope.product %}{{ scope.product }} › {% endif %}{{ scope.project }} › {{ scope.environment }}</p>
+                    <div style="padding-top: 1.1cm;"></div>
+                </td><td class="g"></td></tr>
+            </table>
+        </td></tr>
+    </table>
+
+    <table class="gut">
+        <tr><td class="g"></td><td>
+            <div style="padding-top: 1.0cm;">
+                {% if logo %}<img src="{{ logo.uri }}" width="{{ logo.width }}" height="{{ logo.height }}" />
+                {% else %}<span style="font-size: 20pt; font-weight: bold; color: #0f172a;">{{ site_name }}</span>{% endif %}
+            </div>
+            <div style="padding-top: 0.8cm;"></div>
+            <table class="cover-kv">
+                <tr><td class="k">{{ _('Report number') }}</td><td><b>{{ nr(doc.report_no) }}</b>{% if doc.revision %} · {{ _('Revision %(n)s', n=doc.revision) }}{% endif %}</td></tr>
+                <tr><td class="k">{{ _('Report date') }}</td><td>{{ nr(generated_at|ldate('yMMMd')) }}</td></tr>
+                <tr><td class="k">{{ _('Scan date') }}</td><td>{% if first_scan_day and last_scan_day and first_scan_day != last_scan_day %}{{ first_scan_day|ldate('yMMMd') }} – {{ last_scan_day|ldate('yMMMd') }}{% else %}{{ nr(last_scan_day|ldate('yMMMd')) }}{% endif %}</td></tr>
+                <tr><td class="k">{{ _('Scanner') }}</td><td>{% if scanners %}{{ scanners|join(', ') }}{% else %}{{ nr(scope.scanner) }}{% endif %}</td></tr>
+                <tr><td class="k">{{ _('Product') }}</td><td>{{ nr(scope.product) }}</td></tr>
+                <tr><td class="k">{{ _('Project') }}</td><td>{{ scope.project }}</td></tr>
+                <tr><td class="k">{{ _('Environment') }}</td><td>{{ scope.environment }}</td></tr>
+                <tr><td class="k">{{ _('Prepared by') }}</td><td>{{ site_name }}</td></tr>
+                {% if doc.prepared_for %}<tr><td class="k">{{ _('Prepared for') }}</td><td>{{ doc.prepared_for }}</td></tr>{% endif %}
+            </table>
+            <div style="padding-top: 0.6cm;"></div>
+            <table class="tiles">
+                <tr>
+                    <td><div class="tile-n">{{ counts.total }}</div><div class="tile-l">{{ _('Findings') }}</div></td>
+                    <td><div class="tile-n">{{ counts.by_state.open }}</div><div class="tile-l">{{ state_labels.open }}</div></td>
+                    <td><div class="tile-n"><font color="{{ risk_colour }}">{{ risk_label }}</font></div><div class="tile-l">{{ _('Overall risk level') }}</div></td>
+                    <td><div class="tile-n">{{ counts.by_severity.Critical + counts.by_severity.High }}</div><div class="tile-l">{{ _('Critical and High') }}</div></td>
+                </tr>
+            </table>
+            <div style="padding-top: 1.3cm;"></div>
+            <table align="center" class="stamp"><tr><td>{{ cls_text }}</td></tr></table>
+            <p class="note" style="text-align: center; padding-top: 6px;">{{ _('This document contains security findings of the named environment. It is intended for the party it was prepared for.') }}</p>
+        </td><td class="g"></td></tr>
+    </table>
+    <div style="padding-top: 1.6cm;"></div>
+    <table class="band-foot">
+        <tr><td>
+            <table class="gut"><tr><td class="g"></td><td style="padding-top: 0.45cm; padding-bottom: 0.45cm;">
+                <table style="width: 100%;"><tr>
+                    <td style="font-size: 8pt; color: #cbd5e1;">{{ _('Prepared by') }}: {{ site_name }}</td>
+                    <td align="center" style="font-size: 8pt; color: #cbd5e1;">{{ nr(doc.report_no) }}</td>
+                    <td align="right" style="font-size: 8pt; color: #cbd5e1;">{{ nr(generated_at|ldate('yMMMd')) }}</td>
+                </tr></table>
+            </td><td class="g"></td></tr></table>
+        </td></tr>
+    </table>
+
+    <pdf:nexttemplate name="main"></pdf:nexttemplate>
+    <pdf:nextpage></pdf:nextpage>
+
+    <!-- ═══ Contents ═══ -->
+    <h2 class="plain">{{ _('Contents') }}</h2>
+    <pdf:toc></pdf:toc>
+
+    <!-- ═══ 1 · Document control ═══ -->
+    <div class="page-break"></div>
+    <h2>1. {{ _('Document control') }}</h2>
+    <table class="kv">
+        <tr><td class="k">{{ _('Report number') }}</td><td>{{ nr(doc.report_no) }}</td></tr>
+        <tr><td class="k">{{ _('Revision') }}</td><td>{{ nr(doc.revision) }}</td></tr>
+        <tr><td class="k">{{ _('Generated by') }}</td><td>{% if requested_by %}{{ requested_by.name }}{% if requested_by.role %} ({{ requested_by.role|enum_label('role') }}){% endif %}{% else %}{{ nr(none) }}{% endif %}</td></tr>
+        <tr><td class="k">{{ _('Generated at') }}</td><td>{% if generated_at %}{{ generated_at|ldate('yMMMdHm') }} UTC · {{ generated_local.strftime('%H:%M') }} ({{ _('local time') }}){% else %}{{ nr(none) }}{% endif %}</td></tr>
+        <tr><td class="k">{{ _('Scope') }}</td><td>
+            {% if scope.product %}{{ scope.product }} › {% endif %}{{ scope.project }} › {{ scope.environment }};
+            {% if scope.scanner %}{{ scope.scanner }}{% else %}{{ _('all scanners') }}{% endif %};
+            {% if scope.mode == 'latest' %}{{ _('the latest scan run of each scanner stream') }}{% elif scope.mode == 'import' %}{% for s in streams %}{{ _('scan run %(id)s', id=s.import.id) }}{% endfor %}{% else %}{{ _('the current state of the environment') }}{% endif %}
+        </td></tr>
+        <tr><td class="k">{{ _('Findings included') }}</td><td>{% for st in options.states %}{{ st|enum_label('finding_state') }}{% if not loop.last %}, {% endif %}{% endfor %}; {{ _('severity %(severity)s and above', severity=options.min_severity|enum_label('severity')) }}</td></tr>
+        <tr><td class="k">{{ _('Findings grouped by') }}</td><td>{% if group_by == 'owasp2025' %}{{ _('OWASP Top 10 2025 category') }}{% else %}{{ _('Severity') }}{% endif %}</td></tr>
+        <tr><td class="k">{{ _('Language') }}</td><td>{{ language_name }}</td></tr>
+        <tr><td class="k">{{ _('Classification') }}</td><td>{{ cls_text }}</td></tr>
+        <tr><td class="k">{{ _('Data snapshot (SHA-256)') }}</td><td class="hash">{{ snapshot_lines[0] }}<br />{{ snapshot_lines[1] }}</td></tr>
+        <tr><td class="k">{{ _('Verification address') }}</td><td class="brk">{{ verify_url }}</td></tr>
+        <tr><td class="k">{{ _('Produced with') }}</td><td>{% trans site=site_name, version=doc.app_version %}Produced by {{ site }}, version {{ version }}.{% endtrans %}</td></tr>
+    </table>
+    <p class="note">{{ _('A document cannot contain its own checksum. The report number and the data snapshot above identify what this report was drawn from; the SHA-256 of this PDF file is stored when it is generated. To check a copy, compute its SHA-256 and compare it with the stored one at the verification address, with the report number.') }}</p>
+
+    <h3>1.1 {{ _('Approval') }}</h3>
+    <p class="note">{{ _('Prepared by shows the person who requested this report. Reviewed by and Approved by are completed by hand when the report is reviewed and approved: write the name, title and date on the lines and sign.') }}</p>
+    <table class="sig">
+        <tr><th>{{ _('Prepared by') }}</th><th>{{ _('Reviewed by') }}</th><th>{{ _('Approved by') }}</th></tr>
+        <tr>
+            <td><span class="k">{{ _('Name') }}:</span> {% if requested_by %}{{ requested_by.name }}{% endif %}</td>
+            <td><span class="k">{{ _('Name') }}:</span> ____________________</td>
+            <td><span class="k">{{ _('Name') }}:</span> ____________________</td>
+        </tr>
+        <tr>
+            <td><span class="k">{{ _('Title') }}:</span> {% if requested_by and requested_by.role %}{{ requested_by.role|enum_label('role') }}{% endif %}</td>
+            <td><span class="k">{{ _('Title') }}:</span> ____________________</td>
+            <td><span class="k">{{ _('Title') }}:</span> ____________________</td>
+        </tr>
+        <tr>
+            <td><span class="k">{{ _('Date') }}:</span> {% if requested_at %}{{ requested_at|ldate('yMMMd') }}{% endif %}</td>
+            <td><span class="k">{{ _('Date') }}:</span> ____ / ____ / ________</td>
+            <td><span class="k">{{ _('Date') }}:</span> ____ / ____ / ________</td>
+        </tr>
+        <tr>
+            <td class="sg"><span class="k">{{ _('Signature') }}:</span></td>
+            <td class="sg"><span class="k">{{ _('Signature') }}:</span> ____________________</td>
+            <td class="sg"><span class="k">{{ _('Signature') }}:</span> ____________________</td>
+        </tr>
+    </table>
+
+    {#- AUD-01: 1.2 Scope and methodology and 1.3 How this report supports an audit, always printed (K11). The blocks are
+        built, translated, in services/scan_report_audit.py; the Word file draws the same ones. -#}
+    {% for section in audit_sections or [] %}
+    <h3>{{ section.number }} {{ section.title }}</h3>
+    {% for b in section.blocks %}
+    {% if b.t == 'label' %}<p><b>{{ b.text }}</b></p>
+    {% elif b.t == 'p' %}<p class="ft">{{ b.text }}</p>
+    {% elif b.t == 'ul' %}{% for item in b['items'] %}<p class="ft">&#8226; {{ item }}</p>{% endfor %}
+    {% elif b.t == 'table' %}<table class="dt">
+        <thead><tr>{% for h in b.header %}<th>{{ h }}</th>{% endfor %}</tr></thead>
+        <tbody>{% for row in b.rows %}<tr>{% for cell in row %}<td>{% for line in cell.split('\n') %}{{ line }}{% if not loop.last %}<br />{% endif %}{% endfor %}</td>{% endfor %}</tr>{% endfor %}</tbody>
+    </table>
+    {% endif %}
+    {% endfor %}
+    {% endfor %}
+
+    <!-- ═══ 2 · Executive summary ═══ -->
+    <div class="page-break"></div>
+    <h2>2. {{ _('Executive Summary') }}</h2>
+    <table class="risk">
+        <tr>
+            <td class="lvl" bgcolor="{{ risk_colour }}"><div class="risk-l">{{ _('Overall risk level') }}</div><div class="risk-n">{{ risk_label }}</div></td>
+            <td class="why">
+                {% trans total=counts.total, project=scope.project, environment=scope.environment, open=counts.by_state.open, fixed=counts.by_state.fixed, accepted=counts.by_state.risk_accepted, dismissed=counts.by_state.false_positive, out=counts.by_state.out_of_scope %}This report covers {{ total }} findings recorded for environment {{ environment }} of project {{ project }}. Of these, {{ open }} are open, {{ fixed }} fixed, {{ accepted }} risk accepted, {{ dismissed }} false positives and {{ out }} out of scope.{% endtrans %}
+                {% if counts.kev_open %}{% trans kev=counts.kev_open %}{{ kev }} open findings are listed in the CISA Known Exploited Vulnerabilities catalogue.{% endtrans %}{% endif %}
+                {% if last_scan_day %}{% trans day=last_scan_day|ldate('yMMMd') %}The latest scan run covered here is dated {{ day }}.{% endtrans %}{% endif %}
+                {% if compliance %}{% trans letter=appendix.compliance %}Appendix {{ letter }} relates the findings to PCI DSS v4.0.1 and ISO/IEC 27001:2022, for information only.{% endtrans %}{% endif %}
+                {# RPT-05: only when the scope is a run; `new_runs` > 1 is the latest run of each scanner. #}
+                {% if counts.new_in_run is defined and counts.new_in_run is not none %}{% if counts.new_runs == 1 %}{% trans n=counts.new_in_run %}Findings first reported in this run: {{ n }}.{% endtrans %}{% else %}{% trans n=counts.new_in_run %}Findings first reported in the latest run of each scanner: {{ n }}.{% endtrans %}{% endif %}{% endif %}
+                <br /><font color="#64748b">{{ _('Rule: Critical when an open Critical finding exists; otherwise High when an open High finding or an open finding in the CISA KEV catalogue exists; otherwise Medium when an open Medium finding exists; otherwise Low while any finding is open. Only open findings count.') }}</font>
+            </td>
+        </tr>
+    </table>
+    <table class="kpi">
+        <tr>
+            <td><div class="kpi-n">{{ counts.total }}</div><div class="kpi-l">{{ _('Findings') }}</div></td>
+            <td><div class="kpi-n">{{ counts.by_state.open }}</div><div class="kpi-l">{{ state_labels.open }}</div></td>
+            <td><div class="kpi-n">{{ counts.by_state.fixed }}</div><div class="kpi-l">{{ state_labels.fixed }}</div></td>
+            <td><div class="kpi-n">{{ counts.by_state.risk_accepted }}</div><div class="kpi-l">{{ state_labels.risk_accepted }}</div></td>
+            <td><div class="kpi-n">{{ counts.by_state.false_positive }}</div><div class="kpi-l">{{ state_labels.false_positive }}</div></td>
+        </tr>
+    </table>
+
+    <h3>{{ _('Findings by severity') }}</h3>
+    {% for b in bars %}
+    <table class="bar">
+        <tr>
+            <td width="16%">{{ sev(b.severity) }}</td>
+            {% if b.fill %}<td width="{{ b.fill }}%" bgcolor="{{ b.colour }}" style="padding: 0; font-size: 9pt; line-height: 1;">&nbsp;</td>{% endif %}
+            {% if b.rest %}<td width="{{ b.rest }}%" style="padding: 0;">&nbsp;</td>{% endif %}
+            <td width="20%" align="right">{{ b.count }} ({{ b.share }}%)</td>
+        </tr>
+    </table>
+    {% endfor %}
+
+    <h3>{{ _('Priority recommendations') }}</h3>
+    {% if advice %}
+    <table class="rec">
+        {% for a in advice %}
+        <tr><td class="num">{{ loop.index }}.</td><td>
+            {% if a.kind == 'critical' %}{% trans n=a.n %}Fix the {{ n }} open Critical findings first.{% endtrans %} {% if a.groups %}{{ _('Largest groups:') }} {% for g in a.groups %}{{ g.label }} ({{ g.n }}){% if not loop.last %}, {% endif %}{% endfor %}.{% endif %}
+            {% elif a.kind == 'kev' %}{% trans n=a.n %}{{ n }} open findings concern vulnerabilities in the CISA Known Exploited Vulnerabilities catalogue: they are exploited in the wild and take priority regardless of severity.{% endtrans %}
+            {% elif a.kind == 'owasp' %}{% trans code=a.code, name=a.name or '', open=a.open, critical=a.critical, high=a.high %}{{ code }} {{ name }}: {{ open }} open findings ({{ critical }} Critical, {{ high }} High). Address this category as a whole; the findings share a cause and a fix.{% endtrans %}
+            {% elif a.kind == 'high' %}{% trans n=a.n %}No Critical finding is open; the {{ n }} open High findings come first.{% endtrans %}
+            {% elif a.kind == 'risk_accepted' %}{% trans n=a.n %}{{ n }} findings are under an approved risk acceptance.{% endtrans %}{% if a.first_end_day %} {% trans day=a.first_end_day|ldate('yMMMd') %}The earliest acceptance ends on {{ day }}; review it before then.{% endtrans %}{% else %} {{ _('At least one acceptance has no end date.') }}{% endif %}
+            {% elif a.kind == 'clean' %}{{ _('No finding is open in this scope. Keep the scan in the delivery pipeline so a new finding is caught at the next run.') }}
+            {% endif %}
+        </td></tr>
+        {% endfor %}
+    </table>
+    {% endif %}
+    <p class="note">{{ _('The recommendations are derived from the counts in this report: open findings by severity, the KEV catalogue, the OWASP Top 10 2025 categories with the most open findings, and risk-acceptance end dates.') }}</p>
+
+    <h3>{{ _('Most severe open findings') }}</h3>
+    {% if top_open %}
+    <table class="dt">
+        <thead><tr><th style="width: 12%;">{{ _('Severity') }}</th><th style="width: 44%;">{{ _('Title') }}</th><th style="width: 10%;">OWASP</th><th style="width: 34%;">{{ _('Location') }}</th></tr></thead>
+        <tbody>
+        {% for f in top_open %}
+        <tr><td>{{ sev(f.severity) }}</td><td>{{ f.category or f.title }}</td><td>{{ owasp_code(f) }}</td><td class="brk">{{ nr(f.location) }}{% if f.line %}:{{ f.line }}{% endif %}</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p class="note">{{ _('There are no open findings in this scope.') }}</p>
+    {% endif %}
+
+    <!-- ═══ 3 · Scope and method ═══ -->
+    <h2>3. {{ _('Scope and Method') }}</h2>
+    <table class="kv">
+        <tr><td class="k">{{ _('Product') }}</td><td>{{ nr(scope.product) }}</td></tr>
+        <tr><td class="k">{{ _('Project') }}</td><td>{{ scope.project }}</td></tr>
+        <tr><td class="k">{{ _('Environment') }}</td><td>{{ scope.environment }}</td></tr>
+        <tr><td class="k">{{ _('Source repository') }}</td><td class="brk">{{ nr(scope.scm_uri) }}</td></tr>
+    </table>
+
+    {% if not streams %}
+    <p class="note">{{ _('No scan run is recorded for this environment; the report shows the current state of its findings.') }}</p>
+    {% endif %}
+
+    {% for s in streams %}
+    {% set m = s.meta %}{% set imp = s.import or {} %}
+    <h3>{% trans tool=s.tool %}Scan stream: {{ tool }}{% endtrans %}{% if s.test_title and s.test_title != s.tool %} — {{ s.test_title }}{% endif %}{% if s.older %} ({{ _('older stream') }}){% endif %}</h3>
+    {% if s.older %}<p class="note">{% trans last=s.scan_day|ldate('yMMMd'), newer=s.newer_scan_day|ldate('yMMMd') %}This stream was last scanned on {{ last }}. Its scanner has run since (latest {{ newer }}) under another title or service, so this is not a current scan. Its findings are still listed in this report.{% endtrans %}</p>{% endif %}
+    <table class="kv">
+        <tr><td class="k">{{ _('Scanner') }}</td><td>{{ nr(s.tool) }}</td></tr>
+        <tr><td class="k">{{ _('Scanner version') }}</td><td>{% if m.tool_version or (s.manual_scan or {}).scanner_version %}{{ m.tool_version or s.manual_scan.scanner_version }}{% elif s.version_not_in_report %}{{ _('Not recorded (this scanner does not write its version into its report)') }}{% else %}{{ nr(none) }}{% endif %}</td></tr>
+        {% if s.runs and s.runs > 1 %}<tr><td class="k">{{ _('Runs covered') }}</td><td>{% trans n=s.runs, first=s.first_scan_day|ldate('yMMMd'), last=s.scan_day|ldate('yMMMd') %}{{ n }} runs, {{ first }} to {{ last }}; this section describes the latest.{% endtrans %}</td></tr>{% endif %}
+        {% if m.ruleset_version or (s.manual_scan or {}).ruleset_version %}<tr><td class="k">{{ _('Rule pack version') }}</td><td>{{ m.ruleset_version or s.manual_scan.ruleset_version }}</td></tr>{% endif %}
+        <tr><td class="k">{{ _('Scan date') }}</td><td>{{ nr(s.scan_day|ldate('yMMMd')) }}</td></tr>
+        <tr><td class="k">{{ _('Scan time (UTC)') }}</td><td>{% if s.started_at %}{{ s.started_at|ldate('yMMMdHm') }} ({{ _('start') }}){% elif s.report_generated_at %}{{ s.report_generated_at|ldate('yMMMdHm') }} ({{ _('report written') }}){% else %}{{ nr(none) }}{% endif %}</td></tr>
+        <tr><td class="k">{{ _('Scan host') }}</td><td>{% if m.scan_host %}{{ m.scan_host.hostname or nr(none) }}{% if m.scan_host.platform %} ({{ m.scan_host.platform }}){% endif %}{% else %}{{ nr(none) }}{% endif %}</td></tr>
+        {% if m.get('scan_duration_s') not in (none, '') %}<tr><td class="k">{{ _('Scan duration') }}</td><td>{{ _('%(seconds)s s', seconds=m.scan_duration_s) }}</td></tr>{% endif %}
+        {% if m.get('files_scanned') not in (none, '') %}<tr><td class="k">{{ _('Files scanned') }}</td><td>{{ m.files_scanned }}</td></tr>{% endif %}
+        {% if m.get('loc') not in (none, '') %}<tr><td class="k">{{ _('Lines of code') }}</td><td>{{ m.loc }}</td></tr>{% endif %}
+        {% if m.paths_scanned %}<tr><td class="k">{{ _('Paths scanned') }}</td><td>{{ m.paths_scanned }}</td></tr>{% endif %}
+        {% if m.source_base_path %}<tr><td class="k">{{ _('Source root') }}</td><td class="brk">{{ m.source_base_path }}</td></tr>{% endif %}
+        {% if m.build_label %}<tr><td class="k">{{ _('Build label') }}</td><td>{{ m.build_label }}</td></tr>{% endif %}
+        {% if m.scan_policy %}<tr><td class="k">{{ _('Scan policy') }}</td><td>{{ m.scan_policy }}{% if m.filtered_categories %} · {% trans total=m.filtered_categories_total, letter=appendix.hidden %}excludes {{ total }} categories (Appendix {{ letter }}){% endtrans %}{% endif %}</td></tr>{% endif %}
+        {% if m.scan_filter %}<tr><td class="k">{{ _('Filter file') }}</td><td>{{ m.scan_filter }}</td></tr>{% endif %}
+        {% if m.artifact_name %}<tr><td class="k">{{ _('Scanned artifact') }}</td><td>{{ m.artifact_name }}{% if m.artifact_type %} ({{ m.artifact_type }}){% endif %}</td></tr>{% endif %}
+        {% if m.report_uuid %}<tr><td class="k">{{ _('Report identifier') }}</td><td class="small">{{ m.report_uuid }}</td></tr>{% endif %}
+        <tr><td class="k">{{ _('Branch or tag') }}</td><td>{{ nr(s.branch_tag) }}</td></tr>
+        <tr><td class="k">{{ _('Commit') }}</td><td>{{ nr(s.commit_hash or (s.manual_scan or {}).commit_sha) }}</td></tr>
+        <tr><td class="k">{{ _('CI build number') }}</td><td>{{ nr(s.build_id) }}</td></tr>
+        {% if s.version %}<tr><td class="k">{{ _('Application version') }}</td><td>{{ s.version }}</td></tr>{% endif %}
+        <tr><td class="k">{{ _('Import status') }}</td><td>{% if imp.status %}{{ imp.status }}{% else %}{{ nr(none) }}{% endif %}{% if imp.findings_parsed is not none and imp.findings_parsed is defined %} · {{ _('%(n)s findings read from the report', n=imp.findings_parsed) }}{% endif %}</td></tr>
+        <tr><td class="k">{{ _('Imported by') }}</td><td>{% if imp.importer and imp.importer.type == 'api_token' %}{{ _('API token %(prefix)s', prefix=imp.importer.token_prefix or '') }}{% if imp.importer.name %} ({{ imp.importer.name }}){% endif %}{% else %}{{ nr(imp.importer.name if imp.importer else none) }}{% endif %}</td></tr>
+        <tr><td class="k">{{ _('Imported at') }}</td><td>{{ nr(s.imported_at|ldate('yMMMdHm')) }}{% if s.imported_at %} UTC{% endif %}</td></tr>
+        <tr><td class="k">{{ _('Uploaded file (SHA-256)') }}</td><td class="tiny brk">{{ nr(imp.artifact_sha256) }}</td></tr>
+    </table>
+
+    {% if m.rulepacks %}
+    <p class="fl">{{ _('Rule packs') }}</p>
+    <table class="dt">
+        <thead><tr><th style="width: 75%;">{{ _('Name') }}</th><th>{{ _('Version') }}</th></tr></thead>
+        <tbody>{% for rp in m.rulepacks %}<tr><td>{{ rp.name }}</td><td>{{ nr(rp.version) }}</td></tr>{% endfor %}</tbody>
+    </table>
+    {% endif %}
+
+    {% if s.data_sources %}
+    <p class="fl">{{ _('Vulnerability data used') }}</p>
+    <table class="dt">
+        <thead><tr><th style="width: 60%;">{{ _('Source') }}</th><th>{{ _('Updated') }}</th></tr></thead>
+        <tbody>{% for d in s.data_sources %}<tr><td>{{ d.name }}</td><td>{{ nr(d.when|ldate('yMMMd')) }}</td></tr>{% endfor %}</tbody>
+    </table>
+    {% endif %}
+    {% endfor %}
+
+    <!-- ═══ 4 · OWASP Top 10 2025 ═══ -->
+    <div class="page-break"></div>
+    <h2>4. {{ _('OWASP Top 10 2025') }}</h2>
+    <p>{% trans mapped=owasp.mapped, total=counts.total, letter=appendix.standards %}{{ mapped }} of {{ total }} findings are placed in an OWASP Top 10 2025 category, by what the finding is (a third-party component), by the scanner's tag or by the weakness (CWE) it reports; Appendix {{ letter }} says how many came from each. A finding with several categories is counted under the first; all of them are shown in its details. The severity columns count open findings.{% endtrans %}</p>
+    {#- Widths in points, as attributes: xhtml2pdf keeps a percentage width on a cell that also has a class only
+        sometimes, and the code column collapsed under the category name. 36 + 7 × 38 + 9 × 10pt padding leaves
+        ~160pt for the category name. -#}
+    <table class="dt" repeat="1">
+        <thead>
+            <tr>
+                <th width="36">{{ _('Code') }}</th>
+                <th>{{ _('Category') }}</th>
+                {% for name in severities %}<th class="n" width="38">{{ name|enum_label('severity') }}</th>{% endfor %}
+                <th class="n" width="38">{{ state_labels.open }}</th>
+                <th class="n" width="38">{{ _('All') }}</th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for c in owasp.categories %}
+        <tr{% if not c.count %} style="color: #94a3b8;"{% endif %}>
+            <td>{% if c.unmapped %}—{% else %}{{ c.code }}{% endif %}</td>
+            <td>{% if c.unmapped %}{{ _('Not mapped') }}{% else %}{{ c.name }}{% endif %}</td>
+            {% for name in severities %}<td class="n">{{ c.open[name] }}</td>{% endfor %}
+            <td class="n"><b>{{ c.open_count }}</b></td>
+            <td class="n">{{ c.count }}</td>
+        </tr>
+        {% endfor %}
+        {#- xhtml2pdf collapses a column whose cell is empty, even one in the last row: the blank cell holds a space. -#}
+        <tr class="total">
+            <td>&nbsp;</td><td>{{ _('Total') }}</td>
+            {% for name in severities %}<td class="n">{{ counts.matrix[name].open }}</td>{% endfor %}
+            <td class="n">{{ counts.by_state.open }}</td>
+            <td class="n">{{ counts.total }}</td>
+        </tr>
+        </tbody>
+    </table>
+
+    {% for c in owasp.categories if c.count %}
+    <h3 class="toc">{% if c.unmapped %}{{ _('Not mapped to a category') }}{% else %}{{ c.code }} — {{ c.name }}{% endif %}</h3>
+    {% if c.unmapped %}
+    <p class="osum">{{ _('The scanner gave these findings no OWASP tag and their weakness (CWE) has no place in the 2025 edition; they are counted here, not dropped.') }}</p>
+    {% elif c.summary %}
+    <p class="osum">{{ c.summary }}</p>
+    {% endif %}
+    <p class="note">{% trans open=c.open_count, total=c.count %}{{ open }} open of {{ total }} findings.{% endtrans %}{% if c.count > c.top|length %} {% trans shown=c.top|length %}The {{ shown }} most important are listed; the finding table has all of them.{% endtrans %}{% endif %}</p>
+    <table class="dt">
+        <thead><tr><th style="width: 6%;">{{ _('No.') }}</th><th style="width: 11%;">{{ _('Severity') }}</th><th style="width: 38%;">{{ _('Title') }}</th><th style="width: 30%;">{{ _('Location') }}</th><th style="width: 15%;">{{ _('Status') }}</th></tr></thead>
+        <tbody>
+        {% for f in c.top %}
+        <tr><td>{{ f.no }}</td><td>{{ sev(f.severity) }}</td><td>{{ f.category or f.title }}{% if f.cwe %}<br /><font color="#64748b">{{ f.cwe }}</font>{% endif %}</td><td class="brk">{{ nr(f.location) }}{% if f.line %}:{{ f.line }}{% endif %}</td><td>{{ f.state|enum_label('finding_state') }}</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    {% endfor %}
+
+    {% if owasp.api %}
+    <h3 class="toc">{{ _('OWASP API Security Top 10 2023') }}</h3>
+    <p class="osum">{{ _('The scanner tagged these findings with the OWASP API Security Top 10 2023; a finding may also appear in a Top 10 2025 category above.') }}</p>
+    <table class="dt">
+        <thead><tr><th style="width: 10%;">{{ _('Code') }}</th><th>{{ _('Category') }}</th><th class="n" style="width: 12%;">{{ state_labels.open }}</th><th class="n" style="width: 12%;">{{ _('All') }}</th></tr></thead>
+        <tbody>{% for c in owasp.api %}<tr><td>{{ c.code }}</td><td>{{ nr(c.name) }}</td><td class="n"><b>{{ c.open_count }}</b></td><td class="n">{{ c.count }}</td></tr>{% endfor %}</tbody>
+    </table>
+    {% endif %}
+
+    <!-- ═══ 5 · Distribution ═══ -->
+    <h2>5. {{ _('Severity and Status Distribution') }}</h2>
+    <table class="dt">
+        <thead>
+            <tr>
+                <th>{{ _('Severity') }}</th>
+                {% for st in states %}<th class="n">{{ st|enum_label('finding_state') }}</th>{% endfor %}
+                <th class="n">{{ _('Total') }}</th>
+                {% if has_fortify %}<th class="n">{{ _('Fortify priority') }}</th>{% endif %}
+            </tr>
+        </thead>
+        <tbody>
+        {% for name in severities %}
+        <tr>
+            <td>{{ sev(name) }}</td>
+            {% for st in states %}<td class="n">{{ counts.matrix[name][st] }}</td>{% endfor %}
+            <td class="n"><b>{{ counts.by_severity[name] }}</b></td>
+            {% if has_fortify %}<td class="n">{{ counts.fortify_folders[name] }}</td>{% endif %}
+        </tr>
+        {% endfor %}
+        <tr class="total">
+            <td>{{ _('Total') }}</td>
+            {% for st in states %}<td class="n">{{ counts.by_state[st] }}</td>{% endfor %}
+            <td class="n">{{ counts.total }}</td>
+            {% if has_fortify %}<td class="n">{{ counts.fortify_folders.values()|sum }}</td>{% endif %}
+        </tr>
+        </tbody>
+    </table>
+
+    {#- RPT-05: Fortify's "Issue Breakdown by Category". Widths in points like the OWASP table (see the note there). -#}
+    {% if category_table %}
+    <h3>{{ _('Issues by category') }}</h3>
+    <p class="ft">{{ _('The findings grouped by the category the scanner names, most severe first. The severity columns count open findings.') }}</p>
+    <table class="dt" repeat="1">
+        <thead>
+            <tr>
+                <th>{{ _('Category') }}</th>
+                {% for name in severities %}<th class="n" width="38">{{ name|enum_label('severity') }}</th>{% endfor %}
+                <th class="n" width="38">{{ state_labels.open }}</th>
+                <th class="n" width="38">{{ _('All') }}</th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for c in category_table.rows %}
+        <tr{% if not c.open_count %} style="color: #94a3b8;"{% endif %}>
+            <td>{{ c.name }}{% if c.cwe %}<br /><font color="#64748b">{{ c.cwe }}</font>{% endif %}</td>
+            {% for name in severities %}<td class="n">{{ c.open[name] }}</td>{% endfor %}
+            <td class="n"><b>{{ c.open_count }}</b></td>
+            <td class="n">{{ c.count }}</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    {% if category_table.more %}<p class="ft muted">{{ _('The first %(shown)s of %(total)s categories.', shown=category_table.rows|length, total=category_table.total) }}</p>{% endif %}
+    {% if category_table.uncategorised %}<p class="ft muted">{{ _('%(n)s findings come from scanners that name no category and are not in this table.', n=category_table.uncategorised) }}</p>{% endif %}
+    {% endif %}
+
+    <!-- ═══ 6 · Findings ═══ -->
+    <div class="page-break"></div>
+    <h2>6. {{ _('Findings') }}</h2>
+    {% if findings %}
+    {% if group_by == 'owasp2025' %}<p class="note">{{ _('Grouped by OWASP Top 10 2025 category, most severe first within each group; the numbering runs through the whole report.') }}</p>{% else %}<p class="note">{{ _('Ordered by severity, most severe first; the numbering runs through the whole report.') }}</p>{% endif %}
+    {% for g in groups %}
+    <table class="ftab" repeat="1">
+        <thead>
+            <tr>
+                <th width="20">{{ _('No.') }}</th>
+                <th width="40">{{ _('Severity') }}</th>
+                <th width="{{ 142 if has_fortify else 182 }}">{{ _('Title') }}</th>
+                <th width="30">OWASP</th>
+                <th width="114">{{ _('Location') }}</th>
+                <th width="74">{{ _('Status') }}</th>
+                {% if has_fortify %}<th width="40">{{ _('Fortify folder') }}</th>{% endif %}
+            </tr>
+        </thead>
+        <tbody>
+        {#- The group heading is a row of the table, not a heading before it: a heading kept with a table longer than
+            the page would push the whole table to the next page and leave this one empty. -#}
+        {% if g.code %}<tr><td colspan="{{ 7 if has_fortify else 6 }}" style="background-color: #e2e8f0; font-size: 8pt; font-weight: bold; color: #0f172a; padding: 4px 5px;">{% if g.unmapped %}{{ _('Not mapped to a category') }}{% else %}{{ g.code }} — {{ g.name }}{% endif %} ({{ g.findings|length }})</td></tr>{% endif %}
+        {{ finding_rows(g.findings, 0) }}
+        </tbody>
+    </table>
+    {% endfor %}
+    {% else %}
+    <p class="note">{{ _('No findings match the chosen scope, states and severity.') }}</p>
+    {% endif %}
+
+    <!-- ═══ 7 · Finding details ═══ -->
+    {% if detail_findings %}
+    <div class="page-break"></div>
+    <h2>7. {{ _('Finding Details') }}</h2>
+    {% if detailed and detailed.total > detailed.shown %}
+    <p class="note">{% trans shown=detailed.shown, total=detailed.total %}Details are given for the {{ shown }} most severe of {{ total }} findings; the table above lists all of them.{% endtrans %}</p>
+    {% endif %}
+    {% for g in groups %}
+    {% if g.code and g.details %}<h3>{% if g.unmapped %}{{ _('Not mapped to a category') }}{% else %}{{ g.code }} — {{ g.name }}{% endif %}</h3>{% endif %}
+    {% for f in g.details %}
+    {% set t = f.text %}
+    <table class="fh"><tr><td class="edge" bgcolor="{{ severity_colours.get(f.severity, '#6b7280') }}"> </td><td>#{{ f.no }} · {{ f.category or f.title }}</td><td class="sv">{{ sev(f.severity) }}</td></tr></table>
+    <table class="fk">
+        <tr><td class="k">{{ _('Status') }}</td><td>{{ f.state|enum_label('finding_state') }}{% if f.state == 'fixed' and f.closed_day %} · {{ _('Closed %(date)s', date=f.closed_day|ldate('yMMMd')) }}{% endif %}</td></tr>
+        {% if f.location %}<tr><td class="k">{{ _('Location') }}</td><td class="brk">{{ f.location }}{% if f.line %}:{{ f.line }}{% endif %}{% if f.component_version %} @ {{ f.component_version }}{% endif %}</td></tr>{% endif %}
+        {% if f.cwe %}<tr><td class="k">CWE</td><td>{{ f.cwe }}</td></tr>{% endif %}
+        {% if f.cve %}<tr><td class="k">CVE</td><td>{{ f.cve }}{% if f.kev %} · <font color="#a51c2c"><b>KEV</b></font>{% endif %}{% if f.epss is not none %} · EPSS {{ '%.1f'|format(f.epss * 100) }}%{% endif %}{% if f.cvss %} · CVSS {{ f.cvss }}{% endif %}</td></tr>{% endif %}
+        <tr><td class="k">{{ _('OWASP Top 10 2025') }}</td><td>{% if f.owasp %}{% for o in f.owasp %}{{ o.code }} {{ o.name }}{% if not loop.last %}; {% endif %}{% endfor %}{% else %}{{ _('Not mapped') }}{% endif %}</td></tr>
+        {#- RPT-07: only when the compliance appendix was asked for. -#}
+        {% if f.compliance_lines %}
+        <tr><td class="k">{{ _('PCI DSS v4.0.1') }}</td><td>{% if f.compliance_lines.pci %}{% for e in f.compliance_lines.pci %}{{ e.req }}{% if e.cls_name %} ({{ e.cls }} — {{ e.cls_name }}){% elif e.name %} {{ e.name }}{% endif %}{% if not loop.last %}; {% endif %}{% endfor %}{% else %}{{ _('Not mapped') }}{% endif %}</td></tr>
+        <tr><td class="k">{{ _('ISO/IEC 27001:2022') }}</td><td>{% for e in f.compliance_lines.iso %}{{ e.ctrl }}{% if e.name %} {{ e.name }}{% endif %}{% if not loop.last %}; {% endif %}{% endfor %}</td></tr>
+        {% endif %}
+        {% if f.owasp_api %}<tr><td class="k">{{ _('OWASP API Security Top 10 2023') }}</td><td>{% for o in f.owasp_api %}{{ o.code }} {{ o.name }}{% if not loop.last %}; {% endif %}{% endfor %}</td></tr>{% endif %}
+        {% if f.scanner_id %}<tr><td class="k">{{ _('Scanner identifier') }}</td><td class="tiny brk">{{ f.scanner_id }}</td></tr>{% endif %}
+        {% if f.fortify %}<tr><td class="k">{{ _('Fortify priority') }}</td><td>{{ f.fortify.folder|enum_label('severity') }}{% if f.fortify.impact is not none and f.fortify.likelihood is not none %} · {{ _('impact %(impact)s, likelihood %(likelihood)s', impact=f.fortify.impact, likelihood=f.fortify.likelihood) }}{% endif %}</td></tr>{% endif %}
+        <tr><td class="k">{{ _('First seen') }}</td><td>{{ nr(f.first_seen_day|ldate('yMMMd')) }}</td></tr>
+        {% if f.state == 'risk_accepted' and f.risk_acceptance %}
+        <tr><td class="k">{{ _('Risk acceptance') }}</td><td>
+            {% if f.risk_acceptance.approved_by %}{% trans name=f.risk_acceptance.approved_by %}Approved by {{ name }}{% endtrans %}{% if f.risk_acceptance.approver_role %} ({{ f.risk_acceptance.approver_role|enum_label('role') }}){% endif %}{% if f.ra_approved_day %} · {{ f.ra_approved_day|ldate('yMMMd') }}{% endif %}{% else %}{{ _('Approved by an automatic rule') }}{% endif %}
+            {% if f.ra_expires_day %}<br />{{ _('Valid until %(day)s', day=f.ra_expires_day|ldate('yMMMd')) }}{% else %}<br />{{ _('No end date') }}{% endif %}
+        </td></tr>
+        {% endif %}
+        {% if f.fortify_note %}<tr><td class="k">{{ _('Severity source') }}</td><td>{{ _('Scanner severity (InstanceSeverity)') }}</td></tr>{% endif %}
+    </table>
+    {% if f.state == 'false_positive' and f.false_positive %}
+    <p class="fl">{{ _('Justification') }}</p>
+    {% for para in f.false_positive.justification %}<p class="ft">{{ para }}</p>{% endfor %}
+    {% endif %}
+    {% if t.description %}<p class="fl">{{ _('Description') }}</p>{{ segments(t.description) }}{% endif %}
+    {% if t.recommendation %}
+    <table class="fix"><tr><td>
+        <p class="fl" style="margin-top: 0;">{{ _('Recommended fix') }}</p>
+        {{ segments(t.recommendation) }}
+    </td></tr></table>
+    {% endif %}
+    {% if t.references %}<p class="fl">{{ _('References') }}</p>{% for url in t.references %}<p class="ft muted brk">{{ url }}</p>{% endfor %}{% endif %}
+    {% endfor %}
+    {% endfor %}
+    {% endif %}
+
+    <!-- ═══ Appendix A · Standards ═══ -->
+    <div class="page-break"></div>
+    <h2>{% trans letter=appendix.standards %}Appendix {{ letter }} — Standards{% endtrans %}</h2>
+    <h3>{{ _('How the OWASP Top 10 2025 category was found') }}</h3>
+    <table class="dt">
+        <thead><tr><th>{{ _('Basis') }}</th><th class="n" style="width: 14%;">{{ _('Findings') }}</th></tr></thead>
+        <tbody>
+            <tr><td>{{ _('A third-party component (library or operating-system package): Software Supply Chain Failures') }}</td><td class="n">{{ owasp.sources.category or 0 }}</td></tr>
+            <tr><td>{{ _('The scanner\'s own OWASP Top 10 2025 tag') }}</td><td class="n">{{ owasp.sources.tag }}</td></tr>
+            <tr><td>{{ _('A tag of an earlier edition, translated to its 2025 category') }}</td><td class="n">{{ owasp.sources.edition }}</td></tr>
+            <tr><td>{{ _('The weakness (CWE) the scanner reports, through the 2025 CWE mapping') }}</td><td class="n">{{ owasp.sources.cwe }}</td></tr>
+            <tr><td>{{ _('Not mapped') }}</td><td class="n">{{ owasp.sources.unmapped }}</td></tr>
+        </tbody>
+    </table>
+    {% if standards.cwe_top25 %}<p>{% trans n=standards.cwe_top25 %}{{ n }} findings belong to a weakness in the MITRE CWE Top 25.{% endtrans %}</p>{% endif %}
+    {% if standards.pci and not compliance %}
+    <h3>{{ _('PCI DSS') }}</h3>
+    <table class="dt">
+        <thead><tr><th>{{ _('Requirement set') }}</th><th class="n" style="width: 14%;">{{ _('Findings') }}</th></tr></thead>
+        <tbody>{% for p in standards.pci %}<tr><td>{{ p.tag }}</td><td class="n">{{ p.count }}</td></tr>{% endfor %}</tbody>
+    </table>
+    {% endif %}
+
+    <!-- ═══ Appendix · Compliance mapping (opt-in, RPT-07) ═══ -->
+    {% if compliance %}
+    <div class="page-break"></div>
+    <h2>{% trans letter=appendix.compliance %}Appendix {{ letter }} — Compliance Mapping{% endtrans %}</h2>
+    <table class="risk"><tr><td class="why">
+        {% trans site=site_name, version=compliance.mapping_version, pci=compliance.pci_edition, iso=compliance.iso_edition %}This appendix is for information only. It relates the findings to the requirements of PCI DSS {{ pci }} and the controls of {{ iso }} through their OWASP Top 10 2025 category and the scanner's own tags (mapping version {{ version }}, kept by {{ site }}). It is not a statement that any requirement is or is not met: compliance is assessed by an authorised assessor, such as a QSA or a certification body.{% endtrans %}
+    </td></tr></table>
+
+    <h3>{{ _('This report as evidence') }}</h3>
+    <p class="ft">{{ _('This document can be used as evidence for:') }}</p>
+    <table class="kv">
+        {% for e in compliance.evidence %}
+        <tr><td class="k">{{ e.scheme_label }} {{ e.code }}</td><td>{{ e.name }}</td></tr>
+        {% endfor %}
+    </table>
+
+    <h3>{{ _('PCI DSS') }} {{ compliance.pci_edition }}</h3>
+    <table class="dt">
+        <thead><tr>
+            <th style="width: 12%;">{{ _('Requirement') }}</th><th style="width: 27%;">{{ _('Name') }}</th>
+            <th class="n" style="width: 7%;">{{ state_labels.open }}</th><th class="n" style="width: 7%;">{{ _('Total') }}</th>
+            <th style="width: 22%;">{{ _('Basis') }}</th><th style="width: 25%;">{{ _('Most severe findings') }}</th>
+        </tr></thead>
+        <tbody>
+        {% for r in compliance.pci %}
+        <tr{% if not r.total %} style="color: #94a3b8;"{% endif %}>
+            <td><b>{{ r.req }}</b></td>
+            <td>{% if r.name %}{{ r.name }}{% else %}&nbsp;{% endif %}</td>
+            <td class="n">{{ r.open }}</td><td class="n">{{ r.total }}</td>
+            <td>{% if r.by_basis.tag %}{{ _('scanner tag %(n)s', n=r.by_basis.tag) }}<br />{% endif %}{% if r.by_basis.category %}{{ _('category %(n)s', n=r.by_basis.category) }}<br />{% endif %}{% if r.by_basis.cve %}{{ _('CVE rule %(n)s', n=r.by_basis.cve) }}{% endif %}{% if not r.total %}&nbsp;{% endif %}</td>
+            <td>{% for f in r.top %}#{{ f.no }}{% if not loop.last %}, {% endif %}{% else %}&nbsp;{% endfor %}</td>
+        </tr>
+        {% endfor %}
+        <tr class="total">
+            <td colspan="2">{{ _('Not mapped to a requirement') }}</td>
+            <td class="n">{{ compliance.pci_unmapped.open }}</td><td class="n">{{ compliance.pci_unmapped.total }}</td>
+            <td colspan="2">&nbsp;</td>
+        </tr>
+        </tbody>
+    </table>
+    <p class="ft muted">{{ _('A finding is counted under every requirement and control it relates to, so the totals can be higher than the number of findings. Finding numbers refer to the table of findings.') }}</p>
+
+    <h3>{{ _('Requirement 6.2.4: attack classes') }}</h3>
+    <table class="dt">
+        <thead><tr>
+            <th style="width: 9%;">{{ _('Class') }}</th><th style="width: 46%;">{{ _('Name') }}</th>
+            <th class="n" style="width: 9%;">{{ state_labels.open }}</th><th class="n" style="width: 9%;">{{ _('Total') }}</th>
+            <th style="width: 27%;">{{ _('Most severe findings') }}</th>
+        </tr></thead>
+        <tbody>
+        {% for c in compliance.pci_classes %}
+        <tr{% if not c.total %} style="color: #94a3b8;"{% endif %}>
+            <td><b>({{ c.cls }})</b></td><td>{{ c.name }}</td>
+            <td class="n">{{ c.open }}</td><td class="n">{{ c.total }}</td>
+            <td>{% for f in c.top %}#{{ f.no }}{% if not loop.last %}, {% endif %}{% else %}&nbsp;{% endfor %}</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    <p class="ft muted">{{ _('Class (f) holds the open findings with a CVE that are in the CISA KEV catalogue or rated Critical or High.') }}</p>
+
+    <h3>{{ compliance.iso_edition }} — {{ _('Annex A controls') }}</h3>
+    <table class="dt">
+        <thead><tr>
+            <th style="width: 10%;">{{ _('Control') }}</th><th style="width: 41%;">{{ _('Name') }}</th>
+            <th class="n" style="width: 9%;">{{ state_labels.open }}</th><th class="n" style="width: 9%;">{{ _('Total') }}</th>
+            <th style="width: 31%;">{{ _('Most severe findings') }}</th>
+        </tr></thead>
+        <tbody>
+        {% for r in compliance.iso %}
+        <tr{% if not r.total %} style="color: #94a3b8;"{% endif %}>
+            <td><b>{{ r.ctrl }}</b></td><td>{% if r.name %}{{ r.name }}{% else %}&nbsp;{% endif %}</td>
+            <td class="n">{{ r.open }}</td><td class="n">{{ r.total }}</td>
+            <td>{% for f in r.top %}#{{ f.no }}{% if not loop.last %}, {% endif %}{% else %}&nbsp;{% endfor %}</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    <p class="ft muted">{{ _('General rule: a finding with a CVE is counted under A.8.8 and under PCI DSS 6.3.1 (and 6.3.3 while it is open); a finding without a CVE under A.8.28. The OWASP Top 10 2025 category adds its own requirements and controls. A requirement named by the scanner\'s own tag is counted whatever the category.') }}</p>
+
+    {% if compliance.regulatory_context %}
+    <div class="page-break"></div>
+    <h3>{{ _('Regulatory context (Türkiye)') }}</h3>
+    <p class="ft">{{ _('The provisions below ask for the kind of activity this report records: vulnerability scanning, source code review and keeping the evidence. This document can be used as a record of that activity. It does not assess whether any provision is met, and it relates no finding to a provision.') }}</p>
+    <table class="dt">
+        <thead><tr><th style="width: 42%;">{{ _('Regulation') }}</th><th>{{ _('Provision') }}</th></tr></thead>
+        <tbody>
+        <tr><td rowspan="4">{{ _('Regulation on Information Systems of Banks and Electronic Banking Services (BDDK)') }}</td><td>{{ _('Article 16: vulnerabilities and patch management') }}</td></tr>
+        <tr><td>{{ _('Article 18(7): independent penetration testing') }}</td></tr>
+        <tr><td>{{ _('Article 22(4): security in the software development life cycle') }}</td></tr>
+        <tr><td>{{ _('Article 24(3)(b): reviews with high assurance, source code review included') }}</td></tr>
+        <tr><td rowspan="3">{{ _('Communiqué on Information Systems Management (SPK, VII-128.9)') }}</td><td>{{ _('Article 8(4): timely information on technical vulnerabilities and vulnerability assessment') }}</td></tr>
+        <tr><td>{{ _('Article 8(5): penetration testing at least once a year') }}</td></tr>
+        <tr><td>{{ _('Article 25(1)(a): written security requirements for development and acquisition') }}</td></tr>
+        <tr><td rowspan="2">{{ _('Information and Communication Security Guide (Digital Transformation Office)') }}</td><td>{{ _('Section 3.2.6.7: source code security analysis') }}</td></tr>
+        <tr><td>{{ _('Section 3.2.6.8: secure software development') }}</td></tr>
+        </tbody>
+    </table>
+    {% endif %}
+    {% endif %}
+
+    <!-- ═══ Appendix · Categories excluded by the scan policy ═══ -->
+    {% if appendix.hidden %}
+    <h2>{% trans letter=appendix.hidden %}Appendix {{ letter }} — Categories Excluded by the Scan Policy{% endtrans %}</h2>
+    {% for s in streams if s.meta.filtered_categories %}
+    {% set m = s.meta %}
+    <h3>{{ s.tool }}{% if m.scan_policy %} — {{ m.scan_policy }}{% endif %}</h3>
+    <p class="ft">{% trans total=m.filtered_categories_total %}The scan policy excludes {{ total }} categories from the scanner's own report: these findings are not in this document.{% endtrans %}{% if m.filtered_categories_total > m.filtered_categories|length %} {{ _('The first %(n)s are listed.', n=m.filtered_categories|length) }}{% endif %}</p>
+    <table class="dt">
+        <tbody>
+        {% for row in m.filtered_categories|batch(3, '') %}
+        <tr>{% for name in row %}<td style="width: 33%;">{% if name %}{{ name }}{% else %}&nbsp;{% endif %}</td>{% endfor %}</tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    {% endfor %}
+    {% endif %}
+
+    <!-- ═══ Appendix · Command line and warnings (opt-in) ═══ -->
+    {% if appendix.command %}
+    <h2>{% trans letter=appendix.command %}Appendix {{ letter }} — Command Line and Warnings{% endtrans %}</h2>
+    {% for s in streams %}
+    <h3>{{ s.tool }}{% if s.test_title and s.test_title != s.tool %} — {{ s.test_title }}{% endif %}</h3>
+    <p class="fl">{{ _('Command line') }}</p>
+    {% if s.meta.command_line %}<table class="code"><tr><td bgcolor="#f1f5f9"><pre class="src">{{ s.meta.command_line|join(' ') }}</pre></td></tr></table>{% else %}<p class="ft">{{ nr(none) }}</p>{% endif %}
+    <p class="fl">{{ _('Warnings') }}</p>
+    {% if s.meta.warnings %}
+    {% if s.meta.warnings_count and s.meta.warnings_count > s.meta.warnings|length %}<p class="ft muted">{{ _('The first %(shown)s of %(total)s warnings.', shown=s.meta.warnings|length, total=s.meta.warnings_count) }}</p>{% endif %}
+    {% for w in s.meta.warnings %}<p class="ft">{{ w }}</p>{% endfor %}
+    {#- RPT-05: a count of 0 is a scan that reported no warnings; no count at all is "not recorded". -#}
+    {% elif s.meta.warnings_count is defined and s.meta.warnings_count == 0 %}<p class="ft">{{ _('None reported') }}</p>
+    {% else %}<p class="ft">{{ nr(none) }}</p>{% endif %}
+    {% endfor %}
+    {% endif %}
+
+    <!-- ═══ Appendix · Definitions ═══ -->
+    <h2>{% trans letter=appendix.definitions %}Appendix {{ letter }} — Definitions{% endtrans %}</h2>
+    <table class="kv">
+        <tr><td class="k">{{ _('Severity') }}</td><td>{{ _('The rating the scanning tool gave the finding, normalised to Critical, High, Medium, Low and Info. The table is ordered by it.') }}</td></tr>
+        <tr><td class="k">{{ _('Overall risk level') }}</td><td>{{ _('Critical when an open Critical finding exists; otherwise High when an open High finding or an open finding in the CISA KEV catalogue exists; otherwise Medium when an open Medium finding exists; otherwise Low while any finding is open. Only open findings count.') }}</td></tr>
+        <tr><td class="k">{{ _('OWASP Top 10 2025') }}</td><td>{{ _('The category comes from the scanner\'s 2025 tag; failing that, from a tag of an earlier edition translated to its 2025 category; failing that, from the weakness (CWE) the scanner reports. A finding with several categories is counted under the first; a "+" after the code in a table means it has more, listed in its details. No earlier edition is named in this report.') }}</td></tr>
+        {% if compliance %}<tr><td class="k">{{ _('Compliance mapping') }}</td><td>{{ _('An informative relation between findings and the requirements of PCI DSS v4.0.1 and the controls of ISO/IEC 27001:2022. A requirement is reached through the scanner\'s own tag, else through the finding\'s OWASP Top 10 2025 category, else through the CVE rule. A finding is counted under every requirement and control it relates to, so totals can exceed the number of findings. It is not a statement of compliance.') }}</td></tr>{% endif %}
+        <tr><td class="k">{{ state_labels.open }}</td><td>{{ _('Reported by the scanner, and not closed, accepted or dismissed.') }}</td></tr>
+        <tr><td class="k">{{ state_labels.fixed }}</td><td>{{ _('No longer reported by the scanner, or marked as mitigated. The date it was closed is shown.') }}</td></tr>
+        <tr><td class="k">{{ state_labels.risk_accepted }}</td><td>{{ _('A named approver accepted the risk for a limited period. The approver, their role and the end date are shown.') }}</td></tr>
+        <tr><td class="k">{{ state_labels.false_positive }}</td><td>{{ _('Reviewed and judged not to be a real weakness. The reviewer\'s justification is shown.') }}</td></tr>
+        <tr><td class="k">{{ state_labels.out_of_scope }}</td><td>{{ _('Outside what the scan was meant to cover.') }}</td></tr>
+        <tr><td class="k">KEV</td><td>{{ _('Listed in the CISA Known Exploited Vulnerabilities catalogue, as of the day the report was generated.') }}</td></tr>
+        {% if has_fortify %}
+        <tr><td class="k">{{ _('Fortify priority') }}</td><td>{{ _('Fortify ranks each issue by its impact and likelihood into four folders: Critical, High, Medium and Low. This report prints that folder as the severity, and the table above counts the findings by folder.') }}</td></tr>
+        {% endif %}
+    </table>
+
+    <!-- Header and footer of every page after the cover -->
+    <div id="headerContent">
+        <table class="hf"><tr>
+            <td style="width: 50%;">{% if logo %}<img src="{{ logo.uri }}" width="{{ logo.small_width }}" height="{{ logo.small_height }}" />{% else %}<b>{{ site_name }}</b>{% endif %}</td>
+            <td align="right">{{ report_title }}{% if doc.report_no %} · {{ doc.report_no }}{% endif %}</td>
+        </tr></table>
+    </div>
+    <div id="footerContent">
+        <table class="ff"><tr>
+            <td style="width: 60%;">{{ site_name }} · {{ cls_text }}{% if doc.report_no %} · {{ doc.report_no }}{% endif %}</td>
+            <td align="right">{% trans %}Page <pdf:pagenumber> of <pdf:pagecount>{% endtrans %}</td>
+        </tr></table>
+    </div>
+
+</body>
+
+</html>

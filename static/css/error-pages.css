@@ -1,0 +1,335 @@
+/* ERR-01: our error pages (templates/errors/). Standalone: tokens.css only, no
+   Bootstrap; every colour is a token, light and dark. */
+
+.error-page {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--canvas);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 15px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+}
+
+.error-page .ic {
+    display: inline-block;
+    flex: none;
+    vertical-align: -0.125em;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.error-shell {
+    box-sizing: border-box;
+    min-height: 100vh;
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 48px 32px;
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    gap: 56px;
+    align-items: center;
+}
+
+/* -- left: the page's words -------------------------------------------------- */
+
+.error-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 40px;
+    min-width: 0;
+}
+
+.error-brand {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    font-size: 13px;
+    color: var(--ink-2);
+}
+
+.error-brand-name {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 600;
+    color: var(--ink);
+}
+
+.error-brand-name .ic { color: var(--accent); }
+
+.error-http {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 0.04em;
+    color: var(--ink-3);
+}
+
+.error-copy-body {
+    position: relative;
+    isolation: isolate;
+}
+
+.error-bignum {
+    position: absolute;
+    z-index: -1;
+    top: -0.42em;
+    left: -0.04em;
+    font-family: var(--font-mono);
+    font-size: clamp(120px, 20vw, 220px);
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: -0.04em;
+    color: var(--ink);
+    opacity: 0.035;
+    user-select: none;
+    pointer-events: none;
+}
+
+.error-eyebrow {
+    margin: 0 0 12px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--accent);
+}
+
+.error-title {
+    margin: 0 0 16px;
+    font-size: 44px;
+    font-weight: 600;
+    line-height: 1.12;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+    text-wrap: balance;
+}
+
+.error-lead {
+    margin: 0;
+    max-width: 34em;
+    font-size: 17px;
+    color: var(--ink-2);
+}
+
+.error-note {
+    display: flex;
+    gap: 10px;
+    margin: 20px 0 0;
+    padding: 12px 14px;
+    max-width: 38em;
+    border: 1px solid var(--accent-line);
+    border-radius: var(--radius-lg);
+    background: var(--accent-weak);
+    font-size: 14px;
+    color: var(--ink);
+}
+
+.error-note .ic { margin-top: 3px; color: var(--accent); }
+
+.error-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 32px;
+}
+
+.error-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    box-sizing: border-box;
+    height: 44px;
+    padding: 0 20px;
+    border-radius: var(--radius);
+    border: 1px solid transparent;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.error-btn[hidden] { display: none; }
+
+.error-btn-primary {
+    background: var(--accent);
+    color: var(--on-accent);
+}
+
+.error-btn-primary:hover { background: color-mix(in oklab, var(--accent) 88%, var(--ink)); }
+
+.error-btn-outline {
+    background: var(--surface);
+    border-color: var(--line);
+    color: var(--ink);
+}
+
+.error-btn-outline:hover { border-color: var(--accent-line); background: var(--accent-weak); }
+
+.error-btn:focus-visible,
+.error-copy-btn:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+/* -- right: the finding card -------------------------------------------------- */
+
+.error-card {
+    min-width: 0;
+    padding: 24px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: 0 1px 2px color-mix(in oklab, var(--ink) 6%, transparent),
+                0 12px 32px -12px color-mix(in oklab, var(--ink) 18%, transparent);
+}
+
+.error-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+}
+
+.error-card-id {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--ink-3);
+}
+
+.error-sev {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 10px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink-2);
+}
+
+.error-sev-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--ink-3);
+}
+
+.error-sev-critical { color: var(--sev-critical); border-color: color-mix(in oklab, var(--sev-critical) 30%, var(--surface)); }
+.error-sev-critical .error-sev-dot { background: var(--sev-critical); }
+.error-sev-medium { color: var(--ink); border-color: color-mix(in oklab, var(--sev-medium) 45%, var(--surface)); }
+.error-sev-medium .error-sev-dot { background: var(--sev-medium); }
+
+.error-card-title {
+    margin: 0;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--line);
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--ink);
+}
+
+.error-card-rows {
+    display: grid;
+    gap: 14px;
+    margin: 16px 0 0;
+}
+
+.error-row {
+    display: grid;
+    grid-template-columns: 7.5em minmax(0, 1fr);
+    gap: 12px;
+}
+
+.error-row dt {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink-3);
+    padding-top: 2px;
+}
+
+.error-row dd {
+    margin: 0;
+    font-size: 14px;
+    color: var(--ink);
+}
+
+.error-reference {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.error-reference code {
+    padding: 2px 8px;
+    border-radius: var(--radius-sm);
+    background: var(--sunken);
+    border: 1px solid var(--line);
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--ink);
+    user-select: all;
+}
+
+.error-copy-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 28px;
+    padding: 0 10px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink-2);
+    cursor: pointer;
+}
+
+.error-copy-btn[hidden] { display: none; }
+.error-copy-btn:hover { color: var(--accent); border-color: var(--accent-line); }
+
+.error-card-foot {
+    margin: 18px 0 0;
+    padding-top: 14px;
+    border-top: 1px dashed var(--line);
+    font-size: 13px;
+    font-style: italic;
+    color: var(--ink-3);
+}
+
+[data-bs-theme="dark"] .error-bignum { opacity: 0.05; }
+
+/* -- narrow screens ----------------------------------------------------------- */
+
+@media (max-width: 860px) {
+    .error-shell {
+        grid-template-columns: minmax(0, 1fr);
+        align-items: start;
+        align-content: start;   /* no stretched rows between the words and the card */
+        gap: 32px;
+        padding: 24px 16px 40px;
+    }
+    .error-copy { gap: 28px; }
+    .error-title { font-size: 32px; }
+    .error-bignum { font-size: 112px; }
+    .error-lead { font-size: 16px; }
+    .error-actions { margin-top: 24px; }
+}
+
+@media (max-width: 420px) {
+    .error-title { font-size: 28px; }
+    .error-btn { flex: 1 1 100%; }
+    .error-row { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+    .error-card { padding: 18px; }
+}

@@ -1,0 +1,21 @@
+{
+  "name": "lock-universal-json",
+  "file_format": "json",
+  "findings_path": "$.vulns[*]",
+  "field_mappings": {
+    "title": "id",
+    "severity": "sev",
+    "description": "desc",
+    "mitigation": "fix",
+    "refs": "url",
+    "component_name": "pkg.name",
+    "component_version": "pkg.version",
+    "file_path": "file",
+    "line": "line",
+    "cve": "cve",
+    "cwe": "cwe",
+    "unique_id": "uid"
+  },
+  "severity_mapping": {"S1": "High", "S2": "Medium"},
+  "dedup_fields": ["unique_id_from_tool", "file_path"]
+}

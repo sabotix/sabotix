@@ -1,0 +1,205 @@
+{% extends "base.html" %}
+{% import 'partials/components.html' as ui %}
+{% from 'partials/icons.html' import icon %}
+
+{% block title %}{{ _('Issue Tracking') }} | {{ site_name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column gap-3 mb-4">
+
+  <!-- Header -->
+  <div class="d-flex justify-content-between align-items-start gap-3 flex-wrap">
+    <div>
+      <h1 class="mb-1 text-body d-flex align-items-center gap-2" style="font-size: 24px; font-weight: 700; letter-spacing: -0.025em;">
+        {{ icon('list-todo', size=24, cls='text-primary') }} {{ _('Issue Tracking') }}
+      </h1>
+      <p class="text-muted mb-0 small">{% trans site=site_name %}Monitor the tracker issues opened from {{ site }} findings.{% endtrans %}</p>
+    </div>
+    <div class="no-print">
+      <span class="chip" style="font-size: 11px;">{% trans count=total_count %}<span class="m fw-semibold">{{ count }}</span> Issues{% endtrans %}</span>
+    </div>
+  </div>
+
+  <!-- Summary KPI Cards -->
+  <div class="row g-3">
+    <div class="col-6 col-md-3">
+      {{ ui.stat_card(label=_('Total Linked'), value=stats.total, icon='link', color='info', subtitle=_('Total tracked issues')) }}
+    </div>
+    <div class="col-6 col-md-3">
+      {{ ui.stat_card(label=_('Open Issues'), value=stats.opened, icon='folder-open', color='warning', subtitle=_('Pending remediation in the tracker')) }}
+    </div>
+    <div class="col-6 col-md-3">
+      {{ ui.stat_card(label=_('Closed Issues'), value=stats.closed, icon='circle-check', color='success', subtitle=_('Resolved in the tracker')) }}
+    </div>
+    {#- INTG-09 part C: the links whose tracker state differs from what the application applied (a close or reopen made
+        by hand on the tracker; K8 a: shown, never applied). The tile opens the Tracker filter. -#}
+    <div class="col-6 col-md-3" data-issue-tile="drift">
+      {{ ui.stat_card(label=_('Differ from tracker'), value=stats.drift, icon='triangle-alert', color='warning', subtitle=_('%(closed)s closed by hand, %(opened)s reopened', closed=stats.drift_closed, opened=stats.drift_opened), href=url_for('reports.issues', tracker='drift')) }}
+    </div>
+  </div>
+
+  <!-- Issues Table Card with Filters -->
+  <div class="card border rounded-3 overflow-hidden shadow-none bg-surface">
+    <div class="card-header bg-transparent d-flex flex-wrap justify-content-between align-items-center px-3 py-2 border-bottom gap-2" style="min-height: 44px; border-color: var(--line-2) !important;">
+      <h2 class="mb-0 text-body d-flex align-items-center gap-2" style="font-size: 13.5px; font-weight: 600; letter-spacing: -0.01em;">
+        {{ icon('table', size=14, cls='text-primary') }} {{ _('Tracked Issues') }}
+      </h2>
+
+      <!-- Filters Form -->
+      <form method="GET" action="{{ url_for('reports.issues') }}" class="d-flex flex-wrap align-items-center gap-2 mb-0 no-print">
+        {#- SELECTOR-STD-01 P7 (F4): the Project filter is `ui.scope_select` over the page's own scope (`view`); a Product
+            control in front of it narrows it when the viewer reaches more than one Product. `project_id` is the Project and
+            `product_type_id` the Product, as before. -#}
+        {{ ui.scope_select(project_options, mode='project', kind='filter', name='project_id', id='issues-project',
+                           product_name='product_type_id', value=current_project_id, product_value=current_product_type_id,
+                           label=_('Project'), product_label=_('Product'), hide_label=True) }}
+
+        <div class="input-group input-group-sm" style="width: auto; min-width: 130px;">
+          <span class="input-group-text bg-sunken border-end-0 text-muted">{{ icon('funnel', size=13) }}</span>
+          <select name="status" class="form-select border-start-0 ps-1" aria-label="{{ _('Status') }}">
+            <option value="">{{ _('All Statuses') }}</option>
+            <option value="opened" {% if current_status=='opened' %}selected{% endif %}>{{ _('Opened') }}</option>
+            <option value="closed" {% if current_status=='closed' %}selected{% endif %}>{{ _('Closed') }}</option>
+          </select>
+        </div>
+
+        {#- INTG-09 part C: what the tracker has against the finding. The bar applies with its Apply button only, so a
+            change of one select does not send the others half-set (the filter-bar rule). -#}
+        <div class="input-group input-group-sm" style="width: auto; min-width: 190px;">
+          <span class="input-group-text bg-sunken border-end-0 text-muted">{{ icon('refresh-cw', size=13) }}</span>
+          <select name="tracker" class="form-select border-start-0 ps-1" aria-label="{{ _('Tracker') }}">
+            <option value="">{{ _('Any tracker state') }}</option>
+            {% for value, label in [('agree', _('Agrees with the finding')), ('drift', _('Differs from the finding')), ('stale', _('Not answering')), ('gone', _('Gone'))] %}
+            <option value="{{ value }}" {% if current_tracker == value %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <button type="submit" class="btn btn-sm btn-primary d-inline-flex align-items-center gap-1.5" data-issues-apply>{{ icon('list-checks', size=13) }} {{ _('Apply') }}</button>
+
+        {% if current_project_id or current_product_type_id or current_status or current_tracker %}
+        <a href="{{ url_for('reports.issues') }}" class="btn btn-sm btn-light border py-1 px-2 text-muted" title="{{ _('Clear Filters') }}">
+          {{ icon('x', size=12) }}
+        </a>
+        {% endif %}
+      </form>
+    </div>
+
+    <!-- Quick filter input -->
+    <div class="px-3 py-2 border-bottom bg-sunken d-flex justify-content-between align-items-center" style="border-color: var(--line-2) !important;">
+      <div class="small text-muted" style="font-size: 11.5px;">
+        {% trans first=start_index, last=end_index, total=total_count %}Showing <strong class="text-body">{{ first }}–{{ last }}</strong> of <strong class="text-body">{{ total }}</strong> tracked issues{% endtrans %}
+      </div>
+      <div class="no-print" style="max-width: 220px;">
+        <input type="text" id="issueSearch" class="form-control form-control-sm" placeholder="{{ _('Search issues table...') }}" autocomplete="off">
+      </div>
+    </div>
+
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0" id="issuesTable">
+        <thead class="bg-sunken">
+          <tr style="font-size: 10.5px;">
+            {{ ui.sortable_th(_('Finding'), column_idx=0, extra_class='ps-3') }}
+            {{ ui.sortable_th(_('Severity'), column_idx=1) }}
+            {{ ui.sortable_th(_('Project'), column_idx=2) }}
+            {{ ui.sortable_th(_('Assignee'), column_idx=3) }}
+            {{ ui.sortable_th(_('Issue'), column_idx=4) }}
+            {{ ui.sortable_th(_('Status'), column_idx=5) }}
+            {{ ui.sortable_th(_('Tracker'), column_idx=6) }}
+            {{ ui.sortable_th(_('Linked At'), column_idx=7, extra_class='pe-3 text-end') }}
+          </tr>
+        </thead>
+        <tbody id="issuesTableBody">
+          {% for issue in issues %}
+          <tr class="issue-row">
+            <td class="ps-3">
+              {% if issue.group_id %}
+              {# INTG-12 part D: an SCA group's issue (one issue for the findings of a component and version). #}
+              <a href="{{ url_for('projects.project_page', project_id=issue.product_id) }}" class="fw-semibold text-body text-decoration-none hover-primary d-block" style="font-size: 13px;" data-issue-group="{{ issue.group_id }}">
+                {{ issue.finding_title | truncate(60) }}
+              </a>
+              <span class="text-muted small" style="font-size: 11px;">{{ issue.group_note }}</span>
+              {% else %}
+              <a href="{{ url_for('projects.finding_details', finding_id=issue.finding_id) }}" class="fw-semibold text-body text-decoration-none hover-primary d-block" style="font-size: 13px;">
+                {{ issue.finding_title | truncate(60) }}
+              </a>
+              <span class="text-muted small" style="font-size: 11px;">#{{ issue.finding_id }}</span>
+              {% endif %}
+            </td>
+            <td>
+              {{ ui.severity_chip(issue.finding_severity) }}
+            </td>
+            <td class="small" style="font-size: 12px;">
+              <a href="{{ url_for('projects.project_page', project_id=issue.product_id) if issue.product_id else '#' }}" class="text-body text-decoration-none hover-primary">
+                {{ issue.product_name | truncate(35) }}
+              </a>
+            </td>
+            <td class="small text-muted" style="font-size: 12px;">
+              {% if issue.assignee_name %}
+              {{ icon('user', size=12, cls='me-1 opacity-75') }}{{ issue.assignee_name }}
+              {% else %}
+              —
+              {% endif %}
+            </td>
+            <td>
+              <a href="{{ issue.issue_url|safe_href }}" target="_blank" class="btn btn-sm btn-light border py-0 px-2 d-inline-flex align-items-center gap-1" style="height: 24px; font-size: 11.5px;">
+                {{ icon(issue.tracker_icon, size=12, cls='text-primary') }} #{{ issue.issue_number }}
+              </a>
+            </td>
+            <td>
+              {% if issue.status == 'opened' %}
+              <span class="chip text-warning" style="background: color-mix(in oklab, var(--sev-medium) 12%, var(--surface));">{{ _('Open') }}</span>
+              {% else %}
+              <span class="chip text-success" style="background: color-mix(in oklab, var(--ok) 12%, var(--surface));">{{ _('Closed') }}</span>
+              {% if issue.closed_at %}
+              <div class="text-muted small mt-0.5" style="font-size: 10px;">{{ issue.closed_at }}</div>
+              {% endif %}
+              {% endif %}
+            </td>
+            <td data-sort="{{ issue.link.tracker_health or 'unread' }}">{{ ui.tracker_chip(issue.link) }}</td>
+            <td class="pe-3 text-end text-muted small" style="font-size: 12px; white-space: nowrap;">
+              {{ issue.created_at }}
+            </td>
+          </tr>
+          {% else %}
+          <tr id="emptyRow">
+            <td colspan="8" class="text-center text-muted py-5 small">
+              {{ ui.empty_state(icon='list-todo', title=_('No Tracked Issues'), message=_('No tracked issues found for this filter.')) }}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    {{ ui.pagination(
+        current_page=page,
+        total_pages=total_pages,
+        base_url=url_for('reports.issues'),
+        querystring_params={'project_id': current_project_id or '', 'product_type_id': current_product_type_id or '', 'status': current_status or '', 'tracker': current_tracker or ''},
+        total_count=total_count,
+        start_index=start_index,
+        end_index=end_index,
+        item_label='tracked issues'
+    ) }}
+  </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  const searchInput = document.getElementById('issueSearch');
+  if (searchInput) {
+    searchInput.addEventListener('input', function (e) {
+      const q = e.target.value.toLowerCase().trim();
+      document.querySelectorAll('#issuesTableBody .issue-row').forEach(row => {
+        const text = row.textContent.toLowerCase();
+        row.style.display = text.includes(q) ? '' : 'none';
+      });
+    });
+  }
+});
+</script>
+{% endblock %}

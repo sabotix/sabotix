@@ -1,0 +1,23 @@
+{
+  "total": 0,
+  "p": 1,
+  "ps": 500,
+  "paging": {
+    "pageIndex": 1,
+    "pageSize": 500,
+    "total": 0
+  },
+  "effortTotal": 0,
+  "issues": [],
+  "hotspots": [],
+  "components": [
+    {
+      "key": "demo-app",
+      "enabled": true,
+      "qualifier": "TRK",
+      "name": "demo-app",
+      "longName": "demo-app"
+    }
+  ],
+  "facets": []
+}

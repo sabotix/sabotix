@@ -1,0 +1,138 @@
+{
+  "source": "https://github.com/DefectDojo/django-DefectDojo/blob/8b12d80ae30904fed44f5a84ff71f28da14bebaf/unittests/scans/zap/dvwa_baseline_dojo.xml",
+  "license": "BSD-3-Clause (DefectDojo)",
+  "retrieved": "2026-09-29",
+  "checked": "Count and severity distribution re-derived from the raw report by a separate reader that does not use services/parsers (the tool's own severity field: riskcode, severity attribute, CVSS score, ...), and the values DefectDojo's unit test asserts for this file compared field by field. 2026-09-29, ea.",
+  "defectdojo": {
+    "test": "https://github.com/DefectDojo/django-DefectDojo/blob/8b12d80ae30904fed44f5a84ff71f28da14bebaf/unittests/tools/test_zap_parser.py",
+    "count": 19,
+    "notes": [
+      "98 against 19: DefectDojo makes one finding per <alertitem> (19; \"Information Disclosure - Suspicious Comments\" appears twice) and lists its instances as endpoints. We make one per request (alert + URI + method + parameter), and since PARSE-04 instances that share one request are one finding (124 instances -> 98).",
+      "Checked: X-Frame-Options Header Not Set Medium, Private IP Disclosure Low, as DefectDojo. Before the PARSE-04 fix we read riskdesc \"Low (Medium)\" as Medium: 64 findings in this file were one level or more too high.",
+      "98 -> 55 since DAST-08/19 (2026-10-25): the identity is alert key (alertRef/pluginid) | URL without query | METHOD | param, and the site-wide header alerts (10020, 10021, 10036, 10038, 10055, 10109) are one finding per host at http://172.17.0.2/ with their URLs listed. Was: one per request with the query in the identity."
+    ]
+  },
+  "parser_key": "ZAP Scan",
+  "format_valid": true,
+  "scan_complete": true,
+  "count": 55,
+  "severities": {
+    "Medium": 14,
+    "Low": 25,
+    "Info": 16
+  },
+  "uids_sha256": "c8e589210710fc6698c02472c41bdd89f61c6e14a09a00dbe937ed89db618e7a",
+  "first_findings_by_uid": [
+    {
+      "unique_id_from_tool": "10010|http://172.17.0.2/security.php|POST|",
+      "title": "Cookie No HttpOnly Flag",
+      "severity": "Low",
+      "cve": "",
+      "cwe": "16",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "http://172.17.0.2/security.php",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "10010|http://172.17.0.2/security.php|POST|PHPSESSID",
+      "title": "Cookie No HttpOnly Flag",
+      "severity": "Low",
+      "cve": "",
+      "cwe": "16",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "http://172.17.0.2/security.php",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "10010|http://172.17.0.2/vulnerabilities/weak_id|POST|",
+      "title": "Cookie No HttpOnly Flag",
+      "severity": "Low",
+      "cve": "",
+      "cwe": "16",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "http://172.17.0.2/vulnerabilities/weak_id/",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "10017|http://172.17.0.2/vulnerabilities/captcha|GET|https://www.google.com/recaptcha/api.js",
+      "title": "Cross-Domain JavaScript Source File Inclusion",
+      "severity": "Low",
+      "cve": "",
+      "cwe": "829",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "http://172.17.0.2/vulnerabilities/captcha/",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "10017|http://172.17.0.2/vulnerabilities/captcha|POST|https://www.google.com/recaptcha/api.js",
+      "title": "Cross-Domain JavaScript Source File Inclusion",
+      "severity": "Low",
+      "cve": "",
+      "cwe": "829",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "http://172.17.0.2/vulnerabilities/captcha/",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "10020|http://172.17.0.2/||X-Frame-Options",
+      "title": "X-Frame-Options Header Not Set",
+      "severity": "Medium",
+      "cve": "",
+      "cwe": "16",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "http://172.17.0.2/",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "10021|http://172.17.0.2/||X-Content-Type-Options",
+      "title": "X-Content-Type-Options Header Missing",
+      "severity": "Low",
+      "cve": "",
+      "cwe": "16",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "http://172.17.0.2/",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "10023|http://172.17.0.2/instructions.php|GET|",
+      "title": "Information Disclosure - Debug Error Messages",
+      "severity": "Low",
+      "cve": "",
+      "cwe": "200",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "http://172.17.0.2/instructions.php?doc=readme",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "10024|http://172.17.0.2/vulnerabilities/brute|GET|password",
+      "title": "Information Disclosure - Sensitive Information in URL",
+      "severity": "Info",
+      "cve": "",
+      "cwe": "200",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "http://172.17.0.2/vulnerabilities/brute/?Login=Login&password=[masked]&username=ZAP",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "10024|http://172.17.0.2/vulnerabilities/brute|GET|username",
+      "title": "Information Disclosure - Sensitive Information in URL",
+      "severity": "Info",
+      "cve": "",
+      "cwe": "200",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "http://172.17.0.2/vulnerabilities/brute/?Login=Login&password=[masked]&username=ZAP",
+      "line": null
+    }
+  ],
+  "dast_11": "DAST-11 (2026-10-25): file_path is masked at parse time (query values of secret-named parameters become [masked]); only file_path moved, uids and counts are unchanged."
+}

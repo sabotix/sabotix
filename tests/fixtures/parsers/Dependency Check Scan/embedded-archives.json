@@ -1,0 +1,122 @@
+{
+  "reportSchema": "1.1",
+  "scanInfo": {
+    "engineVersion": "12.1.0"
+  },
+  "projectInfo": {
+    "name": "embedded-archives",
+    "reportDate": "2026-09-29T12:00:00.000000Z"
+  },
+  "dependencies": [
+    {
+      "isVirtual": false,
+      "fileName": "adapter.ear: dom4j-2.1.1.jar",
+      "filePath": "/srv/app/adapter.ear/lib/dom4j-2.1.1.jar",
+      "vulnerabilities": [
+        {
+          "source": "NVD",
+          "name": "CVE-2020-10683",
+          "severity": "CRITICAL",
+          "description": "XML External Entity in dom4j."
+        }
+      ]
+    },
+    {
+      "isVirtual": false,
+      "fileName": "app.ear: web.war: jackson-databind-2.9.8.jar",
+      "filePath": "/srv/app/app.ear/web.war/WEB-INF/lib/jackson-databind-2.9.8.jar",
+      "vulnerabilities": [
+        {
+          "source": "NVD",
+          "name": "CVE-2019-12384",
+          "severity": "HIGH",
+          "description": "Polymorphic typing deserialization in jackson-databind."
+        }
+      ]
+    },
+    {
+      "isVirtual": false,
+      "fileName": "swagger-ui-5.32.2.jar: swagger-ui-es-bundle.js",
+      "filePath": "/root/.m2/repository/org/webjars/swagger-ui/5.32.2/swagger-ui-5.32.2.jar/META-INF/resources/webjars/swagger-ui/5.32.2/swagger-ui-es-bundle.js",
+      "vulnerabilities": [
+        {
+          "source": "NVD",
+          "name": "CVE-2018-25031",
+          "severity": "MEDIUM",
+          "description": "Spoofing in swagger-ui."
+        }
+      ]
+    },
+    {
+      "isVirtual": false,
+      "fileName": "app.ear: internal-util.jar",
+      "filePath": "/srv/app/app.ear/lib/internal-util.jar",
+      "vulnerabilities": [
+        {
+          "source": "NVD",
+          "name": "CVE-2021-44228",
+          "severity": "CRITICAL",
+          "description": "A version-less inner jar."
+        }
+      ]
+    },
+    {
+      "isVirtual": false,
+      "fileName": "portal.ear: liquibase-core-3.5.3.jar: jquery.js",
+      "filePath": "/srv/app/portal.ear/lib/liquibase-core-3.5.3.jar/META-INF/jquery.js",
+      "vulnerabilities": [
+        {
+          "source": "NVD",
+          "name": "CVE-2020-11022",
+          "severity": "MEDIUM",
+          "description": "Cross-site scripting in jQuery."
+        }
+      ]
+    },
+    {
+      "isVirtual": false,
+      "fileName": "billing.ear: commons-text-1.9.jar",
+      "filePath": "/srv/app/billing.ear/lib/commons-text-1.9.jar",
+      "vulnerabilities": [
+        {
+          "source": "NVD",
+          "name": "CVE-2022-42889",
+          "severity": "CRITICAL",
+          "description": "Text4Shell: the package URL wins over the file name."
+        }
+      ],
+      "packages": [
+        {
+          "id": "pkg:maven/org.apache.commons/commons-text@1.9",
+          "confidence": "HIGH"
+        }
+      ]
+    },
+    {
+      "isVirtual": false,
+      "fileName": "graphql-java-230521-nf-execution.jar (shaded: com.google.guava:guava:30.0-jre)",
+      "filePath": "/root/.m2/graphql-java-230521-nf-execution.jar",
+      "vulnerabilities": [
+        {
+          "source": "NVD",
+          "name": "CVE-2023-2976",
+          "severity": "HIGH",
+          "description": "A shaded name: not an embedded file."
+        }
+      ]
+    },
+    {
+      "isVirtual": false,
+      "fileName": "yargs-parser:5.0.0",
+      "filePath": "/src/package-lock.json?yargs-parser",
+      "vulnerabilities": [
+        {
+          "source": "NVD",
+          "name": "CVE-2020-7608",
+          "severity": "MEDIUM",
+          "description": "name:version, not an embedded file."
+        }
+      ]
+    }
+  ]
+}

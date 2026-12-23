@@ -1,0 +1,355 @@
+{% extends "base.html" %}
+{% import 'partials/components.html' as ui %}
+{% from 'partials/icons.html' import icon %}
+
+{% block title %}{{ _('Parser builder') }} | {{ _('Configurations') }} | {{ site_name }}{% endblock %}
+
+{% block content %}
+{# PARSE-14 part 2: the custom parser builder wizard. Five steps on one page; the sample stays in the browser and is
+   sent again with every step (K9 a). Dynamic parts (structure, dry run, identity block) are rendered on the server
+   and injected; the definition editor is the page script's (static/js/secops.js, initParserBuilder). #}
+<div class="d-flex flex-column gap-3 mb-4" data-parser-builder>
+  <div>
+    <nav aria-label="{{ _('breadcrumb') }}" class="mb-1">
+      <ol class="breadcrumb small mb-0">
+        <li class="breadcrumb-item"><a href="{{ url_for('config.index') }}" class="text-decoration-none text-muted">{{ _('Configurations') }}</a></li>
+        <li class="breadcrumb-item"><a href="{{ url_for('config.list_parsers') }}" class="text-decoration-none text-muted">{{ _('Parsers') }}</a></li>
+        <li class="breadcrumb-item active text-body" aria-current="page">{{ _('Edit parser') if definition else _('New parser') }}</li>
+      </ol>
+    </nav>
+    {% set badge = (_('revision %(n)s', n=definition.revision) if definition else _('Draft')) %}
+    {{ ui.page_head(_('Edit custom parser: %(name)s', name=definition.name) if definition else _('New custom parser'), badge=badge,
+                    subtitle=_('Upload one report of a scanner the dashboard does not know, check what it would import, then activate it. A custom parser never closes findings on its own.')) }}
+  </div>
+
+  <div data-builder-restored hidden>
+    {{ ui.status_band(_('A draft from this browser was restored.'), tone='info', detail=_('Choose the sample file again to continue; the sample is never kept on the server.')) }}
+  </div>
+
+  {{ ui.tab_bar(['upload', 'inspect', 'definition', 'dry-run', 'activate'], 'builderSteps', _('Wizard steps'),
+                controls_prefix='builder-step-',
+                labels={'upload': _('1 · Upload'), 'inspect': _('2 · Inspect'), 'definition': _('3 · Definition'),
+                        'dry-run': _('4 · Dry run'), 'activate': _('5 · Activate')}) }}
+
+  {# ---------------------------------------------------------------- 1 Upload #}
+  <section id="builder-step-upload" data-step="upload">
+    <p class="text-muted small mb-3">{{ _('Step 1 of 5 · The sample stays in your browser and is sent again with every step; the server never stores it.') }}</p>
+    <div class="row g-3">
+      <div class="col-12 col-lg-6">
+        <div class="card border rounded-3 shadow-none h-100" style="border-color: var(--line-2) !important;">
+          <div class="card-header bg-transparent px-3 py-2 border-bottom" style="border-color: var(--line-2) !important; font-weight: 600;">{{ _('Scanner') }}</div>
+          <div class="card-body p-3">
+            <div class="row g-3">
+              <div class="col-12 col-md-7">
+                <label class="form-label fw-semibold small" for="builderName">{{ _('Parser name') }}</label>
+                <input type="text" class="form-control form-control-sm" id="builderName" name="name" maxlength="200" value="{{ definition.name if definition else '' }}" {% if definition %}readonly{% endif %} required data-builder-name>
+                <div class="form-text">{{ _('Also the scanner name your pipeline sends as scan_type. It becomes a scanner catalogue entry on activation.') }}</div>
+              </div>
+              <div class="col-12 col-md-5">
+                <label class="form-label fw-semibold small" for="builderCategory">{{ _('Category') }}</label>
+                <select class="form-select form-select-sm" id="builderCategory" name="category" data-builder-category {% if definition %}disabled{% endif %}>
+                  {% for c in scanner_categories %}<option value="{{ c }}">{{ c }}</option>{% endfor %}
+                </select>
+              </div>
+              <div class="col-12 col-md-7">
+                <label class="form-label fw-semibold small" for="builderVersion">{{ _('Scanner version') }} <span class="text-muted fw-normal">({{ _('optional') }})</span></label>
+                <input type="text" class="form-control form-control-sm" id="builderVersion" maxlength="100" data-builder-version>
+              </div>
+              <div class="col-12 col-md-5">
+                <label class="form-label fw-semibold small">{{ _('Format') }}</label>
+                <div class="form-control form-control-sm bg-sunken" data-builder-format>{{ doc.file_format|upper if doc else _('detected from the file') }}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="col-12 col-lg-6">
+        <div class="card border rounded-3 shadow-none h-100" style="border-color: var(--line-2) !important;">
+          <div class="card-header bg-transparent px-3 py-2 border-bottom d-flex justify-content-between align-items-center" style="border-color: var(--line-2) !important; font-weight: 600;">
+            <span>{{ _('Sample report') }}</span>{{ ui.chip(_('max %(mb)s MB', mb=(sample_max_bytes // (1024 * 1024)))) }}
+          </div>
+          <div class="card-body p-3">
+            <label class="form-label fw-semibold small" for="builderSample">{{ _('One run of the scanner, as it writes it') }}</label>
+            <input type="file" class="form-control form-control-sm" id="builderSample" data-builder-sample>
+            <div class="form-text" data-builder-sample-info>{{ _('JSON, XML or CSV. An archive or a binary report cannot be read by a definition; the coded parser request is the way out then.') }}</div>
+            <label class="form-label fw-semibold small mt-3" for="builderSecond">{{ _('Second run') }} <span class="text-muted fw-normal">({{ _('optional, recommended') }})</span></label>
+            <input type="file" class="form-control form-control-sm" id="builderSecond" data-builder-second>
+            <div class="form-text">{{ _('Another run of the same scanner on the same project. The dry run uses it to check that finding identities repeat between runs.') }}</div>
+          </div>
+          <div class="card-footer bg-transparent px-3 py-2 border-top d-flex flex-wrap gap-2 align-items-center" style="border-color: var(--line-2) !important;">
+            <button type="button" class="btn btn-sm btn-primary" data-builder-inspect>{{ icon('search', size=13) }} {{ _('Continue to inspect') }}</button>
+            <a href="{{ url_for('config.list_parsers') }}" class="btn btn-sm btn-light border">{{ _('Cancel') }}</a>
+            <span class="text-muted small" data-builder-status-1></span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div data-builder-unsupported hidden class="mt-3">
+      {% call ui.status_band(_('This file is not a document a definition can read.'), tone='warning',
+                             detail=_('A custom parser definition reads one JSON, XML or CSV document; an archive, a binary report or a format with cross-referenced tables needs a coded parser. You can still describe the scanner here and hand a structured request to the developers. Nothing from the file leaves this installation.')) %}
+        <div class="d-flex flex-wrap gap-2 mt-2">
+          <button type="button" class="btn btn-sm btn-primary" data-builder-go="request">{{ _('Create a coded parser request') }}</button>
+        </div>
+      {% endcall %}
+    </div>
+  </section>
+
+  {# ---------------------------------------------------------------- 2 Inspect #}
+  <section id="builder-step-inspect" data-step="inspect" hidden>
+    <p class="text-muted small mb-3">{{ _('Step 2 of 5 · The structure of the sample: keys, types and counts, never a value. The AI step shows its own redacted copy before anything is sent.') }}</p>
+    <div class="row g-3">
+      <div class="col-12">
+        <div class="card border rounded-3 shadow-none" style="border-color: var(--line-2) !important;">
+          <div class="card-header bg-transparent px-3 py-2 border-bottom" style="border-color: var(--line-2) !important; font-weight: 600;">{{ _('Report structure') }} <span class="text-muted fw-normal small m" data-builder-filename></span></div>
+          <div class="card-body p-3" data-builder-structure>{{ ui.empty_state(icon='file-text', title=_('No sample yet'), message=_('Upload a sample on the first step.')) }}</div>
+        </div>
+      </div>
+      {% if ai_state %}
+      <div class="col-12 col-lg-6" data-ai-card>
+        <div class="card border rounded-3 shadow-none h-100" style="border-color: var(--accent-line) !important; background: var(--accent-weak);">
+          <div class="card-header bg-transparent px-3 py-2 border-bottom d-flex justify-content-between align-items-center" style="border-color: var(--accent-line) !important; font-weight: 600;">
+            <span>{{ icon('sparkles', size=14) }} {{ _('AI proposal') }}</span>{{ ui.chip(_('ready') if ai_state.available else _('off')) }}
+          </div>
+          <div class="card-body p-3">
+            {% if ai_state.available %}
+            <p class="small mb-2">{{ _('The provider configured for AI review is asked for a definition. It receives the structure below and nothing else: no file, no value that the redaction rules hide.') }}</p>
+            <div class="u text-muted mb-2">{{ _('Data to be sent') }}</div>
+            <div data-ai-skeleton>{{ ui.empty_state(icon='file-text', title=_('No sample yet'), message=_('Upload a sample on the first step.')) }}</div>
+            <div class="mt-3" data-ai-result></div>
+            {% else %}
+            {% set reasons = {
+              'review_off': _('AI proposals are off because AI review is disabled.'),
+              'licence': _('AI proposals are off because the licence does not include AI review.'),
+              'no_provider': _('AI proposals are off because no AI provider is configured.'),
+              'cooldown': _('AI proposals are paused: every configured provider is in a quota cooldown.'),
+              'unavailable': _('AI proposals are off because the settings cannot be read.')} %}
+            {% set details = {
+              'review_off': _('Turn on AI review under Settings → AI Review and configure a provider. The parser builder uses the same providers as AI review; there is no separate switch.'),
+              'licence': _('Map the fields by hand; the dry run and activation work without AI.'),
+              'no_provider': _('A custom OpenAI-compatible endpoint can be defined under Settings → AI Review, also for an installation without internet access. Until then, map the fields by hand.'),
+              'cooldown': _('The cooldown ends at %(time)s UTC. Map the fields by hand, or try again later.', time=(ai_state.until or '')[:16]|replace('T', ' ')),
+              'unavailable': _('Map the fields by hand for now.')} %}
+            {{ ui.status_band(reasons.get(ai_state.reason_key, ai_state.reason), tone='info', detail=details.get(ai_state.reason_key, '')) }}
+            <p class="text-muted small mb-0">{{ _('When available, the provider sees the structure only; its answer is checked against the closed vocabulary before you see it, and nothing it writes is executed.') }}</p>
+            {% endif %}
+          </div>
+          {% if ai_state.available %}
+          <div class="card-footer bg-transparent px-3 py-2 border-top d-flex flex-wrap gap-2 align-items-center" style="border-color: var(--accent-line) !important;">
+            <button type="button" class="btn btn-sm btn-primary" data-ai-propose disabled>{{ icon('sparkles', size=13) }} {{ _('Ask AI for a proposal') }}</button>
+            <span class="text-muted small" data-ai-status></span>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+      {% endif %}
+      <div class="col-12 col-lg-6">
+        <div class="card border rounded-3 shadow-none h-100" style="border-color: var(--line-2) !important;">
+          <div class="card-header bg-transparent px-3 py-2 border-bottom" style="border-color: var(--line-2) !important; font-weight: 600;">{{ _('Map the fields') }}</div>
+          <div class="card-body p-3">
+            <p class="mb-2">{{ _('The form on the next step starts from a first guess made from the key names. Every mapping is checked by a dry run before activation.') }}</p>
+            {% if not ai_state %}<p class="text-muted small mb-0">{{ _('AI proposals are available to administrators.') }}</p>{% endif %}
+            <ul class="small text-muted mb-0 mt-2" data-builder-notes></ul>
+          </div>
+          <div class="card-footer bg-transparent px-3 py-2 border-top d-flex flex-wrap gap-2" style="border-color: var(--line-2) !important;">
+            <button type="button" class="btn btn-sm btn-primary" data-builder-go="definition">{{ _('Map by hand') }}</button>
+            <button type="button" class="btn btn-sm btn-light border" data-builder-go="upload">{{ _('Back') }}</button>
+            <button type="button" class="btn btn-sm btn-light border ms-auto" data-builder-go="request">{{ _('Not a format a definition can express?') }}</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  {# ---------------------------------------------------------------- 3 Definition #}
+  <section id="builder-step-definition" data-step="definition" hidden>
+    <p class="text-muted small mb-3">{{ _('Step 3 of 5 · The definition: what is read from where. Edit any cell; the dry run on the next step checks the result against the sample.') }}</p>
+    <div data-builder-guess-band hidden>{{ ui.status_band(_('First guess from the key names. Nothing was sent anywhere.'), tone='info', detail=_('Check the identity (unique_id) and the severity table before the dry run.')) }}</div>
+    <div class="card border rounded-3 shadow-none" style="border-color: var(--line-2) !important;">
+      <div class="card-header bg-transparent px-3 py-2 border-bottom d-flex flex-wrap justify-content-between align-items-center gap-2" style="border-color: var(--line-2) !important; font-weight: 600;">
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+          <span>{{ _('Definition') }}</span>
+          <div class="tab-bar" role="tablist" aria-label="{{ _('Sections') }}" data-builder-sections></div>
+          <button type="button" class="btn btn-sm btn-light border" data-builder-add-section>{{ icon('plus', size=12) }} {{ _('Section') }}</button>
+        </div>
+        <div class="tab-bar" role="tablist" aria-label="{{ _('View') }}" data-builder-views>
+          <button type="button" role="tab" class="tab-bar-item" aria-selected="true" data-view="form">{{ _('Form') }}</button>
+          <button type="button" role="tab" class="tab-bar-item" aria-selected="false" data-view="json">{{ _('Raw JSON') }}</button>
+        </div>
+      </div>
+      <div class="card-body p-3" data-builder-form>
+        <div class="row g-3 mb-3">
+          <div class="col-12 col-md-3">
+            <label class="form-label fw-semibold small">{{ _('Section name') }}</label>
+            <input type="text" class="form-control form-control-sm m" data-section-name maxlength="60">
+          </div>
+          <div class="col-12 col-md-6" data-section-path-wrap>
+            <label class="form-label fw-semibold small">{{ _('Findings path') }} <span class="text-muted fw-normal">({{ _('one finding per match') }})</span></label>
+            <input type="text" class="form-control form-control-sm m" data-section-path maxlength="500">
+          </div>
+          <div class="col-12 col-md-3">
+            <label class="form-label fw-semibold small">{{ _('Scan class') }}</label>
+            <select class="form-select form-select-sm" data-section-class></select>
+          </div>
+        </div>
+        <div class="d-none d-md-grid mb-1" style="grid-template-columns: 150px minmax(160px, 1.4fr) minmax(180px, 1.2fr) minmax(120px, 1fr) 28px; gap: 8px;">
+          <span class="u text-muted">{{ _('Output field') }}</span><span class="u text-muted">{{ _('Source') }}</span><span class="u text-muted">{{ _('Transforms') }}</span><span class="u text-muted">{{ _('Sample value') }}</span><span></span>
+        </div>
+        <div data-builder-fields></div>
+        <div class="d-flex flex-wrap align-items-center gap-2 mt-2">
+          <select class="form-select form-select-sm" style="width: auto;" data-builder-add-field-select></select>
+          <button type="button" class="btn btn-sm btn-light border" data-builder-add-field>{{ icon('plus', size=12) }} {{ _('Add field') }}</button>
+          <span class="form-text">{{ _('Sources: a path on the finding, {ancestor:n:path} for an enclosing object, a constant, or a template with {path} placeholders. Transforms come from a fixed list; no regular expressions.') }}</span>
+        </div>
+        <div class="row g-3 mt-2">
+          <div class="col-12 col-lg-6">
+            <div class="u text-muted mb-2">{{ _('Severity table') }}</div>
+            <div data-builder-severity></div>
+            <div class="d-flex flex-wrap align-items-center gap-2 mt-2">
+              <button type="button" class="btn btn-sm btn-light border" data-builder-add-severity>{{ icon('plus', size=12) }} {{ _('Row') }}</button>
+              <label class="small text-muted d-flex align-items-center gap-2 mb-0">{{ _('Unknown words become') }} <select class="form-select form-select-sm" style="width: auto;" data-builder-unknown></select></label>
+            </div>
+            <div class="form-text">{{ _('Unrecognised words are counted; after activation they appear per import in Parser health.') }}</div>
+          </div>
+          <div class="col-12 col-lg-6">
+            <div class="u text-muted mb-2">{{ _('Identity (dedup fields)') }}</div>
+            <div class="d-flex flex-wrap gap-2" data-builder-dedup></div>
+            <div class="form-text">{{ _('The hash that recognises a finding on re-import. Volatile fields (severity, description, scores) cannot be chosen. Changing this later, once findings exist, is blocked.') }}</div>
+            <div class="u text-muted mt-3 mb-2">{{ _('Tags') }}</div>
+            <input type="text" class="form-control form-control-sm m" data-builder-tags placeholder="{{ _('acmescan, sca') }}">
+            <div class="form-text">{{ _('Comma-separated; lower-case letters, digits, ":", "_" and "-".') }}</div>
+          </div>
+        </div>
+      </div>
+      <div class="card-body p-3" data-builder-json hidden>
+        <textarea class="form-control form-control-sm m" rows="22" data-builder-json-text spellcheck="false"></textarea>
+        <div class="form-text">{{ _('The same document as the form. It is validated when you leave the field; a problem names its path.') }}</div>
+        <div class="text-danger small m mt-1" data-builder-json-error hidden></div>
+      </div>
+      <div class="card-footer bg-transparent px-3 py-2 border-top d-flex flex-wrap gap-2 align-items-center" style="border-color: var(--line-2) !important;">
+        <button type="button" class="btn btn-sm btn-primary" data-builder-run>{{ icon('refresh-cw', size=13) }} {{ _('Run dry run') }}</button>
+        <button type="button" class="btn btn-sm btn-light border" data-builder-go="inspect">{{ _('Back') }}</button>
+        <span class="text-muted small ms-auto" data-builder-doc-facts></span>
+      </div>
+    </div>
+  </section>
+
+  {# ---------------------------------------------------------------- 4 Dry run #}
+  <section id="builder-step-dry-run" data-step="dry-run" hidden>
+    <p class="text-muted small mb-3">{{ _('Step 4 of 5 · The definition was run over the sample in memory. Nothing was imported or written.') }}</p>
+    <div data-builder-dry-run>{{ ui.empty_state(icon='list-checks', title=_('No dry run yet'), message=_('Run the dry run from the Definition step.')) }}</div>
+    <div class="d-flex flex-wrap gap-2 align-items-center mt-3">
+      <button type="button" class="btn btn-sm btn-primary" data-builder-go="activate" data-builder-needs-run>{{ _('Continue to activate') }}</button>
+      <button type="button" class="btn btn-sm btn-light border" data-builder-go="definition">{{ _('Back to the definition') }}</button>
+      <button type="button" class="btn btn-sm btn-light border ms-auto" data-builder-go="request">{{ _('This format cannot be expressed → coded parser request') }}</button>
+    </div>
+  </section>
+
+  {# ---------------------------------------------------------------- 5 Activate #}
+  <section id="builder-step-activate" data-step="activate" hidden>
+    <p class="text-muted small mb-3">{% if definition %}{{ _('Step 5 of 5 · Save the definition as a new revision.') }}{% else %}{{ _('Step 5 of 5 · Save the definition as revision 1 and make the scanner importable.') }}{% endif %}</p>
+    <div data-builder-block></div>
+    <div data-builder-activate-errors hidden>{{ ui.status_band(_('The parser could not be saved.'), tone='warning') }}<ul class="m small" data-builder-activate-error-list></ul></div>
+    <div class="row g-3">
+      <div class="col-12 col-lg-6">
+        <div class="card border rounded-3 shadow-none h-100" style="border-color: var(--line-2) !important;">
+          <div class="card-header bg-transparent px-3 py-2 border-bottom" style="border-color: var(--line-2) !important; font-weight: 600;">{{ _('Definition') }}</div>
+          <div class="card-body p-3" style="font-size: 12.5px;">
+            <dl class="mb-0" style="display: grid; grid-template-columns: max-content 1fr; gap: 6px 14px;">
+              <dt class="u text-muted">{{ _('Name') }}</dt><dd class="mb-0 fw-semibold" data-fact-name></dd>
+              <dt class="u text-muted">{{ _('Revision') }}</dt><dd class="mb-0">{% if definition %}{{ definition.revision + 1 }}{% else %}1{% endif %} · <span data-fact-origin></span></dd>
+              <dt class="u text-muted">{{ _('Format') }}</dt><dd class="mb-0" data-fact-format></dd>
+              <dt class="u text-muted">{{ _('Identity') }}</dt><dd class="mb-0" data-fact-identity></dd>
+              <dt class="u text-muted">{{ _('Dry run') }}</dt><dd class="mb-0" data-fact-dry-run>{{ _('not run yet') }}</dd>
+              <dt class="u text-muted">{{ _('Closing') }}</dt><dd class="mb-0">{{ _('never — imports through this parser cannot close findings they do not report') }}</dd>
+            </dl>
+            {% if definition %}
+            <label class="form-label fw-semibold small mt-3" for="builderNote">{{ _('Note for this revision') }} <span class="text-muted fw-normal">({{ _('optional') }})</span></label>
+            <input type="text" class="form-control form-control-sm" id="builderNote" maxlength="500" data-builder-note>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+      <div class="col-12 col-lg-6">
+        <div class="card border rounded-3 shadow-none h-100" style="border-color: var(--line-2) !important;">
+          <div class="card-header bg-transparent px-3 py-2 border-bottom" style="border-color: var(--line-2) !important; font-weight: 600;">{{ _('Scanner catalogue entry') }}</div>
+          <div class="card-body p-3">
+            {% if definition %}
+            <p class="text-muted small mb-0">{{ _('The catalogue entry bound to this definition stays as it is; edit it on the Parsers page.') }}</p>
+            {% else %}
+            <label class="form-label fw-semibold small" for="builderAliases">{{ _('Aliases') }} <span class="text-muted fw-normal">({{ _('optional, comma-separated') }})</span></label>
+            <input type="text" class="form-control form-control-sm" id="builderAliases" data-builder-aliases>
+            <div class="form-text">{{ _('Other spellings your pipelines send as scan_type.') }}</div>
+            <div class="form-check mt-3">
+              <input class="form-check-input" type="checkbox" id="builderImportEnabled" checked data-builder-import-enabled>
+              <label class="form-check-label small" for="builderImportEnabled">{{ _('Enabled for v2 and v3 uploads right away') }}</label>
+            </div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="card border rounded-3 shadow-none mt-3" style="border-color: var(--line-2) !important;">
+      <div class="card-header bg-transparent px-3 py-2 border-bottom" style="border-color: var(--line-2) !important; font-weight: 600;">{{ _('After activation') }}</div>
+      <div class="card-body p-3">
+        <p class="small mb-2">{{ _('Upload from CI with the v3 API. The CI generator offers the same snippet for this scanner.') }}</p>
+        <pre class="m bg-sunken border rounded p-3 mb-0" style="font-size: 11.5px; border-color: var(--line-2) !important; overflow-x: auto;" data-builder-snippet></pre>
+      </div>
+      <div class="card-footer bg-transparent px-3 py-2 border-top d-flex flex-wrap gap-2 align-items-center" style="border-color: var(--line-2) !important;">
+        <button type="button" class="btn btn-sm btn-primary" data-builder-activate>{{ icon('check', size=13) }} {% if definition %}{{ _('Save revision') }}{% else %}{{ _('Activate') }}{% endif %}</button>
+        <button type="button" class="btn btn-sm btn-light border" data-builder-go="dry-run">{{ _('Back') }}</button>
+        <span class="text-muted small ms-auto">{% if definition %}{{ _('Writes: the definition, the new revision, one audit row.') }}{% else %}{{ _('Writes: the definition, revision 1, the catalogue entry, one audit row.') }}{% endif %}</span>
+      </div>
+    </div>
+  </section>
+
+  {# ---------------------------------------------------------------- Exit: coded parser request (§6) #}
+  <section id="builder-step-request" data-step="request" hidden>
+    <p class="text-muted small mb-3">{{ _('Exit · A format the definition vocabulary cannot express becomes a structured request for a coded parser. No file content leaves the installation.') }}</p>
+    <form method="POST" action="{{ url_for('config.parser_builder_request') }}" enctype="multipart/form-data" data-builder-request-form>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="definition" value="" data-request-definition>
+      <div class="row g-3">
+        <div class="col-12 col-lg-6">
+          <div class="card border rounded-3 shadow-none h-100" style="border-color: var(--line-2) !important;">
+            <div class="card-header bg-transparent px-3 py-2 border-bottom" style="border-color: var(--line-2) !important; font-weight: 600;">{{ _('Coded parser request') }}</div>
+            <div class="card-body p-3">
+              <div class="row g-2">
+                <div class="col-12 col-md-5"><label class="form-label fw-semibold small">{{ _('Scanner') }}</label><input type="text" class="form-control form-control-sm" name="scanner" maxlength="200" data-request-scanner required></div>
+                <div class="col-6 col-md-3"><label class="form-label fw-semibold small">{{ _('Version') }}</label><input type="text" class="form-control form-control-sm" name="version" maxlength="100" data-request-version></div>
+                <div class="col-6 col-md-4"><label class="form-label fw-semibold small">{{ _('Category') }}</label><select class="form-select form-select-sm" name="category" data-request-category>{% for c in scanner_categories %}<option value="{{ c }}">{{ c }}</option>{% endfor %}</select></div>
+              </div>
+              <label class="form-label fw-semibold small mt-3">{{ _('Why a definition is not enough') }}</label>
+              <select class="form-select form-select-sm" name="reason">
+                <option value="archive">{{ _('The report is an archive (ZIP) with several documents') }}</option>
+                <option value="computed_severity">{{ _('Severity is computed from several fields') }}</option>
+                <option value="lookup_table">{{ _('Findings reference a separate lookup table') }}</option>
+                <option value="other">{{ _('Other') }}</option>
+              </select>
+              <label class="form-label fw-semibold small mt-3">{{ _('What should be imported, and what identifies a finding') }}</label>
+              <textarea class="form-control form-control-sm" name="notes" rows="4" maxlength="4000"></textarea>
+            </div>
+            <div class="card-footer bg-transparent px-3 py-2 border-top d-flex flex-wrap gap-2" style="border-color: var(--line-2) !important;">
+              <button type="submit" class="btn btn-sm btn-primary" data-request-submit>{{ icon('download', size=13) }} {{ _('Download request (.md)') }}</button>
+              <button type="submit" class="btn btn-sm btn-light border" formaction="{{ url_for('config.parser_builder_request', format='json') }}">{{ _('Download as JSON') }}</button>
+              <button type="button" class="btn btn-sm btn-light border" data-builder-go="upload">{{ _('Back to upload') }}</button>
+            </div>
+          </div>
+        </div>
+        <div class="col-12 col-lg-6">
+          <div class="card border rounded-3 shadow-none h-100" style="border-color: var(--line-2) !important;">
+            <div class="card-header bg-transparent px-3 py-2 border-bottom" style="border-color: var(--line-2) !important; font-weight: 600;">{{ _('The package contains') }}</div>
+            <div class="card-body p-3" style="font-size: 12.5px;">
+              <dl class="mb-0" style="display: grid; grid-template-columns: max-content 1fr; gap: 6px 14px;">
+                <dt class="u text-muted">{{ _('Included') }}</dt><dd class="mb-0">{{ _('scanner name and version, category, the sample file type and size, the structure of the document (keys and types, no values), your notes with addresses and token-like values redacted, the definition you tried (if any), its dry-run numbers and a draft row for the parser board') }}</dd>
+                <dt class="u text-muted">{{ _('Not included') }}</dt><dd class="mb-0">{{ _('the sample file, its name and any value in it') }}</dd>
+                <dt class="u text-muted">{{ _('Next') }}</dt><dd class="mb-0">{{ _('the request opens a PARSE row on the parser coverage board; the parser is written in code with synthetic fixtures (never your sample) and ships with a release') }}</dd>
+              </dl>
+            </div>
+          </div>
+        </div>
+      </div>
+    </form>
+  </section>
+</div>
+<script type="application/json" id="parserBuilderConfig">{{ builder_config|tojson }}</script>
+{% endblock %}

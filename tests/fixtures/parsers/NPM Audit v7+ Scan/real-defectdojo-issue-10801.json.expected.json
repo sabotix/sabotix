@@ -1,0 +1,31 @@
+{
+  "parser": "NPM Audit v7+ Scan",
+  "source": "DefectDojo unittests/scans/npm_audit_7_plus/issue_10801.json@8b12d80ae30904fed44f5a84ff71f28da14bebaf (BSD-3-Clause)",
+  "checked_by_hand": "One advisory on got (moderate -> Medium).",
+  "format_valid": true,
+  "scan_complete": true,
+  "count": 1,
+  "severities": {
+    "Medium": 1
+  },
+  "findings": [
+    {
+      "unique_id_from_tool": "GHSA-pfrx-2q88-qq97|npm|got",
+      "title": "Got allows a redirect to a UNIX socket",
+      "severity": "Medium",
+      "cve": "",
+      "cwe": "",
+      "component_name": "got",
+      "component_version": "",
+      "file_path": "",
+      "line": null
+    }
+  ],
+  "defectdojo": {
+    "test": "unittests/tools/test_npm_audit_7_plus_parser.py::test_npm_audit_7_plus_parser_issue_10801",
+    "count": 1,
+    "notes": [
+      "Equal."
+    ]
+  }
+}

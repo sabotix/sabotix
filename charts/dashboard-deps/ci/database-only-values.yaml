@@ -1,0 +1,4 @@
+# Only PostgreSQL, without backups.
+postgresql: {backup: {enabled: false}}
+valkey: {enabled: false}
+keycloak: {enabled: false}

@@ -1,0 +1,1 @@
+{"self": "https://acme.atlassian.net/rest/api/3/user?accountId=5b10ac8d82e05b22cc7d4ef5", "accountId": "5b10ac8d82e05b22cc7d4ef5", "accountType": "atlassian", "displayName": "Security Bot", "active": true, "timeZone": "Europe/Istanbul", "locale": "en_US", "avatarUrls": {"48x48": "https://avatar-management.example.invalid/48"}}

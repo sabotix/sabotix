@@ -1,0 +1,34 @@
+{#- ONBOARD-01 part A: the setup card another page includes.
+
+    `card` is `services/setup_checklist.card(db.session, current_user)`: None unless the person is an admin or a
+    sec_admin, one of the three "first findings" items is open and the person has not asked not to see the card. With
+    None the macro draws nothing at all, so an installation that is in use shows no card.
+
+        {% import 'setup/_card.html' as setup_ui %}
+        {{ setup_ui.setup_card(setup_card) }}
+
+    No script: the link is a link and "Do not show this card" is a plain POST form with the CSRF token; the answer
+    comes back to the page the card was on (routes/setup.py). -#}
+{% from 'partials/icons.html' import icon %}
+
+{% macro setup_card(card) %}
+{% if card %}
+<div class="card no-print" data-setup-card>
+  <div class="card-body py-2 d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-2">
+    <div class="d-flex align-items-center gap-2">
+      {{ icon('clipboard-check', size=16) }}
+      <span class="fw-semibold" data-setup-card-progress>{{ _('First findings: %(done)s of %(total)s steps done', done=card.done, total=card.total) }}</span>
+    </div>
+    <div class="d-flex flex-wrap align-items-center gap-2">
+      <a href="{{ url_for('setup.index') }}" class="btn btn-sm btn-primary px-3 fw-semibold d-inline-flex align-items-center gap-1">
+        {{ _('Open the setup checklist') }} {{ icon('arrow-right', size=12) }}
+      </a>
+      <form method="post" action="{{ url_for('setup.dismiss_card') }}" class="d-inline">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="btn btn-sm btn-link p-0" data-setup-card-dismiss>{{ _('Do not show this card') }}</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endmacro %}

@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% from 'partials/icons.html' import icon %}
+
+{% block title %}{{ _('Notifications') }} | {{ prod.name }} | {{ site_name }}{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+    <a href="{{ url_for('config.config_products') }}" class="btn btn-sm btn-outline-secondary rounded-pill px-3 mb-3">
+        {{ icon('arrow-left', size=13, cls='me-1') }} {{ _('Back to Projects') }}
+    </a>
+    <h1 class="dashboard-title mb-2">{{ _('%(name)s — Notifications', name=prod.name) }}</h1>
+    <p class="text-muted">{{ _('Configure automated triggers deciding how alerts route dynamically.') }}</p>
+</div>
+
+<div class="card border-0 shadow-sm bg-glass mb-4">
+    <div class="card-body p-4">
+        <form action="{{ url_for('config.config_product_notifications', prod_id=prod.id) }}" method="POST">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            
+            <div class="row g-4">
+                <div class="col-md-6">
+                    <div class="form-check form-switch p-3 bg-light rounded-3 mb-3">
+                        <input class="form-check-input ms-0 me-3" type="checkbox" name="scan_notifications_enabled" value="1" id="scanNotif" {% if config.scan_notifications_enabled %}checked{% endif %}>
+                        <label class="form-check-label fw-bold text-dark" for="scanNotif">
+                            {{ _('Enable Scan Notifications') }}
+                        </label>
+                        <small class="text-muted d-block mt-1">{{ _('Sends periodic 15-second batched summaries on new tools ingested.') }}</small>
+                    </div>
+                </div>
+
+                <div class="col-md-6">
+                    <div class="form-check form-switch p-3 bg-light rounded-3 mb-3">
+                        <input class="form-check-input ms-0 me-3" type="checkbox" name="stale_scan_notifications_enabled" value="1" id="staleNotif" {% if config.stale_alerts_enabled %}checked{% endif %}>
+                        <label class="form-check-label fw-bold text-dark" for="staleNotif">
+                            {{ _('Enable Stale Warnings') }}
+                        </label>
+                        <small class="text-muted d-block mt-1">{{ _('Reminds stakeholders if security checks exceed continuous SLA limits.') }}</small>
+                    </div>
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label fw-bold small">{{ _('Minimum Severity Gate') }}</label>
+                    <select name="threshold_severity" class="form-select">
+                        <option value="info" {% if config.threshold_severity == 'info' %}selected{% endif %}>{{ _('Informational & Higher') }}</option>
+                        <option value="low" {% if config.threshold_severity == 'low' %}selected{% endif %}>{{ _('Low & Higher') }}</option>
+                        <option value="medium" {% if config.threshold_severity == 'medium' %}selected{% endif %}>{{ _('Medium & Higher') }}</option>
+                        <option value="high" {% if config.threshold_severity == 'high' %}selected{% endif %}>{{ _('High & Critical only') }}</option>
+                        <option value="critical" {% if config.threshold_severity == 'critical' %}selected{% endif %}>{{ _('Critical only') }}</option>
+                    </select>
+                </div>
+
+                <div class="col-md-12">
+                    <label class="form-label fw-bold small">{{ _('Extra Email Recipients (Optional)') }}</label>
+                    <input type="text" name="extra_recipients" class="form-control" value="{{ config.extra_recipients|join(', ') }}" placeholder="{{ _('e.g. secops@example.com, devops@example.com') }}">
+                    <small class="text-muted mt-1 d-block">{{ _('Provide comma-separated standard addresses mapped comfortably.') }}</small>
+                </div>
+
+                <div class="col-12 mt-4 pt-3 border-top">
+                    <h5 class="fw-bold mb-3 d-flex align-items-center gap-2">{{ icon('slack', size=16, cls='text-primary') }}{{ _('Chat Webhook Notifications') }}</h5>
+                    <div class="form-check form-switch p-3 bg-light rounded-3 mb-3">
+                        <input class="form-check-input ms-0 me-3" type="checkbox" name="channels_enabled" value="1" id="channelsEnabled" {% if config.channels_enabled %}checked{% endif %}>
+                        <label class="form-check-label fw-bold text-dark" for="channelsEnabled">
+                            {{ _('Enable Chat Notifications (Slack / Teams)') }}
+                        </label>
+                        <small class="text-muted d-block mt-1">{{ _('Dispatches incoming scan alerts directly to configured Slack or Microsoft Teams webhooks.') }}</small>
+                    </div>
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label fw-bold small d-flex align-items-center gap-1">{{ icon('slack', size=14) }}{{ _('Slack Webhook URL') }}</label>
+                    <input type="url" name="slack_webhook_url" class="form-control" value="{{ config.slack_webhook_url or '' }}" placeholder="{{ 'https://hooks.slack.com/services/...' }}">
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label fw-bold small">{{ icon('users', size=14, cls='me-1') }}{{ _('Microsoft Teams Webhook URL') }}</label>
+                    <input type="url" name="teams_webhook_url" class="form-control" value="{{ config.teams_webhook_url or '' }}" placeholder="{{ 'https://outlook.office.com/webhook/...' }}">
+                </div>
+            </div>
+
+            <div class="mt-4 pt-3 border-top text-end">
+                <button type="submit" class="btn btn-primary fw-bold rounded-pill px-4">
+                    {{ icon('save', size=14, cls='me-2') }} {{ _('Save Changes') }}
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

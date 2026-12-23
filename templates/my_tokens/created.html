@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% import 'partials/components.html' as ui %}
+{% from 'partials/icons.html' import icon %}
+{#- TOK-SELF-01: a self-service token just made. Its value is in this one response (no-store) and nowhere else. -#}
+
+{% block title %}{{ _('Token created') }} | {{ site_name }}{% endblock %}
+
+{% block content %}
+{{ ui.page_head(_('Token created'), subtitle=_('Copy the token now: it is shown only once.')) }}
+<div class="card mb-3" data-token-issued>
+    <div class="card-body">
+        <div class="fw-semibold mb-2">{{ _('Token %(name)s created. Copy it now: it is shown only once.', name=issued.name) }}</div>
+        <div class="d-flex align-items-start gap-2 mb-2">
+            <code class="user-select-all flex-grow-1 text-break">{{ issued.raw }}</code>
+            <button type="button" class="chip copy-id m flex-shrink-0" data-copy="{{ issued.raw }}" aria-label="{{ _('Copy the token') }}">{{ icon('copy', size=11) }}<span>{{ _('Copy') }}</span></button>
+        </div>
+        <p class="small text-muted mb-1" data-token-scope>{% if issued.project_name %}{{ _('It covers the Project %(project)s only, not the other projects of %(product)s.', project=issued.project_name, product=issued.product_name) }}{% else %}{{ _('It covers every project of the Product %(product)s, including projects opened in it later.', product=issued.product_name) }}{% endif %}</p>
+        <p class="small text-muted mb-1">{{ _('It expires on %(date)s UTC. You get an e-mail 14 days and 1 day before.', date=issued.token.expires_at.strftime('%Y-%m-%d %H:%M')) }}</p>
+        <p class="small text-muted">{{ _('Store it in your CI now. This page will not show it again.') }}</p>
+        <a class="btn btn-primary btn-sm" href="{{ back_url }}">{{ _('Back to My API tokens') }}</a>
+    </div>
+</div>
+{% endblock %}

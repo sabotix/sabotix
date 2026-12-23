@@ -1,0 +1,406 @@
+# The scan runner for a Docker Compose installation (RUNNER-01 part 2.3).
+#
+# Two services: `runner-init` makes the installation's first runner and writes its token to a shared volume, `runner` reads
+# the token there and polls the dashboard for scan jobs; a third, `scanner-data-updater` (profile `feed`), is for intel feed
+# mode (see "Scanner data" below). The fragment is complete on its own (`docker compose -f
+# deploy/compose/runner.compose.yml config` with RUNNER_IMAGE and DASHBOARD_IMAGE set) and is meant to be included by the
+# file that runs the whole product. What it needs from that file:
+#   * A service named `web` that answers on port 5000 on the `runner` network (override the address with
+#     RUNNER_DASHBOARD_URL), started with the dashboard setting MANUAL_SCAN_DISPATCH_MODE=runner.
+#   * The application's own environment on `runner-init` (and on `runner-dast-init` with the `dast` profile: DATABASE_URL,
+#     FLASK_SECRET_KEY and the rest the web service gets), added by an overriding file or an `env_file` on the `include` entry. This fragment holds no secret and no
+#     connection string. `runner-init` must start only after `web` is healthy: it does not migrate the database
+#     (SKIP_MIGRATIONS=1), and the runner tables exist once `web` has.
+#   * The images, as variables with no default: RUNNER_IMAGE (the scan runner image) and DASHBOARD_IMAGE (the application
+#     image), each a version tag or a digest, never a floating tag. The runner's tag follows the application version.
+#   * The networks `backend` and `runner`, the volumes `runner-secrets` and `runner-data` (and, for the `dast` profile,
+#     `runner-tools`, `zap-home-seed` and `runner-dast-secrets`) and the secrets `feed-licence-key`
+#     and `feed-public-key` are defined here; the including file must not
+#     define them again (Compose refuses a duplicate), only attach its own services to them. `runner` reaches `web` and the
+#     internet and nothing else of the installation; only `runner-init` (and `runner-dast-init`) is on `backend`, because it
+#     needs the database.
+# The runner needs outbound access to the internet (it clones repositories and downloads scanner databases). It has no
+# published port and no Docker socket, and it mounts no host directory.
+#
+# Scanner data (design 7.1, part 2.4). The runner keeps its scanner databases (Trivy, Trivy Java, Grype, OSV-Scanner) in the
+# volume `runner-data`, mode `cache`: while idle it refreshes a database older than 24 hours with its own binaries, and a scan
+# reads it read-only (the scan's user cannot write the volume). Size: Grype's database alone is 4 GiB unpacked and Trivy's two
+# are about 1.1 GB (the sizes recorded in the design); the volume keeps the live generation and, for a few hours after a
+# refresh, the one before it, and its real need in Compose is not measured. The first refresh takes a while (not measured), during which the
+# runner announces no scanner that needs a database. With several copies of the runner (`--scale`) one
+# of them refreshes at a time (a lock on the volume) and all read what it made.
+# With the intel feed on, the dashboard tells the runner and it downloads nothing: start the `feed` profile
+# (`docker compose --profile feed up`), whose `scanner-data-updater` service fills the same volume from the feed. The runner
+# then sees the updater's status file in the volume and announces `volume` instead of `cache`: a volume never has two
+# writers. The updater needs the licence key and the feed's public key as files (FEED_LICENCE_KEY_FILE and
+# FEED_PUBLIC_KEY_FILE, paths on the host) and refuses to start without them.
+#
+# Scale with `docker compose up --scale runner=3`: each copy uses the same token. The system id (a label in a job's lease
+# owner and in the audit trail, nothing more) is kept in a file on `runner-data`, so a restarted runner keeps its id; copies
+# that share the volume share the id too.
+#
+# DAST (design 7.2, part 3.1), profile `dast` (`docker compose --profile dast up`); without the profile no ZAP image is
+# pulled and nothing below runs. A second runner, `runner-dast`, runs the same agent inside the pinned ZAP image, so ZAP
+# runs from its own image and nothing of ZAP is built into the runner image:
+#   * `runner-tools` (runner image, once per start) copies the agent and the step commands into the volume
+#     `runner-tools`, which `runner-dast` mounts read-only where the runner image keeps them (/opt/scan-runner);
+#   * `runner-dast-home` (ZAP image, once per start) copies the image's own ZAP home (`.ZAP`: scan policies, `.ZAP_D`:
+#     the scripts an API scan loads) into the volume `zap-home-seed`: in `runner-dast` the home is an empty tmpfs, filled
+#     from that copy for each API scan;
+#   * `runner-dast-init` creates the runner `compose-dast-runner` with the tag `dast` and without untagged jobs (it never
+#     takes a repository scan) and writes its token into its own volume, `runner-dast-secrets`;
+#   * `runner-dast` (ZAP image) polls for DAST jobs only. It starts as root with the same capabilities as `runner` and
+#     runs every step as the image's user `zap` (1000). Before a scan it resolves the target and the other addresses the
+#     scan reaches and refuses an address that is private, local or on one of its own networks (the dashboard then shows
+#     "The runner refused the scan target ..."). To scan an application on such an address, list its networks in
+#     RUNNER_DAST_ALLOWED_TARGET_CIDRS (`10.20.0.0/16,192.168.5.0/24`), or set RUNNER_DAST_ALLOW_PRIVATE_TARGETS=true to
+#     allow every address. A Compose service name (another service of this installation) resolves to a private address
+#     too, and is refused the same way unless its network is listed.
+# The ZAP image is pinned by digest here (the image the dashboard's DAST tests were accepted with). To change it, change
+# the one line `x-zap-image`; the dashboard's ZAP image setting is not used by this runner.
+#
+# There is no health check: the agent has no endpoint or status file to ask. Its health is the Runners page of the
+# dashboard (online or offline), and the container exits, and is restarted, when the dashboard refuses its token. The ZAP
+# image brings a health check of its own (a request to ZAP's API port, which nothing listens on here), so `runner-dast`
+# replaces it with one that asks only whether the agent's process runs (see that service).
+
+# The ZAP image of the `dast` profile: ZAP 2.16.1, by digest.
+x-zap-image: &zap-image ghcr.io/zaproxy/zaproxy:2.16.1@sha256:7840969c7c9fead565bf9734b12f49f6886db90b1d35b1f74d79710bbd081dab
+
+services:
+  runner:
+    image: ${RUNNER_IMAGE:?set RUNNER_IMAGE to the scan runner image, a version tag or a digest}
+    # The `run` subcommand starts as root: it switches every scan step to the unprivileged user 65532 (scanrunner),
+    # which the image creates. The image's own default user (65532, used by the Kubernetes scan Jobs) stays as it is.
+    user: "0"
+    command: ["run"]
+    # A real init as process 1 reaps the scanners' orphaned child processes, so none is left behind between two jobs.
+    init: true
+    restart: unless-stopped
+    # SIGTERM: the runner takes no new job and finishes the one it has. Docker's default 10 seconds would kill a job in
+    # the middle; after this time the job is lost (the dashboard then retries it). The runner's second signal, which
+    # cancels the job, is not sent by Docker.
+    stop_grace_period: 2m
+    # Root with only what switching users, ending a scan step's processes and handing it its files need. Everything
+    # else is dropped; no-new-privileges holds because the switch is a setuid() call by the agent (it needs SETUID and
+    # SETGID), not a set-uid program.
+    cap_drop:
+      - ALL
+    cap_add:
+      - SETUID
+      - SETGID
+      - KILL
+      - CHOWN
+      - DAC_OVERRIDE
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    # One job at a time: the job's checkout and reports, and a scratch directory. Docker mounts a tmpfs with noexec by
+    # default; /workspace keeps that (a cloned repository's files cannot be run from it), /tmp needs exec for the
+    # scanners' own unpacked libraries. Both are gone when the container is.
+    #
+    # The two small ones hold a scan step's credential files while that step runs (a clone CA, a registry login or CA),
+    # at the directories the job names; the runner writes them there and empties them after the step. Nothing else may
+    # be put under them: the runner empties both when it starts.
+    tmpfs:
+      - /workspace:size=2g,mode=0755
+      - /tmp:exec,size=2g,mode=1777
+      - /var/run/secrets:size=1m,mode=0755
+      - /etc/image-registry:size=1m,mode=0755
+    # The ceiling for the process tree of the running scan step, the same 4 GiB the Kubernetes Jobs give a scanner by
+    # default. A tmpfs counts against it. No swap.
+    mem_limit: 4g
+    memswap_limit: 4g
+    environment:
+      SCAN_RUNNER_URL: ${RUNNER_DASHBOARD_URL:-http://web:5000}
+      # The token comes from a file, never from a variable (a variable shows in `docker inspect`).
+      SCAN_RUNNER_TOKEN_FILE: /run/runner-secrets/token
+      SCAN_RUNNER_EXECUTOR: in-process
+      # http:// is accepted for a Compose service name only with this switch.
+      SCAN_RUNNER_ALLOW_INSECURE_URL: "true"
+      # The runner keeps its scanner data itself (see above); `volume` is announced instead while the updater's status
+      # file is in the data directory.
+      SCAN_RUNNER_SCANNER_DATA: cache
+      SCAN_RUNNER_DATA_DIR: /var/lib/scan-runner/data
+      # The scanners whose data the runner downloads and keeps (comma-separated, e.g. `Trivy,Semgrep,Gitleaks`). Empty: the
+      # data of every scanner (Trivy's two databases, OSV-Scanner's, Grype's), the runner's own default.
+      SCAN_RUNNER_DATA_SCANNERS: ${RUNNER_DATA_SCANNERS:-}
+      # The process's system id. The default place (next to the configuration file, /etc) is not writable here and the
+      # token directory is mounted read-only, so without this every start would use a new id. `runner-dast` keeps the
+      # default: it has no writable volume, and the id is only a label.
+      SCAN_RUNNER_SYSTEM_ID_FILE: /var/lib/scan-runner/data/.runner_system_id
+    volumes:
+      - runner-secrets:/run/runner-secrets:ro
+      - runner-data:/var/lib/scan-runner/data
+    networks:
+      - runner
+    depends_on:
+      runner-init:
+        condition: service_completed_successfully
+
+  runner-init:
+    image: ${DASHBOARD_IMAGE:?set DASHBOARD_IMAGE to the application image, a version tag or a digest}
+    # Root only to write into a new named volume, which is owned by root; no capability is needed for that.
+    user: "0"
+    # Runs once and exits: creates the runner if there is none and writes its token file; with a runner and its token
+    # already there it does nothing, so starting the installation again creates no second runner.
+    entrypoint:
+      - flask
+      - --app
+      - app
+      - scan-runner
+      - create
+      - --name
+      - ${RUNNER_NAME:-compose-runner}
+      - --token-file
+      - /run/runner-secrets/token
+    environment:
+      DISABLE_SCHEDULER: "1"
+      SKIP_MIGRATIONS: "1"
+    restart: "no"
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+    volumes:
+      - runner-secrets:/run/runner-secrets
+    networks:
+      - backend
+
+  # The scanner data updater (`runner.py scanner-data-update`, the code the Kubernetes CronJob runs), for an installation
+  # in intel feed mode: it fills the runner's data volume from the feed every SCANNER_DATA_UPDATE_EVERY (6h by default)
+  # and is that volume's only writer then. Off unless the `feed` profile is started. Without FEED_LICENCE_KEY_FILE and
+  # FEED_PUBLIC_KEY_FILE it refuses the feed components ("--licence-key-file and --feed-public-key are required while a
+  # feed step is on") and exits; Docker restarts it a few times, then leaves it stopped. The licence key is a file read by
+  # this service alone: the runner never sees it.
+  scanner-data-updater:
+    profiles:
+      - feed
+    image: ${RUNNER_IMAGE:?set RUNNER_IMAGE to the scan runner image, a version tag or a digest}
+    # Root only to write the data volume, which belongs to the runner's user (root); it needs no capability for that.
+    user: "0"
+    command:
+      - scanner-data-update
+      - --volume=/var/lib/scan-runner/data
+      - --every=${SCANNER_DATA_UPDATE_EVERY:-6h}
+      # An empty value (the variable not set) leaves the option empty, which the command refuses with its own sentence.
+      - --feed-public-key=${FEED_PUBLIC_KEY_FILE:+/run/secrets/feed-public-key}
+      - --licence-key-file=${FEED_LICENCE_KEY_FILE:+/run/secrets/feed-licence-key}
+    environment:
+      FEED_URL: ${INTEL_FEED_URL:-}
+      REGISTRY_FRONT: ${INTEL_FEED_REGISTRY_FRONT:-}
+    init: true
+    restart: on-failure:5
+    # A run in progress finishes after SIGTERM; a run killed in the middle leaves only a stage that the next run removes.
+    stop_grace_period: 10m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    tmpfs:
+      - /tmp:size=1g,mode=1777
+    secrets:
+      - feed-licence-key
+      - feed-public-key
+    volumes:
+      - runner-data:/var/lib/scan-runner/data
+    networks:
+      - runner
+
+  # -- DAST (profile `dast`, see the header) ------------------------------------------------------------------------------
+
+  # Once per start: the agent and the step commands, from the runner image, into `runner-tools` (emptied first, so an
+  # upgraded runner image leaves nothing of the old one). No network.
+  runner-tools:
+    profiles:
+      - dast
+    image: ${RUNNER_IMAGE:?set RUNNER_IMAGE to the scan runner image, a version tag or a digest}
+    # Root only to write the new volume, which belongs to root; the files it copies are readable by everyone.
+    user: "0"
+    entrypoint:
+      - /bin/sh
+      - -c
+      - >-
+        find /runner-tools -mindepth 1 -delete &&
+        cp -R /opt/scan-runner/runner.py /opt/scan-runner/run-scanner /opt/scan-runner/upload-report
+        /opt/scan-runner/runner_agent /runner-tools/ &&
+        chmod -R a+rX,go-w /runner-tools
+    restart: "no"
+    network_mode: none
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    volumes:
+      - runner-tools:/runner-tools
+
+  # Once per start: the ZAP image's own home (`.ZAP`, `.ZAP_D`) into `zap-home-seed`, which `runner-dast` reads when an
+  # API scan needs it (its own home is an empty tmpfs). No network.
+  runner-dast-home:
+    profiles:
+      - dast
+    image: *zap-image
+    # Root to write the new volume; DAC_READ_SEARCH to read the files of the image's user `zap`, whatever their mode.
+    user: "0"
+    entrypoint:
+      - /bin/sh
+      - -c
+      - >-
+        find /zap-home-seed -mindepth 1 -delete &&
+        cp -R /home/zap/.ZAP /home/zap/.ZAP_D /zap-home-seed/ &&
+        chmod -R a+rX,go-w /zap-home-seed
+    restart: "no"
+    network_mode: none
+    cap_drop:
+      - ALL
+    cap_add:
+      - DAC_READ_SEARCH
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    volumes:
+      - zap-home-seed:/zap-home-seed
+
+  # Once: creates the DAST runner (tag `dast`, no untagged jobs) and writes its token; idempotent like `runner-init`.
+  runner-dast-init:
+    profiles:
+      - dast
+    image: ${DASHBOARD_IMAGE:?set DASHBOARD_IMAGE to the application image, a version tag or a digest}
+    user: "0"
+    entrypoint:
+      - flask
+      - --app
+      - app
+      - scan-runner
+      - create
+      - --name
+      - ${RUNNER_DAST_NAME:-compose-dast-runner}
+      - --tag
+      - dast
+      - --no-run-untagged
+      - --token-file
+      - /run/runner-secrets/token
+    environment:
+      DISABLE_SCHEDULER: "1"
+      SKIP_MIGRATIONS: "1"
+    restart: "no"
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+    volumes:
+      - runner-dast-secrets:/run/runner-secrets
+    networks:
+      - backend
+
+  # The DAST runner: the agent from `runner-tools`, run by the ZAP image's own Python, with ZAP in the same container.
+  runner-dast:
+    profiles:
+      - dast
+    image: *zap-image
+    user: "0"
+    # The image's own health check asks ZAP's API port, on which nothing listens here (the agent is not ZAP's daemon):
+    # `up --wait` ended with "container ... is unhealthy". `disable: true` is refused by `up --wait` as well ("has no
+    # healthcheck configured", Compose 2.40.3; COMPOSE-01 K6 acceptance, 2026-12-21). This one only says that the agent's
+    # process runs; whether the runner works is read on the Runners page (see the header).
+    healthcheck:
+      test:
+        - CMD
+        - /usr/bin/python3
+        - -I
+        - -c
+        - >-
+          import os, sys;
+          sys.exit(0 if any(b'/opt/scan-runner/runner.py' in open('/proc/%s/cmdline' % p, 'rb').read()
+          for p in os.listdir('/proc') if p.isdigit() and p != str(os.getpid())) else 1)
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+      start_interval: 2s
+    entrypoint:
+      - /usr/bin/python3
+      - -I
+      - /opt/scan-runner/runner.py
+    command: ["run"]
+    init: true
+    restart: unless-stopped
+    stop_grace_period: 2m
+    # The same as `runner`: switching to the user `zap`, ending a step's processes, handing it its files.
+    cap_drop:
+      - ALL
+    cap_add:
+      - SETUID
+      - SETGID
+      - KILL
+      - CHOWN
+      - DAC_OVERRIDE
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    # The job's reports and scratch; ZAP's work directory and home (ZAP's session and add-on state, emptied after every
+    # scan, so nothing of one scan or Project reaches the next); the scan login's files while the ZAP step runs; the API
+    # document of an API scan while the ZAP step runs. The runner empties all of them when it starts.
+    tmpfs:
+      - /workspace:size=256m,mode=0755
+      - /tmp:exec,size=1g,mode=1777
+      - /zap/wrk:size=512m,mode=0755
+      - /home/zap:size=1g,mode=0755
+      - /var/run/secrets:size=1m,mode=0755
+      - /var/run/secops-dast-spec:size=2m,mode=0755
+    # The Kubernetes Job gives ZAP 3 GiB; the tmpfs mounts count against this limit too. ZAP's heap is 60% of it
+    # (run-scanner reads the cgroup limit).
+    mem_limit: 4g
+    memswap_limit: 4g
+    environment:
+      SCAN_RUNNER_URL: ${RUNNER_DASHBOARD_URL:-http://web:5000}
+      SCAN_RUNNER_TOKEN_FILE: /run/runner-secrets/token
+      SCAN_RUNNER_EXECUTOR: in-process
+      SCAN_RUNNER_ALLOW_INSECURE_URL: "true"
+      # The target guard (see the header). Empty: only public addresses.
+      SCAN_RUNNER_ALLOWED_TARGET_CIDRS: ${RUNNER_DAST_ALLOWED_TARGET_CIDRS:-}
+      SCAN_RUNNER_ALLOW_PRIVATE_TARGETS: ${RUNNER_DAST_ALLOW_PRIVATE_TARGETS:-false}
+    volumes:
+      - runner-tools:/opt/scan-runner:ro
+      - zap-home-seed:/opt/zap-home-seed:ro
+      - runner-dast-secrets:/run/runner-secrets:ro
+    networks:
+      - runner
+    depends_on:
+      runner-tools:
+        condition: service_completed_successfully
+      runner-dast-home:
+        condition: service_completed_successfully
+      runner-dast-init:
+        condition: service_completed_successfully
+
+volumes:
+  # The token file (mode 0600, owned by root): written by runner-init, read by runner (and by nothing else).
+  runner-secrets:
+  # The runner's scanner data (see the header). Written by the runner in `cache` mode, by `scanner-data-updater` in feed mode.
+  runner-data:
+  # Profile `dast`: the agent and step commands for `runner-dast` (written by `runner-tools`), the ZAP image's home copy
+  # (written by `runner-dast-home`), and the DAST runner's token file (written by `runner-dast-init`, read by
+  # `runner-dast` only).
+  runner-tools:
+  zap-home-seed:
+  runner-dast-secrets:
+
+secrets:
+  # Files on the host, for the `feed` profile only. `/dev/null` keeps `docker compose config` valid without them.
+  feed-licence-key:
+    file: ${FEED_LICENCE_KEY_FILE:-/dev/null}
+  feed-public-key:
+    file: ${FEED_PUBLIC_KEY_FILE:-/dev/null}
+
+networks:
+  backend:
+  runner:

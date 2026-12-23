@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: #333;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 20px;
+            border: 1px solid #eee;
+            border-radius: 8px;
+        }
+
+        .header {
+            background: #fff3cd;
+            padding: 15px;
+            border-bottom: 3px solid #ffc107;
+            border-radius: 8px 8px 0 0;
+        }
+
+        .header h2 {
+            margin: 0;
+            color: #856404;
+        }
+
+        .alert-box {
+            background: #f8d7da;
+            border: 1px solid #f5c2c7;
+            border-radius: 6px;
+            padding: 15px;
+            margin: 20px 0;
+        }
+
+        .alert-box h3 {
+            margin: 0 0 10px 0;
+            color: #842029;
+        }
+
+        .detail-table {
+            width: 100%;
+            margin: 20px 0;
+            border-collapse: collapse;
+        }
+
+        .detail-table td {
+            padding: 8px 12px;
+            border-bottom: 1px solid #eee;
+            vertical-align: top;
+        }
+
+        .detail-table td:first-child {
+            font-weight: bold;
+            color: #666;
+            width: 140px;
+        }
+
+        .severity {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 0.85em;
+            font-weight: bold;
+        }
+
+        .Critical { background: #dc3545; color: white; }
+        .High { background: #fd7e14; color: white; }
+        .Medium { background: #ffc107; color: #333; }
+        .Low { background: #6c757d; color: white; }
+
+        .reasoning {
+            background: #f8f9fa;
+            border-left: 4px solid #ffc107;
+            padding: 15px;
+            margin: 20px 0;
+            border-radius: 0 6px 6px 0;
+        }
+
+        .btn {
+            display: inline-block;
+            background: #0d6efd;
+            color: white;
+            padding: 10px 20px;
+            text-decoration: none;
+            border-radius: 4px;
+            font-weight: bold;
+            margin-top: 10px;
+        }
+
+        .footer {
+            margin-top: 30px;
+            font-size: 0.85em;
+            color: #666;
+            border-top: 1px solid #eee;
+            padding-top: 15px;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="header" style="{% if verdict in ('flagged', 'needs_review') %}background: #fff3cd; border-bottom: 3px solid #ffc107;{% else %}background: #d1e7dd; border-bottom: 3px solid #198754;{% endif %}">
+            <h2 style="{% if verdict in ('flagged', 'needs_review') %}color: #856404;{% else %}color: #0f5132;{% endif %}">
+                🤖 {% if verdict == 'needs_review' %}{{ _('AI Review Needs Review') }}{% elif verdict == 'flagged' %}{{ _('AI Review Alert') }}{% else %}{{ _('AI Review Confirmation') }}{% endif %}
+            </h2>
+            <p style="margin: 5px 0 0 0;">{% trans %}Project: <strong>{{ product_name }}</strong>{% endtrans %}</p>
+        </div>
+
+        {% if verdict == 'needs_review' %}
+            <div class="alert-box">
+                <h3>⚠️ {{ _('Manual Review Required') }}</h3>
+                <p style="margin: 0;">
+                    {% trans action=action_label %}The AI Review system could not validate the <strong>{{ action }}</strong> decision with the available evidence. The human decision was left unchanged.{% endtrans %}
+                </p>
+            </div>
+        {% elif verdict == 'flagged' %}
+            {% if is_sec_admin %}
+            <div class="alert-box" style="background: #e2e3e5; border-color: #d6d8db;">
+                <h3 style="color: #383d41;">ℹ️ {{ _('Decision Flagged (Retained)') }}</h3>
+                <p style="margin: 0;">
+                    {% trans action=action_label, user=user_name or user_email %}The AI Review system <strong>disagreed</strong> with the <strong>{{ action }}</strong> decision made by <strong>{{ user }}</strong>.{% endtrans %}
+                </p>
+                <p style="margin: 10px 0 0 0; font-weight: bold; color: #383d41;">
+                    {{ _('However, because the decision was made by an administrator or a Security Administrator, the status has been RETAINED.') }}
+                </p>
+            </div>
+            {% else %}
+            <div class="alert-box">
+                <h3>⚠️ {{ _('Decision Overturned') }}</h3>
+                <p style="margin: 0;">
+                    {% trans action=action_label, user=user_name or user_email %}The <strong>{{ action }}</strong> decision made by <strong>{{ user }}</strong> has been <strong>reverted</strong> by the AI Review system. The finding has been set back to <strong>Active</strong>.{% endtrans %}
+                </p>
+            </div>
+            {% endif %}
+        {% else %}
+        <div class="alert-box" style="background: #d1e7dd; border-color: #badbcc;">
+            <h3 style="color: #0f5132;">✅ {{ _('Decision Verified') }}</h3>
+            <p style="margin: 0; color: #0f5132;">
+                {% trans action=action_label, user=user_name or user_email %}The <strong>{{ action }}</strong> decision made by <strong>{{ user }}</strong> has been <strong>confirmed</strong> by the AI Review system as correct.{% endtrans %}
+            </p>
+        </div>
+        {% endif %}
+
+        <table class="detail-table">
+            <tr>
+                <td>{{ _('Finding') }}</td>
+                <td><strong>#{{ finding.id }}</strong> — {{ finding.title }}</td>
+            </tr>
+            <tr>
+                <td>{{ _('Severity') }}</td>
+                <td><span class="severity {{ finding.severity }}">{{ finding.severity|enum_label('severity') }}</span></td>
+            </tr>
+            <tr>
+                <td>{{ _('File') }}</td>
+                <td><code>{{ finding.file_path or _('N/A') }}</code></td>
+            </tr>
+            <tr>
+                <td>{{ _('Decision') }}</td>
+                <td>{{ action_label }}</td>
+            </tr>
+            <tr>
+                <td>{{ _('Verdict') }}</td>
+                <td>
+                    <strong style="{% if verdict in ('flagged', 'needs_review') %}color: #dc3545;{% else %}color: #198754;{% endif %}">
+                        {{ verdict|enum_label('ai_verdict')|upper_locale }}
+                    </strong>
+                </td>
+            </tr>
+            <tr>
+                <td>{{ _('Made By') }}</td>
+                <td>{{ user_name or user_email }}</td>
+            </tr>
+        </table>
+
+        <h3 style="color: #444;">{{ _('AI Reasoning') }}</h3>
+        <div class="reasoning">
+            {{ reasoning|markdown }}
+        </div>
+
+        <div style="text-align: center; margin: 30px 0;">
+            <a href="{{ dashboard_url }}/finding/{{ finding.id }}" class="btn">{{ _('View Finding Details') }}</a>
+        </div>
+
+        <div class="footer">
+            <p>
+                {% trans %}You are receiving this email because you are the <strong>user who made the decision</strong>, or you have <strong>Owner/Developer access</strong> to this project.{% endtrans %}
+            </p>
+            <p style="color: #999; font-size: 0.8em;">
+                {% trans site=site_name %}This review was performed automatically by the {{ site }} AI Review system. If you believe this is incorrect, please re-evaluate the finding and contact the DevSecOps Team.{% endtrans %}
+            </p>
+        </div>
+    </div>
+</body>
+
+</html>

@@ -1,0 +1,35 @@
+# Strings that never appear in the PUBLIC user guide (DOCS-INFRA-07). tools/check_public.py searches the built public
+# site for these AND for everything in forbidden.txt: the pages, the search index, the sitemap, robots.txt and the
+# header/redirect files. The in-app guide may name some of these (it is read behind sign-in); the public one may not.
+#
+# Same format as forbidden.txt: one Python regular expression per line, matched case-insensitively against every line
+# of every built text file, then two spaces, "#", a space and the reason check_public prints. Lines that start with
+# "#" are comments. Write patterns, never a list of real values that would itself leak them.
+
+127\.0\.0\.1  # a loopback address; examples use https://dashboard.example.com
+\blocalhost\b  # a local host name; examples use https://dashboard.example.com
+/auth/dev_login  # the development sign-in; never documented
+/docs/offline\.zip  # the offline copy exists only inside the dashboard
+\boffline\.zip\b  # the offline copy exists only inside the dashboard
+\bapp:  # an unresolved app: link; the public build turns these into plain text
+href="/help/  # a link into the dashboard; the public site has no dashboard
+href="/integration/  # a link into the dashboard; the public site has no dashboard
+href="/scans/  # a link into the dashboard; the public site has no dashboard
+\bvm_pytest\b  # a development tool; not user documentation
+# The directory, not the Kubernetes API groups that end the same way (networking.k8s.io in an installation page).
+(?<![\w-])\.k8s\b  # deployment configuration; not user documentation
+(?<![\w.-])dumps/  # database dumps are never referenced in documentation
+# Lower case only: the command. "Docker Compose", the product's name, is in the title of an installation page and so in the
+# sidebar of every page. The installation pages may hold the commands themselves (tools/operator_pages.txt).
+(?-i:\bdocker\s)  # container commands are operator material, not user documentation
+\bkubectl\b  # cluster commands are operator material, not user documentation
+\b(?:product|project|environment)_id\s*=\s*[0-9]  # an installation's id in the generic agent file (CIGEN-04 part 3); the generic file has null ids
+sec_live_  # the prefix of a dashboard API token; no token or token-shaped example is published
+Authorization:\s*Token\s+(?!%s)[A-Za-z0-9]  # a token written out; the agent file hands the token to curl from a variable only
+in-app-only  # a marker the hook did not remove; the text it was meant to hide is in the page
+
+# --- Organizer-provided patterns: internal host names ---------------------------------------------------------------
+# PLACEHOLDER. The organizer adds one pattern per line for the internal host names and domains of the company's
+# infrastructure (the plan keeps the values out of plans). forbidden.txt already holds the company, customer and
+# production-host patterns and is searched here too. Implementers and content agents never write real internal names
+# or addresses into this file.

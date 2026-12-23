@@ -1,0 +1,172 @@
+{#- LOGIN-02: the application's own sign-in page, one template for every state (plan
+    internal plan LOGIN-02 §3.4). Rendered only by routes/auth.py (_render_login). Standalone:
+    no base.html, no shell.css; local assets only (AIR-02); no inline script or style (theme init in
+    static/js/theme-boot.js, layout in static/css/login.css). Every name and image comes from the branding context:
+    no product or identity-provider name is written here. Nothing on this page forwards by itself: every state has a
+    button the user presses.
+
+    Values from the route: state (None, 'unreachable', 'access_denied', 'expired', 'deactivated', 'no_email',
+    'unverified_email' (LOGIN-08 step 2), 'signed_out'), local_only (the sign-in service could not be told that the person left), reference (unreachable
+    only), next_path (already passed through safe_local_path), has_hint (Continue goes straight to an identity
+    provider; only then is "Other sign-in options" drawn, LOGIN-04 P1-4). Rendered without any of them
+    (tests/test_branding.py) it is the default page. No e-mail field (0.8.3): "Continue" goes straight to the identity
+    provider (kc_idp_hint, chosen by the route); "Other sign-in options" (other=1) and "Sign in with a different
+    account" (switch=1) send an empty hint, so the sign-in service shows its own page (LOGIN-04 D1a). -#}
+{% from 'partials/icons.html' import icon %}
+{% from 'partials/brand_mark.html' import brand_mark, brand_favicon %}
+<!DOCTYPE html>
+<html lang="{{ current_locale|default('en') }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex">
+    <title>{{ _('Sign in') }} | {{ site_name }}</title>
+    {% if has_custom_favicon %}<link rel="icon" href="{{ url_for('branding.get_favicon') }}">{% else %}{{ brand_favicon() }}{% endif %}
+    <script src="{{ asset_url('js/theme-boot.js') }}"></script>
+    <link rel="stylesheet" href="{{ asset_url('vendor/bootstrap-5.3.0/bootstrap.min.css') }}">
+    <link rel="stylesheet" href="{{ asset_url('vendor/ibm-plex/ibm-plex.css') }}">
+    <link rel="stylesheet" href="{{ asset_url('css/tokens.css') }}">
+    <link rel="stylesheet" href="{{ asset_url('css/components.css') }}">
+    <link rel="stylesheet" href="{{ asset_url('css/login.css') }}">
+</head>
+<body class="login-page">
+<main class="login-shell">
+    <section class="login-card" aria-labelledby="login-title">
+        <header class="login-brand">
+            {% if has_custom_logo %}
+            <img src="{{ url_for('branding.get_logo') }}" alt="" class="login-logo">
+            {% else %}
+            <span class="brand-logo" aria-hidden="true">{{ brand_mark(box=26) }}</span>
+            {% endif %}
+            <span class="login-brand-name">{{ site_name }}</span>
+        </header>
+
+        {% block login_heading %}
+        {% if state == 'signed_out' %}
+        <h1 id="login-title" class="login-title">{{ _('You are signed out') }}</h1>
+        <p class="login-lead">{{ _('Your %(site)s session is closed. Continue to sign in again.', site=site_name) }}</p>
+        {% elif state == 'deactivated' %}
+        <h1 id="login-title" class="login-title">{{ _('Your account is deactivated') }}</h1>
+        <p class="login-lead">{{ _('Your %(site)s account has been deactivated by an administrator. Contact them to have it restored.', site=site_name) }}</p>
+        {% elif state == 'unverified_email' %}
+        <h1 id="login-title" class="login-title">{{ _('This sign-in could not be linked') }}</h1>
+        <p class="login-lead">{{ _('%(site)s could not link this sign-in to an account. An administrator can help.', site=site_name) }}</p>
+        {% else %}
+        <h1 id="login-title" class="login-title">{{ _('Sign in') }}</h1>
+        <p class="login-lead">{{ _('Continue to %(site)s with your organisation account.', site=site_name) }}</p>
+        {% endif %}
+        {% endblock %}
+
+        {% block login_state %}
+        {% if state == 'unreachable' %}
+        <div class="alert alert-danger login-state" role="alert">
+            {{ icon('triangle-alert', size=18, cls='login-state-icon') }}
+            <div>
+                <span class="login-state-title">{{ _('Sign-in is unavailable right now') }}</span>
+                {{ _('The sign-in service could not be reached. Try again in a moment; if it keeps failing, tell your administrator and quote the reference.') }}
+                {% if reference %}<span class="login-ref">{{ reference }}</span>{% endif %}
+            </div>
+        </div>
+        {% elif state == 'access_denied' %}
+        <div class="alert alert-warning login-state" role="alert">
+            {{ icon('ban', size=18, cls='login-state-icon') }}
+            <div>
+                <span class="login-state-title">{{ _('Sign-in was not completed') }}</span>
+                {{ _('The sign-in was cancelled or not permitted by the sign-in service. Nothing was changed; you can try again.') }}
+            </div>
+        </div>
+        {% elif state == 'expired' %}
+        <div class="alert alert-info login-state" role="status">
+            {{ icon('clock', size=18, cls='login-state-icon') }}
+            <div>
+                <span class="login-state-title">{{ _('Your sign-in attempt expired') }}</span>
+                {{ _('The sign-in took too long or the link was already used. Continue to start again.') }}
+            </div>
+        </div>
+        {% elif state == 'deactivated' %}
+        <div class="alert alert-danger login-state" role="alert">
+            {{ icon('user-x', size=18, cls='login-state-icon') }}
+            <div>
+                <span class="login-state-title">{{ _('Signed in, but not allowed in') }}</span>
+                {{ _('Your identity was confirmed, but this account is switched off in %(site)s. Only an administrator can switch it back on.', site=site_name) }}
+                {% if local_only %}
+                {{ _('The sign-in service could not be told that you left; close the browser to end that session too.') }}
+                {% else %}
+                {{ _("The sign-in service has been told that you left. If your organisation signs in through a separate provider, it may still remember you: to use a different account, sign out there first.") }}
+                {% endif %}
+            </div>
+        </div>
+        {% elif state == 'unverified_email' %}
+        <div class="alert alert-warning login-state" role="alert">
+            {{ icon('link-2-off', size=18, cls='login-state-icon') }}
+            <div>
+                <span class="login-state-title">{{ _('E-mail address not verified') }}</span>
+                {{ _('Your identity was confirmed, but the sign-in service has not verified its e-mail address, and the %(site)s account with that address belongs to a different sign-in. Ask your administrator to verify the address in the sign-in service, then sign in again.', site=site_name) }}
+                {% if local_only %}
+                {{ _('The sign-in service could not be told that you left; close the browser to end that session too.') }}
+                {% else %}
+                {{ _("The sign-in service has been told that you left. If your organisation signs in through a separate provider, it may still remember you: to use a different account, sign out there first.") }}
+                {% endif %}
+            </div>
+        </div>
+        {% elif state == 'no_email' %}
+        <div class="alert alert-warning login-state" role="alert">
+            {{ icon('mail', size=18, cls='login-state-icon') }}
+            <div>
+                <span class="login-state-title">{{ _('No e-mail address on your account') }}</span>
+                {{ _('Your identity was confirmed, but it carries no e-mail address, and %(site)s needs one to know who you are. Ask your administrator to add one to your account.', site=site_name) }}
+                {% if local_only %}
+                {{ _('The sign-in service could not be told that you left; close the browser to end that session too.') }}
+                {% endif %}
+            </div>
+        </div>
+        {% elif state == 'signed_out' %}
+        <div class="alert alert-success login-state" role="status">
+            {{ icon('circle-check', size=18, cls='login-state-icon') }}
+            <div>
+                <span class="login-state-title">{{ _('Signed out') }}</span>
+                {% if local_only %}
+                {{ _('You are signed out of %(site)s. The sign-in service could not be told; close the browser to end that session too.', site=site_name) }}
+                {% else %}
+                {{ _('You are signed out of %(site)s and of the sign-in service.', site=site_name) }}
+                {{ _("If your organisation signs in through a separate provider, it may still remember you; sign out there too to end that session.") }}
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+        {% endblock %}
+
+        {% block login_form %}
+        <form method="post" action="{{ url_for('auth.start') }}" class="login-form" novalidate>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            {% if next_path %}<input type="hidden" name="next" value="{{ next_path }}">{% endif %}
+            {% if state in ('deactivated', 'unverified_email') %}<input type="hidden" name="switch" value="1">{% endif %}
+
+            <button type="submit" class="btn btn-primary login-submit">
+                {% if state == 'unreachable' %}
+                {{ icon('refresh-cw', size=16) }}<span>{{ _('Try again') }}</span>
+                {% elif state in ('deactivated', 'unverified_email') %}
+                {{ icon('log-in', size=16) }}<span>{{ _('Sign in with a different account') }}</span>
+                {% else %}
+                <span>{{ pgettext('sign-in button', 'Continue') }}</span>{{ icon('arrow-right', size=16) }}
+                {% endif %}
+            </button>
+            {% if state not in ('deactivated', 'unverified_email') %}
+            <p class="login-hint">{{ _("You will be taken to your organisation's sign-in page and brought back here.") }}</p>
+            {# Local accounts of the sign-in service (an administrator's break-glass account) and other providers: the
+               same flow with an empty hint, so the sign-in service shows its own page. Drawn only when Continue goes
+               somewhere else (has_hint); otherwise it would be the same button twice. #}
+            {% if has_hint %}
+            <button type="submit" name="other" value="1" class="login-other">{{ _('Other sign-in options') }}</button>
+            {% endif %}
+            {% endif %}
+        </form>
+        {% endblock %}
+
+        {% if footer_html %}
+        <footer class="login-footer">{{ footer_html }}</footer>
+        {% endif %}
+    </section>
+</main>
+</body>
+</html>

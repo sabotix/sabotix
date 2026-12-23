@@ -1,0 +1,47 @@
+# A multi-document YAML as written by hand: an Ingress of the supported apiVersion, an empty document, an Ingress of
+# an apiVersion the parser does not know (skipped unread, named with its apiVersion), and an Ingress whose only host
+# is in tls[].hosts (a host-only row without a backend).
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: admin-metrics
+  namespace: shop
+spec:
+  rules:
+  - host: admin.example.com
+    http:
+      paths:
+      - path: /metrics
+        pathType: Prefix
+        backend:
+          service:
+            name: metrics-svc
+            port:
+              number: 9100
+---
+---
+apiVersion: extensions/v1beta1
+kind: Ingress
+metadata:
+  name: ancient
+  namespace: shop
+spec:
+  rules:
+  - host: ancient.example.com
+    http:
+      paths:
+      - path: /
+        backend:
+          serviceName: ancient-svc
+          servicePort: 80
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: tls-only
+  namespace: shop
+spec:
+  tls:
+  - hosts:
+    - tlsonly.example.com
+    secretName: CANARY-TLS-ONLY-SECRET-12ab

@@ -1,0 +1,45 @@
+{#- AUD-01 part 3: "What you get", the panel under every scan report request form (environment, comparison, project and
+    product). It says in plain words what the report is evidence for and what it is not. Included WITH context; it reads
+    `what_you_get` (`scan_report_audit.what_you_get`): `evidence` is `compliance_mapping.EVIDENCE`, the one list the
+    report's Appendix B prints, never a second copy here; `sealed` is whether a signing certificate is set. No claim
+    here goes beyond section 1.3 of the report ("How this report supports an audit"); no certificate name is read. -#}
+{% from 'partials/icons.html' import icon %}
+{% if what_you_get %}
+<section class="card border-0 shadow-sm mb-3" data-what-you-get aria-labelledby="whatYouGetTitle">
+    <div class="card-header bg-white py-3 border-0 d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <h2 class="h6 mb-0 d-inline-flex align-items-center gap-2" id="whatYouGetTitle">{{ icon('shield-check', size=16) }} {{ _('What you get') }}</h2>
+        <a href="{{ doc_page_url('notifications/using-reports-in-an-audit') }}" class="small" data-what-you-get-guide>{{ _('Using reports in an audit') }}</a>
+    </div>
+    <div class="card-body pt-0 small">
+        <p class="mb-3">{{ _('A scan report is evidence of the vulnerability scanning and the handling of findings it records. It is one piece of evidence, not an audit result.') }}</p>
+        <div class="row g-3">
+            <div class="col-lg-6" data-what-you-get-evidence>
+                <div class="u text-muted mb-1">{{ _('It can be used as evidence for') }}</div>
+                <ul class="list-unstyled mb-0">
+                    {% for e in what_you_get.evidence %}
+                    <li data-evidence="{{ e.scheme }}:{{ e.code }}"><span class="fw-semibold">{{ e.scheme_label }} {{ e.code }}</span>{% if e.name %} · <span class="text-muted">{{ e.name }}</span>{% endif %}</li>
+                    {% endfor %}
+                </ul>
+            </div>
+            <div class="col-lg-6">
+                <div class="mb-3" data-what-you-get-seal="{{ 'sealed' if what_you_get.sealed else 'unsealed' }}">
+                    <div class="u text-muted mb-1">{{ _('Origin and integrity') }}</div>
+                    {% if what_you_get.sealed %}
+                    <div>{{ _("A PDF is electronically sealed with your organisation's own certificate. The seal shows that your organisation issued the file and that it has not changed since. It is not a qualified electronic seal. A Word or CSV file is not sealed.") }}</div>
+                    {% else %}
+                    <div>{{ _('No signing certificate is set, so a PDF is not sealed. Its SHA-256 is stored with the report number, and the verification page can check it. That shows the file is as it was issued; it does not show who issued it.') }}</div>
+                    {% endif %}
+                </div>
+                <div class="mb-3">
+                    <div class="u text-muted mb-1">{{ _('Scope and method') }}</div>
+                    <div>{{ _('Every PDF and Word report lists in section 1.2 the environments, scanners, versions and dates, what was not scanned, and how a finding changes state.') }}</div>
+                </div>
+                <div data-what-you-get-not>
+                    <div class="u text-muted mb-1">{{ _('It is not') }}</div>
+                    <div>{{ _('An ISO 27001 certification, a PCI DSS ASV external scan (11.3.2) or a penetration test (PCI DSS 11.4).') }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endif %}

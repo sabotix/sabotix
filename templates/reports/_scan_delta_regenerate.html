@@ -1,0 +1,30 @@
+{#- RPT-06 part 4: "Generate again" for a comparison: the same baseline, target and options, posted to the comparison
+    form's route (which checks K1 and both points again). Not offered when either point no longer exists. Included
+    WITH context from reports/scan_detail.html. -#}
+{% from 'partials/icons.html' import icon %}
+{% from 'reports/_scan_delta_points.html' import point_token %}
+{% set points = scan_delta_points(report) or {} %}
+{% set baseline_token = point_token(points.get('baseline')) %}
+{% set target_token = point_token(points.get('target')) %}
+{% if baseline_token and target_token %}
+<form method="POST" action="{{ url_for('reports.scan_report_delta_create', project_id=report.project_id) }}" class="card border-0 shadow-sm" data-scan-report-regenerate data-scan-delta-regenerate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="environment_id" value="{{ report.environment_id }}">
+    <input type="hidden" name="format" value="{{ report.format or 'pdf' }}">
+    <input type="hidden" name="baseline" value="{{ baseline_token }}">
+    <input type="hidden" name="target" value="{{ target_token }}">
+    <input type="hidden" name="min_severity" value="{{ options.get('min_severity') or '' }}">
+    {% if options.get('detail', True) %}<input type="hidden" name="detail" value="1">{% endif %}
+    {% if options.get('appendix_b') %}<input type="hidden" name="appendix_b" value="1">{% endif %}
+    <input type="hidden" name="language" value="{{ report.language }}">
+    <input type="hidden" name="classification" value="{{ report.classification or '' }}">
+    <input type="hidden" name="prepared_for" value="{{ report.prepared_for or '' }}">
+    <input type="hidden" name="title" value="{{ report.title or '' }}">
+    <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <span class="text-muted small">{{ _('The same two points and choices give a new revision; this one stays as it is.') }}</span>
+        <button type="submit" class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-1">
+            {{ icon('refresh-cw', size=14) }} {{ _('Generate again') }}
+        </button>
+    </div>
+</form>
+{% endif %}

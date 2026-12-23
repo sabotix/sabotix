@@ -1,0 +1,132 @@
+{
+  "parser": "CycloneDX SBOM",
+  "source": "DefectDojo unittests/scans/cyclonedx/issue_9277.json@8b12d80ae30904fed44f5a84ff71f28da14bebaf (BSD-3-Clause)",
+  "checked_by_hand": "Ten vulnerabilities affecting 14 components (two affect 2, one affects 3); one finding per affected component, each with its own identity <id>|<component>@<version> (import matches on it before the hash). TEMP-0290435-0B57B5 is not a CVE and its ref names no component.",
+  "format_valid": true,
+  "scan_complete": true,
+  "count": 14,
+  "severities": {
+    "High": 1,
+    "Low": 7,
+    "Medium": 6
+  },
+  "findings": [
+    {
+      "unique_id_from_tool": "CVE-2016-2781|coreutils@8.32-4.1ubuntu1",
+      "title": "CVE-2016-2781 in coreutils",
+      "severity": "Medium",
+      "cve": "CVE-2016-2781",
+      "cwe": "",
+      "component_name": "coreutils",
+      "component_version": "8.32-4.1ubuntu1",
+      "file_path": "",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "TEMP-0290435-0B57B5",
+      "title": "TEMP-0290435-0B57B5",
+      "severity": "Low",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "CVE-2017-11164|libpcre3@8.39-13ubuntu0.22.04.1",
+      "title": "CVE-2017-11164 in libpcre3",
+      "severity": "High",
+      "cve": "CVE-2017-11164",
+      "cwe": "",
+      "component_name": "libpcre3",
+      "component_version": "8.39-13ubuntu0.22.04.1",
+      "file_path": "",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "CVE-2016-20013|libc-bin@2.35-0ubuntu3.5",
+      "title": "CVE-2016-20013 in libc-bin",
+      "severity": "Medium",
+      "cve": "CVE-2016-20013",
+      "cwe": "",
+      "component_name": "libc-bin",
+      "component_version": "2.35-0ubuntu3.5",
+      "file_path": "",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "CVE-2016-20013|libc6@2.35-0ubuntu3.5",
+      "title": "CVE-2016-20013 in libc6",
+      "severity": "Medium",
+      "cve": "CVE-2016-20013",
+      "cwe": "",
+      "component_name": "libc6",
+      "component_version": "2.35-0ubuntu3.5",
+      "file_path": "",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "CVE-2022-27943|gcc-12-base@12.3.0-1ubuntu1~22.04",
+      "title": "CVE-2022-27943 in gcc-12-base",
+      "severity": "Low",
+      "cve": "CVE-2022-27943",
+      "cwe": "",
+      "component_name": "gcc-12-base",
+      "component_version": "12.3.0-1ubuntu1~22.04",
+      "file_path": "",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "CVE-2022-27943|libgcc-s1@12.3.0-1ubuntu1~22.04",
+      "title": "CVE-2022-27943 in libgcc-s1",
+      "severity": "Low",
+      "cve": "CVE-2022-27943",
+      "cwe": "",
+      "component_name": "libgcc-s1",
+      "component_version": "12.3.0-1ubuntu1~22.04",
+      "file_path": "",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "CVE-2022-27943|libstdc++6@12.3.0-1ubuntu1~22.04",
+      "title": "CVE-2022-27943 in libstdc++6",
+      "severity": "Low",
+      "cve": "CVE-2022-27943",
+      "cwe": "",
+      "component_name": "libstdc++6",
+      "component_version": "12.3.0-1ubuntu1~22.04",
+      "file_path": "",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "CVE-2023-29383|login@4.8.1-2ubuntu2.1",
+      "title": "CVE-2023-29383 in login",
+      "severity": "Low",
+      "cve": "CVE-2023-29383",
+      "cwe": "",
+      "component_name": "login",
+      "component_version": "4.8.1-2ubuntu2.1",
+      "file_path": "",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "CVE-2023-29383|passwd@4.8.1-2ubuntu2.1",
+      "title": "CVE-2023-29383 in passwd",
+      "severity": "Low",
+      "cve": "CVE-2023-29383",
+      "cwe": "",
+      "component_name": "passwd",
+      "component_version": "4.8.1-2ubuntu2.1",
+      "file_path": "",
+      "line": null
+    }
+  ],
+  "defectdojo": {
+    "test": "unittests/tools/test_cyclonedx_parser.py::test_cyclonedx_issue_9277",
+    "count": 14,
+    "notes": [
+      "Equal (was 10 before PARSE-04: only affects[0] was read)."
+    ]
+  }
+}

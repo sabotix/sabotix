@@ -1,0 +1,164 @@
+{
+  "reportSchema": "1.1",
+  "scanInfo": {
+    "engineVersion": "12.1.0"
+  },
+  "projectInfo": {
+    "name": "collapsed-names",
+    "reportDate": "2026-10-16T12:00:00.000000Z"
+  },
+  "dependencies": [
+    {
+      "isVirtual": false,
+      "fileName": "spring-orm-6.1.1.jar",
+      "filePath": "/srv/app/lib/spring-orm-6.1.1.jar",
+      "packages": [
+        {
+          "id": "pkg:maven/org.springframework/spring-core@6.1.1",
+          "confidence": "HIGH"
+        }
+      ],
+      "vulnerabilities": [
+        {
+          "source": "NVD",
+          "name": "CVE-2024-22262",
+          "severity": "HIGH",
+          "description": "Scanner collapsed this jar onto spring-core."
+        }
+      ]
+    },
+    {
+      "isVirtual": false,
+      "fileName": "netty-codec-dns-4.1.132.Final.jar",
+      "filePath": "/srv/app/lib/netty-codec-dns-4.1.132.Final.jar",
+      "packages": [
+        {
+          "id": "pkg:maven/io.netty/netty-codec@4.1.132.Final",
+          "confidence": "HIGH"
+        }
+      ],
+      "vulnerabilities": [
+        {
+          "source": "NVD",
+          "name": "CVE-2025-55163",
+          "severity": "HIGH",
+          "description": "The scanner name is a prefix of the jar name."
+        }
+      ]
+    },
+    {
+      "isVirtual": false,
+      "fileName": "netty-transport-native-epoll-4.1.100.Final-linux-x86_64.jar",
+      "filePath": "/srv/app/lib/netty-transport-native-epoll-4.1.100.Final-linux-x86_64.jar",
+      "packages": [
+        {
+          "id": "pkg:maven/io.netty/netty-transport-native-epoll@4.1.100.Final",
+          "confidence": "HIGH"
+        }
+      ],
+      "vulnerabilities": [
+        {
+          "source": "NVD",
+          "name": "CVE-2023-44487",
+          "severity": "HIGH",
+          "description": "Same artifact; the classifier follows the version."
+        }
+      ]
+    },
+    {
+      "isVirtual": false,
+      "fileName": "spring-context-6.1.2.jar",
+      "filePath": "/srv/app/lib/spring-context-6.1.2.jar",
+      "packages": [
+        {
+          "id": "pkg:maven/org.springframework/spring-core@6.1.1",
+          "confidence": "HIGH"
+        }
+      ],
+      "vulnerabilities": [
+        {
+          "source": "NVD",
+          "name": "CVE-2024-38808",
+          "severity": "MEDIUM",
+          "description": "Another artifact and another version: the jar version wins."
+        }
+      ]
+    },
+    {
+      "isVirtual": false,
+      "fileName": "log4j-1.2-api-2.17.1.jar",
+      "filePath": "/srv/app/lib/log4j-1.2-api-2.17.1.jar",
+      "packages": [
+        {
+          "id": "pkg:maven/org.apache.logging.log4j/log4j-core@2.17.1",
+          "confidence": "HIGH"
+        }
+      ],
+      "vulnerabilities": [
+        {
+          "source": "NVD",
+          "name": "CVE-2021-44832",
+          "severity": "MEDIUM",
+          "description": "An ambiguous file name gives no identity."
+        }
+      ]
+    },
+    {
+      "isVirtual": false,
+      "fileName": "hbase-shaded-netty-4.1.7.jar (shaded: io.netty:netty-all:4.1.100.Final)",
+      "filePath": "/srv/app/lib/hbase-shaded-netty-4.1.7.jar",
+      "packages": [
+        {
+          "id": "pkg:maven/io.netty/netty-all@4.1.100.Final",
+          "confidence": "HIGH"
+        }
+      ],
+      "vulnerabilities": [
+        {
+          "source": "NVD",
+          "name": "CVE-2023-34462",
+          "severity": "MEDIUM",
+          "description": "A shaded component is not the file."
+        }
+      ]
+    },
+    {
+      "isVirtual": false,
+      "fileName": "app.ear: spring-webmvc-6.1.1.jar",
+      "filePath": "/srv/app/app.ear/lib/spring-webmvc-6.1.1.jar",
+      "packages": [
+        {
+          "id": "pkg:maven/org.springframework/spring-core@6.1.1",
+          "confidence": "HIGH"
+        }
+      ],
+      "vulnerabilities": [
+        {
+          "source": "NVD",
+          "name": "CVE-2024-22243",
+          "severity": "HIGH",
+          "description": "An embedded jar collapsed onto spring-core."
+        }
+      ]
+    },
+    {
+      "isVirtual": false,
+      "fileName": "requirements.txt",
+      "filePath": "/srv/tools/requirements.txt",
+      "packages": [
+        {
+          "id": "pkg:pypi/django@4.2.0",
+          "confidence": "HIGH"
+        }
+      ],
+      "vulnerabilities": [
+        {
+          "source": "NVD",
+          "name": "CVE-2023-31047",
+          "severity": "HIGH",
+          "description": "Not a Maven archive: left alone."
+        }
+      ]
+    }
+  ]
+}

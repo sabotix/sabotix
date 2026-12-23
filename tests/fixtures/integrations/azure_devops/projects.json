@@ -1,0 +1,15 @@
+{
+  "count": 1,
+  "value": [
+    {
+      "id": "eb6e4656-77fc-42a1-9181-4c6d8e9da5d1",
+      "name": "Payments",
+      "description": "Payment services",
+      "url": "https://dev.azure.com/fabrikam/_apis/projects/eb6e4656-77fc-42a1-9181-4c6d8e9da5d1",
+      "state": "wellFormed",
+      "revision": 411,
+      "visibility": "private",
+      "lastUpdateTime": "2026-09-30T08:15:21.437Z"
+    }
+  ]
+}

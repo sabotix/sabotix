@@ -1,0 +1,119 @@
+{#- SET-02: one settings section rendered from services/setting_registry.py.
+    Expects `registry_section` (section_view) and a `registry_title`. Every field carries the value it showed
+    (original__KEY); the server writes only what changed. A `confirm` key is written only through the
+    confirmation step below, which says what the change does.
+    A `secret` key (INT-03 part 2) is write-only: an empty password field and no original__ field; the view holds
+    only whether it is set (f.is_set) and where the value comes from, never the value. -#}
+{% import 'partials/components.html' as ui %}
+{% from 'partials/icons.html' import icon %}
+{% from 'config/partials/network_note.html' import network_note %}
+{% set section = registry_section %}
+{% macro source_chip(source) -%}
+{% if source == 'database' %}<span class="chip" style="font-size: 10.5px;" title="{{ _('Saved on this page (system_setting)') }}" data-source="database">{{ _('database') }}</span>
+{% elif source == 'env' %}<span class="chip" style="font-size: 10.5px;" title="{{ _('From the pod environment; saving here overrides it') }}" data-source="env">{{ _('env') }}</span>
+{% else %}<span class="chip" style="font-size: 10.5px; color: var(--ink-3);" title="{{ _('The code default') }}" data-source="default">{{ _('default') }}</span>{% endif %}
+{%- endmacro %}
+{% macro secret_chip(f) -%}
+{% if f.is_set and f.source == 'env' %}<span class="chip" style="font-size: 10.5px;" title="{{ _('From the pod environment; saving here overrides it') }}" data-secret-state="env">{{ _('Set (environment)') }}</span>
+{% elif f.is_set %}<span class="chip" style="font-size: 10.5px;" title="{{ _('Saved on this page (system_setting)') }}" data-secret-state="database">{{ _('Set (database)') }}</span>
+{% else %}<span class="chip" style="font-size: 10.5px; color: var(--ink-3);" title="{{ _('No value in the database or the environment') }}" data-secret-state="unset">{{ _('Not set') }}</span>{% endif %}
+{%- endmacro %}
+{% macro field_row(f) -%}
+{% set s = f.spec %}
+<div class="py-2 border-bottom" style="border-color: var(--line-2) !important;" data-setting="{{ s.key }}">
+  <div class="d-flex flex-wrap align-items-start justify-content-between gap-2">
+    <div style="min-width: 240px; flex: 1 1 280px;">
+      <label for="reg-{{ s.key }}" class="fw-semibold text-body" style="font-size: 13px;">{{ s.label }}</label>
+      <div class="m text-muted" style="font-size: 11px;">{{ s.key }}</div>
+      {% if s.help %}<div class="text-muted" style="font-size: 12px;">{{ s.help|forceescape }}</div>{% endif %}
+      {% if s.warning %}<div style="font-size: 12px; color: var(--sev-high);">{{ icon('triangle-alert', size=12, cls='me-1') }}{{ s.warning|forceescape }}</div>{% endif %}
+      {% if s.type == 'secret' %}<div class="text-muted" style="font-size: 11.5px;" data-write-only>{{ icon('lock', size=11, cls='me-1') }}{{ _('Write-only: the value is never shown. Leave the field empty to keep it; Reset deletes the saved value.') }}</div>{% endif %}
+      {% if s.help_link and current_user.role in s.help_link[2] %}<div style="font-size: 12px;" data-help-link="{{ s.key }}"><a href="{{ url_for(s.help_link[0]) }}" class="d-inline-flex align-items-center gap-1 text-decoration-none">{{ icon('list-checks', size=12) }} {{ s.help_link[1] }}</a></div>{% endif %}
+      {{ network_note(s.key,(network_notes or {}).get(s.key), link=(request.endpoint != 'config.connected_features')) }}
+    </div>
+    <div class="d-flex align-items-center gap-2 flex-wrap" style="min-width: 0; max-width: 100%;">
+      {% if s.type != 'secret' %}<input type="hidden" name="original__{{ s.key }}" value="{{ f.value }}">{% endif %}
+      {% if s.type == 'secret' %}
+      <input id="reg-{{ s.key }}" name="{{ s.key }}" type="password" class="form-control form-control-sm m" style="width: 420px; max-width: 100%;" value="" autocomplete="new-password" spellcheck="false" {% if not f.editable %}disabled{% endif %}>
+      {% elif s.type == 'bool' %}
+      {% set on = f.value|lower in ('1', 'true', 'yes', 'on') %}
+      <select id="reg-{{ s.key }}" name="{{ s.key }}" class="form-select form-select-sm" style="width: 120px;" {% if not f.editable %}disabled{% endif %}>
+        <option value="true" {% if on %}selected{% endif %}>{{ _('On') }}</option>
+        <option value="false" {% if not on %}selected{% endif %}>{{ _('Off') }}</option>
+      </select>
+      {% elif s.type == 'enum' %}
+      <select id="reg-{{ s.key }}" name="{{ s.key }}" class="form-select form-select-sm" style="width: 280px;" {% if not f.editable %}disabled{% endif %}>
+        {% for c in s.choices %}<option value="{{ c }}" {% if c == f.value %}selected{% endif %}>{{ s.choice_labels.get(c, c) }}</option>{% endfor %}
+      </select>
+      {% elif s.type == 'multi' %}
+      {% set picked = (f.value or '').lower().split(',') %}
+      <div class="d-flex flex-wrap gap-3" id="reg-{{ s.key }}" role="group" aria-label="{{ s.label }}">
+        {# A hidden empty value marks the field as posted, so unticking every box is a change the server sees. #}
+        <input type="hidden" name="{{ s.key }}" value="">
+        {% for c in s.choices %}
+        <label class="form-check-label d-flex align-items-center gap-1" style="font-size: 12.5px;">
+          <input type="checkbox" class="form-check-input mt-0" name="{{ s.key }}" value="{{ c }}" {% if c.lower() in picked %}checked{% endif %} {% if not f.editable %}disabled{% endif %}>{{ c }}
+        </label>
+        {% endfor %}
+      </div>
+      {% elif s.type == 'image_map' %}
+      <textarea id="reg-{{ s.key }}" name="{{ s.key }}" class="form-control form-control-sm m" rows="4" style="width: 420px; max-width: 100%;" spellcheck="false" autocomplete="off" {% if not f.editable %}disabled{% endif %}>{{ f.value }}</textarea>
+      {% elif s.type == 'schedule_time' %}
+      <input id="reg-{{ s.key }}" name="{{ s.key }}" type="time" step="60" class="form-control form-control-sm" style="width: 120px;" value="{{ f.value }}" {% if not f.editable %}disabled{% endif %}>
+      {% elif s.type not in ('int', 'float') %}
+      <input id="reg-{{ s.key }}" name="{{ s.key }}" type="text" class="form-control form-control-sm m" style="width: {{ '420px' if s.type in ('image_ref', 'image_digest', 'k8s_volume_ref', 'k8s_pvc_ref', 'k8s_name', 'url') else '180px' }}; max-width: 100%;" value="{{ f.value }}" spellcheck="false" autocomplete="off" {% if not f.editable %}disabled{% endif %}>
+      {% else %}
+      <input id="reg-{{ s.key }}" name="{{ s.key }}" type="number" class="form-control form-control-sm" style="width: 120px;" value="{{ f.value }}"
+             {% if s.minimum is not none %}min="{{ '%g'|format(s.minimum / s.scale) }}"{% endif %} {% if s.maximum is not none %}max="{{ '%g'|format(s.maximum / s.scale) }}"{% endif %} step="{{ '0.05' if s.type == 'float' else '1' }}" {% if not f.editable %}disabled{% endif %}>
+      {% if s.unit %}<span class="text-muted" style="font-size: 12px;">{{ s.unit }}</span>{% endif %}
+      {% endif %}
+      {% if s.type == 'secret' %}{{ secret_chip(f) }}{% else %}{{ source_chip(f.source) }}{% endif %}
+      {% if f.source == 'database' and f.editable %}
+      <button type="submit" formaction="{{ url_for('config.reset_registry_setting') }}" name="key" value="{{ s.key }}" class="btn btn-sm btn-light border py-0 px-2" style="height: 26px; font-size: 11.5px;" title="{{ _('Delete the saved value: the environment or the code default applies again') }}">{{ icon('rotate-ccw', size=12, cls='me-1') }}{{ _('Reset') }}</button>
+      {% endif %}
+      {% if not f.editable %}<span class="text-muted" style="font-size: 11px;">{{ _('admin only') }}</span>{% endif %}
+    </div>
+  </div>
+  {% if f.error %}<div class="mt-1" style="font-size: 12px; color: var(--sev-critical);" data-error="{{ s.key }}">{{ f.error }}</div>{% endif %}
+</div>
+{%- endmacro %}
+
+<section id="{{ section.anchor }}" class="card border rounded-3 overflow-hidden shadow-none bg-surface mb-4" style="border-color: var(--line-2) !important;" data-registry-group="{{ section.group }}">
+  <div class="card-header bg-transparent px-3 py-2 border-bottom" style="border-color: var(--line-2) !important;">
+    <h2 class="mb-0 text-body d-flex align-items-center gap-2" style="font-size: 13.5px; font-weight: 600;">{{ icon('sliders-horizontal', size=14, cls='text-primary') }} {{ registry_title }}</h2>
+    <p class="text-muted mb-0" style="font-size: 12px;">{{ _('Saving writes only the fields you changed. Values from the environment or the default are not copied into the database; Reset removes a saved value.') }}</p>
+  </div>
+
+  {% for c in section.confirmations %}
+  <div class="px-3 py-3 border-bottom" style="background: var(--sunken);" data-confirmation="{{ c.spec.key }}">
+    <div class="fw-semibold text-body" style="font-size: 13px;">{{ icon('triangle-alert', size=14, cls='me-1') }}{{ _('Confirm: change %(label)s from %(old)s to %(new)s?', label=c.spec.label, old=c.from, new=c.to) }}</div>
+    <p class="mb-2" style="font-size: 12.5px; color: var(--sev-high);" data-confirmation-text>{{ (c.text or c.spec.warning)|forceescape }}</p>
+    <form action="{{ url_for('config.save_registry_settings') }}" method="POST" class="d-flex gap-2">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="group" value="{{ section.group }}">
+      <input type="hidden" name="{{ c.spec.key }}" value="{{ c.to }}">
+      <input type="hidden" name="original__{{ c.spec.key }}" value="{{ c.from }}">
+      <input type="hidden" name="confirm__{{ c.spec.key }}" value="yes">
+      <button type="submit" class="btn btn-sm btn-danger px-3">{{ _('Confirm change') }}</button>
+      <button type="submit" name="cancel_confirmation" value="1" class="btn btn-sm btn-light border px-3">{{ _('Cancel') }}</button>
+    </form>
+  </div>
+  {% endfor %}
+
+  <form action="{{ url_for('config.save_registry_settings') }}" method="POST" class="px-3 pb-3">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="group" value="{{ section.group }}">
+    {% for f in section.fields if not f.spec.advanced %}{{ field_row(f) }}{% endfor %}
+    {% set advanced = section.fields|selectattr('spec.advanced')|list %}
+    {% if advanced %}
+    <details class="mt-2">
+      <summary class="text-muted" style="font-size: 12.5px; cursor: pointer;">{{ _('Advanced (%(num)s)', num=advanced|length) }}</summary>
+      {% for f in advanced %}{{ field_row(f) }}{% endfor %}
+    </details>
+    {% endif %}
+    {# KC-03: no Save when nothing in the section is editable for this reader (a manager, or a sec_admin on an admin-only section). #}
+    {% if section.fields|selectattr('editable')|list %}
+    <button type="submit" class="btn btn-sm btn-primary px-3 mt-3">{{ icon('save', size=13, cls='me-1') }}{{ _('Save changes') }}</button>
+    {% endif %}
+  </form>
+</section>

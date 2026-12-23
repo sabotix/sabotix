@@ -1,0 +1,373 @@
+# The whole product on one machine with only Docker: `docker compose up -d --wait` (COMPOSE-01).
+#
+# Parts K1 and K2: `init`, PostgreSQL, Valkey, Keycloak (sign-in, with its realm, the login theme and a first
+# administrator), `web` and `scheduler`. Part K5: the scan runner (the `include` below), so Run Scan works. The user
+# documents and the sample data come in later parts.
+#
+# Everything the installation needs besides the files named in `include` (the generator of the secret values, the
+# database set-up script) is inside the application image under /app/deploy/compose/ and `init` copies it where it is
+# used. Nothing is bound from the host, and you write no secret value anywhere: `init` makes them (init/init.sh).
+# The three runner files named in `include` stay next to this one.
+#
+#   docker compose up -d --wait                # first start and every later start
+#   docker compose run --rm init show          # the first administrator's temporary password (user name: admin)
+#   docker compose run --rm -T init export-secrets > dashboard-secrets.tar
+#   docker compose --profile "*" down -v       # remove everything, data and secrets included
+#
+# Optional, non-secret settings are in env.example (copy it to `.env` next to this file). The Compose project name is
+# fixed: it is the prefix of the volume names, so changing it makes an existing installation's data look lost.
+
+name: appsec-dashboard
+
+# The scan runner (K5). runner.compose.yml is the runner's own file (RUNNER-01) and defines the services `runner` and
+# `runner-init`, the networks `backend` and `runner` and the volumes `runner-secrets` and `runner-data`, so this file
+# defines none of those again (Compose refuses a name defined twice). runner.box.yml adjusts it to this installation
+# (how `runner-init` reaches the application's secret file), and runner.box.env gives the two image variables
+# runner.compose.yml needs. The runner is not optional in this installation: `web` is on the `runner` network and hands
+# it the scans (MANUAL_SCAN_DISPATCH_MODE below).
+include:
+  - path:
+      - runner.compose.yml
+      - runner.box.yml
+    env_file: runner.box.env
+
+# The application image: one image, three jobs (init, web, scheduler). The default is the version this file belongs to,
+# never `latest`; `localhost/` means it exists on this machine only (built with build.compose.yml) until the images are
+# published. Change the tag when the file is released.
+x-dashboard-image: &dashboard-image ${INSTALL_DASHBOARD_IMAGE:-localhost/dashboard:0.9.16}
+
+# The product's Keycloak image: the stock server, pinned by digest in .docker/keycloak.Dockerfile, with the sign-in theme
+# inside and already built for PostgreSQL. Tagged like the application image.
+x-keycloak-image: &keycloak-image ${INSTALL_KEYCLOAK_IMAGE:-localhost/keycloak:0.9.16}
+
+# The two addresses a person's browser uses. Keycloak has one address, the same for the browser and for the dashboard's
+# own calls: `keycloak.localhost` resolves to 127.0.0.1 in a browser (most systems do this by themselves; where one does
+# not, one hosts-file line `127.0.0.1 keycloak.localhost` fixes it), and to the keycloak container inside the network
+# (its alias below). Keycloak listens on the published port inside the container too, so the port matches as well. The
+# realm is imported with these addresses once, on the first start: change them before it, not after.
+x-dashboard-url: &dashboard-url ${INSTALL_DASHBOARD_URL:-http://localhost:${INSTALL_DASHBOARD_PORT:-8080}}
+x-keycloak-url: &keycloak-url ${INSTALL_KEYCLOAK_URL:-http://keycloak.localhost:${INSTALL_KEYCLOAK_PORT:-8081}}
+
+# The settings the web and scheduler containers share. Their secret values (DATABASE_URL, FLASK_SECRET_KEY, VALKEY_URL,
+# KEYCLOAK_CLIENT_SECRET) are not here: the entrypoint below reads them from the file `init` wrote, so `docker inspect`
+# does not show them.
+x-app-env: &app-env
+  # Production behaviour needs HTTPS (secure cookies, HSTS); this installation is plain http on 127.0.0.1.
+  APP_MODE: development
+  DASHBOARD_URL: *dashboard-url
+  # The realm and the client keycloak/dashboard-realm.json makes.
+  KEYCLOAK_URL: *keycloak-url
+  KEYCLOAK_REALM: dashboard
+  KEYCLOAK_CLIENT_ID: dashboard
+  # Run Scan (K5): scans are handed to the runner of this installation, not started as Kubernetes Jobs. Only this setting
+  # can come from the environment. MANUAL_SCAN_ENABLED and MANUAL_SCAN_SCANNERS cannot: migration 108 seeds both as database
+  # rows (`false`, `Trivy`), a row beats the environment, and a value given here would change nothing. `runner-init` sets
+  # them once, when it creates the runner (runner.box.yml, `--enable-scans`).
+  MANUAL_SCAN_DISPATCH_MODE: runner
+  # MS-PUBLIC-01: a repository on github.com or gitlab.com that has no connection is scanned without a token, so a trial
+  # needs no token for a public repository. Production leaves it off (the code default). Unlike the two settings above it
+  # has no seeded row, so the environment value stands until an administrator saves the setting (Settings, Scans); a saved
+  # row, on or off, then beats it.
+  MANUAL_SCAN_PUBLIC_CLONE_ENABLED: "true"
+
+x-app-service: &app-service
+  image: *dashboard-image
+  restart: unless-stopped
+  # Load the secret values into the environment, then run the image's own entrypoint with the role (`web`/`scheduler`).
+  entrypoint:
+    - /bin/sh
+    - -c
+    - set -eu; set -a; . /run/dashboard-secrets/env; set +a; exec /app/entrypoint.sh "$$@"
+    - dashboard-entrypoint
+  security_opt:
+    - no-new-privileges:true
+  cap_drop:
+    - ALL
+  read_only: true
+  # The image is immutable (SEC-05); temporary files and caches go to /tmp (HOME and XDG_CACHE_HOME point there).
+  tmpfs:
+    - /tmp:size=1g,mode=1777
+  networks:
+    - backend
+  volumes:
+    # Only this service's own directory of the secrets volume, read only.
+    - type: volume
+      source: secrets
+      target: /run/dashboard-secrets
+      read_only: true
+      volume:
+        subpath: app
+
+services:
+  # Runs once and ends: makes the secret values on first start (and never changes them later), writes the files each
+  # service reads, copies the database set-up script and Keycloak's realm file. No network. Root, because it hands each
+  # directory to the user the service runs as; it holds only the capabilities that needs.
+  init:
+    image: *dashboard-image
+    user: "0:0"
+    entrypoint: ["/bin/sh", "/app/deploy/compose/init/init.sh"]
+    command: ["run"]
+    restart: "no"
+    network_mode: none
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - DAC_OVERRIDE
+      - FOWNER
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m,mode=1777
+    volumes:
+      - secrets:/run/dashboard-secrets
+      - pg-init:/run/pg-init
+      - keycloak-import:/run/keycloak-import
+      # Handed to the application's user: `runner-init` (which runs as that user) writes the runner's token file there.
+      - runner-secrets:/run/runner-secrets
+
+  # One server, two databases (`dashboard` and `keycloak`), each with its own role; the application's role is not a
+  # superuser (postgres/10-databases.sh, copied by `init` into the `pg-init` volume, runs on an empty data directory).
+  # max_connections: 4 workers x 20 (web) + 20 (scheduler) + 20 (`runner-init`, short-lived) + 15 (Keycloak's pool,
+  # KC_DB_POOL_MAX_SIZE below) = 135, with room.
+  postgres:
+    image: postgres:18.7-trixie@sha256:5bf055c7e002b432aea71501b03b09c53097f68e4456a87529efb48637fae579
+    restart: unless-stopped
+    command: ["postgres", "-c", "max_connections=200"]
+    environment:
+      POSTGRES_PASSWORD_FILE: /run/dashboard-secrets/superuser-password
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - backend
+    volumes:
+      # PostgreSQL 18's image keeps the cluster below /var/lib/postgresql (version directory), not in .../data.
+      - pgdata:/var/lib/postgresql
+      - pg-init:/docker-entrypoint-initdb.d:ro
+      - type: volume
+        source: secrets
+        target: /run/dashboard-secrets
+        read_only: true
+        volume:
+          subpath: postgres
+    healthcheck:
+      # Over TCP on purpose: while the image runs the set-up scripts it listens on its socket only, and a socket check
+      # would call the server ready before the databases exist.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+    depends_on:
+      init:
+        condition: service_completed_successfully
+
+  # Sessions, cache, rate-limit counters and the scheduler's lock. Password from a file, nothing saved to disk.
+  valkey:
+    image: valkey/valkey:8.1.13-trixie@sha256:d7fbb828d41b0d6859be1f33d53f65b5f7c3f07a4052e6b83b3b3664d2f147cd
+    restart: unless-stopped
+    command: ["valkey-server", "/run/dashboard-secrets/valkey.conf"]
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - backend
+    volumes:
+      - type: volume
+        source: secrets
+        target: /run/dashboard-secrets
+        read_only: true
+        volume:
+          subpath: valkey
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - REDISCLI_AUTH="$$(cat /run/dashboard-secrets/password)" valkey-cli ping | grep -q PONG
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
+    depends_on:
+      init:
+        condition: service_completed_successfully
+
+  # Sign-in. Its own database on the same server; the realm `dashboard` (client, groups, the first administrator `admin`
+  # with a temporary password) comes from keycloak/dashboard-realm.json on the first start and is never imported again
+  # once it exists. The secret values (its database password, its own administrator's, the client secret and the first
+  # administrator's password that the import fills in) come from the file `init` wrote, as for web. A newer version of the
+  # image upgrades its database by itself when it starts; there is no way back but a backup.
+  keycloak:
+    image: *keycloak-image
+    restart: unless-stopped
+    entrypoint:
+      - /bin/sh
+      - -c
+      - set -eu; set -a; . /run/dashboard-secrets/env; set +a; for v in "$${KC_DB_PASSWORD:?}" "$${KC_BOOTSTRAP_ADMIN_PASSWORD:?}" "$${DASHBOARD_CLIENT_SECRET:?}" "$${FIRST_ADMIN_PASSWORD:?}"; do :; done; exec /opt/keycloak/bin/kc.sh "$$@"
+      - keycloak-entrypoint
+    # The image is already built with the theme, the database kind and the health checks.
+    command: ["start", "--optimized", "--import-realm"]
+    environment:
+      KC_DB: postgres
+      KC_DB_URL_HOST: postgres
+      KC_DB_URL_DATABASE: keycloak
+      KC_DB_USERNAME: keycloak
+      KC_DB_POOL_MAX_SIZE: "15"
+      # The whole address, so the issuer is the same for every caller: http://keycloak.localhost:8081/realms/dashboard
+      KC_HOSTNAME: *keycloak-url
+      KC_HTTP_ENABLED: "true"
+      KC_HTTP_PORT: ${INSTALL_KEYCLOAK_PORT:-8081}
+      KC_HEALTH_ENABLED: "true"
+      # Liquibase, the library Keycloak makes its tables with, sends anonymous usage figures to its maker on the first
+      # start (two TLS connections, to config.liquibase.com and config-endpoint.liquibase.com: seen on 2026-12-21). Off:
+      # the first start of this installation makes no connection to another host.
+      LIQUIBASE_ANALYTICS_ENABLED: "false"
+      # Keycloak's own temporary administrator (realm master); its password: `docker compose run --rm init show`.
+      KC_BOOTSTRAP_ADMIN_USERNAME: temp-admin
+      # Filled into the realm file at the import.
+      INSTALL_DASHBOARD_URL: *dashboard-url
+      INSTALL_ADMIN_EMAIL: ${INSTALL_ADMIN_EMAIL:-admin@example.com}
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    ports:
+      - 127.0.0.1:${INSTALL_KEYCLOAK_PORT:-8081}:${INSTALL_KEYCLOAK_PORT:-8081}
+    networks:
+      backend:
+        aliases:
+          - keycloak.localhost
+    volumes:
+      - type: volume
+        source: secrets
+        target: /run/dashboard-secrets
+        read_only: true
+        volume:
+          subpath: keycloak
+      - keycloak-import:/opt/keycloak/data/import:ro
+    healthcheck:
+      # The image has no curl or wget; bash opens the management port (9000, not published) itself.
+      test:
+        - CMD
+        - bash
+        - -c
+        - exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /health/ready HTTP/1.0\r\n\r\n' >&3 && head -n 1 <&3 | grep -q ' 200 '
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 180s
+    depends_on:
+      init:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+
+  # Runs once and ends. An installation that started on a Keycloak older than 26.8.2 has a realm whose client may not use
+  # Keycloak's admin interface any more; this gives it the scope it needs (keycloak/admin-scope.sh, inside the image). On
+  # every other start it finds nothing to do. `scheduler` waits for it, because its first task reads the groups.
+  keycloak-upgrade:
+    image: *keycloak-image
+    restart: "no"
+    entrypoint:
+      - /bin/sh
+      - -c
+      - set -eu; set -a; . /run/dashboard-secrets/env; set +a; exec /opt/keycloak/bin/dashboard-admin-scope.sh
+    environment:
+      KEYCLOAK_SERVER: http://keycloak:${INSTALL_KEYCLOAK_PORT:-8081}
+      KC_BOOTSTRAP_ADMIN_USERNAME: temp-admin
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+    networks:
+      - backend
+    volumes:
+      - type: volume
+        source: secrets
+        target: /run/dashboard-secrets
+        read_only: true
+        volume:
+          subpath: keycloak
+    depends_on:
+      keycloak:
+        condition: service_healthy
+
+  # The dashboard. It migrates the database when it starts, as in production, and answers /ready with 503 until the
+  # schema is current; the start period covers the first migration run on an empty database (its length is not measured).
+  web:
+    <<: *app-service
+    command: ["web"]
+    environment:
+      <<: *app-env
+      # The scheduler is its own service below, not a thread in each worker.
+      DISABLE_SCHEDULER: "1"
+    ports:
+      - 127.0.0.1:${INSTALL_DASHBOARD_PORT:-8080}:5000
+    # The `runner` network is the only one the scan runner is on: it reaches this service and nothing else of the
+    # installation (not postgres, valkey or keycloak, which are on `backend` only).
+    networks:
+      - backend
+      - runner
+    stop_grace_period: 30s
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/ready', timeout=4)
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 240s
+    depends_on:
+      init:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+      valkey:
+        condition: service_healthy
+      # So that sign-in works when `up --wait` returns (and the client reads Keycloak's metadata at its start).
+      keycloak:
+        condition: service_healthy
+
+  # The scheduled jobs, one process. It never migrates; it waits for web's migrations and answers /health on port 5000
+  # (inside the network only, nothing is published). Its stop budget is 25 seconds, so Docker gets 30.
+  scheduler:
+    <<: *app-service
+    command: ["scheduler"]
+    environment: *app-env
+    stop_grace_period: 30s
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/health', timeout=4)
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 60s
+    depends_on:
+      init:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+      valkey:
+        condition: service_healthy
+      keycloak-upgrade:
+        condition: service_completed_successfully
+      web:
+        condition: service_healthy
+
+# `backend` and `runner` come from runner.compose.yml (`include` above).
+
+volumes:
+  # Every generated secret value. Lives and dies together with `pgdata`: remove one and the passwords no longer match.
+  secrets: {}
+  pgdata: {}
+  # The database set-up script, copied here by `init` from the image.
+  pg-init: {}
+  # Keycloak's realm file, copied here by `init` from the image (no secret in it).
+  keycloak-import: {}

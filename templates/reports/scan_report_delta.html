@@ -1,0 +1,380 @@
+{% extends 'reports/_scan_report_base.html' %}
+{#- RPT-06 part 3: the comparison (delta) report for one Environment (services/scan_report_service.render_pdf, view
+    `_view_delta`). Two points of the environment, the baseline and the target, and what changed between them: new,
+    fixed, changed status, ongoing, and not seen but not closed (services/scan_report_delta.py). The page, the styles,
+    the macros, the cover frame, the document control, the approval block and the header and footer are in
+    reports/_scan_report_base.html; this file holds what is specific to a comparison.
+    The same rules as the environment report: outside the design system (xhtml2pdf: no border-radius, inline-block,
+    rgba(); an empty <td> collapses its column, so a blank cell holds &nbsp;), no text-transform, OWASP Top 10 2025 only,
+    and no wording in the view: every sentence is here, inside `_()` or `{% trans %}`. -#}
+{% set default_title = _('Comparison Report') %}
+{#- A point of the comparison in one phrase: a report, a scan run, or the latest scan. -#}
+{% macro point_text(p) -%}
+{%- if p.kind == 'report' -%}{{ _('Report %(no)s, %(day)s', no=p.report_no, day=p.day|ldate('yMMMd')) }}
+{%- elif p.kind == 'import' -%}{{ _('Scan run %(id)s, %(day)s', id=p.import_id, day=p.day|ldate('yMMMd')) }}
+{%- else -%}{{ _('Latest scan, as of %(day)s', day=p.day|ldate('yMMMd')) }}{%- endif -%}
+{%- endmacro %}
+{#- Why a state was taken as it is now: the record that would date the decision does not exist. -#}
+{% macro why(code) -%}
+{%- if code == 'false_positive_undated' -%}{{ _('false-positive decision not dated') }}
+{%- elif code == 'risk_acceptance_undated' -%}{{ _('risk acceptance not dated') }}
+{%- elif code == 'out_of_scope_undated' -%}{{ _('out-of-scope decision not dated') }}
+{%- else -%}{{ _('closure not dated') }}{%- endif -%}
+{%- endmacro %}
+{#- What a table says about a finding besides where it is: its status, or the change; reopened, matched, undated. -#}
+{% macro status_cell(f, mode) -%}
+{%- if mode == 'changed' -%}
+{{ nr(f.baseline_state|enum_label('finding_state')) }} → <b>{{ f.state|enum_label('finding_state') }}</b>
+{%- if f.state == 'risk_accepted' and f.risk_acceptance %}<br /><font color="#64748b">{% if f.risk_acceptance.approved_by %}{{ _('Approved by %(name)s', name=f.risk_acceptance.approved_by) }}{% else %}{{ _('Approved by an automatic rule') }}{% endif %}{% if f.ra_expires_day %} · {{ _('Until %(date)s', date=f.ra_expires_day|ldate('yMMMd')) }}{% else %} · {{ _('No end date') }}{% endif %}</font>
+{%- elif f.state == 'false_positive' and f.fp_decided_day %}<br /><font color="#64748b">{{ _('Dismissed %(date)s', date=f.fp_decided_day|ldate('yMMMd')) }}</font>{% endif -%}
+{%- else -%}
+{{ state_cell(f) }}
+{%- endif -%}
+{%- if f.reopened %}<br /><font color="#c85f10"><b>{{ _('Reopened') }}</b></font>{% endif -%}
+{%- if f.matched_by == 'scanner_id' %}<br /><font color="#64748b">{{ _('Matched by scanner identifier') }}</font>{% endif -%}
+{%- for side, codes in f.uncertain.items() %}{% for code in codes %}<br /><font color="#a16207">† {% if side == 'baseline' %}{{ _('At the baseline') }}{% else %}{{ _('At the target') }}{% endif %}: {{ why(code) }}</font>{% endfor %}{% endfor -%}
+{%- endmacro %}
+{% macro delta_rows(items, mode) -%}
+{% for f in items %}
+<tr>
+    <td>{{ f.no }}</td>
+    <td>{{ sev(f.severity) }}</td>
+    <td>{{ f.category or f.title }}{% if f.cwe or f.cve %}<br /><font color="#64748b">{% if f.cwe %}{{ f.cwe }}{% endif %}{% if f.cwe and f.cve %} · {% endif %}{% if f.cve %}{{ f.cve }}{% endif %}</font>{% if f.kev %} <font color="#a51c2c"><b>KEV</b></font>{% endif %}{% endif %}</td>
+    <td>{{ owasp_code(f) }}</td>
+    <td class="brk">{{ nr(f.location) }}{% if f.line %}:{{ f.line }}{% elif f.component_version %}@{{ f.component_version }}{% endif %}</td>
+    <td>{{ status_cell(f, mode) }}</td>
+</tr>
+{% endfor %}
+{%- endmacro %}
+{#- One bucket's section: counts, the note that says what the group means, then its table or the sentence for none. -#}
+{% macro bucket_section(b, number, heading, note, column, breaks) -%}
+    {% if breaks %}<div class="page-break"></div>{% endif %}
+    <h2>{{ number }}. {{ heading }}</h2>
+    <p class="osum"><b>{{ _('Findings') }}:</b> {{ b.counts.total }}{% if b.severities %} · {% for sev_name, n in b.severities %}{{ sev(sev_name) }} {{ n }}{% if not loop.last %}, {% endif %}{% endfor %}{% endif %}{% if b.categories %} · OWASP 2025: {% for code, n in b.categories %}{% if code == 'unmapped' %}{{ _('Not mapped') }}{% else %}{{ code }}{% endif %} ({{ n }}){% if not loop.last %}, {% endif %}{% endfor %}{% endif %}</p>
+    <p class="note">{{ note }}</p>
+    {% if b.rows %}
+    <table class="ftab" repeat="1">
+        <thead>
+            <tr>
+                <th width="20">{{ _('No.') }}</th>
+                <th width="40">{{ _('Severity') }}</th>
+                <th width="140">{{ _('Title') }}</th>
+                <th width="30">OWASP</th>
+                <th width="110">{{ _('Location') }}</th>
+                <th width="129">{{ column }}</th>
+            </tr>
+        </thead>
+        <tbody>
+        {{ delta_rows(b.rows, b.key) }}
+        </tbody>
+    </table>
+    {% else %}
+    <p class="note">{{ _('No findings in this group') }}</p>
+    {% endif %}
+{%- endmacro %}
+
+{% block cover_subtitle %}{% if scope.product %}{{ scope.product }} › {% endif %}{{ scope.project }} › {{ scope.environment }}{% endblock %}
+{% block cover_scope_rows %}
+                <tr><td class="k">{{ _('Baseline') }}</td><td>{{ point_text(baseline) }}</td></tr>
+                <tr><td class="k">{{ _('Target') }}</td><td>{{ point_text(target) }}</td></tr>
+                <tr><td class="k">{{ _('Scanner') }}</td><td>{{ nr(scope.scanner) }}</td></tr>
+                <tr><td class="k">{{ _('Product') }}</td><td>{{ nr(scope.product) }}</td></tr>
+                <tr><td class="k">{{ _('Project') }}</td><td>{{ scope.project }}</td></tr>
+                <tr><td class="k">{{ _('Environment') }}</td><td>{{ scope.environment }}</td></tr>
+{% endblock %}
+{% block cover_tiles %}
+                    <td><div class="tile-n">{{ counts.new.total }}</div><div class="tile-l">{{ bucket_labels.new }}</div></td>
+                    <td><div class="tile-n">{{ counts.fixed.total }}</div><div class="tile-l">{{ bucket_labels.fixed }}</div></td>
+                    <td><div class="tile-n">{{ counts.ongoing.total }}</div><div class="tile-l">{{ bucket_labels.ongoing }}</div></td>
+                    <td><div class="tile-n"><font color="{{ risk_colour }}">{{ risk_label }}</font></div><div class="tile-l">{{ _('Overall risk level at the target') }}</div></td>
+{% endblock %}
+{% block cover_note %}{{ _('This document compares the security findings of the named environment at two points in time. It is intended for the party it was prepared for.') }}{% endblock %}
+{% block control_scope_rows %}
+        <tr><td class="k">{{ _('Scope') }}</td><td>
+            {% if scope.product %}{{ scope.product }} › {% endif %}{{ scope.project }} › {{ scope.environment }};
+            {% if scope.scanner %}{{ scope.scanner }}{% else %}{{ _('all scanners') }}{% endif %}
+        </td></tr>
+        <tr><td class="k">{{ _('Baseline') }}</td><td>{{ point_text(baseline) }}</td></tr>
+        <tr><td class="k">{{ _('Baseline states') }}</td><td>{% if scope.baseline_state_source == 'snapshot' %}{{ _('Taken from the data snapshot of the baseline report') }}{% elif scope.baseline_state_source == 'reconstructed' %}{{ _('Rebuilt from the dates of decisions and scan runs') }}{% else %}{{ _('As they are now') }}{% endif %}</td></tr>
+        {% if baseline.snapshot_sha256 %}<tr><td class="k">{{ _('Baseline data snapshot (SHA-256)') }}</td><td class="hash">{{ baseline.snapshot_sha256[:32] }}<br />{{ baseline.snapshot_sha256[32:] }}</td></tr>{% endif %}
+        <tr><td class="k">{{ _('Target') }}</td><td>{{ point_text(target) }}</td></tr>
+        <tr><td class="k">{{ _('Findings included') }}</td><td>{{ _('severity %(severity)s and above', severity=options.min_severity|enum_label('severity')) }}</td></tr>
+{% endblock %}
+
+{% block body %}
+    <!-- ═══ 2 · Executive summary ═══ -->
+    <div class="page-break"></div>
+    <h2>2. {{ _('Executive Summary') }}</h2>
+    <table class="risk">
+        <tr>
+            <td class="lvl" bgcolor="{{ risk_colour }}"><div class="risk-l">{{ _('Overall risk level at the target') }}</div><div class="risk-n">{{ risk_label }}</div></td>
+            <td class="why">
+                {% trans project=scope.project, environment=scope.environment, baseline=point_text(baseline), target=point_text(target) %}This report compares environment {{ environment }} of project {{ project }} at two points: the baseline ({{ baseline }}) and the target ({{ target }}).{% endtrans %}
+                {% trans new=summary.new, fixed=summary.fixed, changed=summary.changed, ongoing=summary.ongoing, unseen=summary.unseen_open %}Since the baseline, {{ new }} findings are new, {{ fixed }} are fixed, {{ changed }} changed status, {{ ongoing }} are ongoing and {{ unseen }} were not seen by the target scan but are not closed.{% endtrans %}
+                {% trans before=counts.open_b0, after=counts.open_b1 %}Open findings: {{ before }} at the baseline, {{ after }} at the target.{% endtrans %}
+                {% if counts.net_open < 0 %}{% trans n=-counts.net_open %}The net change is {{ n }} fewer open findings.{% endtrans %}{% elif counts.net_open > 0 %}{% trans n=counts.net_open %}The net change is {{ n }} more open findings.{% endtrans %}{% else %}{{ _('The number of open findings did not change.') }}{% endif %}
+                {% if counts.reopened %}{% trans n=counts.reopened %}New findings that were fixed before and are open again: {{ n }}.{% endtrans %}{% endif %}
+                {% if counts.kev_open_new %}{% trans n=counts.kev_open_new %}{{ n }} new open findings are listed in the CISA Known Exploited Vulnerabilities catalogue.{% endtrans %}{% endif %}
+                <br /><font color="#64748b">{{ _('Rule: Critical when an open Critical finding exists; otherwise High when an open High finding or an open finding in the CISA KEV catalogue exists; otherwise Medium when an open Medium finding exists; otherwise Low while any finding is open. Only open findings count.') }} {{ _('The level is that of the target.') }}</font>
+            </td>
+        </tr>
+    </table>
+    <table class="kpi">
+        <tr>
+            {% for b in buckets %}<td><div class="kpi-n">{{ b.counts.total }}</div><div class="kpi-l">{{ bucket_labels[b.key] }}</div></td>{% endfor %}
+        </tr>
+    </table>
+
+    <h3>{{ _('Findings by group') }}</h3>
+    {% for bar in bars %}
+    <table class="bar">
+        <tr>
+            <td width="24%">{{ bucket_labels[bar.key] }}</td>
+            <td width="58%">{% if bar.width %}<table width="{{ bar.width }}%"><tr><td bgcolor="{{ bar.colour }}" style="font-size: 9pt; line-height: 1;">&nbsp;</td></tr></table>{% endif %}</td>
+            <td width="18%" align="right">{{ bar.count }} ({{ bar.share }}%)</td>
+        </tr>
+    </table>
+    {% endfor %}
+
+    <h3>{{ _('Severity by group') }}</h3>
+    {#- Widths in points, as attributes (see the OWASP table of the environment report): 52 + 5 × 54 + 7 × 10pt padding. -#}
+    <table class="dt" repeat="1">
+        <thead>
+            <tr>
+                <th>{{ _('Severity') }}</th>
+                {% for b in buckets %}<th class="n" width="54">{{ bucket_labels[b.key] }}</th>{% endfor %}
+            </tr>
+        </thead>
+        <tbody>
+        {% for name in severities %}
+        <tr>
+            <td>{{ sev(name) }}</td>
+            {% for b in buckets %}<td class="n">{{ b.counts.by_severity[name] }}</td>{% endfor %}
+        </tr>
+        {% endfor %}
+        <tr class="total">
+            <td>{{ _('Total') }}</td>
+            {% for b in buckets %}<td class="n">{{ b.counts.total }}</td>{% endfor %}
+        </tr>
+        </tbody>
+    </table>
+
+    <h3>{{ _('Most severe new findings') }}</h3>
+    {% if top_new %}
+    <table class="dt">
+        <thead><tr><th style="width: 12%;">{{ _('Severity') }}</th><th style="width: 44%;">{{ _('Title') }}</th><th style="width: 10%;">OWASP</th><th style="width: 34%;">{{ _('Location') }}</th></tr></thead>
+        <tbody>
+        {% for f in top_new %}
+        <tr><td>{{ sev(f.severity) }}</td><td>{{ f.category or f.title }}</td><td>{{ owasp_code(f) }}</td><td class="brk">{{ nr(f.location) }}{% if f.line %}:{{ f.line }}{% endif %}</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p class="note">{{ _('There are no new open findings.') }}</p>
+    {% endif %}
+
+    <h3>{{ _('Priority recommendations') }}</h3>
+    {% if advice %}
+    <table class="rec">
+        {% for a in advice %}
+        <tr><td class="num">{{ loop.index }}.</td><td>
+            {% if a.kind == 'critical' %}{% trans n=a.n %}Fix the {{ n }} open Critical findings first.{% endtrans %} {% if a.groups %}{{ _('Largest groups:') }} {% for g in a.groups %}{{ g.label }} ({{ g.n }}){% if not loop.last %}, {% endif %}{% endfor %}.{% endif %}
+            {% elif a.kind == 'kev' %}{% trans n=a.n %}{{ n }} open findings concern vulnerabilities in the CISA Known Exploited Vulnerabilities catalogue: they are exploited in the wild and take priority regardless of severity.{% endtrans %}
+            {% elif a.kind == 'owasp' %}{% trans code=a.code, name=a.name or '', open=a.open, critical=a.critical, high=a.high %}{{ code }} {{ name }}: {{ open }} open findings ({{ critical }} Critical, {{ high }} High). Address this category as a whole; the findings share a cause and a fix.{% endtrans %}
+            {% elif a.kind == 'high' %}{% trans n=a.n %}No Critical finding is open; the {{ n }} open High findings come first.{% endtrans %}
+            {% elif a.kind == 'risk_accepted' %}{% trans n=a.n %}{{ n }} findings are under an approved risk acceptance.{% endtrans %}{% if a.first_end_day %} {% trans day=a.first_end_day|ldate('yMMMd') %}The earliest acceptance ends on {{ day }}; review it before then.{% endtrans %}{% else %} {{ _('At least one acceptance has no end date.') }}{% endif %}
+            {% elif a.kind == 'clean' %}{{ _('No finding is open in this scope. Keep the scan in the delivery pipeline so a new finding is caught at the next run.') }}
+            {% endif %}
+        </td></tr>
+        {% endfor %}
+    </table>
+    {% endif %}
+    <p class="note">{{ _('The recommendations are derived from the counts in this report: open findings by severity, the KEV catalogue, the OWASP Top 10 2025 categories with the most open findings, and risk-acceptance end dates.') }} {{ _('They concern the findings open at the target.') }}</p>
+
+    <!-- ═══ 3 · Scope and method ═══ -->
+    <h2>3. {{ _('Scope and Method') }}</h2>
+    <table class="kv">
+        <tr><td class="k">{{ _('Product') }}</td><td>{{ nr(scope.product) }}</td></tr>
+        <tr><td class="k">{{ _('Project') }}</td><td>{{ scope.project }}</td></tr>
+        <tr><td class="k">{{ _('Environment') }}</td><td>{{ scope.environment }}</td></tr>
+        <tr><td class="k">{{ _('Source repository') }}</td><td class="brk">{{ nr(scope.scm_uri) }}</td></tr>
+        <tr><td class="k">{{ _('Baseline') }}</td><td>{{ point_text(baseline) }}</td></tr>
+        <tr><td class="k">{{ _('Target') }}</td><td>{{ point_text(target) }}</td></tr>
+    </table>
+
+    {% for side, heading in ((streams.baseline, _('Scan runs of the baseline')), (streams.target, _('Scan runs of the target'))) %}
+    <h3>{{ heading }}</h3>
+    {% if side %}
+    <table class="dt">
+        <thead><tr><th style="width: 16%;">{{ _('Scanner') }}</th><th style="width: 13%;">{{ _('Scan date') }}</th><th style="width: 17%;">{{ _('Branch or tag') }}</th><th style="width: 24%;">{{ _('Commit') }}</th><th style="width: 12%;">{{ _('Scan run') }}</th><th style="width: 18%;">{{ _('Import status') }}</th></tr></thead>
+        <tbody>
+        {% for st in side %}
+        <tr><td>{{ nr(st.tool) }}</td><td>{{ nr(st.scan_day|ldate('yMMMd')) }}</td><td class="brk">{{ nr(st.branch_tag) }}</td><td class="brk">{{ nr(st.commit_hash) }}</td><td>{{ nr(st.imp.id) }}</td><td>{{ nr(st.imp.status) }}</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    {% for st in side if st.read_afterwards %}
+    <p class="ft muted">{{ _('The scan details of scan run %(run)s were read afterwards from the scanned file on %(date)s.', run=st.imp.id, date=st.read_afterwards|ldate('yMMMd')) }}</p>
+    {% endfor %}
+    {% else %}
+    <p class="note">{{ _('No scan run is part of this side of the comparison; it compares the current state of the environment.') }}</p>
+    {% endif %}
+    {% endfor %}
+
+    <h3>{{ _('How the two points were compared') }}</h3>
+    <p class="ft">{{ _('A finding belongs to a point when a scan run of that point reported it and it was not fixed by then. A finding is the same finding at both points when it is the same record in the dashboard, which keeps a finding through later scans of the same scanner, whatever its place in the report. Findings of different scanners are never matched.') }}</p>
+    <p class="ft">{{ _('The status of a finding at the target is the status it has on the date of the target. At the baseline it is the status in the data snapshot of the baseline report when that report has one; the limits below say where it comes from otherwise.') }}</p>
+    {% if target_incomplete %}<p class="ft">{{ _('A scan run of the target was imported as incomplete: findings it did not reach are shown as not seen, not as fixed.') }}</p>{% endif %}
+
+    {% if limits %}
+    <h3>{{ _('Limits of this comparison') }}</h3>
+    {% for limit in limits %}
+    <p class="ft">
+        {% if limit == 'baseline_reconstructed' %}{{ _('The baseline has no stored data snapshot, so the status of each finding at the baseline was rebuilt from the dates of risk acceptances, false-positive decisions, lifecycle events and scan runs.') }}
+        {% elif limit == 'baseline_partly_reconstructed' %}{{ _('The data snapshot of the baseline does not list some findings (they were added or reopened later); their status at the baseline is worked out from the same dates.') }}
+        {% elif limit == 'target_reconstructed' %}{{ _('The target is an earlier point than now, so some statuses at the target are worked out from the dates of decisions and scan runs.') }}
+        {% elif limit == 'deleted_findings_unseen' %}{{ _('Without a stored snapshot a finding record deleted since the baseline cannot be seen; if the scanner reported it again, it is listed as new.') }}
+        {% elif limit == 'undated_decisions' %}{{ _('† marks a finding for which no record dates a decision; its status is taken as it is now.') }}
+        {% elif limit == 'current_state_membership' %}{{ _('A point of this comparison is the current state of the environment, not a scan run, so findings are not checked against scan runs and no finding can be listed as not seen.') }}
+        {% endif %}
+    </p>
+    {% endfor %}
+    {% endif %}
+    {% if counts.baseline_removed %}
+    <p class="ft">{% trans n=counts.baseline_removed %}{{ n }} findings of the baseline snapshot no longer exist as records (deleted, or merged into another finding as duplicates) and are not in the tables.{% endtrans %}</p>
+    {% endif %}
+
+    <!-- ═══ 4 · OWASP Top 10 2025 ═══ -->
+    <div class="page-break"></div>
+    <h2>4. {{ _('OWASP Top 10 2025') }}</h2>
+    <p>{{ _('Open findings per OWASP Top 10 2025 category at the baseline and at the target, and the new and fixed findings of each. A finding with several categories is counted under the first.') }}</p>
+    {#- Widths in points, as attributes: 36 + 4 × 52 + 6 × 10pt padding leaves ~210pt for the category name. -#}
+    <table class="dt" repeat="1">
+        <thead>
+            <tr>
+                <th width="36">{{ _('Code') }}</th>
+                <th>{{ _('Category') }}</th>
+                <th class="n" width="52">{{ _('Open at baseline') }}</th>
+                <th class="n" width="52">{{ _('Open at target') }}</th>
+                <th class="n" width="52">{{ bucket_labels.new }}</th>
+                <th class="n" width="52">{{ bucket_labels.fixed }}</th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for c in owasp.rows %}
+        <tr{% if not (c.baseline_open or c.target_open or c.new or c.fixed) %} style="color: #94a3b8;"{% endif %}>
+            <td>{% if c.unmapped %}—{% else %}{{ c.code }}{% endif %}</td>
+            <td>{% if c.unmapped %}{{ _('Not mapped') }}{% else %}{{ c.name }}{% endif %}</td>
+            <td class="n">{{ c.baseline_open }}</td>
+            <td class="n"><b>{{ c.target_open }}</b></td>
+            <td class="n">{{ c.new }}</td>
+            <td class="n">{{ c.fixed }}</td>
+        </tr>
+        {% endfor %}
+        <tr class="total">
+            <td>&nbsp;</td><td>{{ _('Total') }}</td>
+            <td class="n">{{ owasp.total.baseline_open }}</td><td class="n">{{ owasp.total.target_open }}</td>
+            <td class="n">{{ owasp.total.new }}</td><td class="n">{{ owasp.total.fixed }}</td>
+        </tr>
+        </tbody>
+    </table>
+    {% if owasp.api %}
+    <h3>{{ _('OWASP API Security Top 10 2023') }}</h3>
+    <p class="osum">{{ _('The scanner tagged these findings with the OWASP API Security Top 10 2023; a finding may also appear in a Top 10 2025 category above.') }} {{ _('The counts are those of the target.') }}</p>
+    <table class="dt">
+        <thead><tr><th style="width: 10%;">{{ _('Code') }}</th><th>{{ _('Category') }}</th><th class="n" style="width: 12%;">{{ state_labels.open }}</th><th class="n" style="width: 12%;">{{ _('All') }}</th></tr></thead>
+        <tbody>{% for c in owasp.api %}<tr><td>{{ c.code }}</td><td>{{ nr(c.name) }}</td><td class="n"><b>{{ c.open_count }}</b></td><td class="n">{{ c.count }}</td></tr>{% endfor %}</tbody>
+    </table>
+    {% endif %}
+
+    {{ bucket_section(buckets[0], 5, _('New Findings'), _('Findings the target holds and the baseline did not. A finding marked Reopened was fixed before and is open again.'), _('Status'), True) }}
+    {{ bucket_section(buckets[1], 6, _('Fixed Findings'), _('Findings the baseline held that are fixed at the target: the scan no longer reports them and closed them, or they were marked as mitigated. The date a finding was closed is shown.'), _('Status'), False) }}
+    {{ bucket_section(buckets[2], 7, _('Findings with a Changed Status'), _('Findings held by both points with another status at the target: a risk acceptance, a false-positive decision, an out-of-scope decision, or a finding that is open again. The change and the decision are shown.'), _('Status change'), False) }}
+    {{ bucket_section(buckets[3], 8, _('Ongoing Findings'), _('Findings held by both points with the same status.'), _('Status'), False) }}
+    {{ bucket_section(buckets[4], 9, _('Not Seen, Not Closed'), _('The scan of the target did not report these findings, but it did not close them either: a manual scan closes nothing and a narrower scan does not look at everything. They keep the status shown and are not counted as fixed.'), _('Status'), False) }}
+
+    <!-- ═══ 10 · Finding details ═══ -->
+    {% if detail_findings %}
+    <div class="page-break"></div>
+    <h2>10. {{ _('Finding Details') }}</h2>
+    {% if detailed and detailed.total > detailed.shown %}
+    <p class="note">{% trans shown=detailed.shown, total=detailed.total %}Details are given for the first {{ shown }} of {{ total }} new and changed findings; the tables above list all of them.{% endtrans %}</p>
+    {% else %}
+    <p class="note">{{ _('Details are given for the new findings and the findings with a changed status.') }}</p>
+    {% endif %}
+    {% for f in detail_findings %}
+    {% set t = f.text %}
+    <table class="fh"><tr><td class="edge" bgcolor="{{ severity_colours.get(f.severity, '#6b7280') }}"> </td><td>#{{ f.no }} · {{ f.category or f.title }}</td><td class="sv">{{ sev(f.severity) }}</td></tr></table>
+    <table class="fk">
+        <tr><td class="k">{{ _('Since the baseline') }}</td><td>{{ bucket_labels[f.bucket] }}{% if f.bucket == 'changed' %}: {{ nr(f.baseline_state|enum_label('finding_state')) }} → {{ f.state|enum_label('finding_state') }}{% endif %}{% if f.reopened %} · {{ _('Reopened') }}{% endif %}</td></tr>
+        <tr><td class="k">{{ _('Status') }}</td><td>{{ f.state|enum_label('finding_state') }}{% if f.state == 'fixed' and f.closed_day %} · {{ _('Closed %(date)s', date=f.closed_day|ldate('yMMMd')) }}{% endif %}</td></tr>
+        {% if f.location %}<tr><td class="k">{{ _('Location') }}</td><td class="brk">{{ f.location }}{% if f.line %}:{{ f.line }}{% endif %}{% if f.component_version %} @ {{ f.component_version }}{% endif %}</td></tr>{% endif %}
+        {% if f.cwe %}<tr><td class="k">CWE</td><td>{{ f.cwe }}</td></tr>{% endif %}
+        {% if f.cve %}<tr><td class="k">CVE</td><td>{{ f.cve }}{% if f.kev %} · <font color="#a51c2c"><b>KEV</b></font>{% endif %}{% if f.epss is not none %} · EPSS {{ '%.1f'|format(f.epss * 100) }}%{% endif %}{% if f.cvss %} · CVSS {{ f.cvss }}{% endif %}</td></tr>{% endif %}
+        <tr><td class="k">{{ _('OWASP Top 10 2025') }}</td><td>{% if f.owasp %}{% for o in f.owasp %}{{ o.code }} {{ o.name }}{% if not loop.last %}; {% endif %}{% endfor %}{% else %}{{ _('Not mapped') }}{% endif %}</td></tr>
+        {% if f.owasp_api %}<tr><td class="k">{{ _('OWASP API Security Top 10 2023') }}</td><td>{% for o in f.owasp_api %}{{ o.code }} {{ o.name }}{% if not loop.last %}; {% endif %}{% endfor %}</td></tr>{% endif %}
+        {% if f.scanner_id %}<tr><td class="k">{{ _('Scanner identifier') }}</td><td class="tiny brk">{{ f.scanner_id }}</td></tr>{% endif %}
+        {% if f.fortify %}<tr><td class="k">{{ _('Fortify priority') }}</td><td>{{ f.fortify.folder|enum_label('severity') }}{% if f.fortify.impact is not none and f.fortify.likelihood is not none %} · {{ _('impact %(impact)s, likelihood %(likelihood)s', impact=f.fortify.impact, likelihood=f.fortify.likelihood) }}{% endif %}</td></tr>{% endif %}
+        <tr><td class="k">{{ _('First seen') }}</td><td>{{ nr(f.first_seen_day|ldate('yMMMd')) }}</td></tr>
+        {% if f.state == 'risk_accepted' and f.risk_acceptance %}
+        <tr><td class="k">{{ _('Risk acceptance') }}</td><td>
+            {% if f.risk_acceptance.approved_by %}{% trans name=f.risk_acceptance.approved_by %}Approved by {{ name }}{% endtrans %}{% if f.risk_acceptance.approver_role %} ({{ f.risk_acceptance.approver_role|enum_label('role') }}){% endif %}{% if f.ra_approved_day %} · {{ f.ra_approved_day|ldate('yMMMd') }}{% endif %}{% else %}{{ _('Approved by an automatic rule') }}{% endif %}
+            {% if f.ra_expires_day %}<br />{{ _('Valid until %(day)s', day=f.ra_expires_day|ldate('yMMMd')) }}{% else %}<br />{{ _('No end date') }}{% endif %}
+        </td></tr>
+        {% endif %}
+        {% if f.fortify_note %}<tr><td class="k">{{ _('Severity source') }}</td><td>{{ _('Scanner severity (InstanceSeverity)') }}</td></tr>{% endif %}
+    </table>
+    {% if f.state == 'false_positive' and f.false_positive %}
+    <p class="fl">{{ _('Justification') }}</p>
+    {% for para in f.false_positive.justification %}<p class="ft">{{ para }}</p>{% endfor %}
+    {% endif %}
+    {% if t.description %}<p class="fl">{{ _('Description') }}</p>{{ segments(t.description) }}{% endif %}
+    {% if t.recommendation %}
+    {{ fix_box(t.recommendation) }}
+    {% endif %}
+    {% if t.references %}<p class="fl">{{ _('References') }}</p>{% for url in t.references %}<p class="ft muted brk">{{ url }}</p>{% endfor %}{% endif %}
+    {% endfor %}
+    {% endif %}
+
+    <!-- ═══ Appendix A · Standards ═══ -->
+    <div class="page-break"></div>
+    <h2>{% trans letter=appendix.standards %}Appendix {{ letter }} — Standards{% endtrans %}</h2>
+    <p class="note">{{ _('The counts of this appendix are those of the findings held by the target.') }}</p>
+    <h3>{{ _('How the OWASP Top 10 2025 category was found') }}</h3>
+    <table class="dt">
+        <thead><tr><th>{{ _('Basis') }}</th><th class="n" style="width: 14%;">{{ _('Findings') }}</th></tr></thead>
+        <tbody>
+            <tr><td>{{ _('A third-party component (library or operating-system package): Software Supply Chain Failures') }}</td><td class="n">{{ owasp.sources.category or 0 }}</td></tr>
+            <tr><td>{{ _('The scanner\'s own OWASP Top 10 2025 tag') }}</td><td class="n">{{ owasp.sources.tag }}</td></tr>
+            <tr><td>{{ _('A tag of an earlier edition, translated to its 2025 category') }}</td><td class="n">{{ owasp.sources.edition }}</td></tr>
+            <tr><td>{{ _('The weakness (CWE) the scanner reports, through the 2025 CWE mapping') }}</td><td class="n">{{ owasp.sources.cwe }}</td></tr>
+            <tr><td>{{ _('Not mapped') }}</td><td class="n">{{ owasp.sources.unmapped }}</td></tr>
+        </tbody>
+    </table>
+    {% if standards.cwe_top25 %}<p>{% trans n=standards.cwe_top25 %}{{ n }} findings belong to a weakness in the MITRE CWE Top 25.{% endtrans %}</p>{% endif %}
+
+{% endblock %}
+
+{% block definition_rows %}
+        <tr><td class="k">{{ _('Baseline') }}</td><td>{{ _('The earlier point of the comparison: a report of the environment or one of its scan runs.') }}</td></tr>
+        <tr><td class="k">{{ _('Target') }}</td><td>{{ _('The later point of the comparison: the latest scan, a later report or a later scan run.') }}</td></tr>
+        <tr><td class="k">{{ bucket_labels.new }}</td><td>{{ _('Held by the target and not by the baseline. Reopened marks a finding that was fixed before, or reactivated by a later scan, and is open again.') }}</td></tr>
+        <tr><td class="k">{{ bucket_labels.fixed }}</td><td>{{ _('Held by the baseline and fixed at the target. A finding the target scan did not report is fixed only when that scan closed it or it was marked as mitigated.') }}</td></tr>
+        <tr><td class="k">{{ bucket_labels.changed }}</td><td>{{ _('Held by the baseline with another status at the target: risk accepted, false positive, out of scope, or open again.') }}</td></tr>
+        <tr><td class="k">{{ bucket_labels.ongoing }}</td><td>{{ _('Held by both points with the same status.') }}</td></tr>
+        <tr><td class="k">{{ bucket_labels.unseen_open }}</td><td>{{ _('Held by the baseline, not reported by the scan runs of the target and not fixed. A scan that covered only some paths, failed or arrived late closes nothing, so these findings are shown apart and never counted as fixed.') }}</td></tr>
+        <tr><td class="k">{{ _('Baseline states') }}</td><td>{{ _('The status of a finding at the baseline is the one in the data snapshot of the baseline report. When the baseline has none, it is worked out from the dates of risk acceptances, false-positive decisions, lifecycle events and scan runs; a † marks a finding for which no record dates a decision.') }}</td></tr>
+        <tr><td class="k">{{ _('Same finding') }}</td><td>{{ _('The same record in the dashboard. A scanner\'s own identifier is matched first, then the identity hash, so a finding that moved in the source code keeps its place. A finding deleted since the baseline is matched only through the baseline snapshot, by its scanner identifier and location.') }}</td></tr>
+        <tr><td class="k">{{ _('Severity') }}</td><td>{{ _('The rating the scanning tool gave the finding, normalised to Critical, High, Medium, Low and Info. The table is ordered by it.') }}</td></tr>
+        <tr><td class="k">{{ _('Overall risk level') }}</td><td>{{ _('Critical when an open Critical finding exists; otherwise High when an open High finding or an open finding in the CISA KEV catalogue exists; otherwise Medium when an open Medium finding exists; otherwise Low while any finding is open. Only open findings count.') }}</td></tr>
+        <tr><td class="k">{{ _('OWASP Top 10 2025') }}</td><td>{{ _('The category comes from the scanner\'s 2025 tag; failing that, from a tag of an earlier edition translated to its 2025 category; failing that, from the weakness (CWE) the scanner reports. A finding with several categories is counted under the first; a "+" after the code in a table means it has more, listed in its details. No earlier edition is named in this report.') }}</td></tr>
+        <tr><td class="k">{{ state_labels.open }}</td><td>{{ _('Reported by the scanner, and not closed, accepted or dismissed.') }}</td></tr>
+        <tr><td class="k">{{ state_labels.fixed }}</td><td>{{ _('No longer reported by the scanner, or marked as mitigated. The date it was closed is shown.') }}</td></tr>
+        <tr><td class="k">{{ state_labels.risk_accepted }}</td><td>{{ _('A named approver accepted the risk for a limited period. The approver, their role and the end date are shown.') }}</td></tr>
+        <tr><td class="k">{{ state_labels.false_positive }}</td><td>{{ _('Reviewed and judged not to be a real weakness. The reviewer\'s justification is shown.') }}</td></tr>
+        <tr><td class="k">{{ state_labels.out_of_scope }}</td><td>{{ _('Outside what the scan was meant to cover.') }}</td></tr>
+        <tr><td class="k">KEV</td><td>{{ _('Listed in the CISA Known Exploited Vulnerabilities catalogue, as of the day the report was generated.') }}</td></tr>
+        {% if has_fortify %}
+        <tr><td class="k">{{ _('Fortify priority') }}</td><td>{{ _('Fortify ranks each issue by its impact and likelihood into four folders: Critical, High, Medium and Low. This report prints that folder as the severity, and the table above counts the findings by folder.') }}</td></tr>
+        {% endif %}
+{% endblock %}

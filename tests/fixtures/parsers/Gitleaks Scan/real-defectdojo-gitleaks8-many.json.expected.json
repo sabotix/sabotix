@@ -1,0 +1,54 @@
+{
+  "parser": "Gitleaks Scan",
+  "source": "DefectDojo unittests/scans/gitleaks/gitleaks8_many.json@8b12d80ae30904fed44f5a84ff71f28da14bebaf (BSD-3-Clause)",
+  "checked_by_hand": "Four Gitleaks 8 results; the first two are the same aws-access-token secret at /conf/aws.tf:2 in two commits and are one finding. Secret values are obvious fakes (secretAWSsecret, a bare RSA header).",
+  "format_valid": true,
+  "scan_complete": true,
+  "count": 3,
+  "severities": {
+    "High": 2,
+    "Medium": 1
+  },
+  "findings": [
+    {
+      "unique_id_from_tool": "aws-access-token|/conf/aws.tf|2",
+      "title": "Hardcoded Secret: aws-access-token",
+      "severity": "High",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "/conf/aws.tf",
+      "line": 2
+    },
+    {
+      "unique_id_from_tool": "RSA-PK|conf/rsa.pk|57",
+      "title": "Hardcoded Secret: RSA-PK",
+      "severity": "High",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "conf/rsa.pk",
+      "line": 57
+    },
+    {
+      "unique_id_from_tool": "generic-api-key|tests/api.py|21",
+      "title": "Hardcoded Secret: generic-api-key",
+      "severity": "Medium",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "tests/api.py",
+      "line": 21
+    }
+  ],
+  "defectdojo": {
+    "test": "unittests/tools/test_gitleaks_parser.py::test_parse_file_from_version_8",
+    "count": 3,
+    "notes": [
+      "Equal."
+    ]
+  }
+}

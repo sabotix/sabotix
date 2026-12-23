@@ -1,0 +1,632 @@
+{% extends "base.html" %}
+{% import 'partials/components.html' as ui %}
+{% from 'partials/icons.html' import icon %}
+
+{% block title %}{{ product.name }} | {{ _('Product Details') }}{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column gap-3 mb-4">
+
+  <!-- Breadcrumb -->
+  <nav aria-label="{{ _('breadcrumb') }}" class="mb-1">
+    <ol class="breadcrumb small mb-0">
+      <li class="breadcrumb-item"><a href="{{ url_for('dashboard.list_products') }}" class="text-decoration-none text-muted">{{ _('Products') }}</a></li>
+      <li class="breadcrumb-item active text-body" aria-current="page">{{ product.name }}</li>
+    </ol>
+  </nav>
+
+  <!-- Header -->
+  <div class="d-flex justify-content-between align-items-start gap-3 flex-wrap">
+    <div>
+      <div class="d-flex align-items-center gap-2 mb-1">
+        <h1 class="mb-0 text-body d-flex align-items-center gap-2" style="font-size: 24px; font-weight: 700; letter-spacing: -0.025em;">
+          {{ icon('boxes', size=22, cls='text-primary') }}
+          <span>{{ product.name }}</span>
+        </h1>
+      </div>
+      {% if product.description %}
+      <p class="text-muted mb-0 small" style="font-size: 13px;">{{ product.description }}</p>
+      {% endif %}
+    </div>
+    <div class="d-flex gap-2 align-items-center flex-wrap">
+      {#- RPT-08: one PDF for every environment of every project in this Product. Admin, sec_admin, an owner of the
+          Product or of every one of its projects (services/scan_report_access.py); the route checks the same rule. -#}
+      {% if product_scan_report %}
+      <a href="{{ url_for('reports.scan_portfolio_report_new', product_type_id=product.id) }}" class="btn btn-sm btn-light border d-inline-flex align-items-center gap-1.5" style="height: 32px; font-size: 12px;" data-product-scan-report-entry
+         title="{{ _('One PDF scan report for every environment of every project in this product') }}">
+        {{ icon('file-text', size=14) }} {{ _('Product report') }}
+      </a>
+      {% endif %}
+      {#- AUD-01 part 6: a zip of audit evidence for this Product's projects, for those who own every one of them (or admin, sec_admin). -#}
+      {% if product_evidence_pack %}
+      <a href="{{ url_for('reports.scan_evidence_pack_new', product_type_id=product.id) }}" class="btn btn-sm btn-light border d-inline-flex align-items-center gap-1.5" style="height: 32px; font-size: 12px;" data-product-evidence-pack-entry
+         title="{{ _('A zip of the evidence an auditor asks for, for every project in this product and a period') }}">
+        {{ icon('archive', size=14) }} {{ _('Evidence pack') }}
+      </a>
+      {% endif %}
+      <a href="{{ url_for('dast_routing.index', product_type_id=product.id) }}" class="btn btn-sm btn-light border d-inline-flex align-items-center gap-1.5" style="height: 32px; font-size: 12px;">
+        {{ icon('git-fork', size=14) }} {{ _('DAST routing') }}
+        {% if dast_unrouted %}<span class="chip" style="font-size: 10.5px;" title="{{ ngettext('%(num)s open DAST finding no rule routes', '%(num)s open DAST findings no rule routes', dast_unrouted) }}">{{ dast_unrouted }}</span>{% endif %}
+      </a>
+      {#- SCANCFG-02: the Product's scan templates, which every Project of it inherits (read by its viewers, written by its maintainers and owners). -#}
+      <a href="{{ url_for('scan_definitions.product_templates', product_type_id=product.id) }}" class="btn btn-sm btn-light border d-inline-flex align-items-center gap-1.5" style="height: 32px; font-size: 12px;" data-product-scan-templates-link
+         title="{{ _('Scan settings written once for this product, which every project of it inherits') }}">
+        {{ icon('sliders-horizontal', size=14) }} {{ _('Scan templates') }}
+      </a>
+      <a href="{{ url_for('config.product_type_access', id=product.id) }}" class="btn btn-sm btn-light border d-inline-flex align-items-center gap-1.5" style="height: 32px; font-size: 12px;">
+        {{ icon('shield-check', size=14) }} {{ _('Access Management') }}
+      </a>
+      <button class="btn btn-sm btn-light border d-inline-flex align-items-center gap-1.5" data-bs-toggle="modal" data-bs-target="#editProductModal" style="height: 32px; font-size: 12px;">
+        {{ icon('sliders', size=14) }} {{ _('Settings') }}
+      </button>
+      <div class="d-flex align-items-center gap-1.5 ms-1">
+        {{ ui.grade_mark(stats.grade) }}
+      </div>
+    </div>
+  </div>
+
+  <!-- Global Metrics -->
+  <div class="row g-3">
+    <div class="col-6 col-md-3">
+      {{ ui.stat_card(label=_('Critical'), value=stats.critical, icon='flame', color='danger', subtitle=_('Critical findings')) }}
+    </div>
+    <div class="col-6 col-md-3">
+      {{ ui.stat_card(label=_('High'), value=stats.high, icon='triangle-alert', color='warning', subtitle=_('High findings')) }}
+    </div>
+    <div class="col-6 col-md-3">
+      {{ ui.stat_card(label=_('Active'), value=stats.active, icon='shield', color='info', subtitle=_('Total active backlog')) }}
+    </div>
+    <div class="col-6 col-md-3">
+      {{ ui.stat_card(label=_('Mitigated'), value=stats.mitigated, icon='circle-check', color='success', subtitle=_('Resolved findings')) }}
+    </div>
+  </div>
+
+  {# DAST-16: drawn only when the Product has DAST findings in this reader's scope or an upload with visit evidence. #}
+  {% if dast_metrics %}
+  <div class="card border rounded-3 overflow-hidden shadow-none bg-surface" style="border-color: var(--line-2) !important;" data-dast-metrics>
+    <div class="card-header bg-transparent d-flex align-items-center justify-content-between flex-wrap gap-2 px-3 py-2 border-bottom" style="min-height: 44px; border-color: var(--line-2) !important;">
+      <h2 class="mb-0 text-body d-flex align-items-center gap-2" style="font-size: 13.5px; font-weight: 600; letter-spacing: -0.01em;">
+        {{ icon('globe', size=14, cls='text-primary') }} {{ _('DAST by host') }}
+      </h2>
+      <div class="d-flex align-items-center gap-3">
+        {% if dast_metrics.trend %}
+        <span class="d-inline-flex align-items-center gap-2" data-dast-visited-trend>
+          <span class="small text-muted" style="font-size: 11.5px;">{{ ngettext('Visited URLs, last %(num)s upload', 'Visited URLs, last %(num)s uploads', dast_metrics.trend|length) }}</span>
+          {{ ui.sparkline(dast_metrics.trend_urls, w=72, h=22, color='var(--ink-3)', dot_color='var(--ink-2)') }}
+          <span class="m fw-semibold" style="font-size: 12.5px;">{{ dast_metrics.trend[-1].urls }}</span>
+        </span>
+        {% endif %}
+        {{ ui.chip(ngettext('%(num)s open DAST finding', '%(num)s open DAST findings', dast_metrics.open)) }}
+      </div>
+    </div>
+    {% if dast_metrics.hosts %}
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="bg-sunken">
+          <tr style="font-size: 10.5px;">
+            <th scope="col" class="ps-3">{{ _('Host') }}</th>
+            <th scope="col">{{ _('Last scan') }}</th>
+            <th scope="col">{{ _('Open findings') }}</th>
+            <th scope="col" class="text-center">{{ _('Routed') }}</th>
+            <th scope="col" class="text-center pe-3">{{ _('Unrouted') }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for h in dast_metrics.hosts %}
+          <tr data-dast-host="{{ h.host or '' }}">
+            <td class="ps-3 m" style="font-size: 12.5px;">{% if h.host %}{{ h.host }}{% else %}<span class="text-muted">{{ _('No web address') }}</span>{% endif %}</td>
+            <td class="small text-muted" style="font-size: 12px;">{% if h.last_scan %}{{ h.last_scan|ldate('yMMMd') }}{% else %}—{% endif %}</td>
+            <td>
+              <div class="d-flex align-items-center gap-2">
+                {{ ui.severity_mix(h.mix[0], h.mix[1], h.mix[2], h.mix[3]) }}
+                {% if h.info %}<span class="small text-muted" style="font-size: 11px;">{{ _('%(num)s info', num=h.info) }}</span>{% endif %}
+              </div>
+            </td>
+            <td class="text-center m" style="font-size: 12.5px;">{{ h.routed }}</td>
+            <td class="text-center pe-3 m" style="font-size: 12.5px;">{{ h.unrouted }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if dast_metrics.more_hosts %}
+    <div class="px-3 py-2 small text-muted border-top" style="border-color: var(--line-2) !important; font-size: 11.5px;">{{ ngettext('and %(num)s more host', 'and %(num)s more hosts', dast_metrics.more_hosts) }}</div>
+    {% endif %}
+    {% else %}
+    <div class="px-3 py-3 small text-muted" style="font-size: 12px;">{{ _('No DAST finding yet. The visited-URL count above comes from the last uploads.') }}</div>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  <!-- Aggregated Projects Table -->
+  <div class="card border rounded-3 overflow-hidden shadow-none bg-surface" style="border-color: var(--line-2) !important;">
+    <div class="card-header bg-transparent d-flex align-items-center justify-content-between px-3 py-2 border-bottom" style="min-height: 44px; border-color: var(--line-2) !important;">
+      <h2 class="mb-0 text-body d-flex align-items-center gap-2" style="font-size: 13.5px; font-weight: 600; letter-spacing: -0.01em;">
+        {{ icon('folder-tree', size=14, cls='text-primary') }} {{ _('Aggregated Projects') }}
+      </h2>
+      {{ ui.chip(ngettext('%(num)s Project', '%(num)s Projects', projects|length)) }}
+    </div>
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="bg-sunken">
+          <tr style="font-size: 10.5px;">
+            <th scope="col" class="ps-3">{{ _('Project Name') }}</th>
+            <th scope="col">{{ _('Owner') }}</th>
+            <th scope="col">{{ _('Developer') }}</th>
+            <th scope="col" class="text-center">{{ _('Active Issues') }}</th>
+            <th scope="col" class="text-center">{{ _('SLA Breaches') }}</th>
+            <th scope="col" class="text-end pe-3">{{ _('Actions') }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for proj in projects %}
+          <tr>
+            <td class="ps-3">
+              <div class="d-flex align-items-center gap-2">
+                {{ icon('folder-open', size=13, cls='text-primary opacity-75') }}
+                <a href="{{ url_for('projects.project_page', project_id=proj.info.id) }}" class="text-body fw-semibold text-decoration-none hover-primary" style="font-size: 13px;">
+                  {{ proj.info.name }}
+                </a>
+              </div>
+            </td>
+            <td class="small text-muted" style="font-size: 12px;">{{ _('Unassigned') if proj.info.contacts.manager in (None, '', 'Unassigned') else proj.info.contacts.manager }}</td>
+            <td class="small text-muted" style="font-size: 12px;">{{ _('Unassigned') if proj.info.contacts.technical in (None, '', 'Unassigned') else proj.info.contacts.technical }}</td>
+            <td class="text-center">
+              <span class="m fw-bold {% if proj.stats.active > 0 %}text-danger{% else %}text-muted{% endif %}" style="font-size: 13px;">
+                {{ proj.stats.active }}
+              </span>
+            </td>
+            <td class="text-center">
+              {% if proj.stats.breaches > 0 %}
+              <span class="u px-2 py-0.5 rounded text-danger fw-bold" style="font-size: 11px; background: color-mix(in oklab, var(--sev-critical) 10%, var(--surface));">
+                {{ proj.stats.breaches }}
+              </span>
+              {% else %}
+              <span class="m text-success" style="font-size: 12px;">0</span>
+              {% endif %}
+            </td>
+            <td class="text-end pe-3">
+              <button class="btn btn-sm btn-light border py-0 px-2 me-1 d-inline-flex align-items-center gap-1" data-bs-toggle="modal" data-bs-target="#editProjectModal{{ proj.info.id }}" style="height: 26px; font-size: 11.5px;">
+                {{ icon('sliders', size=11) }} <span>{{ _('Settings') }}</span>
+              </button>
+              <a href="{{ url_for('projects.project_page', project_id=proj.info.id) }}" class="btn btn-sm btn-light border py-0 px-2 d-inline-flex align-items-center gap-1" style="height: 26px; font-size: 11.5px;">
+                <span>{{ _('View') }}</span> {{ icon('arrow-right', size=11) }}
+              </a>
+            </td>
+          </tr>
+          {% else %}
+          <tr>
+            <td colspan="6" class="text-center py-4">
+              {{ ui.empty_state(icon='folder', title=_('No projects associated'), message=_('No projects are currently assigned to this product.')) }}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<!-- MODALS -->
+
+<!-- Edit Product Settings Modal -->
+<div class="modal fade" id="editProductModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-scrollable">
+    <div class="modal-content border shadow-none" style="border-color: var(--line) !important; border-radius: var(--radius-lg);">
+      <div class="modal-header px-4 py-3 bg-sunken border-bottom" style="border-color: var(--line-2) !important;">
+        <h5 class="modal-title fw-bold text-body d-flex align-items-center gap-2" style="font-size: 15px;">
+          {{ icon('sliders', size=15, cls='text-primary') }}
+          <span>{{ _('Product Settings: %(name)s', name=product.name) }}</span>
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ _('Close') }}"></button>
+      </div>
+      <form action="{{ url_for('dashboard.update_product_detail', product_type_id=product.id) }}" method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="modal-body p-4">
+          <span class="u text-primary d-block mb-2">{{ _('Metadata') }}</span>
+          <div class="row g-3 mb-4">
+            <div class="col-md-12">
+              <label class="form-label fw-semibold small">{{ _('Product Name') }}</label>
+              <input type="text" class="form-control" name="name" value="{{ product.name }}" required>
+            </div>
+            <div class="col-md-12">
+              <label class="form-label fw-semibold small">{{ _('Description') }}</label>
+              <textarea class="form-control" name="description" rows="3">{{ product.description or '' }}</textarea>
+            </div>
+          </div>
+
+          <!-- SLA Configurations -->
+          <span class="u text-primary d-block mb-1">{{ _('Default Product SLAs (Days)') }}</span>
+          <p class="text-muted small mb-3" style="font-size: 12px;">{{ _('Overrides global instance SLAs for all associated component projects.') }}</p>
+          <div class="row g-3 mb-4">
+            {% for sev in ['Critical', 'High', 'Medium', 'Low', 'Info'] %}
+            <div class="col">
+              <label class="form-label fw-semibold small {{ sev|severity_class('text') }}">{{ sev|enum_label('severity') }}</label>
+              {% set prod_val = product_slas.get(sev) %}
+              {% set glob_val = global_slas.get(sev) %}
+              <input type="number" class="form-control sla-input" name="sla_{{ sev|lower }}"
+                     value="{{ prod_val if prod_val is not none else glob_val }}"
+                     placeholder="{{ _('Days') }}">
+              {% if prod_val is none %}
+                <small class="text-muted d-flex align-items-center gap-1 mt-1 inherited-info" style="font-size: 10px;">{{ icon('info', size=10) }} {{ _('Global Default') }}</small>
+              {% endif %}
+            </div>
+            {% endfor %}
+          </div>
+
+          <!-- AI Review -->
+          <span class="u text-primary d-block mb-1">{{ _('AI Review') }}</span>
+          <div class="p-2.5 rounded border mb-3 text-muted d-flex align-items-start gap-2" style="background: var(--sunken); border-color: var(--line-2) !important; font-size: 12px; line-height: 1.45;">
+            {{ icon('info', size=14, cls='text-primary flex-shrink-0 mt-0.5') }}
+            <div>
+              {% trans %}AI Review automatically validates False Positive and Risk Accepted decisions using an LLM. Set to <strong>Use Global Setting</strong> to follow the system-wide toggle in Configuration.{% endtrans %}
+            </div>
+          </div>
+          <div class="mb-2">
+            <label class="form-label fw-semibold small">{{ _('AI Review for this product') }}</label>
+            <select class="form-select" name="ai_review_enabled">
+              <option value="" {% if product.ai_review_enabled is none %}selected{% endif %}>{{ _('Use Global Setting') }}</option>
+              <option value="1" {% if product.ai_review_enabled == true %}selected{% endif %}>{{ _('Enabled') }}</option>
+              <option value="0" {% if product.ai_review_enabled == false %}selected{% endif %}>{{ _('Disabled') }}</option>
+            </select>
+          </div>
+
+          <!-- Default Product Risk Context for Prioritization -->
+          <span class="u text-primary d-block mb-1">{{ _('Default Product Risk Context') }}</span>
+          <div class="p-2.5 rounded border mb-3 text-muted d-flex align-items-start gap-2" style="background: var(--sunken); border-color: var(--line-2) !important; font-size: 12px; line-height: 1.45;">
+            {{ icon('shield', size=14, cls='text-primary flex-shrink-0 mt-0.5') }}
+            <div>
+              {{ _('Default Risk Context for this product. Associated component projects can inherit these settings to drive prioritization scoring automatically.') }}
+            </div>
+          </div>
+          <div class="row g-3 mb-4">
+            <div class="col-md-6">
+              <label class="form-label fw-semibold small">{{ _('Business Criticality') }}</label>
+              <select class="form-select" name="criticality">
+                <option value="none"      {% if not product.criticality or product.criticality == 'none' %}selected{% endif %}>{{ 'none'|enum_label('criticality') }}</option>
+                <option value="very_low"  {% if product.criticality == 'very_low'  %}selected{% endif %}>{{ 'very_low'|enum_label('criticality') }}</option>
+                <option value="low"       {% if product.criticality == 'low'        %}selected{% endif %}>{{ 'low'|enum_label('criticality') }}</option>
+                <option value="medium"    {% if product.criticality == 'medium'     %}selected{% endif %}>{{ 'medium'|enum_label('criticality') }}</option>
+                <option value="high"      {% if product.criticality == 'high'       %}selected{% endif %}>{{ 'high'|enum_label('criticality') }}</option>
+                <option value="very_high" {% if product.criticality == 'very_high'  %}selected{% endif %}>{{ 'very_high'|enum_label('criticality') }}</option>
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold small">{{ _('Data Classification') }}</label>
+              <select class="form-select" name="data_classification">
+                <option value="public"       {% if product.data_classification == 'public'       %}selected{% endif %}>{{ _('Public — no sensitivity') }}</option>
+                <option value="internal"     {% if not product.data_classification or product.data_classification == 'internal' %}selected{% endif %}>{{ _('Internal — limited audience') }}</option>
+                <option value="confidential" {% if product.data_classification == 'confidential' %}selected{% endif %}>{{ _('Confidential — restricted') }}</option>
+                <option value="secret"       {% if product.data_classification == 'secret'       %}selected{% endif %}>{{ _('Secret — highly sensitive') }}</option>
+              </select>
+            </div>
+
+            <div class="col-12">
+              <label class="form-label fw-semibold small">{{ _('Compliance Scope') }}</label>
+              <div class="d-flex flex-wrap gap-3 mt-1">
+                {% set prod_compliance = product.compliance_scope or [] %}
+                {% for fw in [('pci', 'PCI-DSS'), ('hipaa', 'HIPAA'), ('gdpr', 'GDPR'), ('sox', 'SOX'), ('iso27001', 'ISO 27001'), ('fedramp', 'FedRAMP'), ('nist', 'NIST')] %}
+                <div class="form-check form-check-inline">
+                  <input class="form-check-input" type="checkbox" name="compliance_scope"
+                         value="{{ fw[0] }}" id="prod_comp_{{ fw[0] }}"
+                         {% if fw[0] in prod_compliance %}checked{% endif %}>
+                  <label class="form-check-label small" for="prod_comp_{{ fw[0] }}" lang="en">{{ fw[1] }}</label>
+                </div>
+                {% endfor %}
+              </div>
+            </div>
+
+            <div class="col-md-4">
+              <div class="form-check form-switch">
+                <input class="form-check-input" type="checkbox" name="has_auth" value="1"
+                       id="prod_has_auth"
+                       {% if product.has_auth %}checked{% endif %}>
+                <label class="form-check-label small fw-semibold" for="prod_has_auth">
+                  {{ _('Handles Auth') }}
+                </label>
+              </div>
+            </div>
+            <div class="col-md-4">
+              <div class="form-check form-switch">
+                <input class="form-check-input" type="checkbox" name="external_audience" value="1"
+                       id="prod_ext_audience"
+                       {% if product.external_audience %}checked{% endif %}>
+                <label class="form-check-label small fw-semibold" for="prod_ext_audience">{{ _('External Audience') }}</label>
+              </div>
+            </div>
+            <div class="col-md-4">
+              <div class="form-check form-switch">
+                <input class="form-check-input" type="checkbox" name="internet_accessible" value="1"
+                       id="prod_internet"
+                       {% if product.internet_accessible %}checked{% endif %}>
+                <label class="form-check-label small fw-semibold" for="prod_internet">{{ _('Internet Accessible') }}</label>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Clone Token Override (Scans) -->
+        <div class="px-4 pb-3">
+          <span class="u text-primary d-block mb-1">{{ icon('key', size=13) }} {{ _('SCM Clone Token Override') }}</span>
+          <div class="alert alert-light border small py-2 px-3 mb-2 d-flex align-items-start gap-2" style="font-size: 0.76rem;">
+            {{ icon('info', size=13, cls='text-primary flex-shrink-0 mt-0.5') }}
+            <span>
+              {{ _('Override the global SCM token for scans of all projects in this product. Individual projects can still override this with their own token.') }}
+            </span>
+          </div>
+          <div class="row g-2 align-items-end">
+            <div class="col-md-8">
+              <label class="form-label small fw-semibold text-muted mb-1" for="clone_token_product_{{ product.id }}">{{ _('Clone Token') }}</label>
+              <input type="password" class="form-control form-control-sm" id="clone_token_product_{{ product.id }}"
+                     name="clone_token" autocomplete="new-password"
+                     value=""
+                     placeholder="{{ _('Set — leave blank to keep') if has_clone_token else _('Leave empty to use global token') }}">
+            </div>
+            <div class="col-md-4 d-flex align-items-center">
+              {% if has_clone_token %}
+              <div class="form-check">
+                <input class="form-check-input" type="checkbox" id="clear_clone_token_product_{{ product.id }}" name="clear_clone_token" value="1">
+                <label class="form-check-label small fw-semibold" for="clear_clone_token_product_{{ product.id }}">{{ _('Clear token') }}</label>
+              </div>
+              {% else %}
+              <span class="badge bg-light text-muted border small">{{ _('Using global token') }}</span>
+              {% endif %}
+            </div>
+          </div>
+          {#- ISSUE-AUTOBIND-01 part C: the Product's default issue target (admin, sec_admin). Its fields belong to the
+              hidden #issueBindingForm below (the `form` attribute), never to this form; its buttons act at once. -#}
+          {% if issue_default_card %}
+          <div class="mt-4">
+            {% with section=issue_default_card %}{% include 'issue_target_defaults/_card.html' %}{% endwith %}
+          </div>
+          {% endif %}
+        </div>
+
+        <div class="modal-footer px-4 py-3 bg-sunken border-top" style="border-color: var(--line-2) !important;">
+          <button type="button" class="btn btn-sm btn-light border" data-bs-dismiss="modal">{{ _('Cancel') }}</button>
+          <button type="submit" class="btn btn-sm btn-primary px-3 fw-semibold">{{ _('Save Settings') }}</button>
+        </div>
+      </form>
+      {% if issue_default_card %}
+      <form id="issueBindingForm" method="POST" action="{{ issue_default_card.urls.save }}" data-issue-binding-form hidden>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      </form>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+{% for proj in projects %}
+<!-- Edit Project Settings Modal -->
+<div class="modal fade" id="editProjectModal{{ proj.info.id }}" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-scrollable">
+    <div class="modal-content border shadow-none" style="border-color: var(--line) !important; border-radius: var(--radius-lg);">
+      <div class="modal-header px-4 py-3 bg-sunken border-bottom" style="border-color: var(--line-2) !important;">
+        <h5 class="modal-title fw-bold text-body d-flex align-items-center gap-2" style="font-size: 15px;">
+          {{ icon('sliders', size=15, cls='text-primary') }}
+          <span>{{ _('Project Settings: %(name)s', name=proj.info.name) }}</span>
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ _('Close') }}"></button>
+      </div>
+      <form action="{{ url_for('projects.update_project_settings', project_id=proj.info.id) }}" method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="modal-body p-4">
+          <!-- Deduplication Configurations -->
+          <span class="u text-primary d-block mb-1">{{ _('Deduplication Settings') }}</span>
+          <div class="p-2.5 rounded border mb-3 text-muted d-flex align-items-start gap-2" style="background: var(--sunken); border-color: var(--line-2) !important; font-size: 12px; line-height: 1.45;">
+            {{ icon('info', size=14, cls='text-primary flex-shrink-0 mt-0.5') }}
+            <div>
+              {{ _('Deduplication prevents the same vulnerability from being counted multiple times across scans.') }}
+            </div>
+          </div>
+          <div class="p-3 rounded border bg-sunken mb-4" style="border-color: var(--line-2) !important;">
+            <div class="row g-3 align-items-center">
+              <div class="col-md-4">
+                <div class="form-check form-switch">
+                  <input class="form-check-input" type="checkbox" id="dedup_enabled{{ proj.info.id }}" name="dedup_enabled" {% if proj.info.dedup_enabled %}checked{% endif %} onchange="toggleDedupFields(this, '{{ proj.info.id }}')">
+                  <label class="form-check-label fw-semibold small" for="dedup_enabled{{ proj.info.id }}">{{ _('Enable Deduplication') }}</label>
+                </div>
+              </div>
+              <div class="col-md-4" id="dedupScopeWrapper{{ proj.info.id }}" style="{% if not proj.info.dedup_enabled %}opacity: 0.5; pointer-events: none;{% endif %} transition: all 0.2s ease;">
+                <label class="form-label small fw-semibold text-muted mb-1" style="font-size: 11px;">{{ _('Deduplication Scope') }}</label>
+                <select class="form-select form-select-sm" name="dedup_scope">
+                  <option value="environment" {% if proj.info.dedup_scope == 'environment' %}selected{% endif %}>{{ _('Environment Scope') }}</option>
+                  <option value="product" {% if proj.info.dedup_scope == 'product' %}selected{% endif %}>{{ _('Project Scope') }}</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- AI Review -->
+          <span class="u text-primary d-block mb-1">{{ _('AI Review Mode') }}</span>
+          <div class="mb-4">
+            <div class="btn-group w-100" role="group" aria-label="{{ _('AI Review toggle') }}">
+              <input type="radio" class="btn-check" name="ai_review_enabled" id="ai_global{{ proj.info.id }}" value="" {% if proj.info.ai_review_enabled is none %}checked{% endif %} autocomplete="off">
+              <label class="btn btn-outline-secondary fw-semibold py-1.5" style="font-size: 12px;" for="ai_global{{ proj.info.id }}">{{ _('Use Global Setting') }}</label>
+
+              <input type="radio" class="btn-check" name="ai_review_enabled" id="ai_enabled{{ proj.info.id }}" value="1" {% if proj.info.ai_review_enabled == true %}checked{% endif %} autocomplete="off">
+              <label class="btn btn-outline-success fw-semibold py-1.5" style="font-size: 12px;" for="ai_enabled{{ proj.info.id }}">{{ _('Enabled') }}</label>
+
+              <input type="radio" class="btn-check" name="ai_review_enabled" id="ai_disabled{{ proj.info.id }}" value="0" {% if proj.info.ai_review_enabled == false %}checked{% endif %} autocomplete="off">
+              <label class="btn btn-outline-danger fw-semibold py-1.5" style="font-size: 12px;" for="ai_disabled{{ proj.info.id }}">{{ _('Disabled') }}</label>
+            </div>
+          </div>
+
+          <!-- Risk Context for Prioritization -->
+          <div class="d-flex align-items-center justify-content-between mb-2">
+            <span class="u text-primary">{{ _('Risk Context') }}</span>
+            <div class="form-check form-switch mb-0">
+              <input class="form-check-input" type="checkbox" name="inherit_risk_context" value="1"
+                     id="inherit_risk_{{ proj.info.id }}"
+                     {% if proj.info.inherit_risk_context %}checked{% endif %}
+                     onchange="toggleRiskInheritance(this, '{{ proj.info.id }}')">
+              <label class="form-check-label small fw-semibold text-body" for="inherit_risk_{{ proj.info.id }}">
+                {{ _('Inherit from Product (%(name)s)', name=product.name) }}
+              </label>
+            </div>
+          </div>
+          <div id="riskInheritedAlert{{ proj.info.id }}" class="alert alert-light border small py-2 px-3 mb-3 d-flex align-items-center gap-2" style="font-size: 0.78rem; {% if not proj.info.inherit_risk_context %}display: none !important;{% endif %}">
+            {{ icon('link-2', size=14, cls='text-primary flex-shrink-0') }}
+            <span>
+              {% trans name=product.name,
+                       crit=proj.info.criticality|enum_label('criticality', default=proj.info.criticality|replace('_', ' ')|title),
+                       data=proj.info.data_classification|enum_label('data_classification', default=proj.info.data_classification|replace('_', ' ')|title),
+                       comp=proj.info.compliance_scope|join(', ') if proj.info.compliance_scope else _('none'),
+                       auth=_('yes') if proj.info.has_auth else _('no'),
+                       ext=_('yes') if proj.info.external_audience else _('no'),
+                       inet=_('yes') if proj.info.internet_accessible else _('no') %}Inheriting risk context from <strong>{{ name }}</strong>. Effective context: <strong>{{ crit }}</strong>, <strong>{{ data }}</strong>, compliance <strong>{{ comp }}</strong>, auth <strong>{{ auth }}</strong>, external audience <strong>{{ ext }}</strong>, internet accessible <strong>{{ inet }}</strong>. Values below are preserved project overrides and take effect if inheritance is disabled.{% endtrans %}
+            </span>
+          </div>
+          <div id="riskContextWrapper{{ proj.info.id }}" class="row g-3 mb-4" style="{% if proj.info.inherit_risk_context %}opacity: 0.65; pointer-events: none;{% endif %} transition: opacity 0.2s ease;">
+            <div class="col-md-6">
+              <label class="form-label fw-semibold small">{{ _('Business Criticality') }}</label>
+              <select class="form-select" name="criticality">
+                <option value="none"      {% if not proj.info.raw_criticality or proj.info.raw_criticality == 'none' %}selected{% endif %}>{{ 'none'|enum_label('criticality') }}</option>
+                <option value="very_low"  {% if proj.info.raw_criticality == 'very_low'  %}selected{% endif %}>{{ 'very_low'|enum_label('criticality') }}</option>
+                <option value="low"       {% if proj.info.raw_criticality == 'low'        %}selected{% endif %}>{{ 'low'|enum_label('criticality') }}</option>
+                <option value="medium"    {% if proj.info.raw_criticality == 'medium'     %}selected{% endif %}>{{ 'medium'|enum_label('criticality') }}</option>
+                <option value="high"      {% if proj.info.raw_criticality == 'high'       %}selected{% endif %}>{{ 'high'|enum_label('criticality') }}</option>
+                <option value="very_high" {% if proj.info.raw_criticality == 'very_high'  %}selected{% endif %}>{{ 'very_high'|enum_label('criticality') }}</option>
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold small">{{ _('Data Classification') }}</label>
+              <select class="form-select" name="data_classification">
+                <option value="public"       {% if proj.info.raw_data_classification == 'public'       %}selected{% endif %}>{{ _('Public — no sensitivity') }}</option>
+                <option value="internal"     {% if not proj.info.raw_data_classification or proj.info.raw_data_classification == 'internal' %}selected{% endif %}>{{ _('Internal — limited audience') }}</option>
+                <option value="confidential" {% if proj.info.raw_data_classification == 'confidential' %}selected{% endif %}>{{ _('Confidential — restricted') }}</option>
+                <option value="secret"       {% if proj.info.raw_data_classification == 'secret'       %}selected{% endif %}>{{ _('Secret — highly sensitive') }}</option>
+              </select>
+            </div>
+
+            <div class="col-12">
+              <label class="form-label fw-semibold small">{{ _('Compliance Scope') }}</label>
+              <div class="d-flex flex-wrap gap-3 mt-1">
+                {% set active_compliance = proj.info.raw_compliance_scope or [] %}
+                {% for fw in [('pci', 'PCI-DSS'), ('hipaa', 'HIPAA'), ('gdpr', 'GDPR'), ('sox', 'SOX'), ('iso27001', 'ISO 27001'), ('fedramp', 'FedRAMP'), ('nist', 'NIST')] %}
+                <div class="form-check form-check-inline">
+                  <input class="form-check-input" type="checkbox" name="compliance_scope"
+                         value="{{ fw[0] }}" id="comp_{{ fw[0] }}_{{ proj.info.id }}"
+                         {% if fw[0] in active_compliance %}checked{% endif %}>
+                  <label class="form-check-label small" for="comp_{{ fw[0] }}_{{ proj.info.id }}" lang="en">{{ fw[1] }}</label>
+                </div>
+                {% endfor %}
+              </div>
+            </div>
+
+            <div class="col-md-4">
+              <div class="form-check form-switch">
+                <input class="form-check-input" type="checkbox" name="has_auth" value="1"
+                       id="has_auth_{{ proj.info.id }}"
+                       {% if proj.info.raw_has_auth %}checked{% endif %}>
+                <label class="form-check-label small fw-semibold" for="has_auth_{{ proj.info.id }}">
+                  {{ _('Handles Auth') }}
+                </label>
+              </div>
+            </div>
+            <div class="col-md-4">
+              <div class="form-check form-switch">
+                <input class="form-check-input" type="checkbox" name="external_audience" value="1"
+                       id="ext_audience_{{ proj.info.id }}"
+                       {% if proj.info.raw_external_audience %}checked{% endif %}>
+                <label class="form-check-label small fw-semibold" for="ext_audience_{{ proj.info.id }}">{{ _('External Audience') }}</label>
+              </div>
+            </div>
+            <div class="col-md-4">
+              <div class="form-check form-switch">
+                <input class="form-check-input" type="checkbox" name="internet_accessible" value="1"
+                       id="internet_{{ proj.info.id }}"
+                       {% if proj.info.raw_internet_accessible %}checked{% endif %}>
+                <label class="form-check-label small fw-semibold" for="internet_{{ proj.info.id }}">{{ _('Internet Accessible') }}</label>
+              </div>
+            </div>
+          </div>
+
+          <!-- SLA Overrides -->
+          <span class="u text-primary d-block mb-2">{{ _('SLA Configurations (Days)') }}</span>
+          <div class="row g-3">
+            {% set current_overrides = {} %}
+            {% for s in all_slas if s.product_id == proj.info.id %}
+              {% if current_overrides.update({s.severity: s.days}) %}{% endif %}
+            {% endfor %}
+            
+            {% for sev in ['Critical', 'High', 'Medium', 'Low', 'Info'] %}
+            <div class="col">
+              <label class="form-label fw-semibold small {{ sev|severity_class('text') }}">{{ sev|enum_label('severity') }}</label>
+              {% set proj_val = current_overrides.get(sev) %}
+              {% set inherited_val = inherited_slas.get(sev) %}
+              <input type="number" class="form-control sla-input" name="sla_{{ sev|lower }}" 
+                     value="{{ proj_val if proj_val is not none else (inherited_val if inherited_val is not none else '') }}" 
+                     placeholder="{{ _('Days') }}">
+              {% if proj_val is none %}
+                <small class="text-muted d-flex align-items-center gap-1 mt-1 inherited-info" style="font-size: 10px;">{{ icon('info', size=10) }} {{ _('Inherited') }}</small>
+              {% else %}
+                <small class="text-muted d-block mt-1" style="font-size: 10px;">{% if inherited_val is not none %}{{ _('Inherits %(days)s', days=inherited_val) }}{% else %}{{ _('Inherits no SLA') }}{% endif %}</small>
+              {% endif %}
+            </div>
+            {% endfor %}
+          </div>
+          <div class="form-text">{{ _('A value equal to the inherited one is not stored. Enter the inherited value, or clear the field, to follow the product or global SLA again.') }}</div>
+        </div>
+        <div class="modal-footer px-4 py-3 bg-sunken border-top" style="border-color: var(--line-2) !important;">
+          <button type="button" class="btn btn-sm btn-light border" data-bs-dismiss="modal">{{ _('Cancel') }}</button>
+          <button type="submit" class="btn btn-sm btn-primary px-3 fw-semibold">{{ _('Save Settings') }}</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endfor %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+function toggleDedupFields(checkbox, projId) {
+  const scope = document.getElementById('dedupScopeWrapper' + projId);
+  if (scope) {
+    if (checkbox.checked) {
+      scope.style.opacity = '1';
+      scope.style.pointerEvents = 'auto';
+    } else {
+      scope.style.opacity = '0.5';
+      scope.style.pointerEvents = 'none';
+    }
+  }
+}
+
+function toggleRiskInheritance(checkbox, projId) {
+  const wrapper = document.getElementById('riskContextWrapper' + projId);
+  const alertBox = document.getElementById('riskInheritedAlert' + projId);
+  if (checkbox.checked) {
+    if (wrapper) {
+      wrapper.style.opacity = '0.65';
+      wrapper.style.pointerEvents = 'none';
+    }
+    if (alertBox) {
+      alertBox.style.setProperty('display', 'flex', 'important');
+    }
+  } else {
+    if (wrapper) {
+      wrapper.style.opacity = '1';
+      wrapper.style.pointerEvents = 'auto';
+    }
+    if (alertBox) {
+      alertBox.style.setProperty('display', 'none', 'important');
+    }
+  }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  document.querySelectorAll('.sla-input').forEach(input => {
+    input.addEventListener('input', (e) => {
+      const parent = e.target.parentElement;
+      const info = parent ? parent.querySelector('.inherited-info') : null;
+      if (info) {
+        info.style.display = 'none';
+      }
+    });
+  });
+});
+</script>
+{% endblock %}

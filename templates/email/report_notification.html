@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f4f4f4;
+            margin: 0;
+            padding: 20px;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .container {
+            max-width: 650px;
+            margin: 0 auto;
+            background-color: #1a1a1a;
+            border: 1px solid #333;
+            border-radius: 8px;
+            overflow: hidden;
+            color: #ffffff;
+        }
+
+        .header {
+            padding: 30px;
+            border-bottom: 2px solid #007bff;
+        }
+
+        .header h2 {
+            margin: 0;
+            color: #007bff;
+            font-size: 24px;
+            font-weight: bold;
+        }
+
+        .content {
+            padding: 35px;
+        }
+
+        .alert-box {
+            background: #222222;
+            border: 1px solid #444444;
+            color: #ffffff;
+            padding: 20px;
+            margin-bottom: 30px;
+            border-radius: 8px;
+            font-size: 15px;
+            line-height: 1.6;
+        }
+
+        .report-title {
+            color: #007bff;
+            font-weight: 800;
+            display: block;
+            font-size: 20px;
+            margin-top: 8px;
+        }
+
+        .btn-container {
+            text-align: center;
+            margin: 30px 0;
+        }
+
+        .btn {
+            display: inline-block;
+            background: #007bff;
+            color: #ffffff !important;
+            padding: 12px 30px;
+            text-decoration: none;
+            border-radius: 4px;
+            font-weight: bold;
+        }
+
+        .footer {
+            padding: 30px;
+            border-top: 1px solid #333;
+            font-size: 12px;
+            color: #888;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="header">
+            <h2>{{ _('Security Operations Center') }}</h2>
+        </div>
+        <div class="content">
+            <div class="alert-box">
+                {{ intro_text }}
+                <span class="report-title">{{ report_name }}</span>
+            </div>
+
+            <p style="font-size: 15px; line-height: 1.6; color: #ccc;">
+                {{ body_text }}
+            </p>
+            {% if dast_line %}
+            <p style="font-size: 15px; line-height: 1.6; color: #ccc;" data-dast-line>
+                {{ dast_line }}
+            </p>
+            {% endif %}
+
+            <p style="font-size: 13px; color: #888; margin-top: 20px;">
+                {{ _('Please find the detailed report attached to this email in PDF format.') }}
+            </p>
+        </div>
+        <div class="footer">
+            <p>{% trans site=site_name %}This is an automated security report from {{ site }}. Please do not reply to this email.{% endtrans %}</p>
+        </div>
+    </div>
+</body>
+
+</html>

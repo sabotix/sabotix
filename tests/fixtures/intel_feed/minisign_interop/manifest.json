@@ -1,0 +1,17 @@
+{
+ "attribution": "attribution.json",
+ "created_at": "2026-09-30T12:54:42Z",
+ "feed": "secops-intel",
+ "files": [
+  {"media_type": "application/json", "path": "attribution.json",
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", "size": 0},
+  {"media_type": "application/json", "path": "kev/known_exploited_vulnerabilities.json",
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", "size": 0}
+ ],
+ "format_version": 1,
+ "kind": "snapshot",
+ "not_after": "2026-11-29T12:54:42Z",
+ "producer": {"name": "minisign-interop", "version": "manual"},
+ "sections": {"kev": {"files": ["kev/known_exploited_vulnerabilities.json"], "kind": "full"}},
+ "sequence": 1
+}

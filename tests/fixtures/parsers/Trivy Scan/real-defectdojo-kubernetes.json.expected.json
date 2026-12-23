@@ -1,0 +1,133 @@
+{
+  "parser": "Trivy Scan",
+  "source": "DefectDojo unittests/scans/trivy/kubernetes.json@8b12d80ae30904fed44f5a84ff71f28da14bebaf (BSD-3-Clause)",
+  "checked_by_hand": "trivy k8s JSON before 0.42 (ClusterName, Vulnerabilities and Misconfigurations lists of resources; PARSE-12). Vulnerabilities: 2 image resources (default/Deployment/redis-follower, gb-redis-follower:v2; default/Deployment/redis-leader, redis:6.0.5), 5 each: CVE-2020-27350 apt MEDIUM, CVE-2011-3374 apt LOW, CVE-2019-18276 bash LOW, CVE-2021-37600 and CVE-2022-0563 bsdutils LOW. Misconfigurations: 4 config resources; the two Deployments fail KSV001 MEDIUM, KSV003 LOW, KSV011 LOW, KSV012 MEDIUM, KSV014 LOW each, the two Services fail nothing (MisconfSummary only). 20 findings, 6 Medium and 14 Low; every one is on its resource (file_path namespace/kind/name, identity k8s|<resource>|...). No resource carries Error, so the report is complete.",
+  "format_valid": true,
+  "scan_complete": true,
+  "count": 20,
+  "severities": {
+    "Low": 14,
+    "Medium": 6
+  },
+  "findings": [
+    {
+      "unique_id_from_tool": "k8s|default/Deployment/redis-follower|gcr.io/google_samples/gb-redis-follower (debian 10.4)|CVE-2020-27350|apt",
+      "title": "apt - CVE-2020-27350",
+      "severity": "Medium",
+      "cve": "CVE-2020-27350",
+      "cwe": "",
+      "component_name": "apt",
+      "component_version": "1.8.2.1",
+      "file_path": "default/Deployment/redis-follower",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "k8s|default/Deployment/redis-follower|gcr.io/google_samples/gb-redis-follower (debian 10.4)|CVE-2011-3374|apt",
+      "title": "apt - CVE-2011-3374",
+      "severity": "Low",
+      "cve": "CVE-2011-3374",
+      "cwe": "",
+      "component_name": "apt",
+      "component_version": "1.8.2.1",
+      "file_path": "default/Deployment/redis-follower",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "k8s|default/Deployment/redis-follower|gcr.io/google_samples/gb-redis-follower (debian 10.4)|CVE-2019-18276|bash",
+      "title": "bash - CVE-2019-18276",
+      "severity": "Low",
+      "cve": "CVE-2019-18276",
+      "cwe": "",
+      "component_name": "bash",
+      "component_version": "5.0-4",
+      "file_path": "default/Deployment/redis-follower",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "k8s|default/Deployment/redis-follower|gcr.io/google_samples/gb-redis-follower (debian 10.4)|CVE-2021-37600|bsdutils",
+      "title": "bsdutils - CVE-2021-37600",
+      "severity": "Low",
+      "cve": "CVE-2021-37600",
+      "cwe": "",
+      "component_name": "bsdutils",
+      "component_version": "2.33.1-0.1",
+      "file_path": "default/Deployment/redis-follower",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "k8s|default/Deployment/redis-follower|gcr.io/google_samples/gb-redis-follower (debian 10.4)|CVE-2022-0563|bsdutils",
+      "title": "bsdutils - CVE-2022-0563",
+      "severity": "Low",
+      "cve": "CVE-2022-0563",
+      "cwe": "",
+      "component_name": "bsdutils",
+      "component_version": "2.33.1-0.1",
+      "file_path": "default/Deployment/redis-follower",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "k8s|default/Deployment/redis-leader|docker.io/redis (debian 10.4)|CVE-2020-27350|apt",
+      "title": "apt - CVE-2020-27350",
+      "severity": "Medium",
+      "cve": "CVE-2020-27350",
+      "cwe": "",
+      "component_name": "apt",
+      "component_version": "1.8.2.1",
+      "file_path": "default/Deployment/redis-leader",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "k8s|default/Deployment/redis-leader|docker.io/redis (debian 10.4)|CVE-2011-3374|apt",
+      "title": "apt - CVE-2011-3374",
+      "severity": "Low",
+      "cve": "CVE-2011-3374",
+      "cwe": "",
+      "component_name": "apt",
+      "component_version": "1.8.2.1",
+      "file_path": "default/Deployment/redis-leader",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "k8s|default/Deployment/redis-leader|docker.io/redis (debian 10.4)|CVE-2019-18276|bash",
+      "title": "bash - CVE-2019-18276",
+      "severity": "Low",
+      "cve": "CVE-2019-18276",
+      "cwe": "",
+      "component_name": "bash",
+      "component_version": "5.0-4",
+      "file_path": "default/Deployment/redis-leader",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "k8s|default/Deployment/redis-leader|docker.io/redis (debian 10.4)|CVE-2021-37600|bsdutils",
+      "title": "bsdutils - CVE-2021-37600",
+      "severity": "Low",
+      "cve": "CVE-2021-37600",
+      "cwe": "",
+      "component_name": "bsdutils",
+      "component_version": "2.33.1-0.1",
+      "file_path": "default/Deployment/redis-leader",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "k8s|default/Deployment/redis-leader|docker.io/redis (debian 10.4)|CVE-2022-0563|bsdutils",
+      "title": "bsdutils - CVE-2022-0563",
+      "severity": "Low",
+      "cve": "CVE-2022-0563",
+      "cwe": "",
+      "component_name": "bsdutils",
+      "component_version": "2.33.1-0.1",
+      "file_path": "default/Deployment/redis-leader",
+      "line": null
+    }
+  ],
+  "defectdojo": {
+    "test": "unittests/tools/test_trivy_parser.py::test_kubernetes",
+    "count": 20,
+    "notes": [
+      "Equal count, same order (findings[0], [5] and [10] are the ones DefectDojo checks).",
+      "DefectDojo writes the resource into `service` (\"default / Deployment / redis-follower\") and keeps the image target in `file_path`; here the resource is `file_path` (\"default/Deployment/redis-follower\"), part of the identity and tags (k8s, k8s-namespace:default, k8s-kind:Deployment), and the target and the cluster name are in the description (PARSE-12, K1 a).",
+      "Titles follow this parser's own form for every Trivy finding: \"apt - CVE-2020-27350\" (DefectDojo: \"CVE-2020-27350 apt 1.8.2.1\") and \"KSV001: Process can elevate its own privileges\" (DefectDojo: \"KSV001 - ...\"). Mitigation is the fixed version (1.8.2.2) in both."
+    ]
+  }
+}

@@ -1,0 +1,13 @@
+{% from 'partials/icons.html' import icon %}
+<div class="card border rounded-3 shadow-none bg-surface h-100" style="border-color: var(--line-2) !important;">
+  <div class="card-body p-3 d-flex flex-column gap-2">
+    <h2 class="mb-0 text-body d-flex align-items-center gap-2" style="font-size: 13.5px; font-weight: 600;">
+      {{ icon('info', size=14, cls='text-primary') }} {{ _('How a rule matches') }}
+    </h2>
+    <ul class="mb-0 ps-3 text-muted" style="font-size: 12.5px;">
+      <li>{{ _('The longest matching prefix wins; a rule with no prefix takes the rest of its host.') }}</li>
+      <li>{% trans %}A prefix covers its own subtree only: <span class="m">/api/payments</span> takes <span class="m">/api/payments/7</span>, never <span class="m">/api/paymentsx</span>.{% endtrans %}</li>
+      <li>{{ _('Host case, the default port, the query and the fragment do not matter.') }}</li>
+    </ul>
+  </div>
+</div>

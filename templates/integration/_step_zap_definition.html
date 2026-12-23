@@ -1,0 +1,81 @@
+{#- DAST-20-C, step 3 of the ZAP recipe's second choice: "ask Sabotix to run the saved definition". Where the saved scan runs
+    (an existing Project and Environment) and which of the Environment's saved ZAP definitions the call names. The form id and
+    the field ids are `_step_target.html`'s, so the script that fills the Project and Environment lists serves both
+    (`data-platform-form`: an existing Project and Environment only). -#}
+{% import 'partials/components.html' as ui %}
+{% from 'partials/icons.html' import icon %}
+{% from 'integration/_macros.html' import hidden_fields, rail, field_error %}
+{% set ident = result.identity %}
+<div class="row g-3">
+  <div class="col-12 col-xl-7 d-flex flex-column gap-3">
+    <form method="get" action="{{ url_for('integration.wizard') }}" class="d-flex flex-column gap-3" data-integration-target-form data-platform-form data-zap-definition-form>
+      {{ hidden_fields(keep('ci', 'scanner')) }}
+      <input type="hidden" name="mode" value="zap_definition">
+      <input type="hidden" name="go" value="1">
+
+      <div class="card border rounded-3 shadow-none bg-surface cig-card">
+        <div class="cig-head"><h2>{{ icon('folder-open', size=14, cls='text-primary') }} {{ _('3. Where the saved scan runs') }}</h2></div>
+        <div class="card-body p-3 d-flex flex-column gap-3">
+          {% include 'integration/_location_fields.html' %}
+          {% for note in result.notes %}<div class="cig-note cig-note-warn" role="status">{{ icon('info', size=14, cls='flex-shrink-0 mt-0.5') }}<span>{{ note }}</span></div>{% endfor %}
+          {% if result.platform_gate == 'project' %}
+          <div class="cig-note" role="status" data-zap-gate="project">{{ icon('info', size=14, cls='flex-shrink-0 mt-0.5') }}
+            <span>{% if can_manage %}<a href="{{ url_for('onboarding.index') }}" class="fw-semibold">{{ _('Add a Project step by step') }}</a>: {{ _('it creates the Project, its repository address, its scan definitions and a scan token.') }}
+              {% else %}{{ _('An administrator or a security administrator creates the Project and its scan definitions in the onboarding wizard.') }}{% endif %}</span></div>
+          {% endif %}
+        </div>
+      </div>
+
+      {% if result.definition_choices %}
+      <div class="card border rounded-3 shadow-none bg-surface cig-card" data-zap-definitions>
+        <div class="cig-head"><h2>{{ icon('list-checks', size=14, cls='text-primary') }} {{ _('Saved ZAP definitions') }}</h2>
+          <a href="{{ url_for('scan_definitions.project_definitions', project_id=result.project_id) }}" class="text-decoration-none cig-xs">{{ _('Open the scan definitions') }}</a></div>
+        <fieldset class="card-body p-3 d-flex flex-column gap-2 border-0 m-0">
+          <legend class="visually-hidden">{{ _('Saved ZAP definitions') }}</legend>
+          <div class="text-muted cig-xs">{{ _('The ZAP definitions this Project runs in the Environment: its own, and the ones it inherits from its Product. The call names one; its web address, scan mode and login stay in the definition.') }}</div>
+          {% for choice in result.definition_choices %}
+          <div class="form-check">
+            <input class="form-check-input" type="radio" name="definition" id="definition-{{ loop.index }}" value="{{ choice.name }}" {% if choice.selected %}checked{% endif %} {% if not choice.runnable %}disabled{% endif %}>
+            <label class="form-check-label small" for="definition-{{ loop.index }}">
+              <span class="fw-semibold m">{{ choice.name }}</span>
+              {% if choice.source == 'product' %}{{ ui.chip(_('Inherited from the Product')) }}{% endif %}
+              {% if choice.reason %}<span class="d-block text-muted cig-xs">{{ choice.reason }}</span>{% endif %}
+            </label>
+          </div>
+          {% endfor %}
+          {{ field_error(errors, 'definition') }}
+        </fieldset>
+      </div>
+      {% elif result.platform_gate == 'definitions' and result.project_id %}
+      {#- No saved definition: say how to make one instead of writing text. -#}
+      <div class="cig-note" role="status" data-zap-gate="definitions">{{ icon('info', size=14, cls='flex-shrink-0 mt-0.5') }}
+        <span>{{ _('This Project has no saved ZAP definition for this Environment, so there is nothing to ask the platform to run.') }}
+          <a href="{{ url_for('scan_definitions.project_definitions', project_id=result.project_id) }}" class="fw-semibold">{{ _('Open the scan definitions') }}</a>:
+          {{ _('create a ZAP definition with the web address to scan, turn it on, then come back.') }}</span></div>
+      {% elif errors.get('definition') %}
+      <div class="cig-note cig-note-error" role="alert">{{ icon('triangle-alert', size=15, cls='flex-shrink-0 mt-0.5') }}<span id="err-definition">{{ errors.get('definition') }}</span></div>
+      {% endif %}
+
+      <div class="card border rounded-3 shadow-none bg-surface cig-card">
+        <div class="cig-foot">
+          <a href="{{ links[2] }}" class="btn btn-sm btn-light border d-inline-flex align-items-center gap-1.5" style="height: 32px; font-size: 12px;">{{ icon('arrow-left', size=14) }} {{ _('Back') }}</a>
+          <button type="submit" class="btn btn-sm btn-primary d-inline-flex align-items-center gap-1.5" style="height: 32px; font-size: 12px;">{{ icon('zap', size=14) }} {% if result.definition_choices %}{{ _('Generate the call') }}{% else %}{{ _('Continue') }}{% endif %}</button>
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <div class="col-12 col-xl-5 d-flex flex-column gap-3">
+    {{ rail([(_('CI tool'), result.target.label, links[1]), (_('Scanner'), result.scanner.name, links[2]),
+             (_('Project'), (ident.product_name ~ ' › ' ~ ident.project_name ~ ' › ' ~ ident.environment) if (ident.product_name and ident.project_name and ident.environment) else None, None),
+             (_('Mode'), _('Ask Sabotix to run the saved definition'), None)]) }}
+    <div class="card border rounded-3 shadow-none bg-surface cig-card">
+      <div class="cig-head"><h2>{{ icon('circle-help', size=14, cls='text-primary') }} {{ _('What the call does') }}</h2></div>
+      <div class="card-body p-3 d-flex flex-column gap-2 cig-sm">
+        <div class="d-flex gap-2">{{ icon('check', size=14, cls='text-primary flex-shrink-0 mt-0.5') }}<span>{{ _('It asks the platform to run the saved definition; ZAP runs there, against the saved address. The pipeline holds no web address and no login.') }}</span></div>
+        <div class="d-flex gap-2">{{ icon('key-round', size=14, cls='text-primary flex-shrink-0 mt-0.5') }}<span>{{ _('It needs a token with the scan scope that covers this Project, made by someone who may start a DAST scan.') }}</span></div>
+        <a href="{{ upload_href }}" class="text-decoration-none d-inline-flex align-items-center gap-1.5 cig-xs align-self-start" data-zap-upload-link>{{ icon('file-up', size=12) }} {{ _('Run ZAP in your own pipeline and upload its report instead') }}</a>
+      </div>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,555 @@
+{% extends "base.html" %}
+{% import 'partials/components.html' as ui %}
+{% from 'partials/icons.html' import icon %}
+
+{% block title %}{{ _('Run scan') }} · {{ site_name }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    {{ ui.page_head(
+        _('Run scan'),
+        subtitle=_('Pick a branch and a scope. The branch is resolved to a commit before anything is queued, and that commit is what gets scanned.')
+    ) }}
+
+    {% include 'manual_scans/_setup.html' %}
+
+    <div class="card border-0 shadow-sm mb-3" aria-labelledby="readinessTitle">
+        <div class="card-header bg-white py-3 border-0 d-flex justify-content-between align-items-center">
+            <h6 class="fw-bold mb-0" id="readinessTitle">{{ _('Scan readiness') }}</h6>
+            {# AIR-07: a warning never changes the overall status; it only colours a ready answer. #}
+            {% if readiness.status == 'ready' and readiness.warnings %}{{ ui.chip(pgettext('scan readiness', 'ready, with warnings'), tone='warn') }}
+            {% elif readiness.status == 'ready' %}{{ ui.chip(pgettext('scan readiness', 'ready'), tone='ok') }}
+            {% elif readiness.status == 'unknown' %}{{ ui.chip(pgettext('scan readiness', 'needs verification'), tone='warn') }}
+            {% else %}{{ ui.chip(pgettext('scan readiness', 'blocked'), tone='danger') }}{% endif %}
+        </div>
+        <div class="card-body py-2">
+            <div class="row g-2">
+            {% for check in readiness.checks %}
+                <div class="col-md-6 col-xl-4 small d-flex gap-2 align-items-start" data-check-status="{{ check.status }}" data-check-key="{{ check.key }}">
+                    {% if check.status == 'ready' %}{{ icon('circle-check', size=14, cls='text-success mt-1') }}
+                    {% elif check.status == 'blocked' %}{{ icon('circle-x', size=14, cls='text-danger mt-1') }}
+                    {% elif check.status == 'warning' %}{{ icon('triangle-alert', size=14, cls='text-warning mt-1') }}
+                    {% else %}{{ icon('circle-help', size=14, cls='text-warning mt-1') }}{% endif %}
+                    <div><strong>{{ check.label }}</strong><div class="text-muted">{{ check.detail }}</div>{% include 'manual_scans/_readiness_runner_link.html' %}</div>
+                </div>
+            {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    {% include 'manual_scans/_dast_choices.html' %}
+
+    <div class="card border-0 shadow-sm mb-3">
+        <div class="card-body">
+            <div class="mb-3">
+                {#- SELECTOR-STD-01 P5: Product > Project > Environment is `ui.scope_select` in `target` mode over
+                    `options_for(user, 'scan')` (the route's `scan_options`): the one rule for where this person may start a
+                    scan. Only the Environment select names the field (`environment_id`); the other two exist to narrow
+                    it. Without JavaScript the Environment select lists every offered Environment under its
+                    "Product > Project" heading and posts the same name. Each Environment option carries the branch it was
+                    last scanned on (`data-latest-ref`), which the same-stream warning below reads. -#}
+                {{ ui.scope_select(scan_options, mode='target', kind='action', id='environmentSelect',
+                                   value=environment.id if environment else none, project_value=selected_project_id,
+                                   form_id='scanSubmit', option_data=environment_option_data,
+                                   empty_message=_('No environment you can scan has an SCM connection configured. Set the Source code management URI on the Environment first.')) }}
+            </div>
+            <div class="row g-2 align-items-end">
+                <div class="col-12 col-md">
+                    <label class="form-label scope-select-label" for="refInput">{{ _('Branch / tag / commit ref') }}</label>
+                    <input class="form-control form-control-sm" id="refInput" name="ref" value="{{ ref }}" list="refSuggestions" data-combobox autocomplete="off" placeholder="{{ _('main, release/v2.4 or commit SHA') }}" required form="scanSubmit">
+                    {#- Suggestions, not a choice: the default branch and, once an Environment is picked, the branch it was last scanned on. -#}
+                    <datalist id="refSuggestions" data-default-branch="{{ default_branch }}">
+                        {% if default_branch %}<option value="{{ default_branch }}"></option>{% endif %}
+                        {% if last_scan and last_scan.latest_ref and last_scan.latest_ref != default_branch %}<option value="{{ last_scan.latest_ref }}"></option>{% endif %}
+                    </datalist>
+                </div>
+                <div class="col-12 col-md" data-definition-override {% if locked_definition %}hidden{% endif %}>
+                    <label class="form-label scope-select-label" for="scopeInput">{{ _('Scope (comma-separated subdirectories, blank = whole repository)') }}</label>
+                    <input class="form-control form-control-sm" id="scopeInput" name="scope" form="scanSubmit"
+                           value="{{ scope_raw }}" placeholder="{{ _('services/api, web') }}">
+                </div>
+                <div class="col-12 col-md-auto">
+                    <button type="submit" form="scanSubmit" formaction="{{ url_for('manual_scans.preview_scan') }}" class="btn btn-sm btn-outline-secondary">{{ icon('search', size=13) }} {{ _('Check') }}</button>
+                </div>
+            </div>
+            {#- Branch warning: the branch is not part of the Environment, the scanner or the stream, so a second branch scanned
+                into this Environment lands in the first one's streams. RUNSCAN-01: a run scan re-imports, and a successful
+                whole-repository run closes what it does not report (`manual_scan_callback_service.repository_closes_old_findings`),
+                so the other branch's findings are closed; the warning says that. A warning, never a refusal; the script below
+                keeps it in step with the ref field. -#}
+            {% set warn_branch %}<span class="font-monospace" data-branch-warning-branch>{{ last_scan.latest_ref if last_scan else '' }}</span>{% endset %}
+            {% set warn_date %}<span data-branch-warning-date>{{ last_scan.latest_ref_date if last_scan else '' }}</span>{% endset %}
+            {% set warn_ref %}<span class="font-monospace" data-branch-warning-ref>{{ ref }}</span>{% endset %}
+            {% set warn_message %}{% trans branch=warn_branch, date=warn_date, ref=warn_ref %}This Environment was last scanned on branch {{ branch }} ({{ date }}). Scanning {{ ref }} into it mixes both branches' findings in one Environment. A successful scan of the whole repository closes the findings it does not report, so findings only the other branch reported are closed. Pick another Environment for {{ ref }}, or continue if this Environment has moved to {{ ref }}.{% endtrans %}{% endset %}
+            <div class="mt-2" data-branch-warning {% if not branch_warning %}hidden{% endif %}>
+                {{ ui.status_band(warn_message, kind='branch-warning') }}
+            </div>
+        </div>
+    </div>
+
+    {% include 'manual_scans/_recipient_warning.html' %}
+
+    {% if preview_error %}
+    <div class="alert alert-danger border-0 shadow-sm d-flex align-items-start gap-2">
+        {{ icon('circle-x', size=15) }}<div>{{ preview_error }}</div>
+    </div>
+    {% endif %}
+
+    {#- The queue section waits for an explicit ref: no default is filled in, and it shows once the ref field holds one
+        (also on a re-render that comes back with `?ref=`). The controls above point at #scanSubmit with the form
+        attribute, so they keep working while this section is hidden. -#}
+    <div class="text-muted small mb-3" data-queue-needs-ref {% if ref %}hidden{% endif %}>{{ _('Choose a branch, tag or commit to continue.') }}</div>
+    <div class="card border-0 shadow-sm" data-queue-section {% if not ref %}hidden{% endif %}>
+        <div class="card-header bg-white py-3 border-0">
+            <h6 class="fw-bold mb-0">{{ _('Queue the scan') }}</h6>
+        </div>
+        <div class="card-body">
+            <form id="scanSubmit" method="POST" action="{{ url_for('manual_scans.run_scan_submit') }}" class="d-flex flex-column gap-3">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                {% if selected_project_id %}<input type="hidden" name="project_id" value="{{ selected_project_id }}">{% endif %}
+
+
+                {#- SCANCFG-03 "Run now" from the definitions list: the definition is fixed and shown read only; the
+                    person picks the environment (when the definition is not bound to one) and the branch. -#}
+                {% if locked_definition %}
+                <input type="hidden" name="definition_id" value="{{ locked_definition.id }}">
+                <section class="rounded border p-3" aria-labelledby="lockedDefinitionTitle" data-definition-locked="{{ locked_definition.id }}">
+                    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+                        <div>
+                            <h2 class="h6 fw-bold mb-1" id="lockedDefinitionTitle">{{ icon('sliders-horizontal', size=14) }} {{ _('Scan definition') }}: <span class="font-monospace">{{ locked_definition.name }}</span>
+                                {% if locked_definition.template %}<span class="text-muted fw-normal">{{ _('(product template)') }}</span>{% endif %}</h2>
+                            <div class="small text-muted">{{ _('Scanner') }}: <span lang="en">{{ locked_definition.scanner }}</span> · {{ _('version %(n)s', n=locked_definition.version) }}</div>
+                            {% for label, text in locked_definition.summary %}
+                            <div class="small"><span class="text-muted">{{ label }}</span> <span class="font-monospace">{{ text }}</span></div>
+                            {% else %}
+                            <div class="small text-muted">{{ _('Defaults only') }}</div>
+                            {% endfor %}
+                        </div>
+                        <a class="btn btn-sm btn-outline-secondary" data-definition-unlock
+                           href="{{ url_for('manual_scans.run_scan_form', project_id=locked_definition.project_id, environment_id=environment.id) if environment else url_for('manual_scans.run_scan_form', project_id=locked_definition.project_id) }}">{{ _('Run without this definition') }}</a>
+                    </div>
+                    <div class="form-text mb-0">{{ _('The scanner, the scope and the options come from the definition. Choose the environment and the branch, then run.') }}</div>
+                </section>
+                {% endif %}
+
+                {% set trivy_image_available = scanner_options|selectattr('name', 'equalto', 'Trivy Image')|selectattr('supported')|list|length > 0 %}
+                {% if trivy_image_available and (not locked_definition or locked_definition.scanner == 'Trivy Image') %}
+                <div data-image-scan-target {% if locked_definition %}data-image-target-fixed{% else %}hidden{% endif %}>
+                    <label class="u text-muted d-block mb-1" for="imageRefInput">
+                        {% trans %}Container image to scan <span class="text-muted">(Trivy Image only)</span>{% endtrans %}
+                    </label>
+                    <input class="form-control form-control-sm font-monospace" id="imageRefInput"
+                           name="image_ref" value="{{ image_ref }}"
+                           placeholder="{{ _('registry.example/team/image@sha256:…') }}">
+                    <div class="form-text">{% trans %}This is the application image target, not the scan runner image. Mutable tags such as <code>latest</code> are rejected. An image on a private registry can be scanned once an administrator has added that registry under Package Registries; any other registry must allow anonymous access.{% endtrans %}</div>
+                    {% if image_registry_hosts %}<div class="form-text">{{ _('Private registries with a credential: %(hosts)s', hosts=image_registry_hosts|join(', ')) }}</div>{% endif %}
+                    {#- MS-07C-SEL: the Project's registry logins (name and host only), refreshed by script for the image's
+                        host (static/js/secops.js initRegistryLogin). The server checks the choice again when it queues. -#}
+                    {% if registry_login and (registry_login.profiles or registry_login.blocked_hosts or registry_login.fixed) %}
+                    <div class="mt-2" data-registry-login data-blocked-hosts="{{ registry_login.blocked_hosts|join(' ') }}"{% if registry_login.fixed %} data-registry-login-fixed{% endif %}>
+                        {% if registry_login.fixed %}
+                        <div class="form-text">{{ _('Registry login: %(login)s, kept by the scan definition.', login=registry_login.fixed) }}</div>
+                        {% else %}
+                        <div data-registry-login-choice hidden>
+                            <label class="u text-muted d-block mb-1" for="registryLoginSelect">{{ _('Registry login') }}</label>
+                            <select class="form-select form-select-sm" id="registryLoginSelect" name="image_registry_id" data-registry-login-select style="max-width: 28rem;" disabled>
+                                <option value="" data-registry-login-placeholder>{{ _('Choose a login') }}</option>
+                                {% for profile in registry_login.profiles %}
+                                <option value="{{ profile.id }}" data-host="{{ profile.host }}"{% if selected_registry_login == profile.id|string %} selected{% endif %}>{{ profile.name }} ({{ profile.host }})</option>
+                                {% endfor %}
+                                <option value="none" data-registry-login-none{% if selected_registry_login == 'none' %} selected{% endif %}>{{ _('No login') }}</option>
+                            </select>
+                            <div class="form-text" data-registry-login-several hidden>{{ _('This Project may use several logins of this registry: choose one, or "No login".') }}</div>
+                        </div>
+                        <div class="form-text" data-registry-login-blocked hidden>{{ icon('lock', size=12) }} {{ _('This registry has a login, but not for this Project.') }}</div>
+                        {% endif %}
+                    </div>
+                    {% endif %}
+                </div>
+                {% endif %}
+
+                {#- SCANCFG-01 phase 4: a saved definition of this project replaces the scanner, the scope and the rulesets (K7);
+                    the picker only lists the ones bound to this Environment or to none. -#}
+                {% if not locked_definition %}
+                {% if definition_choices %}
+                <div data-definition-picker>
+                    <label class="u text-muted d-block mb-1" for="definitionSelect">{{ _('Use saved definition') }}</label>
+                    <select class="form-select form-select-sm" id="definitionSelect" name="definition_id" data-definition-select style="max-width: 28rem;">
+                        <option value="">{{ _('No saved definition') }}</option>
+                        {% for choice in definition_choices %}
+                        <option value="{{ choice.id }}" data-scanner="{{ choice.scanner }}" data-summary="{{ choice.summary }}"{% if choice.keeps_registry_login %} data-keeps-registry-login{% endif %}
+                                {% if selected_definition_id == choice.id %}selected{% endif %}
+                                {% if not choice.supported %}disabled{% endif %}>{{ choice.label }} ({{ choice.scanner }}){% if not choice.supported %} - {{ choice.disabled_reason }}{% endif %}</option>
+                        {% endfor %}
+                    </select>
+                    <div class="form-text" data-definition-summary hidden></div>
+                    <div class="form-text">{{ _('The scanner, the scope and the options come from the definition. The branch and, for Trivy Image, the image stay yours to choose.') }}</div>
+                </div>
+                {% endif %}
+
+                <div data-definition-override>
+                    <span class="u text-muted d-block mb-1">{{ _('Scanner') }}</span>
+                    {% for option in scanner_options %}
+                    <div class="form-check form-check-inline">
+                        <input class="form-check-input" type="radio" name="scanner" id="scanner-{{ loop.index }}"
+                               value="{{ option.name }}" {% if option.name == (selected_scanner or first_supported_scanner) %}checked{% endif %}
+                               {% if not option.supported %}disabled{% endif %}>
+                        <label class="form-check-label small" for="scanner-{{ loop.index }}">
+                            {{ option.name }}
+                            {% if not option.supported %}<span class="text-muted">({{ option.disabled_reason }})</span>{% endif %}
+                        </label>
+                    </div>
+                    {% endfor %}
+                </div>
+
+                {# Deliberately a <div role="group">, not a <fieldset>.
+
+                   The ruleset cards collapsed to a strip in Safari only --
+                   Firefox and Chromium were fine. Removing the <fieldset>
+                   fixed it; the user confirmed it in Safari on 2026-09-24.
+
+                   We know it was the fieldset and not a stale stylesheet,
+                   because the bug also reproduced in a Safari private window,
+                   which has no cache to go stale. <fieldset> was the one
+                   element in this form with special user-agent layout
+                   behaviour -- every other child is a <div> and lays out
+                   correctly -- and it bought us nothing, since the toggle in
+                   secops.js disables each input individually rather than
+                   using the fieldset's own disabled semantics.
+
+                   Do not reintroduce <fieldset>/<legend> here. role="group"
+                   plus aria-labelledby carries the grouping semantics.
+
+                   Note for anyone re-testing this class of bug: Playwright's
+                   WebKit did NOT reproduce it. The real page measured
+                   correctly there at 12 viewport widths, before and after
+                   selecting Semgrep. Playwright's WebKit is not Safari's
+                   build, so it cannot clear a Safari-only layout report. #}
+                <div data-semgrep-rulesets data-definition-override role="group" aria-labelledby="semgrepRulesetsLabel">
+                    <div class="u text-muted fs-6 mb-1" id="semgrepRulesetsLabel">{{ _('Semgrep rulesets') }}</div>
+                    <div class="form-text mb-2" data-semgrep-rulesets-hint>{{ _('Select Semgrep above to choose one or more security profiles.') }}</div>
+                    <input type="hidden" name="semgrep_rulesets" value="">
+                    {% if semgrep_registry_off %}
+                    <div class="form-text mb-2" data-semgrep-registry-off>{{ _('Semgrep Registry rules are off for this instance, so only the bundled open rules (and any rules of your own) are offered. An administrator can turn the Registry rules on under Settings → Scans → Runner.') }}</div>
+                    {% endif %}
+                    <div class="row g-2">
+                    {% for option in semgrep_ruleset_options %}
+                        <div class="col-md-6 col-xl-3">
+                            <div class="form-check border rounded p-2 ps-4 h-100">
+                                <input class="form-check-input" type="checkbox"
+                                       name="semgrep_rulesets" value="{{ option.value }}"
+                                       id="semgrep-ruleset-{{ loop.index }}"
+                                       {% if option.value in selected_semgrep_rulesets %}checked{% endif %}>
+                                <label class="form-check-label small" for="semgrep-ruleset-{{ loop.index }}">
+                                    <span class="font-monospace">{{ option.value }}</span>
+                                    <span class="text-muted">({{ option.focus }})</span>
+                                    <span class="d-block text-muted mt-1">{{ option.description }}</span>
+                                </label>
+                            </div>
+                        </div>
+                    {% endfor %}
+                    </div>
+                    {# AIR-08: the bundled rules live in the runner image, which this application cannot read. Its own
+                       scans on the configured image's digest are the evidence; a warning, never a block. #}
+                    {% if bundled_evidence and bundled_evidence.state == 'missing' %}
+                    <div class="alert alert-warning border-0 mt-2 mb-2 small d-flex align-items-start gap-2" data-bundled-evidence="missing">
+                        {{ icon('triangle-alert', size=14) }}<div>{{ _('Scan #%(id)s failed on the configured runner image because it does not carry the bundled open rules (Semgrep exit code 7). Selecting them fails again until a runner image built from release %(release)s or later is configured; mount your own rules (a rules volume) or ask an administrator whether Semgrep Registry rules may be turned on.', id=bundled_evidence.job_id, release=bundled_release) }}</div>
+                    </div>
+                    {% elif bundled_evidence and bundled_evidence.state == 'verified' %}
+                    <div class="form-text" data-bundled-evidence="verified">{{ _('The bundled open rules ran on the configured runner image in scan #%(id)s.', id=bundled_evidence.job_id) }}</div>
+                    {% elif bundled_evidence %}
+                    <div class="form-text" data-bundled-evidence="unknown">{{ _('No scan has run the bundled open rules on the configured runner image yet. An image built before release %(release)s does not carry them, and a scan that selects them fails with Semgrep exit code 7.', release=bundled_release) }}</div>
+                    {% endif %}
+                    <div class="form-text">{{ _('Selected packs are combined. The exact selection is saved with the scan so later Administration changes do not alter it.') }}</div>
+                </div>
+                {% endif %}
+
+                {% if environment %}
+                <dl class="row small mb-0">
+                    <dt class="col-sm-3 text-muted fw-normal">{{ _('Last checked target') }}</dt>
+                    <dd class="col-sm-9 mb-1">
+                        {{ environment.product.name if environment.product else '—' }} ·
+                        {{ environment.name }}
+                    </dd>
+                    <dt class="col-sm-3 text-muted fw-normal">{{ _('Repository') }}</dt>
+                    <dd class="col-sm-9 mb-1 font-monospace">{{ environment.source_code_management_uri }}</dd>
+                    <dt class="col-sm-3 text-muted fw-normal">{{ _('Last checked ref → commit') }}</dt>
+                    <dd class="col-sm-9 mb-1">
+                        <span class="font-monospace">{{ ref }}</span>
+                        {% if preview %}<span class="text-muted">→</span>
+                        <span class="font-monospace">{{ preview.commit_sha[:12] }}</span>{% endif %}
+                    </dd>
+                    {% if not locked_definition %}
+                    <dt class="col-sm-3 text-muted fw-normal">{{ _('Scope') }}</dt>
+                    <dd class="col-sm-9 mb-1 font-monospace">{{ scope_raw or _('(whole repository)') }}</dd>
+                    {% endif %}
+                </dl>
+                {% endif %}
+
+                {#- SCANCFG-03 "Keep these settings": save this run's scanner, scope and rulesets as a definition of the
+                    project, and put it on a schedule (a schedule runs a definition, so that needs the first box). The
+                    definition, the schedule and the scan are saved together or not at all; "Save only" saves the
+                    first two without running. Hidden while a saved definition is chosen above, and for a Project's developer
+                    (`can_keep`, MS-RUN-DEV-01: definitions and schedules are the maintainers'). -#}
+                {% if not locked_definition and can_keep %}
+                <details class="rounded border p-3" data-definition-override data-keep-settings {% if keep.wanted %}open{% endif %}>
+                    <summary class="fw-semibold small">{{ _('Keep these settings') }}</summary>
+                    <div class="d-flex flex-column gap-3 mt-3">
+                        <div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="save_definition" id="keepSaveDefinition"
+                                       data-keep-save-definition {% if keep.save_definition %}checked{% endif %}>
+                                <label class="form-check-label small" for="keepSaveDefinition">{{ _('Save as a definition') }}</label>
+                            </div>
+                            <div class="ms-4 mt-2" style="max-width: 28rem;">
+                                <label class="form-label small text-muted mb-1" for="keepDefinitionName">{{ _('Name') }}</label>
+                                <input class="form-control form-control-sm font-monospace" id="keepDefinitionName" name="definition_name"
+                                       maxlength="80" autocomplete="off" spellcheck="false" data-keep-definition-name
+                                       value="{{ keep.name or default_definition_name }}" placeholder="{{ default_definition_name or _('semgrep-services-api-main') }}"
+                                       {% if keep.name %}data-keep-name-typed{% endif %}>
+                                <div class="form-text">{{ _('Suggested from the scanner, the scope and the branch. Letters, digits, dot, underscore and hyphen; unique in the project. Only scanners with definition options can be saved: %(scanners)s.', scanners=definition_scanners|join(', ')) }}</div>
+                            </div>
+                        </div>
+                        <div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="save_schedule" id="keepSaveSchedule"
+                                       data-keep-save-schedule {% if keep.save_schedule %}checked{% endif %}>
+                                <label class="form-check-label small" for="keepSaveSchedule">{{ _('Run on a schedule') }}</label>
+                            </div>
+                            <div class="ms-4 mt-2 d-flex flex-wrap align-items-end gap-2" role="group" aria-labelledby="keepScheduleLabel">
+                                <span class="visually-hidden" id="keepScheduleLabel">{{ _('Schedule') }}</span>
+                                <div>
+                                    <label class="form-label small text-muted mb-1" for="keepCadence">{{ _('Cadence') }}</label>
+                                    <select class="form-select form-select-sm" id="keepCadence" name="schedule_cadence" data-keep-cadence>
+                                        <option value="daily" {% if keep.cadence != 'weekly' %}selected{% endif %}>{{ 'daily'|enum_label('scan_cadence') }}</option>
+                                        <option value="weekly" {% if keep.cadence == 'weekly' %}selected{% endif %}>{{ 'weekly'|enum_label('scan_cadence') }}</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="form-label small text-muted mb-1" for="keepWeekday">{{ _('Weekday') }}</label>
+                                    <select class="form-select form-select-sm" id="keepWeekday" name="schedule_weekday" data-keep-weekday>
+                                        {% for name in weekday_names %}
+                                        <option value="{{ loop.index0 }}" {% if keep.weekday == loop.index0 %}selected{% endif %}>{{ name }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="form-label small text-muted mb-1" for="keepTime">{{ _('Time') }}</label>
+                                    <input class="form-control form-control-sm" id="keepTime" type="time" name="schedule_local_time" value="{{ keep.local_time or '02:00' }}">
+                                </div>
+                            </div>
+                            <div class="form-text ms-4">
+                                {{ _('A schedule runs a saved definition, so it needs "Save as a definition". It queues every active environment of the project with its latest scanned branch. Timezone: %(tz)s.', tz='Europe/Istanbul') }}
+                                {% if project_schedule %}<span data-keep-replaces-schedule>{{ _('This project already has a schedule; saving one here replaces it.') }}</span>{% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </details>
+                {% endif %}
+
+                {% if preview %}
+                {#- Summary of the Scope check card below: the worst state as a chip, the manifest count, a link down to it. -#}
+                <div class="d-flex flex-wrap align-items-center gap-2 small" data-scope-check-summary>
+                    {% if preview.warning %}{{ ui.chip(_('Warning'), tone='warn', icon_name='triangle-alert') }}{% else %}{{ ui.chip(_('No warning'), tone='ok', icon_name='circle-check') }}{% endif %}
+                    <span>{{ _('Scope check') }}: {{ ngettext('%(num)d manifest found', '%(num)d manifests found', preview.manifests|length) }}</span>
+                    <a href="#scopeCheck" data-scope-check-link>{{ _('Show the scope check') }} {{ icon('arrow-down', size=12) }}</a>
+                </div>
+                {% endif %}
+
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                    <button type="submit" class="btn btn-primary btn-sm" name="action" value="run" data-keep-run-button
+                            data-label-run="{{ _('Run now') }}" data-label-run-save="{{ _('Run now and save') }}"
+                            {% if setup_issues or not environment or not first_supported_scanner %}disabled{% endif %}>
+                        {{ icon('zap', size=13) }} <span data-keep-run-label>{{ _('Run now and save') if keep.save_definition else _('Run now') }}</span>
+                    </button>
+                    {% if not locked_definition and can_keep %}
+                    <button type="submit" class="btn btn-outline-secondary btn-sm" name="action" value="save_only" data-keep-save-only
+                            {% if not keep.save_definition %}hidden{% endif %} {% if not environment %}disabled{% endif %}>
+                        {{ icon('sliders-horizontal', size=13) }} {{ _('Save only') }}
+                    </button>
+                    {% endif %}
+                    <span class="text-muted small">
+                        {{ _('The scan reports findings; it does not close anything a CI scan is responsible for.') }}
+                    </span>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    {#- The Check result sits below the queue card (owner request 2026-10-24): the queue card keeps a one-line summary
+        and a link down to it. -#}
+    {% if preview %}
+    <div class="card border-0 shadow-sm mt-3" id="scopeCheck" data-scope-check>
+        <div class="card-header bg-white py-3 border-0 d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <h6 class="fw-bold mb-0">{{ _('Scope check') }}</h6>
+            <div class="d-flex align-items-center gap-2">
+                {{ ui.chip(preview.ref, tone='default') }}
+                <span class="font-monospace small text-muted">{{ preview.commit_sha[:12] }}</span>
+            </div>
+        </div>
+        <div class="card-body">
+            {% if preview.warning %}
+            <div class="alert alert-warning border-0 mb-3 d-flex align-items-start gap-2">
+                {{ icon('triangle-alert', size=15) }}<div>{{ scope_warning_text(preview) }}
+                {% if preview.supported or not preview.truncated %}
+                <div class="small mt-1">{{ _('This applies to the scanners that read dependency manifests (%(names)s). Semgrep and Gitleaks read source files and are not held back by it.', names=manifest_scanner_names) }}</div>
+                {% endif %}</div>
+            </div>
+            {% endif %}
+
+            <h6 class="u text-muted mb-2">{{ _('Detected manifests (at this commit)') }}</h6>
+            {% if preview.manifests %}
+            <table class="table table-sm align-middle">
+                <thead class="text-muted small">
+                    <tr><th scope="col">{{ _('Path') }}</th><th scope="col">{{ _('Ecosystem') }}</th><th scope="col">{{ _('Profile') }}</th></tr>
+                </thead>
+                <tbody>
+                    {% for manifest in preview.manifests %}
+                    <tr>
+                        <td class="font-monospace small">{{ manifest.path }}</td>
+                        <td class="small">{{ manifest.ecosystem }}</td>
+                        <td>
+                            {% if manifest.profile in preview.dispatchable_profiles and manifest.direct_only %}
+                            {#- MS-07N: central package management names direct packages only. -#}
+                            {{ ui.chip(_('scannable now · direct dependencies only'), tone='warn') }}
+                            {% elif manifest.profile in preview.dispatchable_profiles %}
+                            {{ ui.chip(_('scannable now'), tone='ok') }}
+                            {% elif manifest.profile == 'build-required' %}
+                            {#- MS-07N section 6: which scanner reads what the build sandbox resolves for this ecosystem. -#}
+                            {% set consumers = sandbox_consumers.get(manifest.ecosystem) or () %}
+                            {% set chosen_scanner = selected_scanner or first_supported_scanner %}
+                            {% if not consumers %}
+                            {{ ui.chip(_('not resolvable: no sandbox tool'), tone='warn') }}
+                            {% elif not build_sca_on %}
+                            {{ ui.chip(_('needs Build SCA (resolved in the build sandbox)'), tone='warn') }}
+                            {% elif chosen_scanner in consumers %}
+                            {{ ui.chip(_('resolved in the build sandbox'), tone='ok') }}
+                            {% elif 'Trivy' in consumers %}
+                            {{ ui.chip(_('select Trivy: resolved in the build sandbox'), tone='warn') }}
+                            {% else %}
+                            {{ ui.chip(_('select Dependency-Check: resolved in the build sandbox'), tone='warn') }}
+                            {% endif %}
+                            {% elif manifest.profile == 'image-build' %}
+                            {{ ui.chip(_('requires an image digest'), tone='warn') }}
+                            {% else %}
+                            {{ ui.chip(manifest.profile, tone='default') }}
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <div class="text-muted small">
+                {{ _('No manifest was found in this scope. A file scan will still run, but it can only report what a direct file scan can see.') }}
+            </div>
+            {% endif %}
+
+            {% if preview.nuget_feeds %}
+            {#- MS-07N section 6: the feeds the repository's root NuGet.Config restores from. A hint: the build sandbox decides. Hosts are repository text, autoescaped and never linked. -#}
+            <div class="mt-3" data-nuget-feeds>
+                <h6 class="u text-muted mb-2">{{ _('NuGet feeds (root NuGet.Config)') }}</h6>
+                <div class="d-flex flex-wrap gap-2">
+                    {% for feed in preview.nuget_feeds %}
+                    {% if feed.status == 'profile' %}
+                    <span data-nuget-feed="profile">{{ ui.chip(_('%(host)s · profile %(name)s', host=feed.host, name=feed.profile), tone='ok') }}</span>
+                    {% elif feed.status == 'public' %}
+                    <span data-nuget-feed="public">{{ ui.chip(_('%(host)s · public', host=feed.host), tone='ok') }}</span>
+                    {% elif feed.status == 'mirror' %}
+                    <span data-nuget-feed="mirror">{{ ui.chip(_('%(host)s · through profile %(name)s', host=feed.host, name=feed.profile), tone='ok') }}</span>
+                    {% else %}
+                    <span data-nuget-feed="unknown">{{ ui.chip(_('%(host)s · no NuGet registry profile', host=feed.host), tone='warn') }}</span>
+                    {% endif %}
+                    {% endfor %}
+                </div>
+                {% if preview.nuget_feeds|selectattr('status', 'equalto', 'unknown')|list %}
+                <div class="form-text">
+                    {{ _('The build sandbox refuses a feed no NuGet registry profile covers, so the projects that restore from it are not scanned.') }}
+                    {% if current_user.role in ('admin', 'sec_admin') %}<a href="{{ url_for('config.package_registries') }}">{{ _('Add a NuGet registry profile under Package Registries.') }}</a>{% else %}{{ _('An administrator can add a NuGet registry profile under Package Registries.') }}{% endif %}
+                </div>
+                {% endif %}
+            </div>
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const refInput = document.querySelector('#refInput');
+    const environment = document.querySelector('#environmentSelect');
+    const warning = document.querySelector('[data-branch-warning]');
+    const queue = document.querySelector('[data-queue-section]');
+    const needsRef = document.querySelector('[data-queue-needs-ref]');
+    const suggestions = document.querySelector('#refSuggestions');
+    if (!refInput) return;
+
+    // Mirrors services/scan_schedule_service.py: a bare branch name, and "is this a branch at all".
+    const bare = value => {
+        const text = (value || '').trim();
+        return text.startsWith('refs/heads/') ? text.slice('refs/heads/'.length) : text;
+    };
+    const namesBranch = value => {
+        const text = bare(value);
+        return text !== '' && !text.startsWith('refs/') && !/^[0-9a-fA-F]{7,64}$/.test(text);
+    };
+    const lastScan = () => {
+        const option = environment ? environment.selectedOptions[0] : null;
+        return {branch: option?.dataset.latestRef || '', date: option?.dataset.latestRefDate || ''};
+    };
+
+    const sync = () => {
+        const ref = refInput.value.trim();
+        if (queue) queue.hidden = ref === '';
+        if (needsRef) needsRef.hidden = ref !== '';
+        if (!warning) return;
+        const last = lastScan();
+        const show = namesBranch(ref) && namesBranch(last.branch) && bare(ref) !== bare(last.branch);
+        warning.hidden = !show;
+        if (!show) return;
+        // Only the values are written, as text; the sentence around them is the translated one in the template.
+        warning.querySelectorAll('[data-branch-warning-branch]').forEach(node => { node.textContent = last.branch; });
+        warning.querySelectorAll('[data-branch-warning-date]').forEach(node => { node.textContent = last.date; });
+        warning.querySelectorAll('[data-branch-warning-ref]').forEach(node => { node.textContent = ref; });
+    };
+    const syncSuggestions = () => {
+        if (!suggestions) return;
+        const names = [suggestions.dataset.defaultBranch, lastScan().branch].filter(Boolean);
+        suggestions.replaceChildren(...[...new Set(names)].map(name => {
+            const option = document.createElement('option');
+            option.value = name;
+            return option;
+        }));
+    };
+
+    refInput.addEventListener('input', sync);
+    refInput.addEventListener('change', sync);
+    environment?.addEventListener('change', () => {
+        syncSuggestions();
+        sync();
+        if (environment.value) {
+            const params = new URLSearchParams();
+            params.set('environment_id', environment.value);
+            const refVal = refInput.value.trim();
+            if (refVal) params.set('ref', refVal);
+            const scopeInput = document.querySelector('#scopeInput');
+            const scopeVal = scopeInput ? scopeInput.value.trim() : '';
+            if (scopeVal) params.set('scope', scopeVal);
+            const projectSelect = document.querySelector('#environmentSelect-project');
+            const projectId = (projectSelect && projectSelect.value) || environment.selectedOptions[0]?.dataset.project;
+            const currentParams = new URLSearchParams(window.location.search);
+            const proj = projectId || currentParams.get('project_id');
+            if (proj) params.set('project_id', proj);
+            const defId = currentParams.get('definition_id');
+            if (defId) params.set('definition_id', defId);
+            window.location.href = `${window.location.pathname}?${params.toString()}`;
+        }
+    });
+    syncSuggestions();
+    sync();
+});
+</script>
+{% endblock %}

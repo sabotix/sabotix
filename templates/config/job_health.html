@@ -1,0 +1,546 @@
+{% extends "base.html" %}
+{% from 'partials/icons.html' import icon %}
+{% import 'partials/components.html' as ui %}
+
+{% block title %}{{ _('Job health') }} | {{ site_name }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    {{ ui.page_head(_('Job health'),
+                    subtitle=_('Real-time status, execution duration, staleness warnings, and double-fire detection for background daily & periodic cron jobs.')) }}
+
+    {% if audit_write_health.count %}
+    <div class="alert alert-danger d-flex align-items-start border-0 shadow-sm rounded-3 mb-4" role="alert">
+        {{ icon('triangle-alert', size=20, cls='me-2 mt-1') }}
+        <div>
+            <strong>{{ _('%(count)s best-effort audit event(s) were not recorded in the last %(hours)s hours.', count=audit_write_health.count, hours=audit_write_health.window_hours) }}</strong>
+            {% if audit_write_health.latest %}
+            {% trans action=audit_write_health.latest.action, time=audit_write_health.latest.occurred_at.strftime('%Y-%m-%d %H:%M:%S UTC') %}Latest: <span class="m">{{ action }}</span> at {{ time }}.{% endtrans %}
+            <span class="text-muted">{{ audit_write_health.latest.error }}</span>
+            {% endif %}
+            {{ _('Critical state changes use atomic audit transactions and fail as a whole instead of appearing here.') }}
+        </div>
+    </div>
+    {% endif %}
+
+    {% if openrouter_cooldown_until %}
+    <div class="alert alert-warning d-flex align-items-center border-0 shadow-sm rounded-3 mb-4" role="alert">
+        {{ icon('circle-pause', size=20, cls='me-2') }}
+        <div>
+            <strong>{{ _('OpenRouter paused — quota exhausted.') }}</strong>
+            {% trans until=openrouter_cooldown_until.strftime('%Y-%m-%d %H:%M:%S UTC') %}OpenRouter calls are being skipped until <span class="font-monospace">{{ until }}</span> to avoid repeatedly hammering an exhausted key.{% endtrans %}
+            {% if google_ai_studio_cooldown_until %}
+            {% trans %}Google AI Studio is <strong>also</strong> in cooldown right now — AI review is fully paused until one of them clears.{% endtrans %}
+            {% else %}
+            {{ _('AI review is still running via Google AI Studio failover (if configured) in the meantime.') }}
+            {% endif %}
+            {{ _('This clears automatically once the cooldown expires or a call succeeds.') }}
+        </div>
+    </div>
+    {% endif %}
+
+    {% if google_ai_studio_cooldown_until %}
+    <div class="alert alert-warning d-flex align-items-center border-0 shadow-sm rounded-3 mb-4" role="alert">
+        {{ icon('circle-pause', size=20, cls='me-2') }}
+        <div>
+            <strong>{{ _('Google AI Studio paused — quota exhausted.') }}</strong>
+            {% trans until=google_ai_studio_cooldown_until.strftime('%Y-%m-%d %H:%M:%S UTC') %}Google AI Studio calls are being skipped until <span class="font-monospace">{{ until }}</span> to avoid repeatedly hammering an exhausted key.{% endtrans %}
+            {% if not openrouter_cooldown_until %}
+            {{ _('AI review is still running via OpenRouter (if configured) in the meantime.') }}
+            {% endif %}
+            {{ _('This clears automatically once the cooldown expires or a call succeeds.') }}
+        </div>
+    </div>
+    {% endif %}
+
+    {% if db_connections %}
+    {% set db_tone = {'ok': 'text-success', 'warning': 'text-warning', 'critical': 'text-danger'}.get(db_connections.level, 'text-muted') %}
+    <div class="card border-0 shadow-sm rounded-3 p-3 mb-4" data-db-connections="{{ db_connections.level }}">
+        <div class="d-flex flex-wrap align-items-baseline justify-content-between gap-2">
+            <div>
+                <small class="text-muted fw-bold" style="font-size: 0.7rem;">{{ _('Database connections') }}</small>
+                <h3 class="fw-bold {{ db_tone }} mb-0 mt-1">
+                    {% trans used=db_connections.sessions, total=db_connections.available %}{{ used }} of {{ total }} connection slots in use{% endtrans %}
+                </h3>
+            </div>
+            <div class="small text-muted text-end">
+                {% trans app=db_connections.app_sessions %}{{ app }} from this application{% endtrans %}<br>
+                {% trans per_pod=db_connections.ceiling.per_pod, workers=db_connections.ceiling.workers, per_worker=db_connections.ceiling.per_worker %}Pool ceiling: {{ per_pod }} per pod ({{ workers }} workers × {{ per_worker }}){% endtrans %}
+            </div>
+        </div>
+        {% if db_connections.level in ('warning', 'critical') %}
+        <p class="small mb-0 mt-2 {{ db_tone }}">{{ _('The server is close to its connection limit. Checked every 5 minutes; see docs/deployment-network.md, "Database".') }}</p>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    {% if scanner_updater %}
+    {# K8S-1 A5: the scanner data updater CronJob's own last success; services/scanner_updater_status.py. RUNNER-01 part 4.3: in `runner`
+       dispatch mode the oldest scanner data the online runners announce (the runner named for an administrator only). #}
+    {% set su_tone = {'ok': 'text-success', 'warn': 'text-warning'}.get(scanner_updater.tone, 'text-muted') %}
+    <div class="card border-0 shadow-sm rounded-3 p-3 mb-4" data-scanner-updater="{{ scanner_updater.state }}">
+        <div class="d-flex flex-wrap align-items-baseline justify-content-between gap-2">
+            <div>
+                <small class="text-muted fw-bold" style="font-size: 0.7rem;">{{ _('Scanner data updater') }}</small>
+                <h3 class="fw-bold {{ su_tone }} mb-0 mt-1">{{ scanner_updater.label }}</h3>
+            </div>
+        </div>
+        <p class="small mb-0 mt-2 {{ su_tone }}">{{ scanner_updater.sentence }}</p>
+        {# The time of the Kubernetes probe, kept up to a minute; not the time of this page load. In `runner` mode the named
+           runner's last contact (the page load when no runner reports). #}
+        {% if scanner_updater.checked_at %}<p class="small text-muted mb-0 mt-1" data-scanner-updater-checked="{{ scanner_updater.checked_at.strftime('%Y-%m-%dT%H:%M:%SZ') }}">{{ _('Checked %(time)s UTC', time=scanner_updater.checked_at.strftime('%Y-%m-%d %H:%M')) }}</p>{% endif %}
+    </div>
+    {% endif %}
+
+    {% if runner_summary %}
+    {# RUNNER-01 part 1.5b: only in `runner` dispatch mode; services/scan_runner_summary_service.py. Counts only, no runner name. #}
+    {% set rs = runner_summary %}
+    {% set rs_stuck = rs.waiting and not rs.counts['online'] %}
+    <div class="card border-0 shadow-sm rounded-3 p-3 mb-4" data-runner-summary="{{ rs.total }}">
+        <div class="d-flex flex-wrap align-items-baseline justify-content-between gap-2">
+            <div>
+                <small class="text-muted fw-bold" style="font-size: 0.7rem;">{{ _('Scan runners') }}</small>
+                <h3 class="fw-bold {{ 'text-warning' if rs_stuck else 'text-success' }} mb-0 mt-1">{{ ngettext('%(num)s runner', '%(num)s runners', rs.total) }}</h3>
+            </div>
+            {% if runners_link %}<a href="{{ url_for('scan_runners.list_runners') }}" class="small text-decoration-none" data-runner-summary-link>{{ _('Manage runners') }}</a>{% endif %}
+        </div>
+        <div class="d-flex flex-wrap gap-2 mt-2">
+            {% set rs_labels = {'online': _('Online'), 'offline': _('Offline'), 'stale': _('Stale'), 'never contacted': _('Never contacted'), 'paused': _('Paused')} %}
+            {% for bucket, label in rs_labels.items() %}
+            <span class="chip" data-runner-count="{{ bucket }}"><span>{{ label }}</span> <strong>{{ rs.counts[bucket] }}</strong></span>
+            {% endfor %}
+        </div>
+        <p class="small text-muted mb-0 mt-2">
+            <span data-runner-held>{{ _('Jobs in the hands of runners') }}: <strong>{{ rs.held }}</strong></span> &middot;
+            <span data-runner-waiting>{{ _('Scans waiting for a runner') }}: <strong>{{ rs.waiting }}</strong></span>
+        </p>
+        {% if rs_stuck %}<p class="small mb-0 mt-1 text-warning" data-runner-summary-stuck>{{ _('Scans are waiting and no runner is online.') }}</p>{% endif %}
+    </div>
+    {% endif %}
+
+    {% if settings_encryption %}
+    {# SEC-24 part A3: the settings encryption key and the secret rows in numbers; services/job_health_service.py
+       get_settings_encryption_health. `admin` only (the route leaves it out for others). Names and counts, never a value. #}
+    {% set se = settings_encryption %}
+    {% set se_tone = {'ok': 'text-success', 'warn': 'text-warning'}.get(se.tone, 'text-muted') %}
+    <div class="card border-0 shadow-sm rounded-3 p-3 mb-4" data-settings-encryption="{{ se.state }}">
+        <div class="d-flex flex-wrap align-items-baseline justify-content-between gap-2">
+            <div>
+                <small class="text-muted fw-bold" style="font-size: 0.7rem;">{{ _('Settings encryption key') }}</small>
+                <h3 class="fw-bold {{ se_tone }} mb-0 mt-1">
+                    {% if se.state == 'present' %}{% trans kid=se.kid %}Key present (key ID {{ kid }}){% endtrans %}{% elif se.state == 'malformed' %}{{ _('Key is malformed') }}{% else %}{{ _('No key set') }}{% endif %}
+                </h3>
+            </div>
+        </div>
+        <div class="d-flex flex-wrap gap-2 mt-2">
+            <span class="chip" data-settings-encryption-count="sealed"><span>{{ _('Encrypted') }}</span> <strong>{{ se.sealed }}</strong></span>
+            <span class="chip" data-settings-encryption-count="pending"><span>{{ _('Not yet encrypted') }}</span> <strong>{{ se.pending }}</strong></span>
+            <span class="chip" data-settings-encryption-count="unreadable"><span>{{ _('Cannot be read') }}</span> <strong>{{ se.unreadable }}</strong></span>
+            <span class="chip" data-settings-encryption-count="previous_key"><span>{{ _('Encrypted with the previous key') }}</span> <strong>{{ se.previous_key }}</strong></span>
+        </div>
+        {% if se.state == 'absent' %}<p class="small mb-0 mt-2 text-muted" data-settings-encryption-note="absent">{{ _('This installation has no settings encryption key. Set SETTINGS_ENCRYPTION_KEY; a later version will require it in production mode.') }}</p>{% endif %}
+        {% if se.state == 'malformed' %}<p class="small mb-0 mt-2 text-warning" data-settings-encryption-note="malformed">{{ _('SETTINGS_ENCRYPTION_KEY is set but is not 64 hexadecimal characters, so it is ignored.') }}</p>{% endif %}
+        {% if se.unreadable %}<p class="small mb-0 mt-2 text-warning" data-settings-encryption-note="unreadable">{{ _("Some stored secrets cannot be read with this installation's settings encryption key. Enter them again or restore the key they were saved with.") }}</p>{% endif %}
+        {% if se.previous_removable %}<p class="small mb-0 mt-2 text-muted" data-settings-encryption-note="previous-removable">{{ _('No secret is encrypted with the previous key; SETTINGS_ENCRYPTION_KEY_PREVIOUS can be removed at the next restart.') }}</p>{% endif %}
+        {% if se.pending_names %}
+        <p class="small text-muted mb-0 mt-2" data-settings-encryption-names="pending">{{ _('Not yet encrypted') }}: <span class="font-monospace">{{ se.pending_names|join(', ') }}</span>{% if se.pending_more %} {% trans num=se.pending_more %}and {{ num }} more{% endtrans %}{% endif %}</p>
+        {% endif %}
+        {% if se.unreadable_rows %}
+        <p class="small text-muted mb-0 mt-1" data-settings-encryption-names="unreadable">{{ _('Cannot be read') }}: <span class="font-monospace">{% for name, reason in se.unreadable_rows %}{{ name }} ({{ reason }}){% if not loop.last %}, {% endif %}{% endfor %}</span>{% if se.unreadable_more %} {% trans num=se.unreadable_more %}and {{ num }} more{% endtrans %}{% endif %}</p>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    {% if ci_uploads %}
+    {# CIH-01: refused CI uploads of the last day; the project x scanner page has the rest. #}
+    {% set ci_tone = 'text-warning' if ci_uploads.refused else 'text-success' %}
+    <div class="card border-0 shadow-sm rounded-3 p-3 mb-4" data-ci-uploads="{{ ci_uploads.refused }}">
+        <div class="d-flex flex-wrap align-items-baseline justify-content-between gap-2">
+            <div>
+                <small class="text-muted fw-bold" style="font-size: 0.7rem;">{{ _('CI uploads') }}</small>
+                <h3 class="fw-bold {{ ci_tone }} mb-0 mt-1">{{ ngettext('%(num)s refused call in the last %(hours)s hours', '%(num)s refused calls in the last %(hours)s hours', ci_uploads.refused, hours=ci_uploads.hours) }}</h3>
+            </div>
+            <a href="{{ url_for('ci_upload_health.uploads', problems=1) }}" class="small text-decoration-none" data-ci-uploads-link>{{ _('Projects and scanners with a problem') }}</a>
+        </div>
+    </div>
+    {% endif %}
+
+    {% if missing_parents %}
+    {# INT-09-MVN-SEEDS step 4: what recent incomplete scans lacked, once each; services/maven_seed_summary.py. The copy
+       chip is ui.copy_line, as on the scan page (delegated data-copy handler). #}
+    <div class="card border-0 shadow-sm rounded-3 mb-4" data-maven-missing-parents="{{ missing_parents.rows|length }}">
+        <div class="card-header bg-white py-3 border-0 d-flex flex-wrap align-items-baseline justify-content-between gap-2">
+            <div>
+                <small class="text-muted fw-bold" style="font-size: 0.7rem;">{{ _('Maven parents missing in scans') }}</small>
+                <p class="small text-muted mb-0 mt-1">{% trans days=missing_parents.days %}Parent POMs and BOMs that scans finished in the last {{ days }} days declared and the scan's Maven repository did not have.{% endtrans %}</p>
+            </div>
+            {{ ui.copy_line(_('seed line'), missing_parents.seed_line, _('Copy as seed line')) }}
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="bg-light text-muted small">
+                    <tr>
+                        <th class="ps-4">{{ _('Coordinate') }}</th>
+                        <th class="text-end">{{ _('Scans') }}</th>
+                        <th class="text-end">{{ _('Projects') }}</th>
+                        <th class="pe-4">{{ _('Last seen') }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in missing_parents.rows %}
+                    <tr>
+                        <td class="ps-4 font-monospace small">{{ row.coordinate }}</td>
+                        <td class="text-end">{{ row.scans }}</td>
+                        <td class="text-end">{{ row.projects }}</td>
+                        <td class="pe-4 small text-muted">{% if row.last_seen %}{{ row.last_seen.strftime('%Y-%m-%d %H:%M') }} UTC{% endif %}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <div class="card-body pt-3 pb-3">
+            {% if missing_parents.distinct > missing_parents.rows|length %}
+            <p class="small text-muted mb-1">{% trans shown=missing_parents.rows|length, total=missing_parents.distinct %}Top {{ shown }} of {{ total }} coordinates by number of scans.{% endtrans %}</p>
+            {% endif %}
+            <p class="small text-muted mb-0">{{ _("Add them to the scanner data updater's seed list (MAVEN_POM_SEEDS). The next run of the updater fetches them; then run the scan again.") }}</p>
+        </div>
+    </div>
+    {% endif %}
+
+    {% if scheduler_card %}
+    {% set sc = scheduler_card %}
+    {% set sc_tone = {'leader': 'text-success', 'none': 'text-danger'}.get(sc.status, 'text-muted') %}
+    {% set utc_format = '%Y-%m-%d %H:%M:%S UTC' %}
+    <div class="card border-0 shadow-sm rounded-3 p-3 mb-4" data-scheduler-status="{{ sc.status }}">
+        <div class="d-flex flex-wrap align-items-baseline justify-content-between gap-2">
+            <div>
+                <small class="text-muted fw-bold" style="font-size: 0.7rem;">{{ _('Scheduler') }}</small>
+                <h3 class="fw-bold {{ sc_tone }} mb-0 mt-1">
+                    {% if sc.status == 'leader' %}
+                        {% if sc.leader.mode == 'process' %}{{ _('Running in its own process') }}{% else %}{{ _('Running in a web worker') }}{% endif %}
+                    {% elif sc.status == 'none' %}
+                        {{ _('No scheduler is running') }}
+                    {% else %}
+                        {{ _('Not known') }}
+                    {% endif %}
+                </h3>
+            </div>
+            {% if sc.status == 'leader' %}
+            <div class="small text-muted text-end" data-scheduler-leader="{{ sc.leader.host }}:{{ sc.leader.pid }}">
+                {% trans host=sc.leader.host, pid=sc.leader.pid %}<span class="font-monospace">{{ host }}</span>, process {{ pid }}{% endtrans %}<br>
+                {% if sc.leader.since %}{% trans since=sc.leader.since.strftime(utc_format) %}Leader since {{ since }}{% endtrans %}<br>{% endif %}
+                {% if sc.leader.heartbeat_at %}{% trans at=sc.leader.heartbeat_at.strftime(utc_format) %}Last watchdog tick {{ at }}{% endtrans %}<br>{% endif %}
+                {% if sc.leader.version %}{% trans version=sc.leader.version %}Version {{ version }}{% endtrans %}{% endif %}
+            </div>
+            {% endif %}
+        </div>
+        {% if sc.status == 'none' %}
+        <p class="small mb-0 mt-2 text-danger">{% trans seconds=sc.ttl_seconds %}No process has run the scheduler watchdog in the last {{ seconds }} seconds: no scheduled job runs, notifications included.{% endtrans %}</p>
+        {% elif sc.status == 'unknown' %}
+        <p class="small mb-0 mt-2 text-muted">{{ _('Without Valkey/Redis every process has its own cache, so this page cannot see the process that runs the scheduler.') }}</p>
+        {% endif %}
+        {% if sc.candidate %}
+        <p class="small mb-0 mt-2 text-muted" data-scheduler-candidate="{{ sc.candidate.state }}">
+            {% if sc.candidate.state == 'waiting_for_schema' %}
+                {% if sc.candidate.pending %}
+                {% trans host=sc.candidate.host, missing=sc.candidate.pending|join(', ') %}The scheduler process on <span class="font-monospace">{{ host }}</span> is waiting for the schema; missing migrations: <span class="font-monospace">{{ missing }}</span>.{% endtrans %}
+                {% else %}
+                {% trans host=sc.candidate.host %}The scheduler process on <span class="font-monospace">{{ host }}</span> is waiting for the schema; the database has not answered.{% endtrans %}
+                {% endif %}
+            {% else %}
+                {% trans host=sc.candidate.host %}A scheduler process on <span class="font-monospace">{{ host }}</span> is on standby; it takes over when the lock is free.{% endtrans %}
+            {% endif %}
+        </p>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    {% if sign_in %}
+    {# LOGIN-05: is signing in possible, and is it happening? services/login_signals.py builds this. #}
+    {% set si = sign_in %}
+    {% set si_tone = {'ok': 'text-success', 'failed': 'text-danger'}.get(si.status, 'text-muted') %}
+    {% set utc_format = '%Y-%m-%d %H:%M:%S UTC' %}
+    {% set failure_labels = {
+        'state': _('State missing or not ours'),
+        'access_denied': _('Cancelled or declined'),
+        'expired': _('Expired'),
+        'provider_error': _('Refused by Keycloak'),
+        'oauth_error': _('Other sign-in error'),
+        'exception': _('Unexpected error'),
+    } %}
+    <div class="card border-0 shadow-sm rounded-3 p-3 mb-4" data-sign-in-health="{{ si.status }}">
+        <div class="d-flex flex-wrap align-items-baseline justify-content-between gap-2">
+            <div>
+                <small class="text-muted fw-bold" style="font-size: 0.7rem;">{{ _('Sign-in') }}</small>
+                <h3 class="fw-bold {{ si_tone }} mb-0 mt-1">
+                    {% if si.status == 'ok' %}{{ _('Sign-in works') }}{% elif si.status == 'failed' %}{{ _('Sign-in probe failed') }}{% else %}{{ _('No probe result yet') }}{% endif %}
+                </h3>
+            </div>
+            <div class="small text-muted text-end" data-sign-in-alias="{{ si.alias or '' }}">
+                {% if si.alias %}
+                {% trans alias=si.alias %}Continue sends the identity provider hint <span class="font-monospace">{{ alias }}</span>{% endtrans %}
+                {% else %}
+                {{ _('Continue sends no identity provider hint') }}
+                {% endif %}
+                {% if si.probe %}<br>{% trans at=si.probe.checked_at.strftime(utc_format) %}Last probe {{ at }}{% endtrans %}{% endif %}
+            </div>
+        </div>
+        {% if si.probe and si.probe.failures %}
+        <ul class="small text-danger mb-0 mt-2 ps-3" data-sign-in-probe-failures>
+            {% for line in si.probe.failures %}<li>{{ line }}</li>{% endfor %}
+        </ul>
+        {% endif %}
+        {% if si.probe and si.probe.warnings %}
+        <ul class="small text-warning-emphasis mb-0 mt-2 ps-3" data-sign-in-probe-warnings>
+            {% for line in si.probe.warnings %}<li>{{ line }}</li>{% endfor %}
+        </ul>
+        {% endif %}
+        {% if si.probe and si.probe.skipped %}
+        <ul class="small text-muted mb-0 mt-2 ps-3">
+            {% for line in si.probe.skipped %}<li>{{ line }}</li>{% endfor %}
+        </ul>
+        {% endif %}
+        {% if not si.probe %}
+        <p class="small text-muted mb-0 mt-2">{% trans minutes=si.interval_minutes %}The sign-in probe runs every {{ minutes }} minutes while the Keycloak client is configured. Without Valkey/Redis this page cannot see the result of the process that runs the scheduler.{% endtrans %}</p>
+        {% endif %}
+        <div class="small mt-2" data-sign-in-counts>
+            {% if si.counts %}
+            {% trans hours=si.window_hours, n=si.counts.logins %}Successful sign-ins in the last {{ hours }} hours: {{ n }}{% endtrans %}
+            &middot;
+            {% if si.counts.last_login %}{% trans at=si.counts.last_login.strftime(utc_format) %}last one {{ at }}{% endtrans %}{% else %}{% trans days=si.lookback_days %}none in the last {{ days }} days{% endtrans %}{% endif %}
+            &middot;
+            {% trans n=si.counts.blocked %}refused for a deactivated account: {{ n }}{% endtrans %}
+            {% else %}
+            <span class="text-muted">{{ _('Sign-ins could not be read from the audit log.') }}</span>
+            {% endif %}
+        </div>
+        <div class="small mt-1" data-sign-in-failures="{{ si.failure_total }}">
+            {% if si.failures is none %}
+            <span class="text-muted">{{ _('Callback failures could not be read from the shared cache.') }}</span>
+            {% elif si.failure_total %}
+            {% trans hours=si.window_hours, n=si.failure_total %}Failed sign-in callbacks in the last {{ hours }} hours: {{ n }}{% endtrans %}
+            {% for cls, n in si.failures.items() if n %}<span class="badge bg-light text-dark border fw-normal ms-1" data-sign-in-failure-class="{{ cls }}">{{ failure_labels[cls] }}: {{ n }}</span>{% endfor %}
+            {% else %}
+            {% trans hours=si.window_hours %}No failed sign-in callbacks in the last {{ hours }} hours.{% endtrans %}
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
+
+    {% if delivery_queue %}
+    <div class="card border-0 shadow-sm rounded-3 mb-4" data-delivery-queue>
+        <div class="card-header bg-white py-3 border-0 d-flex flex-wrap align-items-baseline justify-content-between gap-2">
+            <div>
+                <small class="text-muted fw-bold" style="font-size: 0.7rem;">{{ _('Delivery queue') }}</small>
+                <p class="small text-muted mb-0 mt-1">{{ _('Transactional outbox obligations per destination and the age of the oldest pending item.') }}</p>
+            </div>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="bg-light text-muted small">
+                    <tr>
+                        <th class="ps-4">{{ _('Destination') }}</th>
+                        <th class="text-end">{{ _('Pending') }}</th>
+                        <th class="text-end">{{ _('Processing') }}</th>
+                        <th class="text-end">{{ _('Failed') }}</th>
+                        <th class="text-end">{{ _('Dead letter') }}</th>
+                        <th class="text-end">{{ _('Oldest pending') }}</th>
+                        <th class="pe-4 text-end">{{ _('Status') }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in delivery_queue %}
+                    <tr data-outbox-destination="{{ row.destination }}" data-outbox-attention="{{ 'true' if row.needs_attention else 'false' }}">
+                        <td class="ps-4">
+                            <span class="font-monospace small">{{ row.destination }}</span>
+                            {% if row.label %}<div class="small text-muted">{{ _(row.label) }}</div>{% endif %}
+                            {% if not row.is_known %}
+                            <span class="badge bg-danger-subtle text-danger border border-danger-subtle ms-1">{{ _('No consumer') }}</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end font-monospace small">{{ row.pending }}</td>
+                        <td class="text-end font-monospace small">{{ row.processing }}</td>
+                        <td class="text-end font-monospace small {% if row.failed > 0 %}text-danger fw-semibold{% endif %}">{{ row.failed }}</td>
+                        <td class="text-end font-monospace small {% if row.dead_letter > 0 %}text-danger fw-semibold{% endif %}">{{ row.dead_letter }}</td>
+                        <td class="text-end small {% if row.pending_stale %}text-warning-emphasis fw-semibold{% else %}text-muted{% endif %}">
+                            {% if row.oldest_pending_minutes is not none %}
+                            {{ _('%(minutes)s min', minutes=row.oldest_pending_minutes) }}
+                            {% else %}
+                            &mdash;
+                            {% endif %}
+                        </td>
+                        <td class="pe-4 text-end">
+                            {% if row.needs_attention %}
+                            <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle">{{ _('Needs attention') }}</span>
+                            {% else %}
+                            <span class="badge bg-success-subtle text-success border border-success-subtle">{{ _('Healthy') }}</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Summary Cards -->
+    <div class="row g-3 mb-4">
+        {% set healthy_count = summary | selectattr('is_overdue', 'equalto', false) | selectattr('possible_double_fire', 'equalto', false) | list | length %}
+        {% set overdue_count = summary | selectattr('is_overdue', 'equalto', true) | list | length %}
+        {% set double_fire_count = summary | selectattr('possible_double_fire', 'equalto', true) | list | length %}
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm rounded-3 p-3">
+                <small class="text-muted fw-bold" style="font-size: 0.7rem;">{{ _('Monitored Jobs') }}</small>
+                <h3 class="fw-bold text-body mb-0 mt-1">{{ summary|length }}</h3>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm rounded-3 p-3">
+                <small class="text-muted fw-bold" style="font-size: 0.7rem;">{{ _('Healthy Jobs') }}</small>
+                <h3 class="fw-bold text-success mb-0 mt-1">{{ healthy_count }}</h3>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm rounded-3 p-3">
+                <small class="text-muted fw-bold" style="font-size: 0.7rem;">{{ _('Overdue Jobs') }}</small>
+                <h3 class="fw-bold {% if overdue_count > 0 %}text-danger{% else %}text-muted{% endif %} mb-0 mt-1">{{ overdue_count }}</h3>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm rounded-3 p-3">
+                <small class="text-muted fw-bold" style="font-size: 0.7rem;">{{ _('Double-Fire Alerts') }}</small>
+                <h3 class="fw-bold {% if double_fire_count > 0 %}text-warning{% else %}text-muted{% endif %} mb-0 mt-1">{{ double_fire_count }}</h3>
+            </div>
+        </div>
+    </div>
+
+    <!-- Jobs Table Card -->
+    <div class="card border-0 shadow-sm rounded-3 mb-4">
+        <div class="card-header bg-white py-3 border-0">
+            <h6 class="fw-bold mb-0 text-body">{{ _('Background Scheduled Jobs') }}</h6>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="bg-light text-muted small">
+                    <tr>
+                        <th class="ps-4">{{ _('Job Name') }}</th>
+                        <th>{{ _('Status') }}</th>
+                        <th>{{ _('Last Run Time') }}</th>
+                        <th>{{ _('Duration') }}</th>
+                        <th>{{ _('7-Day Runs') }}</th>
+                        <th>{{ _('Alerts') }}</th>
+                        <th class="text-end pe-4">{{ _('Details') }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in summary %}
+                    {% set job = item.last_run %}
+                    <tr>
+                        <td class="ps-4 fw-bold text-body">
+                            {{ icon('history', size=13, cls='text-muted me-2') }}{{ item.job_name }}
+                        </td>
+                        <td>
+                            {% if job %}
+                                {# 'idle' is a heartbeat of a loop that found nothing to do (OPS-02): it ran, and it succeeded. #}
+                                {% if job.status in ('success', 'idle') %}
+                                <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1">{{ icon('circle-check', size=12, cls='me-1') }}{{ _('Success') }}</span>
+                                {% elif job.status == 'failed' %}
+                                <span class="badge bg-danger-subtle text-danger border border-danger-subtle px-2 py-1">{{ icon('triangle-alert', size=12, cls='me-1') }}{{ _('Failed') }}</span>
+                                {% elif job.status == 'partial' %}
+                                {# A finished run that failed part of its work. Without this
+                                   branch it fell through to the spinner and a completed run
+                                   showed as "Running" forever — the panel contradicting the
+                                   record it is displaying. #}
+                                <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle px-2 py-1"
+                                      title="{{ job.failure_text or _('Some work in this run failed.') }}">{{ icon('triangle-alert', size=12, cls='me-1') }}{{ _('Partial') }}</span>
+                                {% elif job.status == 'running' %}
+                                <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-1">{{ icon('loader-2', size=12, cls='spin me-1') }}{{ _('Running') }}</span>
+                                {% else %}
+                                {# An unrecognised status is not a running job. Saying so is
+                                   the honest answer; the spinner was a guess that happened
+                                   to be wrong for every new status anyone ever adds. #}
+                                <span class="badge bg-secondary-subtle text-secondary border px-2 py-1">{{ job.status|title }}</span>
+                                {% endif %}
+                            {% else %}
+                            <span class="badge bg-secondary-subtle text-secondary border px-2 py-1">{{ _('Never Run') }}</span>
+                            {% endif %}
+                        </td>
+                        <td class="small text-muted">
+                            {% if job and job.started_at %}
+                            <span class="text-body font-monospace">{{ job.started_at.strftime('%Y-%m-%d %H:%M:%S') }}</span>
+                            {% if job.host %}
+                            {# OPS-03 (migration 200): the pod and process that ran it. #}
+                            <br><span class="font-monospace" data-job-host="{{ job.host }}" title="{{ _('Pod and process that ran it') }}">{{ job.host }}</span>
+                            {% endif %}
+                            {% else %}
+                            <span class="fst-italic opacity-50">—</span>
+                            {% endif %}
+                        </td>
+                        <td class="small text-muted font-monospace">
+                            {% if item.duration_sec is not none %}
+                            {{ _('%(n)ss', n=item.duration_sec) }}
+                            {% else %}
+                            —
+                            {% endif %}
+                        </td>
+                        <td>
+                            <span class="badge bg-light text-dark border">{{ ngettext('%(num)s run', '%(num)s runs', item.runs_count_7d) }}</span>
+                        </td>
+                        <td>
+                            {% if item.is_overdue %}
+                            {# OPS-05: when the missing success was due, and the last success. #}
+                            <span class="badge bg-danger text-white me-1" title="{{ item.overdue_reason }}">{{ icon('circle-alert', size=12, cls='me-1') }}{{ _('Overdue') }}</span>
+                            {% endif %}
+                            {% if item.possible_double_fire %}
+                            <span class="badge bg-warning text-dark me-1" title="{{ _('Possible double-fire detected (overlapping execution window in last 24h)') }}">{{ icon('zap', size=12, cls='me-1') }}{{ _('Double-Fire') }}</span>
+                            {% if item.hosts_24h|length > 1 %}
+                            <div class="small text-muted mt-1" data-double-fire-hosts="{{ item.hosts_24h|join(' ') }}">{% trans hosts=item.hosts_24h|join(', ') %}Processes in the last 24 hours: <span class="font-monospace">{{ hosts }}</span>{% endtrans %}</div>
+                            {% endif %}
+                            {% endif %}
+                            {% if not item.is_overdue and not item.possible_double_fire %}
+                            <span class="badge bg-light text-muted border fw-normal">{{ _('Normal') }}</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end pe-4">
+                            {% if job and job.failure_text %}
+                            <button class="btn btn-sm btn-outline-danger" data-bs-toggle="collapse" data-bs-target="#error-{{ loop.index }}">
+                                {{ icon('bug', size=12, cls='me-1') }}{{ _('View Error') }}
+                            </button>
+                            {% elif job and job.info_note %}
+                            {# A successful run's note is information, not an error: neutral button, no red. #}
+                            <button class="btn btn-sm btn-outline-secondary" data-bs-toggle="collapse" data-bs-target="#note-{{ loop.index }}">
+                                {{ icon('info', size=12, cls='me-1') }}{{ _('Note') }}
+                            </button>
+                            {% else %}
+                            <span class="text-muted small fst-italic">{{ _('No errors') }}</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% if job and job.info_note %}
+                    <tr class="collapse bg-light" id="note-{{ loop.index }}">
+                        <td colspan="7" class="p-3 ps-4 pe-4">
+                            <div class="small text-muted" data-job-note>
+                                <strong>{{ _('Note') }}</strong>
+                                <div class="mt-1 text-wrap">{{ job.info_note }}</div>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endif %}
+                    {% if job and job.failure_text %}
+                    <tr class="collapse bg-light" id="error-{{ loop.index }}">
+                        <td colspan="7" class="p-3 ps-4 pe-4">
+                            <div class="alert alert-danger mb-0 font-monospace small">
+                                <strong>{{ _('Last Error Output:') }}</strong>
+                                <pre class="mb-0 mt-2 text-wrap" style="max-height: 200px; overflow-y: auto;">{{ job.failure_text }}</pre>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endif %}
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

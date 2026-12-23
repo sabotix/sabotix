@@ -1,0 +1,54 @@
+# Words that stay English in the Turkish interface (docs/i18n-glossary.md,
+# "Kept in English"). One per line; matched as whole words, case-sensitive.
+CVE
+CWE
+CVSS
+EPSS
+KEV
+CISA
+MITRE
+SLA
+UTC
+SBOM
+SAST
+DAST
+SCA
+OWASP
+MR
+GitLab
+Keycloak
+Renovate
+Trivy
+Semgrep
+API
+SIEM
+SCM
+AI
+CI
+CD
+GHSA
+NVD
+Slack
+Teams
+Ctrl
+Cmd
+ID
+FP
+RA
+PO
+OS
+URL
+# File formats and query languages (I18N-05).
+JSON
+XML
+CSV
+JSONPath
+XPath
+Top          # OWASP Top 10, the project's name
+CC           # CC BY-SA 4.0, the licence's name
+BY-SA
+thrift       # Apache Thrift, an example CPE product name
+apache       # an example CPE vendor name (the CPE mapping form)
+Maven        # package ecosystem names
+PyPI
+npm

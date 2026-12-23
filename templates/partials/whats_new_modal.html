@@ -1,0 +1,19 @@
+{# WN-01 window: the /whats-new/window fragment. initWhatsNew inserts it and wires the buttons (no inline JS). #}
+{% import 'partials/components.html' as ui %}
+{% from 'partials/whats_new_list.html' import release_list, highlight_item with context %}
+{% set footer %}
+<a class="btn btn-link btn-sm me-auto" href="{{ url_for('whats_new.page') }}">{{ _("All what's new") }}</a>
+<button type="button" class="btn btn-outline-secondary btn-sm" data-whats-new-dismiss>{{ _("Don't show again") }}</button>
+<button type="button" class="btn btn-primary btn-sm" data-bs-dismiss="modal">{{ _('Close') }}</button>
+{% endset %}
+{% call ui.modal('whatsNewModal', _("What's new"), footer=footer, attrs='data-whats-new') %}
+<div data-dismiss-url="{{ url_for('whats_new.dismiss') }}" hidden></div>
+{{ release_list(releases) }}
+{% if card %}
+<section class="mt-3" data-did-you-know>
+    <h6 class="whats-new-heading text-muted small fw-semibold mb-2">{{ _('Did you know?') }}</h6>
+    {{ highlight_item(card) }}
+</section>
+{% endif %}
+{% if more %}<p class="small text-muted mb-0">{{ _('Older releases are on the "All what\'s new" page.') }}</p>{% endif %}
+{% endcall %}

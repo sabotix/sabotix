@@ -1,0 +1,342 @@
+{% extends "base.html" %}
+{% import 'partials/components.html' as ui %}
+{% import 'partials/workbench.html' as wb %}
+{% from 'partials/icons.html' import icon %}
+
+{% block title %}{{ _('Findings Workbench') }} | {{ site_name }}{% endblock %}
+
+{% block content %}
+{% set head_meta %}
+{# METRICS-ALLTIME: the count line says which set it counts. The default (open findings) reads as it always did. #}
+{% if view_set == 'all' %}
+{% trans count=total_count %}<span class="m fw-semibold text-dark">{{ count }}</span> finding matching this view, closed ones included{% pluralize %}<span class="m fw-semibold text-dark">{{ count }}</span> findings matching this view, closed ones included{% endtrans %}
+{% elif view_set == 'closed' %}
+{% trans count=total_count %}<span class="m fw-semibold text-dark">{{ count }}</span> closed finding matching this view{% pluralize %}<span class="m fw-semibold text-dark">{{ count }}</span> closed findings matching this view{% endtrans %}
+{% else %}
+{% trans count=total_count %}<span class="m fw-semibold text-dark">{{ count }}</span> finding matching this view{% pluralize %}<span class="m fw-semibold text-dark">{{ count }}</span> findings matching this view{% endtrans %}
+{% endif %}
+{% endset %}
+{{ ui.page_head(_('Findings'), meta=head_meta) }}
+
+{# Shared chrome — see partials/workbench.html. The three tabs differ only
+   in which products they scope to; that lives in the route. #}
+<div class="d-flex flex-column flex-lg-row align-items-lg-center justify-content-between gap-3 mb-3">
+    {{ wb.tabs('all', total_count) }}
+    {{ wb.presets(filter_preset, 'dashboard.all_findings') }}
+</div>
+
+{# METRICS-ALLTIME: open findings (the default) or every finding, closed ones included. `status_links` (the route) keep the
+   other filters and drop the page and every older way of asking for closed ones, so the control never contradicts the
+   query string. #}
+<div class="d-flex align-items-center gap-2 flex-wrap mb-3" data-testid="findings-status-control">
+    <span class="u text-muted">{{ _('Show') }}</span>
+    {{ ui.segmented([
+        {'label': _('Open'), 'value': 'open', 'href': status_links['open'], 'count': None},
+        {'label': _('All, closed included'), 'value': 'all', 'href': status_links['all'], 'count': None}
+    ], active_val=('all' if view_set in ('all', 'closed') else view_set)) }}
+</div>
+
+<div class="mb-3">{{ wb.kpis(counts) }}</div>
+{% if show_advisory_content_panel %}{{ wb.advisory_content_panel(advisory_content_run, can_recompute_advisory_content, 'dashboard.all_findings') }}{% endif %}
+
+{{ wb.filters('dashboard.all_findings', project_options, tools, search_query, filter_severity, filter_risk,
+              filter_product, filter_tool, filter_age_bucket, filter_verified,
+              filter_false_p, filter_preset, sort_by, filter_advisory_verdict=filter_advisory_verdict,
+              filter_product_type=filter_product_type, filter_kev=filter_kev, filter_high_epss=filter_high_epss,
+              filter_high_epss_only=filter_high_epss_only, filter_exploitable=filter_exploitable, filter_cve=filter_cve,
+              filter_category=filter_category, filter_cwe=filter_cwe, filter_dast_route=filter_dast_route, filter_owasp=filter_owasp,
+              filter_dast_prefix=filter_dast_prefix, filter_component=filter_component, filter_vendor_status=filter_vendor_status,
+              filter_cpe_result=filter_cpe_result, show_cpe_filter=show_cpe_filter, filter_issue=filter_issue,
+              filter_counted=filter_counted, filter_status=filter_status, filter_closed=filter_closed) }}
+
+<!-- ACTIVE FILTER CHIPS -->
+{% if search_query or filter_severity or filter_product or filter_product_type or filter_tool or filter_age_bucket or (filter_verified is not none and filter_verified != '') or (filter_false_p is not none and filter_false_p != '') or filter_breached or filter_exploitable or filter_kev or filter_high_epss or filter_high_epss_only or filter_preset or filter_advisory_verdict or filter_cve or filter_cwe or filter_owasp or filter_category or filter_counted or filter_dast_route or filter_dast_prefix or filter_component or filter_vendor_status or filter_cpe_result or filter_issue or filter_closed %}
+{# Bir filtreyi kaldıran bağlantı: kendi anahtarını (ve page'i) düşüren querystring. #}
+{% macro without(drop) %}?{% for k, v in request.args.items() if k not in [drop, 'page'] %}{{ k|urlencode }}={{ v|urlencode }}&amp;{% endfor %}{% endmacro %}
+{% macro without_component() %}?{% for k, v in request.args.items() if k not in ['component_ecosystem', 'component_package', 'component_version', 'page'] %}{{ k|urlencode }}={{ v|urlencode }}&amp;{% endfor %}{% endmacro %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3" aria-label="{{ _('Active filters') }}">
+    <span class="u text-muted" style="font-size: 11px;">{{ _('Active:') }}</span>
+    {# Display names for the stored filter keys; the keys stay in the URL. #}
+    {% set preset_labels = {'sla_breached': _('SLA breached'), 'exploitable': _('KEV / High EPSS'), 'needs_triage': _('Needs triage'),
+                            'assigned_to_me': _('Assigned to me'), 'advisory_mismatch': _('Advisory mismatch')} %}
+    {% set verdict_labels = {'mismatch': _('Package mismatch'), 'match': _('Package match'), 'undecided': _('Undecided'),
+                             'no_local_advisory': _('No local advisory'),
+                             'no_advisory_source': _('No advisory source (OS package)')} %}
+    {% if filter_preset %}
+        {{ ui.chip(_('Preset: %(name)s', name=preset_labels.get(filter_preset, filter_preset|replace('_', ' ')|title)), active=True, remove_href=without('preset')) }}
+    {% endif %}
+    {% if filter_product_type %}
+        {{ ui.chip(_('Product: %(name)s', name=filter_product_type), active=True, remove_href=without('product_type')) }}
+    {% endif %}
+    {% if filter_cve %}
+        {{ ui.chip(_('CVE: %(id)s', id=filter_cve), active=True, remove_href=without('cve')) }}
+    {% endif %}
+    {% if filter_cwe %}
+        {{ ui.chip(_('CWE-%(num)s', num=filter_cwe), active=True, remove_href=without('cwe')) }}
+    {% endif %}
+    {% if filter_owasp %}
+        {{ ui.chip(_('OWASP %(code)s:2025', code=filter_owasp), active=True, remove_href=without('owasp')) }}
+    {% endif %}
+    {% if filter_category %}
+        {% set category_labels = {'sca': _('Library dependency'), 'os_package': _('OS package'), 'code': _('Code'), 'vulnerability': _('Vulnerability')} %}
+        {{ ui.chip(_('Category: %(name)s', name=category_labels.get(filter_category, filter_category)), active=True, remove_href=without('category')) }}
+    {% endif %}
+    {% if filter_counted %}
+        {# MCON-06: the projects the metrics totals count; the key stays in the URL. #}
+        {{ ui.chip(_('Projects counted in metrics'), active=True, remove_href=without('counted')) }}
+    {% endif %}
+    {% if filter_closed %}
+        {# METRICS-ALLTIME: one state of the all-time card (or every closed finding); the key stays in the URL. #}
+        {{ ui.chip(_('State: %(name)s', name=state_labels.get(filter_closed, filter_closed)), active=True, remove_href=without('closed')) }}
+    {% endif %}
+    {% if filter_dast_route %}
+        {# DAST-01: only a Product with DAST routing rules marks its findings routed or unrouted. #}
+        {{ ui.chip(_('DAST: routed') if filter_dast_route == 'routed' else _('DAST: unrouted'), active=True, remove_href=without('dast_route')) }}
+    {% endif %}
+    {% if filter_dast_prefix %}
+        {# DAST-02: a routing page row's host and path prefix. #}
+        {{ ui.chip(_('DAST path: %(prefix)s', prefix=filter_dast_prefix), active=True, remove_href=without('dast_prefix')) }}
+    {% endif %}
+    {% if filter_component %}
+        {# INV-08: one inventory package at one version, from a Components page's open-findings count. The three keys
+           go together, so the chip removes them together. #}
+        {{ ui.chip(_('Package: %(package)s %(version)s (%(ecosystem)s)', package=filter_component[1], version=filter_component[2], ecosystem=filter_component[0]), active=True, remove_href=without_component()) }}
+    {% endif %}
+    {% if search_query %}
+        {{ ui.chip(_('Search: %(query)s', query=search_query), active=True, remove_href=without('q')) }}
+    {% endif %}
+    {% if filter_severity %}
+        {{ ui.chip(_('Severity: %(value)s', value=filter_severity|enum_label('severity')), active=True, remove_href=without('severity')) }}
+    {% endif %}
+    {% if filter_product %}
+        {% set selected_product = project_options.projects|selectattr('id', 'equalto', filter_product)|first %}
+        {{ ui.chip(_('Project: %(name)s', name=(selected_product.name if selected_product else filter_product)), active=True, remove_href=without('product_id')) }}
+    {% endif %}
+    {% if filter_tool %}
+        {{ ui.chip(_('Tool: %(name)s', name=filter_tool), active=True, remove_href=without('tool')) }}
+    {% endif %}
+    {% if filter_age_bucket %}
+        {{ ui.chip(_('Age: %(range)s days', range=filter_age_bucket), active=True, remove_href=without('age_bucket')) }}
+    {% endif %}
+    {% if filter_verified is not none and filter_verified != '' %}
+        {{ ui.chip(_('Verification: %(value)s', value=(_('Verified only') if filter_verified else _('Unverified only'))), active=True, remove_href=without('verified')) }}
+    {% endif %}
+    {% if filter_false_p is not none and filter_false_p != '' %}
+        {{ ui.chip(_('False positives: %(value)s', value=(_('Only') if filter_false_p else _('Excluded'))), active=True, remove_href=without('false_p')) }}
+    {% endif %}
+    {% if filter_advisory_verdict %}
+        {{ ui.chip(_('Advisory: %(value)s', value=verdict_labels.get(filter_advisory_verdict, filter_advisory_verdict|replace('_', ' ')|title)), active=True, remove_href=without('advisory_verdict')) }}
+    {% endif %}
+    {% if filter_vendor_status %}
+        {# ADV-23b: the groups of the distribution's own fix status; the key stays in the URL. #}
+        {{ ui.chip(_('Distribution fix status: %(value)s', value=wb.vendor_status_label(filter_vendor_status)), active=True, remove_href=without('vendor_status')) }}
+    {% endif %}
+    {% if filter_cpe_result %}
+        {# CPE-02 part 8: the CPE check's stored result; the key stays in the URL. #}
+        {{ ui.chip(_('CPE check: %(value)s', value=wb.cpe_result_label(filter_cpe_result)), active=True, remove_href=without('cpe_result')) }}
+    {% endif %}
+    {% if filter_issue %}
+        {# INTG-09 part C: the finding's linked tracker issue; the key stays in the URL. #}
+        {{ ui.chip(_('Issue: %(value)s', value=wb.issue_filter_label(filter_issue)), active=True, remove_href=without('issue')) }}
+    {% endif %}
+    {% if filter_breached and not filter_preset %}
+        {{ ui.chip(_('SLA breached'), active=True, remove_href=without('breached')) }}
+    {% endif %}
+    {% if filter_exploitable and not filter_preset %}
+        {{ ui.chip(_('Exploitable'), active=True, remove_href=without('exploitable')) }}
+    {% endif %}
+    {% if filter_kev and not filter_preset %}
+        {{ ui.chip(_('KEV listed'), active=True, remove_href=without('kev')) }}
+    {% endif %}
+    {% if filter_high_epss_only and not filter_preset %}
+        {{ ui.chip(_('High EPSS (non-KEV)'), active=True, remove_href=without('high_epss_only')) }}
+    {% elif filter_high_epss and not filter_preset %}
+        {{ ui.chip(_('High EPSS'), active=True, remove_href=without('high_epss')) }}
+    {% endif %}
+</div>
+{% endif %}
+
+<!-- MAIN FINDINGS CONTAINER -->
+<div id="results" class="card border-0 overflow-hidden mb-4 scroll-mt-5" style="background: var(--surface); border: 1px solid var(--line) !important; border-radius: var(--radius-lg, 8px);">
+    <!-- Desktop Table View -->
+    <div class="card-body p-0 table-responsive d-none d-lg-block">
+        <table class="table mb-0" id="findingsTable">
+            <thead>
+                <tr>
+                    <th style="width: 40px;" class="ps-3">
+                        {% if can_bulk %}
+                        <input class="form-check-input" type="checkbox" id="selectAll" onclick="toggleSelectAll()" aria-label="{{ _('Select all findings') }}">
+                        {% endif %}
+                    </th>
+                    {{ ui.sortable_th(_('Severity'), mode='client', column_idx=1, style='width: 96px;') }}
+                    {{ ui.sortable_th(_('Finding'), mode='client', column_idx=2) }}
+                    {{ ui.sortable_th(_('Project / Asset'), mode='client', column_idx=3, style='width: 170px;') }}
+                    {{ ui.sortable_th(_('Tool'), mode='client', column_idx=4, style='width: 100px;') }}
+                    {{ ui.sortable_th(_('Risk'), mode='client', column_idx=5, is_number=True, style='width: 120px;') }}
+                    {{ ui.sortable_th(_('SLA Status'), mode='client', column_idx=6, style='width: 120px;') }}
+                    {{ ui.sortable_th(_('Age'), field='age', current_sort=sort_by, mode='server', base_url=url_for('dashboard.all_findings'), extra_params=request.args, is_number=True, extra_class='text-end', style='width: 64px;', anchor='results') }}
+                    {{ ui.sortable_th(_('Found Date'), mode='client', column_idx=8, extra_class='pe-3 text-end', style='width: 100px;') }}
+                </tr>
+            </thead>
+            <tbody>
+                {% for f in findings %}
+                <tr>
+                    <td class="ps-3">
+                        {% if f.can_bulk %}
+                        <input class="form-check-input select-item" type="checkbox" value="{{ f.id }}" onchange="updateBulkState()" aria-label="{{ _('Select finding %(id)s', id=f.id) }}">
+                        {% endif %}
+                    </td>
+                    <td data-sort="{% if f.severity == 'Critical' %}4{% elif f.severity == 'High' %}3{% elif f.severity == 'Medium' %}2{% else %}1{% endif %}">
+                        {{ ui.severity_chip(f.severity) }}
+                    </td>
+                    <td>
+                        <div class="d-flex flex-column" style="gap: 3px;">
+                            <a href="/finding/{{ f.id }}" class="text-decoration-none fw-bold text-dark hover-primary text-break" style="font-size: 13.5px; letter-spacing: -0.01em; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;" title="{{ f.title }}">
+                                {{ f.title|ci_path }}
+                            </a>
+                            <div class="d-flex align-items-center gap-2 flex-wrap" style="font-size: 11.5px; color: var(--ink-3);">
+                                {% if f.component_name %}
+                                <span class="m">{{ f.component_name }}{% if f.component_version %} {{ f.component_version }}{% endif %}</span>
+                                {% elif f.file_path %}
+                                <span class="m font-monospace" style="font-size: 11px;">{{ f.file_path|ci_path }}{% if f.line %}:{{ f.line }}{% endif %}</span>
+                                {% endif %}
+                                {% if f.state and f.state != 'open' %}<span data-finding-state="{{ f.state }}">{{ ui.chip(state_labels.get(f.state, f.state)) }}</span>{% endif %}
+                                {{ ui.intel_badges(f.kev_listed, f.epss_score) }}
+                                {% if f.licence_verdict %}{{ ui.oss_licence_verdict(f.licence_verdict, compact=True) }}{% endif %}
+                                {% if f.issue_link %}{{ ui.tracker_chip(f.issue_link, with_number=True, with_time=False) }}{% endif %}
+                            </div>
+                        </div>
+                    </td>
+                    <td>
+                        <div class="d-flex flex-column" style="gap: 2px;">
+                            <a href="/project/{{ f.product_id }}" class="text-decoration-none fw-medium text-dark text-truncate" style="max-width: 170px; font-size: 12.5px;">
+                                {{ f.product_name }}
+                            </a>
+                            {% if f.project_name and f.project_name != 'Generic' %}
+                            <span class="m" style="font-size: 11px; color: var(--ink-3);">{{ f.project_name }}</span>
+                            {% endif %}
+                        </div>
+                    </td>
+                    <td>
+                        <span class="chip" style="font-size: 11px;">{{ f.tool }}</span>
+                    </td>
+                    <td class="priority-col" data-sort="{{ f.priority if f.priority is not none else -1 }}">
+                        {{ ui.risk_cell(f.risk_level, f.priority) }}
+                    </td>
+                    <td>
+                        {{ ui.sla_cell(f.sla_status, expires=(f.sla_expiration if f.sla_expiration != 'N/A' and f.sla_expiration != '—' else None), breached=(f.sla_status == 'Breached' or 'Overdue' in f.sla_status or 'Breached' in f.sla_status)) }}
+                    </td>
+                    <td class="text-end" data-sort="{{ f.age if f.age is not none else -1 }}">
+                        {% if f.age is not none %}
+                        <span class="m" style="font-size: 12px; color: var(--ink-2);">{{ _('%(days)sd', days=f.age) }}</span>
+                        {% else %}
+                        <span class="m text-muted opacity-25">—</span>
+                        {% endif %}
+                    </td>
+                    <td class="pe-3 text-end" data-sort="{{ f.date_iso }}">
+                        <span class="m" style="font-size: 11.5px; color: var(--ink-3);">{{ f.date_str }}</span>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="9" class="text-center py-5 text-muted">
+                        {% if installation_empty %}
+                        {{ ui.empty_state(icon='inbox', title=_('No findings yet'), subtitle=_('Findings appear here after the first scan result arrives.')) }}
+                        {% else %}
+                        {{ ui.empty_state(icon='inbox', title=_('No findings found'), subtitle=_('Try changing or clearing your active filters.')) }}
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Mobile Finding Cards View (< 992px) -->
+    <div class="d-block d-lg-none p-3" id="mobileCardsContainer">
+        <div class="d-flex justify-content-between align-items-center mb-3 px-1">
+            {% if can_bulk %}
+            <div class="form-check">
+                <input class="form-check-input" type="checkbox" id="mobileSelectAll" onclick="toggleSelectAll()">
+                <label class="form-check-label small fw-bold text-muted" for="mobileSelectAll">{{ _('Select All on Page') }}</label>
+            </div>
+            {% endif %}
+            <span class="small text-muted">{{ ngettext('%(num)s item', '%(num)s items', findings|length) }}</span>
+        </div>
+
+        {% for f in findings %}
+        <div class="card p-3 mb-3" style="border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface);">
+            <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                <div class="d-flex align-items-center gap-2">
+                    {% if f.can_bulk %}
+                    <input class="form-check-input select-item" type="checkbox" value="{{ f.id }}" onchange="updateBulkState()" aria-label="{{ _('Select finding %(id)s', id=f.id) }}">
+                    {% endif %}
+                    {{ ui.severity_chip(f.severity) }}
+                </div>
+                <div>
+                    {{ ui.sla_cell(f.sla_status, expires=None, breached=(f.sla_status == 'Breached' or 'Overdue' in f.sla_status)) }}
+                </div>
+            </div>
+
+            <div class="fw-bold mb-1">
+                <a href="/finding/{{ f.id }}" class="text-decoration-none text-dark hover-primary d-block" style="font-size: 13.5px;">
+                    {{ f.title }}
+                </a>
+            </div>
+
+            <div class="d-flex flex-wrap gap-2 align-items-center text-muted mb-2" style="font-size: 11.5px;">
+                <span class="text-truncate" style="max-width: 140px;">{{ f.product_name }}</span>
+                {% if f.project_name and f.project_name != 'Generic' %}
+                <span class="text-truncate" style="max-width: 110px;">{{ f.project_name }}</span>
+                {% endif %}
+                <span class="chip" style="font-size: 10.5px;">{{ f.tool }}</span>
+                {% if f.state and f.state != 'open' %}<span class="chip" style="font-size: 10.5px;" data-finding-state="{{ f.state }}">{{ state_labels.get(f.state, f.state) }}</span>{% endif %}
+                <span class="m">{{ _('%(days)sd', days=f.age) }}</span>
+            </div>
+
+            {% if f.component_name %}
+            <div class="small text-muted mb-2 text-truncate" style="font-size: 11.5px;">
+                <span class="m">{{ f.component_name }}</span>
+                {{ ui.intel_badges(f.kev_listed, f.epss_score, compact=True) }}
+                {% if f.licence_verdict %}{{ ui.oss_licence_verdict(f.licence_verdict, compact=True) }}{% endif %}
+            </div>
+            {% endif %}
+            {% if f.issue_link %}
+            <div class="mb-2">{{ ui.tracker_chip(f.issue_link, with_number=True, with_time=False) }}</div>
+            {% endif %}
+
+            <div class="d-flex justify-content-end gap-1 pt-2 border-top" style="border-color: var(--line-2) !important;">
+                <a href="/finding/{{ f.id }}" class="btn btn-sm btn-secondary border py-0 px-2" style="font-size: 12px;" title="{{ _('View Details') }}">
+                    {{ _('Details') }}
+                </a>
+                {% if f.can_bulk %}
+                <button type="button" class="btn btn-sm btn-secondary border text-warning py-0 px-2" style="font-size: 12px;" onclick="quickSingleAction({{ f.id }}, 'false_p')" title="{{ _('Mark False Positive') }}">
+                    FP
+                </button>
+                {% if f.active %}
+                <button type="button" class="btn btn-sm btn-secondary border text-info py-0 px-2" style="font-size: 12px;" onclick="quickSingleAction({{ f.id }}, 'risk_accepted')" title="{{ _('Request Risk Acceptance') }}">
+                    RA
+                </button>
+                {% endif %}
+                {% endif %}
+            </div>
+        </div>
+        {% else %}
+        {% if installation_empty %}
+        {{ ui.empty_state(icon='inbox', title=_('No findings yet'), subtitle=_('Findings appear here after the first scan result arrives.')) }}
+        {% else %}
+        {{ ui.empty_state(icon='inbox', title=_('No findings found'), subtitle=_('Try changing or clearing your active filters.')) }}
+        {% endif %}
+        {% endfor %}
+    </div>
+
+    <!-- Pagination Footer -->
+    {{ ui.pagination(page, total_pages, url_for('dashboard.all_findings'), request.args, total_count=total_count, start_index=start_index, end_index=end_index, item_label=_('findings'), anchor='results') }}
+</div>
+
+<!-- Bulk Action Components -->
+{% if can_bulk %}
+{{ ui.bulk_action_bar(show_create_issue=False, total_count=total_count, bulk_caps=bulk_caps, can_select_all_matching=can_select_all_matching) }}
+{{ ui.bulk_action_modal(bulk_caps=bulk_caps) }}
+{% endif %}
+{% endblock %}

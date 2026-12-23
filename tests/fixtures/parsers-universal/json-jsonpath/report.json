@@ -1,0 +1,12 @@
+{
+  "tool": "acme-scanner",
+  "vulns": [
+    {"uid": "ACME-0001", "id": "SQL injection in login", "sev": "S1", "desc": "User input reaches a query.",
+     "fix": "Use bind parameters.", "url": "https://example.com/acme/0001", "file": "src/app/login.py", "line": 42,
+     "cve": "CVE-2026-0001", "cwe": "89", "pkg": {"name": "acme-db", "version": "1.2.3"}},
+    {"uid": "ACME-0002", "id": "Weak hash", "sev": "s2", "desc": "MD5 is used.", "file": "src/app/crypto.py",
+     "line": "17", "cwe": "328"},
+    {"uid": "ACME-0003", "sev": "HighRisk", "file": "src/app/cfg.py", "line": "12a"},
+    {"id": "Unmapped severity word", "sev": "weird", "file": "docs/readme.md"}
+  ]
+}

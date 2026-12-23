@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% import 'partials/components.html' as ui %}
+{% from 'partials/icons.html' import icon %}
+{% from 'partials/ci_snippet.html' import ci_snippet %}
+{% from 'onboarding/_macros.html' import stepper %}
+
+{#- ONB-01 step 5: the GitLab CI job that starts the Project's scan definitions on the platform. Written again on every
+    visit from the data, stored nowhere, with no token in it: the token is a masked CI/CD variable the job reads. -#}
+
+{% block title %}{{ project.name }} | {{ _('CI snippet') }} | {{ site_name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column gap-3 mb-4" data-onboarding-step="ci" data-project-id="{{ project.id }}">
+  <a href="{{ url_for('onboarding.result', project_id=project.id) }}" class="btn btn-sm btn-outline-secondary rounded-pill px-3 align-self-start">
+    {{ icon('arrow-left', size=13, cls='me-1') }} {{ _('Back to the checklist') }}
+  </a>
+  {{ ui.page_head(_('CI snippet'), subtitle=_('A GitLab CI job that starts the saved scan definitions of %(project)s on the platform.', project=project.name)) }}
+  {{ stepper('ci') }}
+  {% if refusal %}{{ ui.status_band(refusal, tone='danger', kind='onboarding-error') }}{% endif %}
+  {% if plan.error %}{{ ui.status_band(plan.error, kind='onboarding-ci-error') }}{% endif %}
+  {% set other_ci_host = plan.other_ci_host %}
+  {% if other_ci_host %}
+  {{ ui.status_band(_('This step writes a GitLab CI job. The repository is on %(host)s, which does not run it. You do not need this step to scan: start a scan from the dashboard.', host=other_ci_host), tone='info', kind='onboarding-ci-other-host',
+                    href=url_for('manual_scans.run_scan_form', environment_id=plan.environment[0], project_id=project.id),
+                    link_label=_('Run a scan now')) }}
+  {% endif %}
+  {% if not plan.manual_scan_enabled %}
+  {{ ui.status_band(_('Manual scans are switched off on this installation, so the platform will refuse these calls until they are switched on. The snippet is written anyway.'), kind='onboarding-manual-scan-off') }}
+  {% endif %}
+
+  {% if plan.environments %}
+  <form method="GET" action="{{ url_for('onboarding.ci', project_id=project.id) }}" class="card" data-onboarding-ci-form>
+    <input type="hidden" name="apply" value="1">
+    <div class="card-body d-flex flex-column gap-3">
+      <div>
+        {#- SELECTOR-STD-01 P10 (A11): ui.scope_select, environment mode, over the Project's Environments with an address. -#}
+        {{ ui.scope_select(environment_options, mode='environment', kind='action', name='environment_id', id='onb-ci-environment',
+                           label=_('Environment'), value=(plan.environment[0] if plan.environment else none),
+                           project_id=project.id) }}
+      </div>
+      {% if plan.definitions %}
+      <fieldset class="d-flex flex-column gap-1 border-0 p-0 m-0">
+        <legend class="form-label small fw-semibold">{{ _('Scan definitions to start') }}</legend>
+        {% for definition in plan.definitions %}
+        <div class="form-check" data-definition="{{ definition.name }}" data-runnable="{{ 'yes' if definition.runnable else 'no' }}">
+          <input class="form-check-input" type="checkbox" id="onb-ci-def-{{ loop.index }}" name="definition" value="{{ definition.name }}"
+                 {% if definition.selected %}checked{% endif %} {% if not definition.runnable %}disabled{% endif %}>
+          <label class="form-check-label" for="onb-ci-def-{{ loop.index }}"><span class="fw-semibold" lang="en">{{ definition.name }}</span> <span class="text-muted small">· {{ definition.scanner }}</span></label>
+          {% if definition.reason %}<div class="small text-muted ms-4">{{ definition.reason }}</div>{% endif %}
+        </div>
+        {% endfor %}
+      </fieldset>
+      {% endif %}
+      <div>
+        <button type="submit" class="btn btn-sm btn-light border">{{ _('Update the snippet') }}</button>
+      </div>
+    </div>
+  </form>
+  {% endif %}
+
+  {% if plan.snippet %}
+  <div data-onboarding-snippet>
+    {{ ci_snippet(plan.snippet, filename, download_href, lines=lines, code_id='onboardingCiCode') }}
+  </div>
+  <div class="card">
+    <div class="card-body d-flex flex-column gap-2 small">
+      <div>1. {{ _('Add a masked CI/CD variable named %(variable)s to the GitLab project (Settings > CI/CD > Variables, tick "Mask variable") and give it the token from the previous step.', variable=token_variable) }}</div>
+      <div>2. {{ _('Add the job to .gitlab-ci.yml and push. It runs on the default branch only.') }}</div>
+      <div class="text-muted">{{ _('The job asks the platform to run each definition. When the platform refuses a call, the job prints the reason and ends with exit code 75, which shows as a warning, not a failed pipeline.') }}</div>
+    </div>
+  </div>
+  <form method="POST" action="{{ url_for('onboarding.ci', project_id=project.id) }}" data-onboarding-ci-done>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="apply" value="1">
+    <input type="hidden" name="environment_id" value="{{ plan.environment[0] }}">
+    {% for definition in plan.definitions if definition.selected %}<input type="hidden" name="definition" value="{{ definition.name }}">{% endfor %}
+    <button type="submit" class="btn btn-sm btn-primary px-3">{{ _('Done: show the result') }} {{ icon('arrow-right', size=12, cls='ms-1') }}</button>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}

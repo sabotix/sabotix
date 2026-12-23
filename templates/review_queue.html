@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+{% import 'partials/components.html' as ui %}
+{% from 'partials/icons.html' import icon %}
+
+{% block title %}{{ _('Review Queue') }} | {{ site_name }}{% endblock %}
+
+{% block content %}
+{% set head_meta %}
+{% trans count=summary.total %}<span class="m fw-semibold text-dark">{{ count }}</span> open case needing a person{% pluralize %}<span class="m fw-semibold text-dark">{{ count }}</span> open cases needing a person{% endtrans %}
+{% if summary.overdue %}<span class="text-danger ms-2">{{ _('%(num)s overdue', num=summary.overdue) }}</span>{% endif %}
+{% endset %}
+{{ ui.page_head(_('Review Queue'), meta=head_meta,
+                subtitle=_('Work an automated check could not finish: an AI review that could not decide or could not run, a false positive due for re-review, and a verification whose evidence has since changed.')) }}
+
+{# Every chip below is a filter on the same review-case source the table reads,
+   so a filtered view is always a subset of the queue rather than a separately
+   computed list that can disagree with it. #}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+    {{ ui.chip(_('All open'), tone='default', href=url_for('dashboard.review_queue'),
+               active=(not selected_types and not overdue_only and not mine and status == 'open')) }}
+    {% for case_type in case_types %}
+    {{ ui.chip(case_type_labels[case_type] ~ ' (' ~ (summary.by_type.get(case_type, 0)) ~ ')',
+               tone='default',
+               href=url_for('dashboard.review_queue', type=case_type),
+               active=(selected_types == [case_type])) }}
+    {% endfor %}
+    {{ ui.chip(_('Overdue'), tone='danger', href=url_for('dashboard.review_queue', overdue='1'),
+               active=overdue_only) }}
+    {{ ui.chip(_('Assigned to me'), tone='default', href=url_for('dashboard.review_queue', mine='1'),
+               active=mine) }}
+    {{ ui.chip(_('Closed'), tone='default', href=url_for('dashboard.review_queue', status='resolved'),
+               active=(status != 'open')) }}
+</div>
+
+<div class="card border-0 overflow-hidden mb-4"
+     style="background: var(--surface); border: 1px solid var(--line) !important; border-radius: var(--radius-lg, 8px);">
+    {% if not cases %}
+    <div class="card-body">
+        {{ ui.empty_state(icon='inbox', title=_('Nothing waiting on you'),
+                          subtitle=_('No review cases match this filter in the projects you can see.')) }}
+    </div>
+    {% else %}
+    <div class="card-body p-0 table-responsive">
+        <table class="table mb-0">
+            <thead>
+                <tr>
+                    <th class="ps-3" style="width: 190px;">{{ _('Type') }}</th>
+                    <th>{{ _('Finding') }}</th>
+                    <th style="width: 130px;">{{ _('Owner') }}</th>
+                    <th style="width: 120px;">{{ _('Due') }}</th>
+                    <th style="width: 150px;" class="text-end pe-3">{{ _('Action') }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for case in cases %}
+                <tr>
+                    <td class="ps-3">
+                        {{ ui.chip(case_type_labels.get(case.case_type, case.case_type),
+                                   tone=('danger' if case.is_overdue else 'default')) }}
+                    </td>
+                    <td>
+                        {# Severity, the finding id and the project were missing: a
+                           case whose finding was critical looked exactly like one
+                           whose finding was informational, so the only way to
+                           order the queue was to open every row. `_blank` keeps
+                           the queue — its filters, page and scroll — alive
+                           behind the finding you are working. #}
+                        {{ ui.finding_link(
+                            case.finding,
+                            href=url_for('projects.finding_details', finding_id=case.finding_id),
+                            finding_id=case.finding_id,
+                            show_severity=case.finding is not none,
+                            project=product_names.get(case.product_id) if case.product_id else None
+                        ) }}
+                        <div class="s text-muted">{{ case.reason }}</div>
+                        {% if case.detail %}
+                        <details class="s text-muted mt-1">
+                            <summary>{{ _('Detail') }}</summary>
+                            <div class="mt-1">{{ case.detail }}</div>
+                        </details>
+                        {% endif %}
+                    </td>
+                    <td class="s">
+                        {% if case.is_open %}
+                        <form method="POST"
+                              action="{{ url_for('dashboard.assign_review_case', case_id=case.id) }}"
+                              class="d-flex align-items-center gap-1">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <select name="owner_id" class="form-select form-select-sm"
+                                    onchange="this.form.submit()" aria-label="{{ _('Assign owner') }}">
+                                <option value="">{{ _('Unassigned') }}</option>
+                                {% for candidate in assignable_users %}
+                                <option value="{{ candidate.id }}"
+                                        {% if case.owner_id == candidate.id %}selected{% endif %}>
+                                    {{ candidate.username }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </form>
+                        {% else %}
+                        {{ case.owner.username if case.owner else '—' }}
+                        {% endif %}
+                    </td>
+                    <td class="s {{ 'text-danger fw-semibold' if case.is_overdue else '' }}">
+                        {{ case.due_date.isoformat() if case.due_date else '—' }}
+                    </td>
+                    <td class="text-end pe-3">
+                        {% if case.is_open %}
+                        <button class="btn btn-sm btn-outline-secondary" type="button"
+                                data-bs-toggle="collapse" data-bs-target="#resolve-{{ case.id }}"
+                                aria-expanded="false" aria-controls="resolve-{{ case.id }}">
+                            {{ _('Close') }}
+                        </button>
+                        {% else %}
+                        <span class="s text-muted">{{ case.status|enum_label('review_case_status') }}</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% if case.is_open %}
+                <tr class="collapse" id="resolve-{{ case.id }}">
+                    <td colspan="5" class="ps-3 pe-3 pb-3">
+                        <form method="POST"
+                              action="{{ url_for('dashboard.resolve_review_case', case_id=case.id) }}"
+                              class="d-flex flex-wrap align-items-center gap-2">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <input type="text" name="resolution" class="form-control form-control-sm"
+                                   style="flex: 1 1 320px;" required
+                                   placeholder="{{ _('What was done, or why no action is needed') }}">
+                            <select name="status" class="form-select form-select-sm" style="width: auto;">
+                                <option value="resolved">{{ _('Resolved') }}</option>
+                                <option value="dismissed">{{ _('Dismissed') }}</option>
+                            </select>
+                            <button type="submit" class="btn btn-sm btn-primary">{{ _('Save') }}</button>
+                        </form>
+                    </td>
+                </tr>
+                {% endif %}
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% if total_pages > 1 %}
+    {{ ui.pagination(page, total_pages, url_for('dashboard.review_queue'),
+                     querystring_params=request.args.to_dict(),
+                     total_count=total_count,
+                     start_index=((page - 1) * per_page) + 1,
+                     end_index=[page * per_page, total_count]|min,
+                     item_label=_('cases')) }}
+    {% endif %}
+    {% endif %}
+</div>
+{% endblock %}

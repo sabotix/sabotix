@@ -1,0 +1,5 @@
+Id,Vulnerability,Risk,Summary,File,Line,CVE,CWE
+C-1,Open redirect,High,Redirect target is not checked,web/redirect.js,10,,601
+C-2,Hard-coded password,Critical,Password literal in source,web/db.js,88,,798
+C-3,Verbose error,Low,Stack trace shown to users,web/err.js,,,209
+C-4,Unknown risk word,Bogus,No severity word the parser knows,web/x.js,5,,

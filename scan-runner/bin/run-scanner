@@ -1,0 +1,2 @@
+#!/bin/sh
+exec /usr/bin/python3 /opt/scan-runner/runner.py run-scanner "$@"

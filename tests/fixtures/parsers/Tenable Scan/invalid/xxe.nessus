@@ -1,0 +1,9 @@
+<?xml version="1.0" ?>
+<!DOCTYPE NessusClientData_v2 [
+<!ENTITY xxe SYSTEM "file:///etc/hostname">
+]>
+<NessusClientData_v2>
+<Report name="x"><ReportHost name="&xxe;"><HostProperties><tag name="HOST_END">now</tag></HostProperties>
+<ReportItem port="0" svc_name="general" protocol="tcp" severity="0" pluginID="19506" pluginName="x"/>
+</ReportHost></Report>
+</NessusClientData_v2>

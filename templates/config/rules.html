@@ -1,0 +1,493 @@
+{% extends "base.html" %}
+{% import 'partials/components.html' as ui %}
+{% from 'partials/icons.html' import icon %}
+
+{#- The live "would accept N open findings" line (UX audit M5), once per window. The script at the bottom finds
+    [data-rule-preview], posts the form's own values to `data-preview-url` and fills the line and the sample list. The
+    words come through data attributes so they are translated; {n} is replaced by the count. -#}
+{% macro rule_preview() %}
+<div class="mt-3 pt-3 border-top" style="border-color: var(--line-2) !important;" data-rule-preview
+     data-preview-url="{{ url_for('config.config_rules_preview') }}"
+     data-t-checking="{{ _('Checking how many open findings this rule would accept...') }}"
+     data-t-none="{{ _('Would accept no open findings right now') }}"
+     data-t-one="{{ _('Would accept 1 open finding') }}"
+     data-t-many="{{ _('Would accept {n} open findings') }}"
+     data-t-more="{{ _('Would accept more than {n} open findings') }}"
+     data-t-atleast="{{ _('Would accept at least {n} open findings (the count stopped early)') }}"
+     data-t-examples="{{ _('For example:') }}"
+     data-t-inactive="{{ _('The rule is set to Inactive, so it accepts nothing until it is Active.') }}"
+     data-t-failed="{{ _('The preview could not be loaded.') }}">
+  <span class="u text-primary d-block mb-1">{{ icon('eye', size=12, cls='me-1') }} {{ _('Preview') }}</span>
+  <div class="small fw-semibold" data-preview-line role="status" aria-live="polite"></div>
+  <div class="form-text mt-1" style="font-size: 11px;" data-preview-inactive hidden></div>
+  <ul class="list-unstyled small mb-0 mt-2" data-preview-sample hidden></ul>
+  <div class="form-text mt-1" style="font-size: 11px;">{{ _('Counted with the checks the rule runs with: secret and licence findings, urgent and KEV findings and findings outside the scope are left out.') }}</div>
+</div>
+{% endmacro %}
+
+{% block title %}{{ _('Auto risk rules') }} | {{ site_name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column gap-3 mb-4">
+
+  {% set head_actions %}
+    <div class="no-print">
+      <button class="btn btn-sm btn-primary px-3 fw-semibold" data-bs-toggle="modal" data-bs-target="#createRuleModal" style="height: 32px; font-size: 12.5px;">
+        {{ icon('plus', size=13, cls='me-1') }} {{ _('Add Rule') }}
+      </button>
+    </div>
+  {% endset %}
+  {{ ui.page_head(_('Auto risk rules'), subtitle=_('Define automated policies to pre-approve and accept risk for targeted vulnerabilities.'), actions=head_actions) }}
+
+  <!-- Policy Overview Card -->
+  <div class="card border rounded-3 p-4 shadow-none bg-surface" style="border-color: var(--line-2) !important;">
+    <h2 class="mb-3 text-body d-flex align-items-center gap-2" style="font-size: 14px; font-weight: 600; letter-spacing: -0.01em;">
+      {{ icon('info', size=14, cls='text-primary') }} {{ _('Policy Overview & Rules Guide') }}
+    </h2>
+    <div class="row g-3">
+      <div class="col-md-4">
+        <div class="p-3 rounded border bg-sunken h-100" style="border-color: var(--line-2) !important;">
+          <span class="u text-primary d-block mb-1.5">{{ icon('settings', size=12, cls='me-1') }} {{ _('How It Works') }}</span>
+          <p class="small text-muted mb-0" style="font-size: 12px; line-height: 1.5;">
+            {% trans %}Rules evaluate newly imported or existing findings against criteria. Matching findings automatically switch to <strong>Risk Accepted</strong>, bypassing alert pipelines while keeping full audit trails.{% endtrans %}
+          </p>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="p-3 rounded border bg-sunken h-100" style="border-color: var(--line-2) !important;">
+          <span class="u text-primary d-block mb-1.5">{{ icon('sliders', size=12, cls='me-1') }} {{ _('Defining Rules') }}</span>
+          <p class="small text-muted mb-1" style="font-size: 12px;">{{ _('Rules match findings using combined criteria:') }}</p>
+          <ul class="small text-muted ps-3 mb-0" style="font-size: 11.5px; line-height: 1.45;">
+            <li>{% trans %}<strong>Scope:</strong> Global, Product, or Project level.{% endtrans %}</li>
+            <li>{% trans %}<strong>Criteria:</strong> a CVE identifier or a Component name (at least one), plus an optional Max Severity and Max Risk Level.{% endtrans %}</li>
+          </ul>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="p-3 rounded border bg-sunken h-100" style="border-color: var(--line-2) !important;">
+          <span class="u text-primary d-block mb-1.5">{{ icon('shield', size=12, cls='me-1') }} {{ _('Guardrails') }}</span>
+          <p class="small text-muted mb-0" style="font-size: 12px; line-height: 1.5;">
+            {% trans %}<strong>Urgent findings</strong> (e.g. CISA KEV or high priority) are strictly blocked from auto-acceptance regardless of rule configuration.{% endtrans %}
+          </p>
+          <p class="small text-muted mb-0 mt-2" style="font-size: 12px; line-height: 1.5;">
+            {% trans %}<strong>Secret and licence findings</strong> are never auto-accepted, whatever a rule matches.{% endtrans %}
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Rules Table Card -->
+  <div class="card border rounded-3 overflow-hidden shadow-none bg-surface">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="bg-sunken">
+          <tr style="font-size: 10.5px;">
+            {{ ui.sortable_th(_('Rule Name'), column_idx=0, extra_class='ps-3') }}
+            {{ ui.sortable_th(_('Scope'), column_idx=1) }}
+            {{ ui.sortable_th(_('Target'), column_idx=2) }}
+            {{ ui.sortable_th(_('Criteria'), column_idx=3) }}
+            {{ ui.sortable_th(_('Status'), column_idx=4) }}
+            <th scope="col" class="text-end pe-3">{{ _('Actions') }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in rules %}
+          <tr>
+            <td class="ps-3 fw-semibold text-body" style="font-size: 13px;">{{ r.rule_name }}</td>
+            <td>
+              <span class="chip {% if r.target_type == 'global' %}text-primary{% elif r.target_type == 'product' %}text-info{% else %}text-success{% endif %}" style="font-size: 11px;">
+                {{ r.target_type|enum_label('auto_ra_scope', default=r.target_type|capitalize) }}
+              </span>
+            </td>
+            <td>
+              {% if r.target_type == 'product' %}
+                {% if r.target_ids %}
+                  {% for tid in r.target_ids.split(',') %}
+                    {% set prod = products|selectattr('id', 'equalto', tid|int)|first %}
+                    {% if prod %}<span class="chip me-1 mb-1" style="font-size: 11px;">{{ prod.name }}</span>{% endif %}
+                  {% endfor %}
+                {% else %}
+                  {% set prod = products|selectattr('id', 'equalto', r.target_id)|first %}
+                  <span class="chip" style="font-size: 11px;">{{ prod.name if prod else _('Unknown Product') }}</span>
+                {% endif %}
+              {% elif r.target_type == 'project' %}
+                {% if r.target_ids %}
+                  {% for tid in r.target_ids.split(',') %}
+                    {% set proj = projects|selectattr('id', 'equalto', tid|int)|first %}
+                    {% if proj %}<span class="chip me-1 mb-1" style="font-size: 11px;">{{ proj.name }}</span>{% endif %}
+                  {% endfor %}
+                {% else %}
+                  {% set proj = projects|selectattr('id', 'equalto', r.target_id)|first %}
+                  <span class="chip" style="font-size: 11px;">{{ proj.name if proj else _('Unknown Project') }}</span>
+                {% endif %}
+              {% else %}
+                <span class="text-muted small" style="font-size: 12px;">{{ _('All Projects') }}</span>
+              {% endif %}
+            </td>
+            <td>
+              <div class="small" style="font-size: 12px; line-height: 1.4;">
+                {% if r.cve %}<div><span class="text-muted" lang="en">CVE:</span> <code style="font-size: 11px;">{{ r.cve }}</code></div>{% endif %}
+                {% if r.component_name %}<div><span class="text-muted">{{ _('Component:') }}</span> <code style="font-size: 11px;">{{ r.component_name }}</code></div>{% endif %}
+                {% if r.max_severity %}<div><span class="text-muted">{{ _('Max Sev:') }}</span> <span class="fw-semibold">{{ r.max_severity|enum_label('severity') }}</span></div>{% endif %}
+                {% if r.max_risk_level %}<div><span class="text-muted">{{ _('Max Risk:') }}</span> <span class="fw-semibold">{{ r.max_risk_level|enum_label('risk_level', default=r.max_risk_level|replace('_', ' ')|title) }}</span></div>{% endif %}
+                {% if not (r.cve or '').strip() and not (r.component_name or '').strip() %}
+                  <span class="text-danger">{{ _('No CVE or component: this rule does not run.') }}</span>
+                {% endif %}
+              </div>
+            </td>
+            <td>
+              <span class="chip {% if r.is_active %}text-success{% else %}text-muted{% endif %}" style="font-size: 11px;">
+                {{ _('Active') if r.is_active else _('Inactive') }}
+              </span>
+            </td>
+            <td class="text-end pe-3">
+              <div class="d-inline-flex align-items-center gap-1">
+                <button class="btn btn-sm btn-light border py-0 px-2" title="{{ _('Edit') }}"
+                        data-bs-toggle="modal" data-bs-target="#editRuleModal"
+                        data-id="{{ r.id }}"
+                        data-name="{{ r.rule_name|escape }}"
+                        data-type="{{ r.target_type }}"
+                        data-target-id="{{ r.target_ids or r.target_id or '' }}"
+                        data-cve="{{ r.cve or '' }}"
+                        data-comp-name="{{ r.component_name or '' }}"
+                        data-max-sev="{{ r.max_severity or '' }}"
+                        data-max-risk-level="{{ r.max_risk_level or '' }}"
+                        data-active="{{ 1 if r.is_active else 0 }}" style="height: 26px; font-size: 11.5px;">
+                  {{ icon('edit-3', size=12) }}
+                </button>
+                <form action="/config/rules" method="POST" class="d-inline" data-confirm-message="{{ _('Delete this rule?') }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <input type="hidden" name="action" value="delete">
+                  <input type="hidden" name="id" value="{{ r.id }}">
+                  <button type="submit" class="btn btn-sm btn-light border py-0 px-2 text-danger" title="{{ _('Delete') }}" style="height: 26px; font-size: 11.5px;">
+                    {{ icon('trash', size=12) }}
+                  </button>
+                </form>
+              </div>
+            </td>
+          </tr>
+          {% else %}
+          <tr>
+            <td colspan="6" class="text-center py-5 text-muted small">{{ _('No automated rules defined.') }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<!-- Create Modal -->
+<div class="modal fade" id="createRuleModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-content border shadow-none" style="border-color: var(--line) !important; border-radius: var(--radius-lg);">
+      <form action="/config/rules" method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="action" value="create">
+        <div class="modal-header px-4 py-3 bg-sunken border-bottom" style="border-color: var(--line-2) !important;">
+          <h5 class="modal-title fw-bold text-body" style="font-size: 15px;">{{ _('Add Auto Risk Rule') }}</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ _('Close') }}"></button>
+        </div>
+        <div class="modal-body p-4">
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">{{ _('Rule Name') }} <span class="text-danger">*</span></label>
+            <input type="text" class="form-control" name="rule_name" required placeholder="{{ _('e.g. Accept Low Component vulnerabilities') }}">
+          </div>
+          <div class="row g-3 mb-3">
+            <div class="col-md-6">
+              <label class="form-label fw-semibold small">{{ _('Scope') }}</label>
+              <select class="form-select" name="target_type" id="create_rule_target_type" data-target-div="create_target_div" data-target-select="create_target_id">
+                <option value="global">{{ _('Global (All Projects)') }}</option>
+                <option value="product">{{ _('Per-Product Scope') }}</option>
+                <option value="project">{{ _('Per-Project Scope') }}</option>
+              </select>
+            </div>
+            <div class="col-md-6" id="create_target_div" hidden>
+              <label class="form-label fw-semibold small">{{ _('Select Target') }}</label>
+              <select class="form-select" name="target_id" id="create_target_id" multiple size="5"></select>
+            </div>
+          </div>
+          <hr class="my-3" style="border-color: var(--line-2);">
+          <span class="u text-primary d-block mb-1">{{ _('Matching Criteria') }}</span>
+          <p class="small text-muted mb-2" style="font-size: 11.5px;">{{ _('Enter a CVE, a component name, or both: a rule needs at least one. Secret and licence findings are never auto-accepted.') }}</p>
+          <p class="form-text mt-0 mb-2" style="font-size: 11.5px;">{{ _('A finding must match every criterion you fill in (CVE, component, severity and risk level together). A blank criterion places no limit. Adding a criterion narrows the rule; it never widens it.') }}</p>
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label fw-semibold small" lang="en">CVE</label>
+              <input type="text" class="form-control" name="cve" placeholder="{{ _('e.g. CVE-2021-44228') }}">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold small">{{ _('Component Name') }}</label>
+              <input type="text" class="form-control" name="component_name" placeholder="{{ _('e.g. log4j-core') }}">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold small">{{ _('Max Severity') }}</label>
+              <select class="form-select" name="max_severity">
+                <option value="">{{ _('No Restriction') }}</option>
+                <option value="Critical">{{ _('Critical & Below') }}</option>
+                <option value="High">{{ _('High & Below') }}</option>
+                <option value="Medium" selected>{{ _('Medium & Below') }}</option>
+                <option value="Low">{{ _('Low & Below') }}</option>
+                <option value="Info">{{ _('Info Only') }}</option>
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold small">{{ _('Max Risk Level') }}</label>
+              <select class="form-select" name="max_risk_level">
+                <option value="">{{ _('No Restriction') }}</option>
+                <option value="needs_action">{{ _('Needs Action & Below') }}</option>
+                <option value="medium">{{ _('Medium & Below') }}</option>
+                <option value="low">{{ _('Low Only') }}</option>
+              </select>
+              <div class="form-text mt-1" style="font-size: 11px;">{{ _('Risk levels from lowest: Low, Medium, Needs Action. Urgent-priority findings are never auto-accepted.') }}</div>
+            </div>
+          </div>
+          {{ rule_preview() }}
+        </div>
+        <div class="modal-footer px-4 py-3 bg-sunken border-top" style="border-color: var(--line-2) !important;">
+          <button type="button" class="btn btn-sm btn-light border" data-bs-dismiss="modal">{{ _('Cancel') }}</button>
+          <button type="submit" class="btn btn-sm btn-primary px-3 fw-semibold">{{ _('Create Rule') }}</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Edit Modal -->
+<div class="modal fade" id="editRuleModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-content border shadow-none" style="border-color: var(--line) !important; border-radius: var(--radius-lg);">
+      <form action="/config/rules" method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="action" value="edit">
+        <input type="hidden" name="id" id="edit_rule_id">
+        <div class="modal-header px-4 py-3 bg-sunken border-bottom" style="border-color: var(--line-2) !important;">
+          <h5 class="modal-title fw-bold text-body" style="font-size: 15px;">{{ _('Edit Auto Risk Rule') }}</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ _('Close') }}"></button>
+        </div>
+        <div class="modal-body p-4">
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">{{ _('Rule Name') }} <span class="text-danger">*</span></label>
+            <input type="text" class="form-control" name="rule_name" id="edit_rule_name" required>
+          </div>
+          <div class="row g-3 mb-3">
+            <div class="col-md-6">
+              <label class="form-label fw-semibold small">{{ _('Scope') }}</label>
+              <select class="form-select" name="target_type" id="edit_rule_target_type" data-target-div="edit_target_div" data-target-select="edit_rule_target_id">
+                <option value="global">{{ _('Global (All Projects)') }}</option>
+                <option value="product">{{ _('Per-Product Scope') }}</option>
+                <option value="project">{{ _('Per-Project Scope') }}</option>
+              </select>
+            </div>
+            <div class="col-md-6" id="edit_target_div" hidden>
+              <label class="form-label fw-semibold small">{{ _('Select Target') }}</label>
+              <select class="form-select" name="target_id" id="edit_rule_target_id" multiple size="5"></select>
+            </div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">{{ _('Status') }}</label>
+            <select class="form-select" name="is_active" id="edit_rule_active">
+              <option value="1">{{ _('Active') }}</option>
+              <option value="0">{{ _('Inactive') }}</option>
+            </select>
+          </div>
+          <hr class="my-3" style="border-color: var(--line-2);">
+          <span class="u text-primary d-block mb-1">{{ _('Matching Criteria') }}</span>
+          <p class="small text-muted mb-2" style="font-size: 11.5px;">{{ _('Enter a CVE, a component name, or both: a rule needs at least one. Secret and licence findings are never auto-accepted.') }}</p>
+          <p class="form-text mt-0 mb-2" style="font-size: 11.5px;">{{ _('A finding must match every criterion you fill in (CVE, component, severity and risk level together). A blank criterion places no limit. Adding a criterion narrows the rule; it never widens it.') }}</p>
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label fw-semibold small" lang="en">CVE</label>
+              <input type="text" class="form-control" name="cve" id="edit_rule_cve">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold small">{{ _('Component Name') }}</label>
+              <input type="text" class="form-control" name="component_name" id="edit_rule_comp_name">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold small">{{ _('Max Severity') }}</label>
+              <select class="form-select" name="max_severity" id="edit_rule_max_severity">
+                <option value="">{{ _('No Restriction') }}</option>
+                <option value="Critical">{{ _('Critical & Below') }}</option>
+                <option value="High">{{ _('High & Below') }}</option>
+                <option value="Medium">{{ _('Medium & Below') }}</option>
+                <option value="Low">{{ _('Low & Below') }}</option>
+                <option value="Info">{{ _('Info Only') }}</option>
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold small">{{ _('Max Risk Level') }}</label>
+              <select class="form-select" name="max_risk_level" id="edit_rule_max_risk_level">
+                <option value="">{{ _('No Restriction') }}</option>
+                <option value="needs_action">{{ _('Needs Action & Below') }}</option>
+                <option value="medium">{{ _('Medium & Below') }}</option>
+                <option value="low">{{ _('Low Only') }}</option>
+              </select>
+              <div class="form-text mt-1" style="font-size: 11px;">{{ _('Risk levels from lowest: Low, Medium, Needs Action. Urgent-priority findings are never auto-accepted.') }}</div>
+            </div>
+          </div>
+          {{ rule_preview() }}
+        </div>
+        <div class="modal-footer px-4 py-3 bg-sunken border-top" style="border-color: var(--line-2) !important;">
+          <button type="button" class="btn btn-sm btn-light border" data-bs-dismiss="modal">{{ _('Cancel') }}</button>
+          <button type="submit" class="btn btn-sm btn-primary px-3 fw-semibold">{{ _('Save Changes') }}</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const RULES_T = {
+  selectProduct: {{ _('Select Product')|tojson }},
+  selectProject: {{ _('Select Project')|tojson }},
+  multiHint: {{ _('(Hold Ctrl/Cmd to select multiple)')|tojson }},
+  choose: {{ _('-- Choose --')|tojson }},
+};
+const productsData = [
+  {% for p in products %}
+  {id: {{ p.id }}, name: {{ p.name|tojson }}},
+  {% endfor %}
+];
+const projectsData = [
+  {% for p in projects %}
+  {id: {{ p.id }}, name: {{ p.name|tojson }}},
+  {% endfor %}
+];
+
+function toggleTarget(val, divId, selectId, selectedVal = '') {
+  const div = document.getElementById(divId);
+  const select = document.getElementById(selectId);
+  if (!div || !select) return;
+  const label = div.querySelector('label');
+
+  let selectedArray = [];
+  if (typeof selectedVal === 'string' && selectedVal) {
+    selectedArray = selectedVal.split(',').map(x => x.trim());
+  } else if (selectedVal) {
+    selectedArray = [String(selectedVal)];
+  }
+
+  const fill = (labelText, rows) => {
+    div.hidden = false;
+    label.textContent = labelText + ' ';
+    label.appendChild(Object.assign(document.createElement('small'), {className: 'text-muted', textContent: RULES_T.multiHint}));
+    select.innerHTML = '';
+    rows.forEach(p => {
+      const opt = document.createElement('option');
+      opt.value = p.id;
+      opt.textContent = p.name;
+      if (selectedArray.includes(String(p.id))) opt.selected = true;
+      select.appendChild(opt);
+    });
+  };
+
+  if (val === 'product') {
+    fill(RULES_T.selectProduct, productsData);
+  } else if (val === 'project') {
+    fill(RULES_T.selectProject, projectsData);
+  } else {
+    div.hidden = true;
+    select.innerHTML = '';
+    select.appendChild(Object.assign(document.createElement('option'), {value: '', textContent: RULES_T.choose}));
+  }
+}
+// secops.js fills the edit modal and calls this by name.
+window.toggleTarget = toggleTarget;
+
+document.querySelectorAll('select[data-target-div]').forEach(function (picker) {
+  picker.addEventListener('change', function () {
+    toggleTarget(picker.value, picker.dataset.targetDiv, picker.dataset.targetSelect);
+  });
+});
+
+// The live preview (UX audit M5): "would accept N open findings" under the criteria of each window.
+document.querySelectorAll('[data-rule-preview]').forEach(function (box) {
+  const form = box.closest('form');
+  const modal = box.closest('.modal');
+  const line = box.querySelector('[data-preview-line]');
+  const note = box.querySelector('[data-preview-inactive]');
+  const list = box.querySelector('[data-preview-sample]');
+  const T = box.dataset;
+  let timer = null;
+  let pending = null;
+  let latest = 0;
+
+  const show = function (text, tone) {
+    line.textContent = text;
+    line.className = 'small fw-semibold' + (tone ? ' text-' + tone : '');
+  };
+  const clearSample = function () {
+    list.hidden = true;
+    list.replaceChildren();
+    note.hidden = true;
+  };
+  const render = function (data) {
+    clearSample();
+    if (data.refused) {
+      show(data.refused, 'muted');
+      return;
+    }
+    const n = String(data.count).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    let text;
+    if (data.count === 0) text = T.tNone;
+    else if (data.capped && data.count >= data.cap) text = T.tMore.replace('{n}', n);
+    else if (data.capped) text = T.tAtleast.replace('{n}', n);
+    else if (data.count === 1) text = T.tOne;
+    else text = T.tMany.replace('{n}', n);
+    show(text, data.count === 0 ? 'muted' : '');
+    if (data.inactive) {
+      note.textContent = T.tInactive;
+      note.hidden = false;
+    }
+    if (data.sample && data.sample.length) {
+      const head = document.createElement('li');
+      head.className = 'text-muted';
+      head.textContent = T.tExamples;
+      list.appendChild(head);
+      data.sample.forEach(function (f) {
+        const li = document.createElement('li');
+        const a = document.createElement('a');
+        a.href = f.url;
+        a.target = '_blank';
+        a.rel = 'noopener';
+        a.className = 'text-decoration-none';
+        a.textContent = '#' + f.id + ' ' + f.title;
+        li.appendChild(a);
+        if (f.severity) li.appendChild(document.createTextNode(' (' + f.severity + ')'));
+        list.appendChild(li);
+      });
+      list.hidden = false;
+    }
+  };
+  const refresh = function () {
+    window.clearTimeout(timer);
+    if (pending) pending.abort();
+    const mine = ++latest;
+    pending = new AbortController();
+    clearSample();
+    show(T.tChecking, 'muted');
+    fetch(T.previewUrl, {method: 'POST', body: new FormData(form), credentials: 'same-origin',
+                         headers: {'Accept': 'application/json'}, signal: pending.signal})
+      .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error('status')); })
+      .then(function (data) { if (mine === latest) render(data); })
+      .catch(function (err) {
+        if (err && err.name === 'AbortError') return;
+        if (mine === latest) { clearSample(); show(T.tFailed, 'muted'); }
+      });
+  };
+  const later = function () {
+    window.clearTimeout(timer);
+    timer = window.setTimeout(refresh, 800);
+  };
+  form.addEventListener('input', function (e) { if (e.target.matches('input[type="text"]')) later(); });
+  form.addEventListener('change', function (e) { if (e.target.matches('select')) refresh(); });
+  // secops.js fills the edit window when it opens; the first count is taken once it is shown.
+  if (modal) modal.addEventListener('shown.bs.modal', refresh);
+});
+</script>
+{% endblock %}

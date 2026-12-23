@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% import 'partials/components.html' as ui %}
+{% from 'partials/icons.html' import icon %}
+
+{% block title %}{{ subject.name or subject.email or _('Profile') }} | {{ _('Profile') }} | {{ site_name }}{% endblock %}
+
+{% block head %}
+{# The Scorecard section draws its 12-week trend with Chart.js (`initScorecardTrend`, static/js/secops.js). #}
+<script src="{{ asset_url('vendor/chart.js-4.5.1/chart.umd.min.js') }}"></script>
+<script src="{{ asset_url('js/charts.js') }}"></script>
+{% endblock %}
+
+{% block content %}
+{# PROFILE-02 part 3: an administrator's view of another person (`routes/profile.person_profile`). The identity card and
+   the Overview only. Preferences, API tokens, Security and the account-console link are the person's own and are not
+   drawn here, so there is no tab bar (one tab would be a bar of one); the Scorecard follows the Overview as a section; the band says whose page this is and that the
+   view is audited. #}
+{{ ui.page_head(_('Profile')) }}
+
+{{ ui.status_band(_('You are viewing the profile of %(name)s as an administrator. Preferences and API tokens are visible to the person only. Opening this page is recorded in the audit log.', name=subject.name or subject.email or '-'), tone='info', kind='profile-admin-view', attrs='data-profile-admin-band') }}
+
+<div class="profile-page" data-profile-tabs data-profile-admin-view>
+<div class="profile-grid">
+    {% include 'partials/profile_identity.html' %}
+
+    <div class="profile-main">
+        <section id="profile-panel-overview" class="profile-panel" data-profile-panel="overview" aria-label="{{ _('Overview') }}">
+            {% include 'partials/profile_overview.html' %}
+        </section>
+
+        {# The person's own page has the Scorecard as a tab; with no tab bar here it is a section under the Overview, and
+           `/profile/<id>#scorecard` (where `/developer/<id>` redirects) scrolls to it. #}
+        <section id="scorecard" class="profile-panel" data-profile-panel="scorecard" aria-label="{{ _('Scorecard') }}">
+            {% include 'partials/profile_scorecard.html' %}
+        </section>
+    </div>
+</div>
+</div>
+{% endblock %}

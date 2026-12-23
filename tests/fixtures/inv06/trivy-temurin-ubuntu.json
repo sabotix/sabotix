@@ -1,0 +1,197 @@
+{
+ "SchemaVersion": 2,
+ "ReportID": "01a16996-81dc-75f7-8b36-7d56eec7a092",
+ "CreatedAt": "2026-10-23T19:27:13.756393+03:00",
+ "ArtifactID": "sha256:38ca504027f2c0b36188811d2c167c7e08a2528e8d4cd6cdfd7bcdf641694f55",
+ "ArtifactName": "eclipse-temurin:21-jre",
+ "ArtifactType": "container_image",
+ "Metadata": {
+  "Size": 354288128,
+  "OS": {
+   "Family": "ubuntu",
+   "Name": "26.04"
+  },
+  "ImageID": "sha256:f2fd46fb9f1fd30a9a7231067bfcdb130f83bae558db3e0570964fd84b90c5d9",
+  "Reference": "eclipse-temurin:21-jre",
+  "Layers": [
+   {
+    "Size": 132372480,
+    "DiffID": "sha256:862e6cfe4341019f54f4dc7c3325a967558a7102a32ceff4edaadf02796c5c07"
+   },
+   {
+    "Size": 10240,
+    "DiffID": "sha256:900b24069e64aca5d65cf951635e7513f7f6d447debcfc1b99f73878cc039f59"
+   },
+   {
+    "Size": 56585216,
+    "DiffID": "sha256:647119b1a3d842729c88dc491eef41a48f14e41223072e2825057ab2e082c0f9"
+   },
+   {
+    "Size": 165309952,
+    "DiffID": "sha256:582970787d84b0eae2494cea9a04271fb1b22f0e80b9187e632ad74bf38238e3"
+   },
+   {
+    "Size": 2560,
+    "DiffID": "sha256:9a1e1523dd3f347e09c053856bf745113e715f7345e5041e948ca326dbd63889"
+   },
+   {
+    "Size": 7680,
+    "DiffID": "sha256:6715ee91c5c2331e67725a2dcb7bb698d287ec4793afd7cb640894744e880f23"
+   }
+  ]
+ },
+ "Results": [
+  {
+   "Target": "eclipse-temurin:21-jre (ubuntu 26.04)",
+   "Class": "os-pkgs",
+   "Type": "ubuntu",
+   "Packages": [
+    {
+     "ID": "bsdutils@1:2.41.3-3ubuntu2.2",
+     "Name": "bsdutils",
+     "Identifier": {
+      "PURL": "pkg:deb/ubuntu/bsdutils@2.41.3-3ubuntu2.2?arch=arm64&distro=ubuntu-26.04&epoch=1",
+      "UID": "f8b5cee7e576a0a2"
+     },
+     "Version": "2.41.3",
+     "Release": "3ubuntu2.2",
+     "Epoch": 1,
+     "Arch": "arm64",
+     "SrcName": "util-linux",
+     "SrcVersion": "2.41.3",
+     "SrcRelease": "3ubuntu2.2"
+    },
+    {
+     "ID": "libc-bin@2.43-2ubuntu2.4",
+     "Name": "libc-bin",
+     "Identifier": {
+      "PURL": "pkg:deb/ubuntu/libc-bin@2.43-2ubuntu2.4?arch=arm64&distro=ubuntu-26.04",
+      "UID": "816e3eae7b909c90"
+     },
+     "Version": "2.43",
+     "Release": "2ubuntu2.4",
+     "Arch": "arm64",
+     "SrcName": "glibc",
+     "SrcVersion": "2.43",
+     "SrcRelease": "2ubuntu2.4"
+    },
+    {
+     "ID": "dash@0.5.12-12ubuntu3",
+     "Name": "dash",
+     "Identifier": {
+      "PURL": "pkg:deb/ubuntu/dash@0.5.12-12ubuntu3?arch=arm64&distro=ubuntu-26.04",
+      "UID": "ef81ba96255b843a"
+     },
+     "Version": "0.5.12",
+     "Release": "12ubuntu3",
+     "Arch": "arm64",
+     "SrcName": "dash",
+     "SrcVersion": "0.5.12",
+     "SrcRelease": "12ubuntu3"
+    },
+    {
+     "ID": "zlib1g@1:1.3.dfsg+really1.3.1-1ubuntu3.1",
+     "Name": "zlib1g",
+     "Identifier": {
+      "PURL": "pkg:deb/ubuntu/zlib1g@1.3.dfsg%2Breally1.3.1-1ubuntu3.1?arch=arm64&distro=ubuntu-26.04&epoch=1",
+      "UID": "edc186d223104cea"
+     },
+     "Version": "1.3.dfsg+really1.3.1",
+     "Release": "1ubuntu3.1",
+     "Epoch": 1,
+     "Arch": "arm64",
+     "SrcName": "zlib",
+     "SrcVersion": "1.3.dfsg+really1.3.1",
+     "SrcRelease": "1ubuntu3.1"
+    }
+   ],
+   "Vulnerabilities": [
+    {
+     "VulnerabilityID": "CVE-2026-102473",
+     "PkgID": "dash@0.5.12-12ubuntu3",
+     "PkgName": "dash",
+     "PkgIdentifier": {
+      "PURL": "pkg:deb/ubuntu/dash@0.5.12-12ubuntu3?arch=arm64&distro=ubuntu-26.04",
+      "UID": "ef81ba96255b843a"
+     },
+     "InstalledVersion": "0.5.12-12ubuntu3",
+     "Status": "affected",
+     "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-102473",
+     "Fingerprint": "sha256:48f119496851c62d4b093cc5d194056a675359689b3c43050f29400cbd6ff84f",
+     "Title": "dash: dash: Super-polynomial backtracking in pmatch when libc fnmatch is disabled",
+     "Severity": "MEDIUM",
+     "VendorSeverity": {
+      "redhat": 2,
+      "ubuntu": 2
+     }
+    },
+    {
+     "VulnerabilityID": "CVE-2026-18374",
+     "PkgID": "libc-bin@2.43-2ubuntu2.4",
+     "PkgName": "libc-bin",
+     "PkgIdentifier": {
+      "PURL": "pkg:deb/ubuntu/libc-bin@2.43-2ubuntu2.4?arch=arm64&distro=ubuntu-26.04",
+      "UID": "816e3eae7b909c90"
+     },
+     "InstalledVersion": "2.43-2ubuntu2.4",
+     "Status": "affected",
+     "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-18374",
+     "Fingerprint": "sha256:c793ffa377d17f4049c2047b01895a9c83d5cdbb92be413fe9c33c5d8a17d033",
+     "Title": "glibc: glibc: Heap buffer overflow via attacker-controlled fopen mode string",
+     "Severity": "MEDIUM",
+     "VendorSeverity": {
+      "alma": 2,
+      "redhat": 2,
+      "rocky": 2,
+      "ubuntu": 2
+     }
+    },
+    {
+     "VulnerabilityID": "CVE-2026-85091",
+     "PkgID": "zlib1g@1:1.3.dfsg+really1.3.1-1ubuntu3.1",
+     "PkgName": "zlib1g",
+     "PkgIdentifier": {
+      "PURL": "pkg:deb/ubuntu/zlib1g@1.3.dfsg%2Breally1.3.1-1ubuntu3.1?arch=arm64&distro=ubuntu-26.04&epoch=1",
+      "UID": "edc186d223104cea"
+     },
+     "InstalledVersion": "1:1.3.dfsg+really1.3.1-1ubuntu3.1",
+     "FixedVersion": "1:1.3.dfsg+really1.3.1-1ubuntu3.2",
+     "Status": "fixed",
+     "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-85091",
+     "Fingerprint": "sha256:a1db9846b1da259634b0dc9a1e0b62c84373889eb94da9f3201b45b1d7a1cd76",
+     "Title": "zlib versions 1.3.1.2 through 1.3.2 contain a heap buffer overflow vul ...",
+     "Severity": "MEDIUM",
+     "VendorSeverity": {
+      "ubuntu": 2
+     }
+    }
+   ]
+  },
+  {
+   "Target": "usr/bin/pebble",
+   "Class": "lang-pkgs",
+   "Type": "gobinary",
+   "Packages": [
+    {
+     "ID": "github.com/canonical/pebble@v1.33.1-0.20260928054016-2cbd1b20d20a",
+     "Name": "github.com/canonical/pebble",
+     "Identifier": {
+      "PURL": "pkg:golang/github.com/canonical/pebble@v1.33.1-0.20260928054016-2cbd1b20d20a",
+      "UID": "59ba78604bd642e"
+     },
+     "Version": "v1.33.1-0.20260928054016-2cbd1b20d20a"
+    },
+    {
+     "ID": "stdlib@v1.27.1",
+     "Name": "stdlib",
+     "Identifier": {
+      "PURL": "pkg:golang/stdlib@v1.27.1",
+      "UID": "61d60129a55f908b"
+     },
+     "Version": "v1.27.1"
+    }
+   ],
+   "Vulnerabilities": []
+  }
+ ]
+}

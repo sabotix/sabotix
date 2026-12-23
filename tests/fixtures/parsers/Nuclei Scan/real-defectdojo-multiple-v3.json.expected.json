@@ -1,0 +1,78 @@
+{
+  "source": "https://github.com/DefectDojo/django-DefectDojo/blob/8b12d80ae30904fed44f5a84ff71f28da14bebaf/unittests/scans/nuclei/multiple_v3.json",
+  "license": "BSD-3-Clause (DefectDojo)",
+  "retrieved": "2026-09-29",
+  "checked": "Count and severity distribution re-derived from the raw report by a separate reader that does not use services/parsers (the tool's own severity field: riskcode, severity attribute, CVSS score, ...), and the values DefectDojo's unit test asserts for this file compared field by field. 2026-09-29, ea.",
+  "defectdojo": {
+    "test": "https://github.com/DefectDojo/django-DefectDojo/blob/8b12d80ae30904fed44f5a84ff71f28da14bebaf/unittests/tools/test_nuclei_parser.py",
+    "count": 5,
+    "notes": [
+      "Same count, all Info."
+    ]
+  },
+  "parser_key": "Nuclei Scan",
+  "format_valid": true,
+  "scan_complete": null,
+  "count": 5,
+  "severities": {
+    "Info": 5
+  },
+  "uids_sha256": "e597548282c7bbbbc6da1fd5361e79ccb561ecaf200b9a84eaab0549e406309d",
+  "first_findings_by_uid": [
+    {
+      "unique_id_from_tool": "caa-fingerprint||www.asdf.de",
+      "title": "CAA Record",
+      "severity": "Info",
+      "cve": "",
+      "cwe": "200",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "www.asdf.de",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "dns-saas-service-detection|wix|www.asdf.de",
+      "title": "DNS SaaS Service Detection",
+      "severity": "Info",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "www.asdf.de",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "ssl-dns-names||www.asdf.de:443",
+      "title": "SSL DNS Names",
+      "severity": "Info",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "www.asdf.de:443",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "ssl-issuer||www.asdf.de:443",
+      "title": "Detect SSL Certificate Issuer",
+      "severity": "Info",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "www.asdf.de:443",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "tls-version||www.asdf.de:443",
+      "title": "TLS Version - Detect",
+      "severity": "Info",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "www.asdf.de:443",
+      "line": null
+    }
+  ]
+}

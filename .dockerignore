@@ -1,0 +1,83 @@
+# The app image carries only what runs. Allowlist: everything is left out, then the runtime is let back in.
+# `COPY . .` in .docker/Dockerfile (its `tree` stage) copies whatever passes here, and the Fortify container scan reads
+# the image, so a file that does not run in production stays out: plans and review evidence, tests, design mockups,
+# docs, sample reports, scripts, the scan-runner sources (its image builds from scan-runner/ as its own context), .k8s (and its .env
+# files), CI files, local databases and editor or Python caches. The Keycloak theme sources enter the build context for
+# one build stage only (below); the final image does not carry them.
+*
+
+# Python code
+!app.py
+!models/
+!routes/
+!services/
+!utils/
+
+# Pages, assets and translations
+!templates/
+!static/
+!translations/
+
+# Files the code reads at run time
+# utils/helpers.get_app_version and the changelog page (routes/dashboard.py)
+!CHANGELOG.md
+# /help/api/v3 (routes/help.py)
+!docs/import-api-v3.md
+!docs/import-api-v3.tr.md
+# The bundled Semgrep rules manifest (services/manual_scan_service.py, AIR-08)
+!scan-runner/rules/bundled-rules.json
+
+# The product's licence text and copyright notice, /app/LICENSE and /app/NOTICE in the image. The published source
+# tree has both at its root; a tree without them builds the same image less those files (nothing in the Dockerfile
+# names them)
+!LICENSE
+!NOTICE
+
+# Third-party notices (PROD-02-F2): the generator runs in the image build and writes /app/THIRD_PARTY_NOTICES.txt;
+# third_party/ holds its manifest and the licence texts
+!scripts/third_party_notices.py
+!third_party/
+
+# The user guide's sources: the userdocs stage builds the site from them (DOCS-INFRA-01)
+!userdocs/
+# The glossary is the source of the guide's glossary table (DOCS-INFRA-05); the stage copies it, and so does `COPY . .`
+!docs/i18n-glossary.md
+
+# The Docker Compose installation (COMPOSE-01): `init` copies its secret generator and the database set-up script out of
+# the image into volumes, so a person needs only compose.yml on disk. A deliberate exception to "the image carries only
+# what runs": a few small files nothing in the web process reads.
+!deploy/compose/
+
+# The public demo's reset (charts/dashboard `demo.enabled`): a CronJob runs deploy/demo/seed.py from the application image.
+# It refuses every database that is not a demo's (deploy/demo/guard.py); nothing in the web process reads it.
+# Only its Python files and the reviews load.py writes: nothing else in that directory is needed in the container.
+!deploy/demo/*.py
+!deploy/demo/ai_reviews.json
+
+# The Keycloak login theme (COMPOSE-01 part K2): the keycloak-theme stage of .docker/Dockerfile builds its JAR from these
+# (and from static/), and the `tree` stage takes them out again, so the final image carries the JAR and no source.
+!keycloak-theme/
+!scripts/build_keycloak_theme.sh
+!site/landing/assets/logo.svg
+
+# Build inputs (the builder stage installs from them; the final stage copies the entrypoint by name)
+!pyproject.toml
+!poetry.lock
+!.docker/entrypoint.sh
+# Poetry for the builder and userdocs stages when the base image has none (OSS-01 R-01); the `tree` stage takes both out
+# again, so the final image does not carry them
+!.docker/install_poetry.sh
+!.docker/poetry-requirements.txt
+# Final stage: drops the base image's stale dist-info and setuptools/wheel (PROD-02-F2-5)
+!.docker/prune_site_packages.py
+
+# Never, even inside an allowed directory
+**/__pycache__
+**/*.pyc
+**/*.pyo
+**/.DS_Store
+**/*.log
+**/.pytest_cache
+# Local builds of the user guide; the image builds its own
+userdocs/site/
+userdocs/site-public/

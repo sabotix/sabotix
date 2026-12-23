@@ -1,0 +1,433 @@
+{
+  "reportSchema": "1.1",
+  "scanInfo": {
+    "engineVersion": "12.2.0",
+    "dataSource": [
+      {
+        "name": "NVD API Last Checked",
+        "timestamp": "2026-03-14T22:53:42Z"
+      },
+      {
+        "name": "NVD API Last Modified",
+        "timestamp": "2026-03-14T22:15:04Z"
+      }
+    ]
+  },
+  "projectInfo": {
+    "name": "demo-service",
+    "reportDate": "2026-03-15T00:05:39Z",
+    "credits": {
+      "NVD": "This product uses the NVD API but is not endorsed or certified by the NVD."
+    }
+  },
+  "dependencies": [
+    {
+      "isVirtual": false,
+      "fileName": "contoso-core-1.4.2.jar",
+      "filePath": "/workspace/demo-service/lib/contoso-core-1.4.2.jar",
+      "sha1": "1111111111111111111111111111111111111111",
+      "packages": [
+        {
+          "id": "pkg:maven/com.contoso/contoso-core@1.4.2",
+          "confidence": "HIGHEST",
+          "url": "https://ossindex.example.test/component/pkg:maven/com.contoso/contoso-core@1.4.2"
+        }
+      ],
+      "vulnerabilityIds": [
+        {
+          "id": "cpe:2.3:a:contoso:demo:*:*:*:*:*:*:*:*",
+          "confidence": "HIGHEST"
+        }
+      ],
+      "vulnerabilities": [
+        {
+          "source": "NVD",
+          "name": "CVE-2099-20001",
+          "severity": "HIGH",
+          "cvssv3": {
+            "source": "nvd@nist.gov",
+            "baseScore": "7.5",
+            "baseSeverity": "HIGH",
+            "attackVector": "NETWORK",
+            "attackComplexity": "LOW",
+            "privilegesRequired": "NONE",
+            "userInteraction": "NONE",
+            "scope": "UNCHANGED",
+            "confidentialityImpact": "HIGH",
+            "integrityImpact": "NONE",
+            "availabilityImpact": "NONE"
+          },
+          "cwes": [
+            "CWE-22"
+          ],
+          "description": "Contoso Core before 1.4.3 allows a remote attacker to read files outside the intended directory.",
+          "notes": "",
+          "references": [
+            {
+              "source": "MISC",
+              "url": "https://advisories.example.test/contoso-core/2099-20001",
+              "name": "VENDOR_ADVISORY"
+            },
+            {
+              "source": "MISC",
+              "url": "https://git.example.test/contoso/contoso-core/commit/a1",
+              "name": "PATCH"
+            }
+          ]
+        },
+        {
+          "source": "NVD",
+          "name": "CVE-2099-20002",
+          "severity": "MEDIUM",
+          "cvssv3": {
+            "source": "nvd@nist.gov",
+            "baseScore": "5.3",
+            "baseSeverity": "MEDIUM",
+            "attackVector": "NETWORK",
+            "attackComplexity": "LOW",
+            "privilegesRequired": "NONE",
+            "userInteraction": "NONE",
+            "scope": "UNCHANGED",
+            "confidentialityImpact": "NONE",
+            "integrityImpact": "NONE",
+            "availabilityImpact": "LOW"
+          },
+          "cwes": [
+            "CWE-770"
+          ],
+          "description": "Contoso Core 1.4.x before 1.4.3 does not limit the size of a request body, which allows a denial of service.",
+          "notes": "",
+          "references": [
+            {
+              "source": "MISC",
+              "url": "https://advisories.example.test/contoso-core/2099-20002",
+              "name": "VENDOR_ADVISORY"
+            },
+            {
+              "source": "MISC",
+              "url": "https://git.example.test/contoso/contoso-core/issues/20002",
+              "name": "ISSUE_TRACKING"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "isVirtual": false,
+      "fileName": "demo-codec-2.1.0.jar",
+      "filePath": "/workspace/demo-service/lib/demo-codec-2.1.0.jar",
+      "sha1": "2222222222222222222222222222222222222222",
+      "packages": [
+        {
+          "id": "pkg:maven/com.example.demo/demo-codec@2.1.0",
+          "confidence": "HIGHEST",
+          "url": "https://ossindex.example.test/component/pkg:maven/com.example.demo/demo-codec@2.1.0"
+        }
+      ],
+      "vulnerabilityIds": [
+        {
+          "id": "cpe:2.3:a:contoso:demo:*:*:*:*:*:*:*:*",
+          "confidence": "HIGHEST"
+        }
+      ],
+      "vulnerabilities": [
+        {
+          "source": "NVD",
+          "name": "CVE-2099-20003",
+          "severity": "HIGH",
+          "cvssv3": {
+            "source": "nvd@nist.gov",
+            "baseScore": "7.5",
+            "baseSeverity": "HIGH",
+            "attackVector": "NETWORK",
+            "attackComplexity": "LOW",
+            "privilegesRequired": "NONE",
+            "userInteraction": "NONE",
+            "scope": "UNCHANGED",
+            "confidentialityImpact": "NONE",
+            "integrityImpact": "NONE",
+            "availabilityImpact": "HIGH"
+          },
+          "cvssv4": {
+            "source": "security-advisories@github.com",
+            "baseScore": "8.7",
+            "baseSeverity": "HIGH",
+            "vectorString": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:N/VI:N/VA:H/SC:N/SI:N/SA:N"
+          },
+          "cwes": [
+            "CWE-835"
+          ],
+          "description": "Demo Codec before 2.1.1 can loop forever when it decodes a crafted stream.",
+          "notes": "",
+          "references": [
+            {
+              "source": "MISC",
+              "url": "https://git.example.test/demo/demo-codec/commit/b2",
+              "name": "PATCH,THIRD_PARTY_ADVISORY"
+            },
+            {
+              "source": "MISC",
+              "url": "https://advisories.example.test/demo-codec/2099-20003",
+              "name": "VENDOR_ADVISORY"
+            },
+            {
+              "source": "MISC",
+              "url": "https://lists.example.test/demo-codec/2099/03/01/1",
+              "name": "MAILING_LIST"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "isVirtual": false,
+      "fileName": "contoso-ui-kit:3.0.1",
+      "filePath": "/workspace/demo-service/web/package-lock.json?/contoso-ui-kit:3.0.1",
+      "sha1": "3333333333333333333333333333333333333333",
+      "packages": [
+        {
+          "id": "pkg:npm/contoso-ui-kit@3.0.1",
+          "confidence": "HIGHEST",
+          "url": "https://ossindex.example.test/component/pkg:npm/contoso-ui-kit@3.0.1"
+        }
+      ],
+      "vulnerabilityIds": [
+        {
+          "id": "cpe:2.3:a:contoso:demo:*:*:*:*:*:*:*:*",
+          "confidence": "HIGHEST"
+        }
+      ],
+      "vulnerabilities": [
+        {
+          "source": "NVD",
+          "name": "CVE-2099-20004",
+          "severity": "MEDIUM",
+          "cvssv3": {
+            "source": "nvd@nist.gov",
+            "baseScore": "6.1",
+            "baseSeverity": "MEDIUM",
+            "attackVector": "NETWORK",
+            "attackComplexity": "LOW",
+            "privilegesRequired": "NONE",
+            "userInteraction": "REQUIRED",
+            "scope": "CHANGED",
+            "confidentialityImpact": "LOW",
+            "integrityImpact": "LOW",
+            "availabilityImpact": "NONE"
+          },
+          "cwes": [
+            "CWE-79",
+            "CWE-80"
+          ],
+          "description": "Contoso UI Kit before 3.0.2 does not escape a title attribute, which allows cross-site scripting.",
+          "notes": "",
+          "references": [
+            {
+              "source": "MISC",
+              "url": "https://advisories.example.test/contoso-ui-kit/2099-20004",
+              "name": "VENDOR_ADVISORY"
+            },
+            {
+              "source": "MISC",
+              "url": "https://git.example.test/contoso/contoso-ui-kit/pull/204",
+              "name": "PATCH"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "isVirtual": false,
+      "fileName": "contoso-reports:0.9.4",
+      "filePath": "/workspace/demo-service/requirements.txt?/contoso-reports:0.9.4",
+      "sha1": "4444444444444444444444444444444444444444",
+      "packages": [
+        {
+          "id": "pkg:pypi/contoso-reports@0.9.4",
+          "confidence": "HIGHEST",
+          "url": "https://ossindex.example.test/component/pkg:pypi/contoso-reports@0.9.4"
+        }
+      ],
+      "vulnerabilityIds": [
+        {
+          "id": "cpe:2.3:a:contoso:demo:*:*:*:*:*:*:*:*",
+          "confidence": "HIGHEST"
+        }
+      ],
+      "vulnerabilities": [
+        {
+          "source": "NVD",
+          "name": "CVE-2099-20005",
+          "severity": "CRITICAL",
+          "cvssv3": {
+            "source": "nvd@nist.gov",
+            "baseScore": "9.8",
+            "baseSeverity": "CRITICAL",
+            "attackVector": "NETWORK",
+            "attackComplexity": "LOW",
+            "privilegesRequired": "NONE",
+            "userInteraction": "NONE",
+            "scope": "UNCHANGED",
+            "confidentialityImpact": "HIGH",
+            "integrityImpact": "HIGH",
+            "availabilityImpact": "HIGH"
+          },
+          "cwes": [
+            "CWE-78"
+          ],
+          "description": "Contoso Reports before 0.9.5 builds a shell command from a report name, which allows command injection.",
+          "notes": "",
+          "references": [
+            {
+              "source": "MISC",
+              "url": "https://advisories.example.test/contoso-reports/2099-20005",
+              "name": "VENDOR_ADVISORY"
+            },
+            {
+              "source": "MISC",
+              "url": "https://git.example.test/contoso/contoso-reports/commit/c3",
+              "name": "PATCH"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "isVirtual": false,
+      "fileName": "contoso-web-5.2.0.jar",
+      "filePath": "/workspace/demo-service/lib/contoso-web-5.2.0.jar",
+      "sha1": "5555555555555555555555555555555555555555",
+      "packages": [
+        {
+          "id": "pkg:maven/com.contoso/contoso-web@5.2.0",
+          "confidence": "HIGHEST",
+          "url": "https://ossindex.example.test/component/pkg:maven/com.contoso/contoso-web@5.2.0"
+        }
+      ],
+      "vulnerabilityIds": [
+        {
+          "id": "cpe:2.3:a:contoso:demo:*:*:*:*:*:*:*:*",
+          "confidence": "HIGHEST"
+        }
+      ],
+      "vulnerabilities": [
+        {
+          "source": "NVD",
+          "name": "CVE-2099-20006",
+          "severity": "HIGH",
+          "cvssv3": {
+            "source": "nvd@nist.gov",
+            "baseScore": "7.1",
+            "baseSeverity": "HIGH",
+            "attackVector": "LOCAL",
+            "attackComplexity": "LOW",
+            "privilegesRequired": "LOW",
+            "userInteraction": "NONE",
+            "scope": "UNCHANGED",
+            "confidentialityImpact": "HIGH",
+            "integrityImpact": "HIGH",
+            "availabilityImpact": "NONE"
+          },
+          "cvssv4": {
+            "source": "security-advisories@github.com",
+            "baseScore": "8.5",
+            "baseSeverity": "HIGH",
+            "vectorString": "CVSS:4.0/AV:L/AC:L/AT:N/PR:L/UI:N/VC:H/VI:H/VA:N/SC:N/SI:N/SA:N"
+          },
+          "cwes": [
+            "CWE-345"
+          ],
+          "description": "Contoso Web before 5.2.1 accepts a forged session cookie, which allows a local attacker to act as another user.",
+          "notes": "",
+          "references": [
+            {
+              "source": "MISC",
+              "url": "https://advisories.example.test/contoso-web/2099-20006",
+              "name": "VENDOR_ADVISORY"
+            },
+            {
+              "source": "MISC",
+              "url": "https://git.example.test/contoso/contoso-web/commit/d4",
+              "name": "PATCH"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "isVirtual": false,
+      "fileName": "demo-parser-0.8.0.jar",
+      "filePath": "/workspace/demo-service/lib/demo-parser-0.8.0.jar",
+      "sha1": "6666666666666666666666666666666666666666",
+      "packages": [
+        {
+          "id": "pkg:maven/com.example.demo/demo-parser@0.8.0",
+          "confidence": "HIGHEST",
+          "url": "https://ossindex.example.test/component/pkg:maven/com.example.demo/demo-parser@0.8.0"
+        }
+      ],
+      "vulnerabilityIds": [
+        {
+          "id": "cpe:2.3:a:contoso:demo:*:*:*:*:*:*:*:*",
+          "confidence": "HIGHEST"
+        }
+      ],
+      "vulnerabilities": [
+        {
+          "source": "NVD",
+          "name": "CVE-2099-20007",
+          "severity": "LOW",
+          "cvssv3": {
+            "source": "nvd@nist.gov",
+            "baseScore": "3.7",
+            "baseSeverity": "LOW",
+            "attackVector": "NETWORK",
+            "attackComplexity": "HIGH",
+            "privilegesRequired": "NONE",
+            "userInteraction": "NONE",
+            "scope": "UNCHANGED",
+            "confidentialityImpact": "NONE",
+            "integrityImpact": "LOW",
+            "availabilityImpact": "NONE"
+          },
+          "cwes": [
+            "CWE-117",
+            "CWE-93"
+          ],
+          "description": "Demo Parser before 0.8.1 writes a path taken from the input into its log, which allows log forging.",
+          "notes": "",
+          "references": [
+            {
+              "source": "MISC",
+              "url": "https://advisories.example.test/demo-parser/2099-20007",
+              "name": "VENDOR_ADVISORY"
+            },
+            {
+              "source": "MISC",
+              "url": "https://advisories.example.test/demo-parser/2099-20007",
+              "name": "THIRD_PARTY_ADVISORY"
+            },
+            {
+              "source": "MISC",
+              "url": "https://git.example.test/demo/demo-parser/commit/e5",
+              "name": "PATCH"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "isVirtual": false,
+      "fileName": "demo-util-3.3.3.jar",
+      "filePath": "/workspace/demo-service/lib/demo-util-3.3.3.jar",
+      "sha1": "7777777777777777777777777777777777777777",
+      "packages": [
+        {
+          "id": "pkg:maven/com.example.demo/demo-util@3.3.3",
+          "confidence": "HIGHEST",
+          "url": "https://ossindex.example.test/component/pkg:maven/com.example.demo/demo-util@3.3.3"
+        }
+      ]
+    }
+  ]
+}

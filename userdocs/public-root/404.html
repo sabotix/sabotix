@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="/en/assets/images/favicon.png">
+  <title>Page not found / Sayfa bulunamadı - @DOCS_SITE_NAME@</title>
+  <!-- Cloudflare Pages treats a project without a top-level 404.html as a single-page app and answers every unknown
+       address with the start page and status 200. This file keeps a missing page a 404. Absolute paths on purpose:
+       the same file answers at any depth. -->
+  <style>
+    :root { color-scheme: light dark; --ink: #1b2430; --ink-2: #556070; --canvas: #ffffff; --accent: #3730a3; }
+    @media (prefers-color-scheme: dark) { :root { --ink: #e6ebf1; --ink-2: #a5b0bd; --canvas: #0d1116; --accent: #8b85e8; } }
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: var(--canvas); color: var(--ink);
+           font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+    main { width: min(34rem, 100% - 2rem); }
+    h1 { font-size: 1.4rem; margin: 0 0 .5rem; }
+    p { color: var(--ink-2); }
+    a { color: var(--accent); }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Page not found &middot; Sayfa bulunamadı</h1>
+    <p>This page does not exist. Start from the <a href="/en/">English user guide</a>.</p>
+    <p>Bu sayfa yok. <a href="/tr/">Türkçe kullanıcı rehberinden</a> başlayın.</p>
+  </main>
+</body>
+</html>

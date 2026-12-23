@@ -1,0 +1,340 @@
+{# ===========================================================================
+   Shared workbench chrome for /findings, /triage and /my-queue.
+
+   The three render the same eight columns from the same macros, but each
+   used to carry its own chrome: one had presets and a full filter bar with
+   active-filter chips, one had a KPI strip and a narrower filter bar with no
+   search, one had a second row of segmented sub-tabs and no filters at all.
+   Switching tabs therefore dropped every filter silently. One chrome now;
+   only the product scope differs, and that lives in the route.
+   =========================================================================== #}
+{% import 'partials/components.html' as ui %}
+{% from 'partials/icons.html' import icon %}
+
+{# Carry the current filters across a tab switch. `page` is dropped: the
+   other tab's result set is a different length.
+
+   Built with |urlencode, not by string concatenation. Joining on '&amp;'
+   produced '&amp;amp;' once autoescape ran, which the browser reads as a
+   parameter literally named "amp;amp;tool" — every filter after the first
+   was silently dropped. Values also have to be percent-encoded: a tool
+   named "Trivy Scan" carried a raw space. #}
+{% macro _carry() %}{% set d = {} %}{% for k, v in request.args.items() if k != 'page' %}{% set _discard = d.update({k: v}) %}{% endfor %}{% if d %}?{{ d|urlencode }}{% endif %}{% endmacro %}
+
+{# Each tab is a real navigation to another route, so without a fragment the
+   browser lands the next tab at the very top of the document and a reader who
+   was down in the rows loses their place. `#results` is the results container
+   on all three pages; it carries `.scroll-mt-5` so the sticky topbar does not
+   cover the table header it lands on. #}
+{% macro tabs(active_view, total_count=None) %}
+{% set items = [
+    {'label': _('All findings'), 'value': 'all',      'href': url_for('dashboard.all_findings') ~ _carry() ~ '#results'},
+    {'label': _('Triage queue'), 'value': 'triage',   'href': url_for('dashboard.triage_queue') ~ _carry() ~ '#results'},
+    {'label': _('My queue'), 'value': 'my_queue', 'href': url_for('dashboard.my_queue') ~ _carry() ~ '#results'}
+] %}
+{% for item in items %}{% if item.value == active_view %}{% set _discard = item.update({'count': total_count}) %}{% endif %}{% endfor %}
+{{ ui.segmented(items, active_val=active_view) }}
+{% endmacro %}
+
+{# Each chip re-renders the same table under a different preset, so it lands on
+   `#results` for the same reason the tabs and the pagination do. #}
+{% macro presets(filter_preset, endpoint) %}
+<div class="d-flex align-items-center gap-1 flex-wrap" aria-label="{{ _('Filter presets') }}">
+    <span class="u text-muted me-1">{{ _('Presets') }}</span>
+    {{ ui.chip(_('All open'), href=url_for(endpoint) ~ '#results', active=(not filter_preset)) }}
+    {{ ui.chip(_('SLA breached'), href=url_for(endpoint, preset='sla_breached') ~ '#results',
+               active=(filter_preset == 'sla_breached'), dot='var(--sev-critical)') }}
+    {{ ui.chip(_('KEV / High EPSS'), href=url_for(endpoint, preset='exploitable') ~ '#results',
+               active=(filter_preset == 'exploitable'), dot='var(--sev-high)') }}
+    {{ ui.chip(_('Needs triage'), href=url_for(endpoint, preset='needs_triage') ~ '#results',
+               active=(filter_preset == 'needs_triage')) }}
+    {{ ui.chip(_('Assigned to me'), href=url_for(endpoint, preset='assigned_to_me') ~ '#results',
+               active=(filter_preset == 'assigned_to_me')) }}
+    {{ ui.chip(_('Advisory mismatch'), href=url_for(endpoint, preset='advisory_mismatch') ~ '#results',
+               active=(filter_preset == 'advisory_mismatch'), dot='var(--sev-medium)') }}
+</div>
+{% endmacro %}
+
+{# ADV-13: what closing on the advisory content check would do, from the numbers the last sweep (or an admin's
+   "compute now") stored. Never computed while the page loads: it costs a few queries per finding. #}
+{% macro advisory_content_panel(run, can_recompute, endpoint) %}
+<div class="rounded border p-3 mb-3 bg-surface d-flex flex-column gap-2" id="advisoryContentPanel" style="border-color: var(--line-2) !important;">
+    <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+        <span class="fw-semibold" style="font-size: 13px;">{{ icon('shield-alert', size=14) }} {{ _('Advisory content check: dry run') }}</span>
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+            {% if run %}<span class="text-muted" style="font-size: 11.5px;">{{ _('Computed %(when)s', when=run.computed_at|utc_to_ist|ldate('yMMMdHm')) }}</span>{% endif %}
+            {{ ui.chip(_('Automatically dismissed'), href=url_for(endpoint, advisory_content='auto_dismissed') ~ '#results') }}
+            {#- ADV-14: where the CVEs that "untracked risk" holds open belong. -#}
+            {{ ui.chip(_('Relocated risk'), href=url_for('relocated_risk.index')) }}
+            {% if can_recompute %}
+            <form method="POST" action="{{ url_for('dashboard.recompute_advisory_content_dry_run') }}" class="m-0">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-sm btn-outline-secondary">{{ icon('refresh-cw', size=12) }} {{ _('Compute now') }}</button>
+            </form>
+            {% endif %}
+        </div>
+    </div>
+    {% if run %}
+        {% set s = run.summary %}
+        {% set left = (s.left_to_people or {}).values()|sum %}
+        {#- Eight cells do not fit in a phone's width: the opt-in wrapper lays them out three to a row there. -#}
+        <div class="kpi-strip-responsive">
+        {{ ui.kpi_strip([
+            {'label': _('Would close'), 'value': s.would_close, 'tone': 'default'},
+            {'label': _('Of these, held by the full blocker'), 'value': s.held_by_full_blocker, 'tone': 'default'},
+            {'label': _('Left to people'), 'value': left, 'tone': 'default'},
+            {'label': _('Carries the code'), 'value': s.carries_code, 'tone': 'critical' if s.carries_code else 'default'},
+            {'label': _('Partial'), 'value': s.partial, 'tone': 'default'},
+            {'label': _('Undecided'), 'value': s.undecided, 'tone': 'default'},
+            {'label': _('Not checked'), 'value': s.not_checked, 'tone': 'default'},
+            {'label': _('Automatically dismissed'), 'value': s.auto_dismissed, 'tone': 'default'}
+        ]) }}
+        </div>
+        {#- ADV-23: absent from a run stored before it. -#}
+        {% if s.no_advisory_source %}
+        <div class="text-muted" style="font-size: 11.5px;" data-no-advisory-source="{{ s.no_advisory_source }}">
+            {{ icon('linux', size=12, cls='me-1') }}<a href="{{ url_for(endpoint, advisory_verdict='no_advisory_source') }}#results" class="text-reset">{% trans count=s.no_advisory_source %}Not compared: {{ count }} open OS-package finding has no advisory source.{% pluralize %}Not compared: {{ count }} open OS-package findings have no advisory source.{% endtrans %}</a>
+        </div>
+        {% endif %}
+        {% if s.left_to_people %}
+        <div class="text-muted" style="font-size: 11.5px;">
+            {{ _('Left to people, by reason:') }}
+            {% for reason, n in s.left_to_people|dictsort %}<code>{{ reason }}</code> {{ n }}{% if not loop.last %} · {% endif %}{% endfor %}
+        </div>
+        {% endif %}
+        {#- ADV-15 (e): why findings stayed undecided, and which sources the answers rest on. A run stored before these
+            were counted has neither, and draws nothing here. -#}
+        {% set breakdown = content_summary_breakdown(s) %}
+        {% if breakdown.undecided %}
+        <div class="text-muted" style="font-size: 11.5px;" data-undecided-by>
+            {{ _('Undecided, by cause:') }}
+            {% for e in breakdown.undecided %}<span title="{{ e.hint }}" data-cause="{{ e.key }}">{{ e.label }} <span class="m">{{ e.count }}</span></span>{% if not loop.last %} · {% endif %}{% endfor %}
+        </div>
+        {% endif %}
+        {% if breakdown.closed %}
+        <div class="text-muted" style="font-size: 11.5px;" data-closed-by-source>
+            {{ _('Closed or would close, by source:') }}
+            {% for e in breakdown.closed %}<span title="{{ e.hint }}" data-source-kind="{{ e.key }}">{{ e.label }} <span class="m">{{ e.count }}</span></span>{% if not loop.last %} · {% endif %}{% endfor %}
+        </div>
+        {% endif %}
+        {% if breakdown.open %}
+        <div class="text-muted" style="font-size: 11.5px;" data-open-by-source>
+            {{ _('Answered, left open, by source:') }}
+            {% for e in breakdown.open %}<span title="{{ e.hint }}" data-source-kind="{{ e.key }}">{{ e.label }} <span class="m">{{ e.count }}</span></span>{% if not loop.last %} · {% endif %}{% endfor %}
+        </div>
+        {% endif %}
+        {#- The rule behind the two lines above is text, not a tooltip: a tooltip does not show on a phone. -#}
+        {% if breakdown.closed or breakdown.open %}
+        <div class="text-muted" style="font-size: 11px;" data-source-rule>{{ _('A finding counts once, under the farthest source any of its file lists came from.') }}</div>
+        {% endif %}
+    {% else %}
+        <p class="text-muted mb-0" style="font-size: 12px;">{{ _('No dry run yet. It is computed at the end of the daily advisory sweep.') }}</p>
+    {% endif %}
+</div>
+{% endmacro %}
+
+{% macro kpis(counts) %}
+{% set cells = [
+    {'label': _('Urgent'), 'value': counts.urgent,       'tone': 'critical' if counts.urgent else 'default'},
+    {'label': _('Needs action'), 'value': counts.needs_action, 'tone': 'default'},
+    {'label': _('SLA breached'), 'value': counts.sla_breached, 'tone': 'critical' if counts.sla_breached else 'default'},
+    {'label': _('KEV exposed'), 'value': counts.kev,          'tone': 'critical' if counts.kev else 'default'},
+    {'label': _('No score'), 'value': counts.no_score,     'tone': 'default'}
+] %}
+{{ ui.kpi_strip(cells) }}
+{% endmacro %}
+
+{# ADV-23b: the words of the `vendor_status=` filter, one place for the select and its chip. Values are the keys of
+   os_identity.VENDOR_STATUS_GROUPS; "Fixed" has a context because the metrics page's "Fixed" is a different thing. #}
+{% macro vendor_status_label(value) -%}
+{%- if value == 'will_not_fix' %}{{ _('Will not fix') }}
+{%- elif value == 'fix_deferred' %}{{ _('Fix deferred') }}
+{%- elif value == 'end_of_life' %}{{ _('End of life') }}
+{%- elif value == 'not_affected' %}{{ _('Not affected') }}
+{%- elif value == 'affected' %}{{ _('Affected / no fix yet') }}
+{%- elif value == 'fixed' %}{{ pgettext('distribution fix status', 'Fixed') }}
+{%- elif value == 'not_stated' %}{{ _('Not stated') }}
+{%- else %}{{ value }}
+{%- endif -%}
+{%- endmacro %}
+
+{# CPE-02 part 8: the words of the `cpe_result=` filter, one place for the select and its chip. Values are
+   cpe_check_service.RESULTS; the finding page's card uses the same words. #}
+{% macro cpe_result_label(value) -%}
+{{ ui.cpe_result_word(value) }}
+{%- endmacro %}
+
+{# INTG-09 part C: the words of the `issue=` filter, one place for the select and its chip. #}
+{% macro issue_filter_label(value) -%}
+{%- if value == 'linked' %}{{ _('Linked to an issue') }}{% elif value == 'none' %}{{ _('No issue') }}{% elif value == 'drift' %}{{ _('Differs from tracker') }}{% else %}{{ value }}{% endif -%}
+{%- endmacro %}
+
+{% macro filters(endpoint, project_options, tools, search_query, filter_severity, filter_risk,
+                 filter_product, filter_tool, filter_age_bucket, filter_verified,
+                 filter_false_p, filter_preset, sort_by, filter_advisory_verdict=None,
+                 filter_product_type=None, filter_kev=None, filter_high_epss=None,
+                 filter_high_epss_only=None, filter_exploitable=None, filter_cve=None,
+                 filter_category=None, filter_cwe=None, filter_dast_route=None, filter_owasp=None,
+                 filter_dast_prefix=None, filter_component=None, filter_vendor_status=None, filter_cpe_result=None, show_cpe_filter=False,
+                 filter_issue=None, filter_counted=None, filter_status=None, filter_closed=None) %}
+{% call ui.filter_bar(id='workbenchFilterForm', method='GET', action=url_for(endpoint)) %}
+    {% if sort_by and sort_by != 'priority' %}<input type="hidden" name="sort" value="{{ sort_by }}">{% endif %}
+    {% if filter_cve %}<input type="hidden" name="cve" value="{{ filter_cve }}">{% endif %}
+    {% if filter_cwe %}<input type="hidden" name="cwe" value="{{ filter_cwe }}">{% endif %}
+    {% if filter_owasp %}<input type="hidden" name="owasp" value="{{ filter_owasp }}">{% endif %}
+    {% if filter_category %}<input type="hidden" name="category" value="{{ filter_category }}">{% endif %}
+    {% if filter_counted %}<input type="hidden" name="counted" value="{{ filter_counted }}">{% endif %}
+    {# METRICS-ALLTIME: the open / closed-included choice survives a filter change. #}
+    {% if filter_status %}<input type="hidden" name="status" value="{{ filter_status }}">{% endif %}
+    {% if filter_closed %}<input type="hidden" name="closed" value="{{ filter_closed }}">{% endif %}
+    {% if filter_dast_route %}<input type="hidden" name="dast_route" value="{{ filter_dast_route }}">{% endif %}
+    {% if filter_dast_prefix %}<input type="hidden" name="dast_prefix" value="{{ filter_dast_prefix }}">{% endif %}
+    {# INV-08: the three keys of one inventory package at one version survive a filter change. #}
+    {% if filter_component %}<input type="hidden" name="component_ecosystem" value="{{ filter_component[0] }}"><input type="hidden" name="component_package" value="{{ filter_component[1] }}"><input type="hidden" name="component_version" value="{{ filter_component[2] }}">{% endif %}
+    {% if filter_preset %}<input type="hidden" name="preset" value="{{ filter_preset }}">{% endif %}
+    {% if filter_product_type %}<input type="hidden" name="product_type" value="{{ filter_product_type }}">{% endif %}
+    {% if filter_kev %}<input type="hidden" name="kev" value="true">{% endif %}
+    {% if filter_high_epss_only %}<input type="hidden" name="high_epss_only" value="true">
+    {% elif filter_high_epss %}<input type="hidden" name="high_epss" value="true">{% endif %}
+    {% if filter_exploitable %}<input type="hidden" name="exploitable" value="true">{% endif %}
+
+    <div class="input-group input-group-sm flex-nowrap shadow-none" style="flex: 1 1 240px; min-width: 200px;">
+        <span class="input-group-text text-muted">{{ icon('search', 13) }}</span>
+        <input type="text" name="q" id="findingSearch" class="form-control"
+               placeholder="{{ _('Search title, CVE, component…') }}" autocomplete="off" value="{{ search_query or '' }}">
+    </div>
+
+    {# max-content (fixed option lists only): a longer translated label ("Önem derecesi")
+       must push the row to wrap, not squeeze the select to nothing. Not used on the
+       project/tool selects, whose longest option is a project or tool name. #}
+    <div class="input-group input-group-sm flex-nowrap shadow-none" style="flex: 1 1 140px; min-width: max-content;">
+        <label class="input-group-text text-muted u">{{ _('Severity') }}</label>
+        <select name="severity" class="form-select fw-semibold">
+            <option value="">{{ _('All') }}</option>
+            {% for s in ['Critical', 'High', 'Medium', 'Low'] %}
+            <option value="{{ s }}" {% if filter_severity == s %}selected{% endif %}>{{ s|enum_label('severity') }}</option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <div class="input-group input-group-sm flex-nowrap shadow-none" style="flex: 1 1 150px; min-width: max-content;">
+        <label class="input-group-text text-muted u">{{ _('Risk') }}</label>
+        <select name="risk_level" class="form-select fw-semibold">
+            <option value="">{{ _('All') }}</option>
+            <option value="urgent" {% if filter_risk == 'urgent' %}selected{% endif %}>{{ _('Urgent') }}</option>
+            <option value="needs_action" {% if filter_risk == 'needs_action' %}selected{% endif %}>{{ _('Needs action') }}</option>
+            <option value="medium" {% if filter_risk == 'medium' %}selected{% endif %}>{{ _('Medium') }}</option>
+            <option value="low" {% if filter_risk == 'low' %}selected{% endif %}>{{ _('Low') }}</option>
+            <option value="none" {% if filter_risk == 'none' %}selected{% endif %}>{{ _('No score') }}</option>
+        </select>
+    </div>
+
+    {# SELECTOR-STD-01 P4: the Projects this tab lists, from services.scope_options_service (routes/dashboard.py
+       workbench_project_options). The field stays `product_id`, so a saved link keeps working. #}
+    {% if project_options is not none %}
+    <div class="workbench-project-filter" style="flex: 1 1 170px; min-width: 150px;">
+        {{ ui.scope_select(project_options, mode='project', kind='filter', name='product_id', id='workbench-project',
+                           value=filter_product, label=_('Project'), hide_label=True) }}
+    </div>
+    {% endif %}
+
+    <div class="input-group input-group-sm flex-nowrap shadow-none filter-group-own-row-sm" style="flex: 1 1 140px; min-width: 140px;">
+        <label class="input-group-text text-muted u">{{ _('Tool') }}</label>
+        <select name="tool" class="form-select fw-semibold">
+            <option value="">{{ _('Any') }}</option>
+            {% for t in tools %}<option value="{{ t }}" {% if filter_tool == t %}selected{% endif %}>{{ t }}</option>{% endfor %}
+        </select>
+    </div>
+
+    <details class="advanced-filters w-100 mt-2 pt-2 border-top" style="border-color: var(--line-2) !important;"
+             {% if filter_age_bucket or filter_verified is not none or filter_false_p is not none or filter_advisory_verdict or filter_vendor_status or filter_cpe_result or filter_issue %}open{% endif %}>
+        <summary class="d-inline-flex align-items-center gap-1 text-muted" style="cursor: pointer; font-size: 12px; font-weight: 500;">
+            {{ icon('sliders', 12) }} {{ _('More filters') }}
+        </summary>
+        <div class="d-flex align-items-center gap-2 flex-wrap mt-2">
+            <div class="input-group input-group-sm flex-nowrap shadow-none" style="width: auto;">
+                <label class="input-group-text text-muted u">{{ _('Age') }}</label>
+                <select name="age_bucket" class="form-select">
+                    <option value="">{{ _('Any age') }}</option>
+                    {% for b, lbl in [('0-30', _('0–30 days')), ('30-60', _('30–60 days')), ('60-90', _('60–90 days')), ('90+', _('90+ days'))] %}
+                    <option value="{{ b }}" {% if filter_age_bucket == b %}selected{% endif %}>{{ lbl }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="input-group input-group-sm flex-nowrap shadow-none" style="width: auto;">
+                <label class="input-group-text text-muted u">{{ _('Verification') }}</label>
+                <select name="verified" class="form-select">
+                    <option value="">{{ _('Any') }}</option>
+                    <option value="true" {% if filter_verified == true %}selected{% endif %}>{{ _('Verified only') }}</option>
+                    <option value="false" {% if filter_verified == false %}selected{% endif %}>{{ _('Unverified only') }}</option>
+                </select>
+            </div>
+            <div class="input-group input-group-sm flex-nowrap shadow-none" style="width: auto;">
+                <label class="input-group-text text-muted u">{{ _('False positives') }}</label>
+                <select name="false_p" class="form-select">
+                    <option value="">{{ _('Any') }}</option>
+                    <option value="true" {% if filter_false_p == true %}selected{% endif %}>{{ _('False positives only') }}</option>
+                    <option value="false" {% if filter_false_p == false %}selected{% endif %}>{{ _('Exclude false positives') }}</option>
+                </select>
+            </div>
+            <div class="input-group input-group-sm flex-nowrap shadow-none" style="width: auto;">
+                <label class="input-group-text text-muted u">{{ _('Advisory') }}</label>
+                <select name="advisory_verdict" class="form-select">
+                    <option value="">{{ _('Any') }}</option>
+                    <option value="mismatch" {% if filter_advisory_verdict == 'mismatch' %}selected{% endif %}>{{ _('Package mismatch') }}</option>
+                    <option value="match" {% if filter_advisory_verdict == 'match' %}selected{% endif %}>{{ _('Package match') }}</option>
+                    <option value="undecided" {% if filter_advisory_verdict == 'undecided' %}selected{% endif %}>{{ _('Undecided') }}</option>
+                    <option value="no_local_advisory" {% if filter_advisory_verdict == 'no_local_advisory' %}selected{% endif %}>{{ _('No local advisory') }}</option>
+                    {# ADV-19: a `no_local_advisory` row whose CVE's advisories name other ecosystems only; a person decides it. #}
+                    <option value="cross_ecosystem_candidate" {% if filter_advisory_verdict == 'cross_ecosystem_candidate' %}selected{% endif %}>{{ _('Mismatch candidate (other ecosystems)') }}</option>
+                    <option value="no_advisory_source" {% if filter_advisory_verdict == 'no_advisory_source' %}selected{% endif %}>{{ _('No advisory source (OS package)') }}</option>
+                </select>
+            </div>
+            {# ADV-23b: one value, applied with the Apply button like the other selects. `not_stated` is every finding the
+               distribution said nothing about, a library included. #}
+            <div class="input-group input-group-sm flex-nowrap shadow-none" style="width: auto;">
+                <label class="input-group-text text-muted u">{{ _('Distribution fix status') }}</label>
+                <select name="vendor_status" class="form-select">
+                    <option value="">{{ _('Any') }}</option>
+                    {% for value in ['will_not_fix', 'fix_deferred', 'end_of_life', 'not_affected', 'affected', 'fixed', 'not_stated'] %}
+                    <option value="{{ value }}" {% if filter_vendor_status == value %}selected{% endif %}>{{ vendor_status_label(value) }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            {# CPE-02 part 8: the CPE check's result, drawn while the check is on (or a link carries the value). #}
+            {% if show_cpe_filter or filter_cpe_result %}
+            <div class="input-group input-group-sm flex-nowrap shadow-none" style="width: auto;">
+                <label class="input-group-text text-muted u">{{ _('CPE check') }}</label>
+                <select name="cpe_result" class="form-select">
+                    <option value="">{{ _('Any') }}</option>
+                    {% for value in ['refuted', 'likely_refuted', 'suspect', 'supported', 'unknown', 'blind'] %}
+                    <option value="{{ value }}" {% if filter_cpe_result == value %}selected{% endif %}>{{ cpe_result_label(value) }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            {% endif %}
+            {# INTG-09 part C (K37 a): the finding's linked tracker issue; `drift` is a close or reopen made by hand on
+               the tracker (shown, never applied: K8 a). Read by read_finding_filters, so "select all" acts on this set. #}
+            <div class="input-group input-group-sm flex-nowrap shadow-none" style="width: auto;">
+                <label class="input-group-text text-muted u">{{ _('Issue') }}</label>
+                <select name="issue" class="form-select">
+                    <option value="">{{ _('Any') }}</option>
+                    {% for value in ['linked', 'none', 'drift'] %}
+                    <option value="{{ value }}" {% if filter_issue == value %}selected{% endif %}>{{ issue_filter_label(value) }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+    </details>
+
+    <div class="d-flex gap-2 ms-auto">
+        <button type="submit" class="btn btn-sm btn-primary px-3 shadow-none">{{ _('Apply') }}</button>
+        {% if search_query or filter_severity or filter_risk or filter_product or filter_tool
+              or filter_age_bucket or filter_verified is not none or filter_false_p is not none or filter_preset or filter_advisory_verdict
+              or filter_kev or filter_high_epss or filter_high_epss_only or filter_exploitable or filter_cve or filter_cwe or filter_owasp or filter_category or filter_counted
+              or filter_dast_route or filter_dast_prefix or filter_component or filter_vendor_status or filter_cpe_result or filter_issue %}
+        <a href="{{ url_for(endpoint) }}" class="btn btn-sm btn-secondary border text-danger">{{ _('Clear all') }}</a>
+        {% endif %}
+    </div>
+{% endcall %}
+{% endmacro %}

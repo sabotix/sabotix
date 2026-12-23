@@ -1,0 +1,142 @@
+{#- COV-UX-01: the scan coverage cell, its reason and the legend: one source for the page's cells and its legend, so
+    the chips in both are the same macro. Imported without context: only globals (`_`, `url_for`) and the arguments
+    are visible. The reasons follow services/coverage_service.get_scan_coverage_matrix exactly:
+      current    = a verified (`ok`) import within `freshness_days`; stale = the newest verified import is older;
+      unverified = no verified import, but a legacy one; failed = neither, and the latest import is incomplete or
+                   format_invalid; none / not_applicable = nothing usable (an expected / not expected category).
+    A project with several environments is judged per environment first (`env_detail`); it is `partial` when at least
+    one environment is current or stale and they are not all in one state. -#}
+{% import 'partials/components.html' as ui %}
+
+{#- The chip of a status (the matrix's `status`; `none` reads Missing, `not_applicable` N/A). -#}
+{% macro status_chip(status) -%}
+{%- if status == 'current' %}{{ ui.chip(status|enum_label('coverage_status'), dot='var(--ok)') }}
+{%- elif status == 'stale' %}{{ ui.chip(status|enum_label('coverage_status'), dot='var(--sev-medium)') }}
+{%- elif status == 'partial' %}{{ ui.chip(status|enum_label('coverage_status'), dot='var(--sev-medium)') }}
+{%- elif status == 'unverified' %}{{ ui.chip(status|enum_label('coverage_status'), dot='var(--ink-4)') }}
+{%- elif status == 'failed' %}{{ ui.chip(status|enum_label('coverage_status'), dot='var(--sev-critical)') }}
+{%- elif status == 'none' %}{{ ui.chip('missing'|enum_label('coverage_status'), dot='var(--sev-critical)') }}
+{%- else %}{{ ui.chip(_('N/A'), icon_name='minus') }}{%- endif -%}
+{%- endmacro %}
+
+{#- One environment's line: "Development: Current (Trivy Scan, Gitleaks Scan, 23 Oct)". -#}
+{% macro env_line(d) -%}
+{%- set tools = d.tools|join(', ') -%}
+{%- if d.status in ('current', 'stale') -%}
+{{ _('%(env)s: %(status)s (%(tools)s, %(date)s)', env=d.name, status=d.status|enum_label('coverage_status'), tools=tools, date=d.last_success_at|ldate('yMMMd') if d.last_success_at else '') }}
+{%- elif d.status == 'unverified' -%}
+{{ _('%(env)s: %(status)s (%(tools)s, last legacy import %(date)s)', env=d.name, status=d.status|enum_label('coverage_status'), tools=tools, date=d.legacy_at|ldate('yMMMd') if d.legacy_at else '') }}
+{%- elif d.status == 'failed' -%}
+{{ _('%(env)s: %(status)s (%(tools)s, %(result)s on %(date)s)', env=d.name, status=d.status|enum_label('coverage_status'), tools=tools, result=d.last_attempt_status or '', date=d.last_attempt_at|ldate('yMMMd') if d.last_attempt_at else '') }}
+{%- elif d.status == 'none' -%}
+{{ _('%(env)s: no scan', env=d.name) }}
+{%- else -%}
+{{ _('%(env)s: not expected, no scan', env=d.name) }}
+{%- endif -%}
+{%- endmacro %}
+
+{#- Environments in one state, as one phrase of a partial cell's reason. -#}
+{% macro state_phrase(state, envs) -%}
+{%- if state == 'current' -%}{{ _('Current in %(envs)s', envs=envs) }}
+{%- elif state == 'stale' -%}{{ _('Stale in %(envs)s', envs=envs) }}
+{%- elif state == 'failed' -%}{{ _('Latest attempt failed in %(envs)s', envs=envs) }}
+{%- elif state == 'unverified' -%}{{ _('Only legacy imports (from before the completeness check) in %(envs)s', envs=envs) }}
+{%- elif state == 'none' -%}{{ _('No scan in %(envs)s', envs=envs) }}
+{%- else -%}{{ _('Not expected, no scan in %(envs)s', envs=envs) }}{%- endif -%}
+{%- endmacro %}
+
+{#- Statuses whose chip opens a reason. Current has nothing to explain; N/A is explained once, in the legend, not in
+    each of the (many) cells that read N/A. -#}
+{% set reason_statuses = ('partial', 'none', 'unverified', 'failed', 'stale') %}
+
+{#- One matrix cell's status: the chip, and for a status that has a reason the chip is the button that opens it.
+    `uid` makes the popover's id unique on the page (`aria-controls` points at it). `cs` is one `category_status`
+    entry, `category` its column, `policy_href` the Coverage policy settings section. -#}
+{% macro cell(cs, category, freshness_days, policy_href, uid) -%}
+{%- if cs.status in reason_statuses -%}
+<button type="button" class="cov-trigger" aria-expanded="false" aria-controls="cov-why-{{ uid }}" data-coverage-why-trigger>{{ status_chip(cs.status) }}</button>
+{{ why(cs, category, freshness_days, policy_href, uid) }}
+{%- else -%}
+{{ status_chip(cs.status) }}
+{%- endif -%}
+{%- endmacro %}
+
+{#- The reason popover of a cell, hidden until its chip is pressed (the page's own script places it).
+    A cell without `env_detail` (an older caller) keeps the generic sentence the page had. -#}
+{% macro why(cs, category, freshness_days, policy_href, uid) -%}
+{%- if cs and cs.status in reason_statuses -%}
+{%- set details = cs.env_detail or [] -%}
+{%- set multi = details|length > 1 -%}
+<div class="cov-why-body" id="cov-why-{{ uid }}" data-coverage-why="{{ cs.status }}" hidden>
+    {%- if cs.status == 'partial' -%}
+      {%- if details -%}
+        {%- set ns = namespace(parts=[]) -%}
+        {%- for state in ['current', 'stale', 'failed', 'unverified', 'none', 'not_applicable'] -%}
+          {%- set names = details|selectattr('status', 'equalto', state)|map(attribute='name')|list -%}
+          {%- if names -%}{%- set ns.parts = ns.parts + [state_phrase(state, names|join(', '))] -%}{%- endif -%}
+        {%- endfor -%}
+        {{ ns.parts|join('; ') }}.
+      {%- else -%}
+        {{ _('Some environments of this project are not in the same state') }}
+      {%- endif -%}
+    {%- elif cs.status == 'none' -%}
+      {{ _('%(category)s is expected by the coverage policy, and no environment has a scan of it.', category=category) }}
+      <a href="{{ policy_href }}" data-coverage-policy-link>{{ _('Coverage policy') }}</a>
+      (<code lang="en">COVERAGE_EXPECTED_CATEGORIES</code>)
+    {%- elif cs.status == 'unverified' -%}
+      {%- set dates = details|map(attribute='legacy_at')|reject('none')|list -%}
+      {{ _('Only imports from before the completeness check exist (legacy), so none is verified as a complete scan.') }}
+      {% if dates %}{{ _('The last one was %(date)s.', date=dates|max|ldate('yMMMd')) }}{% endif %}
+    {%- elif cs.status == 'failed' -%}
+      {%- for d in details if d.status == 'failed' -%}
+        {%- if not loop.first %} {% endif -%}
+        {%- if multi -%}
+          {{ _('The latest attempt was refused or incomplete (%(result)s) on %(date)s, in %(env)s.', result=d.last_attempt_status or '', date=d.last_attempt_at|ldate('yMMMd') if d.last_attempt_at else '', env=d.name) }}
+        {%- else -%}
+          {{ _('The latest attempt was refused or incomplete (%(result)s) on %(date)s.', result=d.last_attempt_status or '', date=d.last_attempt_at|ldate('yMMMd') if d.last_attempt_at else '') }}
+        {%- endif -%}
+      {%- else -%}
+        {{ _('Latest attempt failed: %(status)s', status=cs.last_attempt_status or '') }}
+      {%- endfor -%}
+    {%- elif cs.status == 'stale' -%}
+      {%- for d in details if d.status == 'stale' -%}
+        {%- if not loop.first %} {% endif -%}
+        {%- if multi -%}
+          {{ _('In %(env)s the last successful scan, %(date)s, is older than %(days)s days.', env=d.name, date=d.last_success_at|ldate('yMMMd') if d.last_success_at else '', days=freshness_days) }}
+        {%- else -%}
+          {{ _('The last successful scan, %(date)s, is older than %(days)s days.', date=d.last_success_at|ldate('yMMMd') if d.last_success_at else '', days=freshness_days) }}
+        {%- endif -%}
+      {%- else -%}
+        {{ _('The last successful scan is older than %(days)s days.', days=freshness_days) }}
+      {%- endfor -%}
+    {%- endif -%}
+    {%- if multi %}
+    <ul class="small" data-coverage-envs>
+      {%- for d in details %}
+      <li>{{ env_line(d) }}</li>
+      {%- endfor %}
+    </ul>
+    {%- endif %}
+</div>
+{%- endif -%}
+{%- endmacro %}
+
+{#- Legend: every status once, in the words the cells' reasons use, in general form. It is also the one place that explains N/A. -#}
+{% macro legend(freshness_days, policy_href) -%}
+<dl class="cov-legend" data-coverage-legend>
+  <dt>{{ status_chip('current') }}</dt>
+  <dd>{{ _('A verified scan of this category finished within the last %(days)s days.', days=freshness_days) }}</dd>
+  <dt>{{ status_chip('stale') }}</dt>
+  <dd>{{ _('The newest verified scan is older than %(days)s days.', days=freshness_days) }}</dd>
+  <dt>{{ status_chip('partial') }}</dt>
+  <dd>{{ _('The project has several environments and they differ: at least one has a current or stale scan, and the others have none, a failed attempt or only legacy imports. Select the badge to see each environment.') }}</dd>
+  <dt>{{ status_chip('failed') }}</dt>
+  <dd>{{ _('No verified scan exists, and the latest attempt was refused or incomplete.') }}</dd>
+  <dt>{{ status_chip('unverified') }}</dt>
+  <dd>{{ _('Only imports from before the completeness check exist (legacy), so none is verified as a complete scan.') }}</dd>
+  <dt>{{ status_chip('none') }}</dt>
+  <dd>{{ _('The category is expected by the coverage policy, and no scan of it exists.') }} <a href="{{ policy_href }}">{{ _('Coverage policy') }}</a></dd>
+  <dt>{{ status_chip('not_applicable') }}</dt>
+  <dd>{{ _('The category is not among the expected categories, and no scan of it exists.') }} <a href="{{ policy_href }}" data-coverage-policy-link>{{ _('Coverage policy') }}</a> (<code lang="en">COVERAGE_EXPECTED_CATEGORIES</code>)</dd>
+</dl>
+{%- endmacro %}

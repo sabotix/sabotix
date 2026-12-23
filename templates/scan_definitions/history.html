@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% import 'partials/components.html' as ui %}
+{% from 'partials/icons.html' import icon %}
+
+{#- SCANCFG-01 phase 4. The revision history of one scan definition (`scan_definition_revision`, append-only): every
+    version, who made it, when, what changed and what it set. Maintainers and owners, admins and security admins only:
+    it names the people who made each change. The change summary is generated and stays as written (stored text). -#}
+
+{% set templates_page = scope.is_template %}
+{% set list_title = _('Scan templates') if templates_page else _('Scan definitions') %}
+{% block title %}{{ _('History') }} | {{ definition.name }} | {{ scope.owner_name }} | {{ site_name }}{% endblock %}
+
+{% block content %}
+{% set action_labels = {
+    'created': pgettext('scan definition change', 'created'),
+    'updated': pgettext('scan definition change', 'updated'),
+    'disabled': pgettext('scan definition change', 'disabled'),
+    'enabled': pgettext('scan definition change', 'enabled'),
+    'deleted': pgettext('scan definition change', 'deleted'),
+} %}
+<nav aria-label="{{ _('breadcrumb') }}" class="mb-2">
+    <ol class="breadcrumb mb-0">
+        <li class="breadcrumb-item"><a href="{{ url_for('dashboard.list_products') }}">{{ _('Products') }}</a></li>
+        {% if portfolio %}
+        <li class="breadcrumb-item"><a href="{{ url_for('dashboard.product_detail', product_type_id=portfolio.id) }}">{{ portfolio.name }}</a></li>
+        {% endif %}
+        {% if not templates_page %}
+        <li class="breadcrumb-item"><a href="{{ url_for('projects.project_page', project_id=project.id) }}">{{ project.name }}</a></li>
+        {% endif %}
+        <li class="breadcrumb-item"><a href="{{ scope.url('list') }}">{{ list_title }}</a></li>
+        <li class="breadcrumb-item active" aria-current="page">{{ _('History') }}</li>
+    </ol>
+</nav>
+
+{% set head_actions %}
+<a href="{{ scope.url('list') }}" class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-1" data-definitions-back>
+    {{ icon('arrow-left', 14) }} {{ list_title }}
+</a>
+<a href="{{ scope.url('edit', definition_id=definition.id) }}" class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-1">
+    {{ icon('sliders-horizontal', 14) }} {{ _('Edit') }}
+</a>
+{% endset %}
+{{ ui.page_head(_('History of %(name)s', name=definition.name), actions=head_actions,
+                subtitle=_('Every version of this scan definition, newest first. A scan keeps the version it ran with.')|e) }}
+
+<div class="card" data-definition-history data-definition-id="{{ definition.id }}">
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead>
+                <tr>
+                    <th scope="col">{{ _('Version') }}</th>
+                    <th scope="col">{{ _('Event') }}</th>
+                    <th scope="col">{{ _('When') }}</th>
+                    <th scope="col">{{ _('Changed by') }}</th>
+                    <th scope="col">{{ _('What changed') }}</th>
+                    <th scope="col">{{ _('State at this version') }}</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for row in rows %}
+                {% set revision = row.revision %}
+                <tr data-revision-row data-version="{{ revision.version }}">
+                    <td class="small"><span class="m">{{ revision.version }}</span></td>
+                    <td>{{ ui.chip(action_labels.get(revision.action, revision.action), tone='ok' if revision.action in ('created', 'enabled') else 'neutral') }}</td>
+                    <td class="small text-muted">{{ revision.at|utc_to_ist|strftime('%Y-%m-%d %H:%M') }}</td>
+                    <td class="small">{{ revision.actor_email or revision.actor_type }}</td>
+                    <td class="small font-monospace">{{ revision.change_summary or '' }}</td>
+                    <td class="small">
+                        {% if not templates_page %}<div><span class="text-muted">{{ _('Environment') }}</span> {% if row.environment_name %}{{ row.environment_name }}{% elif revision.environment_id %}{{ _('Environment #%(id)s', id=revision.environment_id) }}{% else %}{{ _('All environments') }}{% endif %}</div>{% endif %}
+                        {% for label, text in row.summary %}
+                        <div><span class="text-muted">{{ label }}</span> <span class="font-monospace">{{ text }}</span></div>
+                        {% endfor %}
+                    </td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

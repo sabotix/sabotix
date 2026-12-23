@@ -1,0 +1,13 @@
+{
+  "type": "workspace",
+  "uuid": "{2c5d8e10-0000-4000-8000-000000000002}",
+  "name": "Octo Corp",
+  "slug": "octo-corp",
+  "is_private": true,
+  "created_on": "2025-11-03T08:00:00.000000+00:00",
+  "links": {
+    "self": {"href": "https://api.bitbucket.org/2.0/workspaces/octo-corp"},
+    "html": {"href": "https://bitbucket.org/octo-corp/"},
+    "repositories": {"href": "https://api.bitbucket.org/2.0/repositories/octo-corp"}
+  }
+}

@@ -1,0 +1,131 @@
+{
+  "parser": "Gosec Scanner",
+  "source": "DefectDojo unittests/scans/gosec/many_vulns.json@8b12d80ae30904fed44f5a84ff71f28da14bebaf (BSD-3-Clause)",
+  "checked_by_hand": "First 10 checked: rule_id, file, line, severity, cwe.id (empty where the report has none). Absolute /vagrant paths kept as gosec writes them (documented limit).",
+  "format_valid": true,
+  "scan_complete": true,
+  "count": 28,
+  "severities": {
+    "Low": 15,
+    "Medium": 13
+  },
+  "findings": [
+    {
+      "unique_id_from_tool": "G104|/vagrant/go/src/govwa/app.go|79",
+      "title": "G104: Errors unhandled.",
+      "severity": "Low",
+      "cve": "",
+      "cwe": "252",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "/vagrant/go/src/govwa/app.go",
+      "line": 79
+    },
+    {
+      "unique_id_from_tool": "G104|/vagrant/go/src/govwa/setting/setting.go|64",
+      "title": "G104: Errors unhandled.",
+      "severity": "Low",
+      "cve": "",
+      "cwe": "252",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "/vagrant/go/src/govwa/setting/setting.go",
+      "line": 64
+    },
+    {
+      "unique_id_from_tool": "G104|/vagrant/go/src/govwa/setting/setting.go|66",
+      "title": "G104: Errors unhandled.",
+      "severity": "Low",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "/vagrant/go/src/govwa/setting/setting.go",
+      "line": 66
+    },
+    {
+      "unique_id_from_tool": "G501|/vagrant/go/src/govwa/user/user.go|8",
+      "title": "G501: Blacklisted import crypto/md5: weak cryptographic primitive",
+      "severity": "Medium",
+      "cve": "",
+      "cwe": "327",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "/vagrant/go/src/govwa/user/user.go",
+      "line": 8
+    },
+    {
+      "unique_id_from_tool": "G401|/vagrant/go/src/govwa/user/user.go|160",
+      "title": "G401: Use of weak cryptographic primitive",
+      "severity": "Medium",
+      "cve": "",
+      "cwe": "327",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "/vagrant/go/src/govwa/user/user.go",
+      "line": 160
+    },
+    {
+      "unique_id_from_tool": "G104|/vagrant/go/src/govwa/user/user.go|161",
+      "title": "G104: Errors unhandled.",
+      "severity": "Low",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "/vagrant/go/src/govwa/user/user.go",
+      "line": 161
+    },
+    {
+      "unique_id_from_tool": "G104|/vagrant/go/src/govwa/util/cookie.go|42",
+      "title": "G104: Errors unhandled.",
+      "severity": "Low",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "/vagrant/go/src/govwa/util/cookie.go",
+      "line": 42
+    },
+    {
+      "unique_id_from_tool": "G104|/vagrant/go/src/govwa/util/template.go|35",
+      "title": "G104: Errors unhandled.",
+      "severity": "Low",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "/vagrant/go/src/govwa/util/template.go",
+      "line": 35
+    },
+    {
+      "unique_id_from_tool": "G104|/vagrant/go/src/govwa/util/template.go|41",
+      "title": "G104: Errors unhandled.",
+      "severity": "Low",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "/vagrant/go/src/govwa/util/template.go",
+      "line": 41
+    },
+    {
+      "unique_id_from_tool": "G203|/vagrant/go/src/govwa/util/template.go|45",
+      "title": "G203: this method will not auto-escape HTML. Verify data is well formed.",
+      "severity": "Medium",
+      "cve": "",
+      "cwe": "79",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "/vagrant/go/src/govwa/util/template.go",
+      "line": 45
+    }
+  ],
+  "defectdojo": {
+    "test": "unittests/tools/test_gosec_parser.py::test_parse_file_with_one_finding",
+    "count": 28,
+    "notes": [
+      "Equal."
+    ]
+  }
+}

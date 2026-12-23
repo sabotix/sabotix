@@ -1,0 +1,100 @@
+{
+  "parser": "Dependency Check Scan",
+  "source": "DefectDojo unittests/scans/dependency_check/multiple_vulnerabilities_has_multiple_findings.xml@8b12d80ae30904fed44f5a84ff71f28da14bebaf (BSD-3-Clause)",
+  "checked_by_hand": "Seven vulnerabilities (plus two suppressedVulnerability entries). The two non-CVE advisories on yargs-parser 5.0.0 (\"1500\" and \"CWE-400: ...\") shared an identity until BUG-06 (0.7.7, organizer decision D8); each is now its own identity, named by its advisory. The parser output this golden checks did not change with it. Embedded-archive names (\"adapter-ear1.ear: dom4j-2.1.1.jar\") are read as the inner file since PARSE-07 (organizer decision D13): adapter-ear1 and adapter-ear2 carry a package URL one <identifiers> level deeper than Dependency-Check writes it, read since PARSE-07 D2, so dom4j 2.1.1.redhat-00001 (maven); adapter-ear3 has none, so dom4j 2.1.1 from the file name; \"adapter-ear4.ear: liquibase-core-3.5.3.jar: jquery.js\" is a version-less script in a jar that is not a WebJar, so jquery.js with no version (never liquibase's). Before PARSE-07 these were the outer archive with the inner file name as version.",
+  "format_valid": true,
+  "scan_complete": true,
+  "count": 7,
+  "severities": {
+    "High": 6,
+    "Low": 1
+  },
+  "findings": [
+    {
+      "unique_id_from_tool": "/var/lib/adapter-ear1.ear/dom4j-2.1.1.jar|CVE-0000-0001",
+      "title": "dom4j 2.1.1.redhat-00001 - CVE-0000-0001",
+      "severity": "High",
+      "cve": "CVE-0000-0001",
+      "cwe": "",
+      "component_name": "dom4j",
+      "component_version": "2.1.1.redhat-00001",
+      "file_path": "/var/lib/adapter-ear1.ear/dom4j-2.1.1.jar",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "/var/lib/jenkins/workspace/nl-selfservice_-_metrics_develop/package-lock.json?yargs-parser|1500",
+      "title": "yargs-parser 5.0.0 - 1500",
+      "severity": "Low",
+      "cve": "",
+      "cwe": "",
+      "component_name": "yargs-parser",
+      "component_version": "5.0.0",
+      "file_path": "/var/lib/jenkins/workspace/nl-selfservice_-_metrics_develop/package-lock.json?yargs-parser",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "/var/lib/jenkins/workspace/nl-selfservice_-_metrics_develop/package-lock.json?yargs-parser|CVE-2020-7608",
+      "title": "yargs-parser 5.0.0 - CVE-2020-7608",
+      "severity": "High",
+      "cve": "CVE-2020-7608",
+      "cwe": "",
+      "component_name": "yargs-parser",
+      "component_version": "5.0.0",
+      "file_path": "/var/lib/jenkins/workspace/nl-selfservice_-_metrics_develop/package-lock.json?yargs-parser",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "/var/lib/jenkins/workspace/nl-selfservice_-_metrics_develop/package-lock.json?yargs-parser|CWE-400: Uncontrolled Resource Consumption ('Resource Exhaustion')",
+      "title": "yargs-parser 5.0.0 - CWE-400: Uncontrolled Resource Consumption ('Resource Exhaustion')",
+      "severity": "High",
+      "cve": "",
+      "cwe": "",
+      "component_name": "yargs-parser",
+      "component_version": "5.0.0",
+      "file_path": "/var/lib/jenkins/workspace/nl-selfservice_-_metrics_develop/package-lock.json?yargs-parser",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "C:\\\\Projectestproject\\\\libraries\\\\component2.dll|CVE-0000-0001",
+      "title": "dom4j 2.1.1.redhat-00001 - CVE-0000-0001",
+      "severity": "High",
+      "cve": "CVE-0000-0001",
+      "cwe": "",
+      "component_name": "dom4j",
+      "component_version": "2.1.1.redhat-00001",
+      "file_path": "C:\\\\Projectestproject\\\\libraries\\\\component2.dll",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "C:\\\\Projectestproject\\\\libraries\\\\component2.dll|CVE-0000-0001",
+      "title": "dom4j 2.1.1 - CVE-0000-0001",
+      "severity": "High",
+      "cve": "CVE-0000-0001",
+      "cwe": "",
+      "component_name": "dom4j",
+      "component_version": "2.1.1",
+      "file_path": "C:\\\\Projectestproject\\\\libraries\\\\component2.dll",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "C:\\\\Projectestproject\\\\libraries\\\\component3.dll|CVE-0000-0001",
+      "title": "jquery.js - CVE-0000-0001",
+      "severity": "High",
+      "cve": "CVE-0000-0001",
+      "cwe": "",
+      "component_name": "jquery.js",
+      "component_version": "",
+      "file_path": "C:\\\\Projectestproject\\\\libraries\\\\component3.dll",
+      "line": null
+    }
+  ],
+  "defectdojo": {
+    "test": "unittests/tools/test_dependency_check_parser.py::test_parse_file_with_multiple_vulnerabilities_has_multiple_findings",
+    "count": 9,
+    "notes": [
+      "7 vs 9: DefectDojo also imports the two suppressedVulnerability entries; a suppression is the user own decision in Dependency-Check and we skip them.",
+      "DefectDojo names the dom4j component org.dom4j:dom4j 2.1.1.redhat-00001; we read the same package URL for adapter-ear1/2 (group in the ecosystem tags) and the file name for adapter-ear3, which has none.",
+      "The BUG-06 pair no longer merges (0.7.7). adapter-ear2/adapter-ear3 carry the same filePath in this fabricated sample, so one tool identity (KNOWN_VIOLATIONS in the parser contract test)."
+    ]
+  }
+}

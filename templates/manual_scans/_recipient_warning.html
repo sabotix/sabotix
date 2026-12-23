@@ -1,0 +1,14 @@
+{#- RUNSCAN-05: shown when the project resolves to no scan e-mail recipients (NotificationService.has_recipients).
+    The link to the project's Notification Settings page is rendered only when the viewer may edit that page;
+    everyone else sees the warning text without a link. -#}
+{% if recipient_warning %}
+{% import 'partials/components.html' as ui %}
+{{ ui.status_band(
+    _('This project has no notification recipients; new findings from this scan are not emailed.'),
+    tone='warning',
+    href=recipient_warning.settings_url,
+    link_label=_('Notification Settings') if recipient_warning.settings_url else None,
+    kind='no-notification-recipients',
+    attrs='data-no-recipients-warning'
+) }}
+{% endif %}

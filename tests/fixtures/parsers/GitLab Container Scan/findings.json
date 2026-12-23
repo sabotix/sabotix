@@ -1,0 +1,74 @@
+{
+  "version": "15.0.7",
+  "vulnerabilities": [
+    {
+      "id": "9a9a0000-0000-4000-8000-000000000301",
+      "name": "CVE-2023-4911 in glibc",
+      "description": "A buffer overflow was discovered in the GNU C Library's dynamic loader ld.so.",
+      "severity": "High",
+      "solution": "Upgrade libc6 from 2.36-9+deb12u1 to 2.36-9+deb12u3",
+      "identifiers": [
+        {"type": "cve", "name": "CVE-2023-4911", "value": "CVE-2023-4911", "url": "https://security-tracker.debian.org/tracker/CVE-2023-4911"}
+      ],
+      "links": [{"url": "https://security-tracker.debian.org/tracker/CVE-2023-4911"}],
+      "location": {
+        "dependency": {"package": {"name": "libc6"}, "version": "2.36-9+deb12u1"},
+        "operating_system": "debian 12.1",
+        "image": "registry.example.com/team/app:4f1c2d9"
+      }
+    },
+    {
+      "id": "9a9a0000-0000-4000-8000-000000000302",
+      "name": "CVE-2011-3374 in apt",
+      "description": "It was found that apt-key in apt does not correctly validate gpg keys.",
+      "severity": "Unknown",
+      "identifiers": [
+        {"type": "cve", "name": "CVE-2011-3374", "value": "CVE-2011-3374"}
+      ],
+      "location": {
+        "dependency": {"package": {"name": "apt"}, "version": "2.6.1"},
+        "operating_system": "debian 12.1",
+        "image": "registry.example.com/team/app:4f1c2d9"
+      }
+    },
+    {
+      "id": "9a9a0000-0000-4000-8000-000000000303",
+      "name": "CVE-2020-8203 in lodash",
+      "description": "Prototype pollution attack when using _.zipObjectDeep in lodash.",
+      "severity": "High",
+      "solution": "Upgrade lodash to 4.17.20",
+      "identifiers": [
+        {"type": "cve", "name": "CVE-2020-8203", "value": "CVE-2020-8203"}
+      ],
+      "location": {
+        "dependency": {"package": {"name": "lodash"}, "version": "4.17.15"},
+        "operating_system": "debian 12.1",
+        "image": "registry.example.com/team/app:4f1c2d9"
+      }
+    },
+    {
+      "id": "9a9a0000-0000-4000-8000-000000000304",
+      "name": "CVE-2020-8203 in lodash",
+      "description": "Prototype pollution attack when using _.zipObjectDeep in lodash.",
+      "severity": "Medium",
+      "solution": "Upgrade lodash to 4.17.20",
+      "identifiers": [
+        {"type": "cve", "name": "CVE-2020-8203", "value": "CVE-2020-8203"}
+      ],
+      "location": {
+        "dependency": {"package": {"name": "lodash"}, "version": "4.17.11"},
+        "operating_system": "debian 12.1",
+        "image": "registry.example.com/team/app:4f1c2d9"
+      }
+    }
+  ],
+  "remediations": [],
+  "scan": {
+    "analyzer": {"id": "gcs", "name": "GitLab Container Scanning", "version": "7.0.0", "vendor": {"name": "GitLab"}},
+    "scanner": {"id": "trivy", "name": "Trivy", "version": "0.50.0", "vendor": {"name": "GitLab"}},
+    "type": "container_scanning",
+    "start_time": "2026-09-29T08:00:00",
+    "end_time": "2026-09-29T08:01:30",
+    "status": "success"
+  }
+}

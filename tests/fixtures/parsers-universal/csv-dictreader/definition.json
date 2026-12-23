@@ -1,0 +1,17 @@
+{
+  "name": "lock-universal-csv",
+  "file_format": "csv",
+  "findings_path": null,
+  "field_mappings": {
+    "title": "Vulnerability",
+    "severity": "Risk",
+    "description": "Summary",
+    "file_path": "File",
+    "line": "Line",
+    "cve": "CVE",
+    "cwe": "CWE",
+    "unique_id": "Id"
+  },
+  "severity_mapping": {},
+  "dedup_fields": []
+}

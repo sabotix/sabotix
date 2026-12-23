@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% import 'partials/components.html' as ui %}
+{% from 'partials/icons.html' import icon %}
+
+{% block title %}{{ _('Revisions') }} · {{ definition.name }} | {{ _('Configurations') }} | {{ site_name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column gap-3 mb-4">
+  <div>
+    <nav aria-label="{{ _('breadcrumb') }}" class="mb-1">
+      <ol class="breadcrumb small mb-0">
+        <li class="breadcrumb-item"><a href="{{ url_for('config.index') }}" class="text-decoration-none text-muted">{{ _('Configurations') }}</a></li>
+        <li class="breadcrumb-item"><a href="{{ url_for('config.list_parsers') }}" class="text-decoration-none text-muted">{{ _('Parsers') }}</a></li>
+        <li class="breadcrumb-item active text-body" aria-current="page">{{ definition.name }}</li>
+      </ol>
+    </nav>
+    {% set actions %}
+      <a href="{{ url_for('config.parser_builder', definition=definition.id) }}" class="btn btn-sm btn-primary">{{ icon('edit-3', size=13) }} {{ _('Edit in the builder') }}</a>
+    {% endset %}
+    {{ ui.page_head(_('Revisions of %(name)s', name=definition.name), actions=actions,
+                    subtitle=_('Every saved version of this custom parser. A rollback activates an earlier version as a new revision; a change of identity is refused while active findings exist.')) }}
+  </div>
+
+  <div class="d-flex flex-wrap gap-2">
+    {{ ui.chip(_('revision %(n)s active', n=definition.revision), tone='accent') }}
+    {{ ui.chip(_('schema v%(n)s', n=definition.schema_version)) }}
+    {{ ui.chip(definition.file_format|upper) }}
+    {{ ui.chip(ngettext('%(n)s active finding', '%(n)s active findings', active_findings, n=active_findings)) }}
+    {{ ui.chip(_('never closes findings')) }}
+  </div>
+
+  <div class="card border rounded-3 overflow-hidden shadow-none bg-surface" style="border-color: var(--line-2) !important;">
+    <div class="card-body p-0">
+      {% if revisions %}
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="bg-sunken">
+            <tr style="font-size: 10.5px;">
+              <th scope="col" class="ps-3">{{ _('Rev') }}</th>
+              <th scope="col">{{ _('Saved') }}</th>
+              <th scope="col">{{ _('By') }}</th>
+              <th scope="col">{{ _('Origin') }}</th>
+              <th scope="col">{{ _('Identity') }}</th>
+              <th scope="col">{{ _('Note') }}</th>
+              <th scope="col" class="pe-3 text-end">{{ _('Actions') }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for r in revisions %}
+            <tr>
+              <td class="ps-3 m fw-semibold">{{ r.revision }}</td>
+              <td class="m small text-muted">{{ r.created_at.strftime('%Y-%m-%d %H:%M') if r.created_at else '—' }}</td>
+              <td class="small">{{ r.created_by or '—' }}</td>
+              <td class="small">{{ r.snapshot.get('origin') if r.snapshot and r.snapshot.get('origin') else (definition.origin if r.revision == definition.revision else '—') }}</td>
+              <td class="small m">{{ r.identity_fields.dedup_fields|join(', ') if r.identity_fields else '—' }}</td>
+              <td class="small text-muted">{{ r.note or '' }}</td>
+              <td class="pe-3 text-end">
+                {% if r.revision == definition.revision %}
+                  {{ ui.chip(_('active'), tone='accent') }}
+                {% else %}
+                  <form action="{{ url_for('config.parser_rollback', pid=definition.id, rev=r.revision) }}" method="POST" class="d-inline"
+                        data-confirm-message="{{ _('Activate revision %(n)s again as a new revision?', n=r.revision) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-sm btn-light border py-0 px-2" style="height: 26px; font-size: 11.5px;">
+                      {{ icon('rotate-ccw', size=12, cls='me-1') }} {{ _('Roll back to this') }}
+                    </button>
+                  </form>
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      {{ ui.empty_state(icon='history', title=_('No revisions yet'), message=_('This definition was created with the classic form. Its first revision is written when it is saved in the builder.')) }}
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

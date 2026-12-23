@@ -1,0 +1,55 @@
+{#- NAV-01: the sidebar menu, drawn from the registry in services/navigation.py (sections, items, roles, active
+    states). Add or move a menu entry there, not here; this file only draws it. -#}
+{% from 'partials/icons.html' import icon %}
+{% from 'partials/components.html' import chip %}
+{%- macro nav_href(e) -%}
+{%- if e.url == 'metrics' -%}{{ metrics_url(e.endpoint) }}
+{%- elif e.url == 'plain' -%}{{ url_for(e.endpoint, **e['values']) }}
+{%- else -%}{{ nav_url(e.endpoint, **e['values']) }}
+{%- endif -%}
+{%- endmacro -%}
+        <nav class="nav-menu">
+            {% for section in sidebar_sections(read_only_role=read_only_role, reads_everything=reads_everything,
+                                                badges={'my_queue_count': my_queue_count}) %}
+            <span class="nav-section-title">{{ section.title }}</span>
+            {% for e in section['items'] %}
+            {% if e.group_id %}
+            <div class="nav-group">
+                <a href="#{{ e.group_id }}"
+                    class="nav-item {% if e.active and e.toggle_active %}active{% endif %}"
+                    data-bs-toggle="collapse" role="button"
+                    aria-expanded="{{ 'true' if e.active else 'false' }}"
+                    aria-controls="{{ e.group_id }}">
+                    {{ icon(e.icon, size=15) }} {{ e.label }}
+                    {{ icon('chevron-down', size=12, cls='ms-auto text-muted') }}
+                </a>
+                <div id="{{ e.group_id }}" class="collapse {% if e.active %}show{% endif %}">
+                    {% for c in e.children %}
+                    {#- The current page shows as the `active` class, or as the accent style (with aria-current on
+                        the metrics pages); the anchor keeps href and class on one line, as before. -#}
+                    {% if c.mark == 'class' -%}
+                    <a href="{{ nav_href(c) }}" class="nav-item ps-4 {% if c.active %}active{% endif %}">
+                    {%- else -%}
+                    <a href="{{ nav_href(c) }}" class="nav-item ps-4"{% if c.active and c.mark == 'aria' %} aria-current="page"{% endif %}{% if c.active %} style="color: var(--accent); font-weight: 600;"{% endif %}>
+                    {%- endif -%}
+                    {% if c.icon %}
+                        {{ icon(c.icon, size=13, cls='me-1') }} {{ c.label }}
+                        {#- K6: a page the read-only role opens but cannot change says so. -#}
+                        {% if c.read_only %}{{ chip(_('Read only'), cls='nav-item-chip') }}{% endif %}
+                    </a>
+                    {%- else %}{{ c.label }}</a>{% endif %}
+                    {% endfor %}
+                </div>
+            </div>
+            {% else %}
+            <a href="{{ nav_href(e) }}"
+                class="nav-item {% if e.active %}active{% endif %}"{% if e.active %} aria-current="page"{% endif %}{% if e.title %} title="{{ e.title }}"{% endif %}>
+                {{ icon(e.icon, size=15) }} {{ e.label }}
+                {% if e.badge %}
+                <span class="badge bg-danger ms-auto rounded-pill m" style="font-size: 10px;">{{ e.badge }}</span>
+                {% endif %}
+            </a>
+            {% endif %}
+            {% endfor %}
+            {% endfor %}
+        </nav>

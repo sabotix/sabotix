@@ -1,0 +1,23 @@
+{# PARSE-14 part 3: exactly what the AI step sends about the sample -- its structure, every value as its type and a
+   few short codes (plan §2, rules 1-8) -- shown before anything is sent. Every value is escaped; nothing here is the file. #}
+{% import 'partials/components.html' as ui %}
+{% if sk.too_large %}
+{{ ui.status_band(_('The structure of this sample is too large to send.'), tone='warning',
+                  detail=_('Even with one example per key and depth %(depth)s it is %(n)s bytes; the most the AI step sends is %(max)s bytes. Map the fields by hand.', depth=sk.depth, n=sk.bytes, max=max_bytes)) }}
+{% else %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-2" style="font-size: 11.5px;" data-skeleton-facts>
+  {{ ui.chip(_('%(n)s bytes will be sent', n=sk.bytes)) }}
+  {{ ui.chip(ngettext('%(num)s example per key', '%(num)s examples per key', sk.samples)) }}
+  {% set c = sk.counts %}
+  {% if sk.replaced_values %}{{ ui.chip(ngettext('%(num)s example value replaced by its type', '%(num)s example values replaced by their type', sk.replaced_values)) }}{% endif %}
+  {% if c.kept %}{{ ui.chip(ngettext('%(num)s short code kept (severity, rule id, CWE and the like)', '%(num)s short codes kept (severity, rule id, CWE and the like)', c.kept)) }}{% endif %}
+  {% if c.secret_keys %}{{ ui.chip(ngettext('%(num)s secret value redacted', '%(num)s secret values redacted', c.secret_keys)) }}{% endif %}
+  {% if c.text_values %}{{ ui.chip(ngettext('%(num)s text value reduced to its length', '%(num)s text values reduced to their length', c.text_values)) }}{% endif %}
+  {% if sk.hosts %}{{ ui.chip(ngettext('%(num)s host name redacted', '%(num)s host names redacted', sk.hosts)) }}{% endif %}
+  {% if c.ip_addresses %}{{ ui.chip(ngettext('%(num)s IP address redacted', '%(num)s IP addresses redacted', c.ip_addresses)) }}{% endif %}
+  {% if c.emails %}{{ ui.chip(ngettext('%(num)s e-mail address redacted', '%(num)s e-mail addresses redacted', c.emails)) }}{% endif %}
+  {% if c.keys %}{{ ui.chip(ngettext('%(num)s key that is a path, address or e-mail redacted', '%(num)s keys that are paths, addresses or e-mails redacted', c.keys)) }}{% endif %}
+</div>
+{% if sk.steps %}<p class="text-muted small mb-2">{{ _('Reduced to fit: fewer examples per key, depth %(depth)s.', depth=sk.depth) }}</p>{% endif %}
+<pre class="m bg-sunken border rounded p-3 mb-0" style="font-size: 11.5px; line-height: 1.5; border-color: var(--line-2) !important; overflow: auto; max-height: 360px; white-space: pre; color: var(--ink);" data-skeleton-text>{{ sk.text }}</pre>
+{% endif %}

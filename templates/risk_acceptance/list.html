@@ -1,0 +1,381 @@
+{% extends "base.html" %}
+{% import 'partials/components.html' as ui %}
+{% from 'partials/icons.html' import icon %}
+{% import 'partials/no_fix_evidence.html' as no_fix_ev %}
+
+{% block title %}{{ _('Risk Acceptances') }} | {{ site_name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column gap-3 mb-4">
+
+  <!-- Header -->
+  <div class="d-flex justify-content-between align-items-start gap-3 flex-wrap">
+    <div>
+      <h1 class="mb-1 text-body" style="font-size: 24px; font-weight: 700; letter-spacing: -0.025em;">{{ _('Risk Acceptances') }}</h1>
+      <p class="text-muted mb-0 small">{{ _('Requests are not in effect until an eligible approver reviews them — findings stay active until approved.') }}</p>
+    </div>
+    {% if not read_only_role %}
+    <div class="no-print">
+      <a href="{{ url_for('projects.new_risk_acceptance') }}" class="btn btn-sm btn-primary px-3 fw-semibold d-inline-flex align-items-center gap-1.5" style="height: 32px; font-size: 12.5px;">
+        {{ icon('plus', size=14) }} {{ _('Request New RA') }}
+      </a>
+    </div>
+    {% endif %}
+  </div>
+
+  {# FPRA-LIST-01: Product and Project, only the ones the viewer may read. Links from a project page still arrive
+     with ?product_id=<project>, which selects that Project here. #}
+  <div class="no-print">
+    {% with filter_action=url_for('projects.risk_acceptances_list'),
+            filter_carry={'status': tab, 'per_page': request.args.get('per_page')},
+            filter_clear=url_for('projects.risk_acceptances_list', status=tab, per_page=request.args.get('per_page')) %}
+    {% include 'partials/fpra_scope_filter.html' %}
+    {% endwith %}
+  </div>
+
+  <!-- Segmented Status Tabs -->
+  <div class="d-flex gap-2 mb-1 flex-wrap">
+    <a href="{{ url_for('projects.risk_acceptances_list', status='pending', per_page=request.args.get('per_page'), **list_scope.params) }}" class="btn btn-sm {% if tab == 'pending' %}btn-primary fw-semibold{% else %}btn-light border text-body{% endif %}" style="font-size: 12px; height: 30px;">
+      {{ _('Pending Approval') }} <span class="chip ms-1 py-0 px-1" style="font-size: 10px;">{{ counts.pending }}</span>
+    </a>
+    <a href="{{ url_for('projects.risk_acceptances_list', status='approved', per_page=request.args.get('per_page'), **list_scope.params) }}" class="btn btn-sm {% if tab == 'approved' %}btn-primary fw-semibold{% else %}btn-light border text-body{% endif %}" style="font-size: 12px; height: 30px;">
+      {{ _('Approved') }} <span class="chip ms-1 py-0 px-1" style="font-size: 10px;">{{ counts.approved }}</span>
+    </a>
+    <a href="{{ url_for('projects.risk_acceptances_list', status='rejected', per_page=request.args.get('per_page'), **list_scope.params) }}" class="btn btn-sm {% if tab == 'rejected' %}btn-primary fw-semibold{% else %}btn-light border text-body{% endif %}" style="font-size: 12px; height: 30px;">
+      {{ _('Rejected') }} <span class="chip ms-1 py-0 px-1" style="font-size: 10px;">{{ counts.rejected }}</span>
+    </a>
+  </div>
+
+  <!-- Table Card -->
+  <div class="card border rounded-3 overflow-hidden shadow-none bg-surface">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="bg-sunken">
+          <tr style="font-size: 10.5px;">
+            {{ ui.sortable_th(_('Bundle Name'), column_idx=0, extra_class='ps-3') }}
+            {{ ui.sortable_th(_('Requested By'), column_idx=1) }}
+            {{ ui.sortable_th(_('Expiration'), column_idx=2) }}
+            {{ ui.sortable_th(_('Linked Findings'), column_idx=3, extra_class='text-center') }}
+            {{ ui.sortable_th(_('Status'), column_idx=4) }}
+            <th scope="col" class="text-end pe-3">{{ _('Actions') }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for ra in risk_acceptances %}
+          <tr>
+            <td class="ps-3">
+              <span class="fw-semibold text-body d-block" style="font-size: 13px;">{{ ra.name }}</span>
+            </td>
+            <td class="small text-muted" style="font-size: 12px;">
+              {{ ra.created_by.first_name ~ ' ' ~ ra.created_by.last_name if ra.created_by else '—' }}
+              {% if ra.is_own_request %}<span class="chip ms-1 py-0 px-1" style="font-size: 10px;">{{ _('you') }}</span>{% endif %}
+            </td>
+            <td class="small" style="font-size: 12px;">
+              {% if ra.expiration_date %}
+                <span class="text-body">{{ ra.expiration_date|ldate('yMMMd') }}</span>
+              {% elif ra.origin == 'no_fix' %}
+                <span class="chip text-warning border-warning d-inline-flex align-items-center gap-1" title="{{ _('Rechecked daily, after the %(time)s threat intel downloads', time=schedule_clock('intel_chain_job')) }}">
+                  {{ icon('bot', size=12) }} {% if ra.no_fix_evidence %}{{ no_fix_ev.last_verified(ra.no_fix_evidence) }}{% else %}{{ _('Not verified yet') }}{% endif %}
+                </span>
+              {% else %}
+                <span class="text-muted">{{ _('Forever') }}</span>
+              {% endif %}
+            </td>
+            {# The count is the way INTO the findings. It was a dead chip: the
+               row named a number and gave no route to any of the rows behind
+               it, so reaching them meant knowing to press Details first. #}
+            <td class="text-center">
+              {% if ra.findings %}
+              <button type="button" class="chip" style="cursor: pointer;"
+                      data-bs-toggle="modal" data-bs-target="#detailsModal{{ ra.id }}"
+                      aria-label="{{ _('Show the findings linked to %(name)s', name=ra.name) }}">
+                {% if ra.hidden_count %}{{ _('%(visible)s of %(total)s findings', visible=ra.visible_links|length, total=ra.findings|length) }}{% else %}{{ ngettext('%(num)s finding', '%(num)s findings', ra.findings|length) }}{% endif %}
+              </button>
+              {% else %}
+              <span class="chip" style="font-size: 11px;">{{ _('None') }}</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if ra.status == 'pending' %}
+                <span class="chip text-warning" style="background: color-mix(in oklab, var(--sev-medium) 12%, var(--surface));">{{ _('Pending Approval') }}</span>
+              {% elif ra.pending_revision %}
+                <span class="chip text-warning" title="{{ _('The approved revision stays in force until this one is decided.') }}" style="background: color-mix(in oklab, var(--sev-medium) 12%, var(--surface));">{{ _('Active · Rev %(num)s pending', num=ra.pending_revision.revision_no) }}</span>
+              {% elif ra.status == 'rejected' %}
+                <span class="chip text-muted" title="{{ ra.rejection_reason }}">{{ _('Rejected') }}</span>
+              {% elif ra.is_expired %}
+                <span class="chip text-danger" style="background: color-mix(in oklab, var(--sev-critical) 12%, var(--surface));">{{ _('Expired') }}</span>
+              {% else %}
+                <span class="chip text-success" style="background: color-mix(in oklab, var(--ok) 12%, var(--surface));">{{ _('Active') }}</span>
+              {% endif %}
+            </td>
+            <td class="text-end pe-3">
+              <div class="d-inline-flex align-items-center gap-1">
+                <button type="button" class="btn btn-sm btn-light border py-0 px-2 d-inline-flex align-items-center gap-1" data-bs-toggle="modal" data-bs-target="#detailsModal{{ ra.id }}" style="height: 26px; font-size: 11.5px;">
+                  {{ icon('eye', size=12) }} {{ _('Details') }}
+                </button>
+                {% if ra.pending_revision %}
+                  {% if ra.can_act %}
+                  <button type="button" class="btn btn-sm btn-light border py-0 px-2 text-primary d-inline-flex align-items-center gap-1" data-bs-toggle="modal" data-bs-target="#detailsModal{{ ra.id }}" style="height: 26px; font-size: 11.5px;">
+                    {{ icon('bot', size=12) }} {{ _('Review decision') }}
+                  </button>
+                  {% elif ra.is_own_request %}
+                    <span class="text-muted small fst-italic pe-1" style="font-size: 11px;">{{ _('Awaiting review') }}</span>
+                  {% else %}
+                    <span class="text-muted small fst-italic pe-1" style="font-size: 11px;">{{ _('Not eligible') }}</span>
+                  {% endif %}
+                {% endif %}
+                {# A read-only role (manager) reads this list now that it reads every Project; it changes nothing. #}
+                {% if not read_only_role and not ra.hidden_count %}
+                <a href="{{ url_for('projects.edit_risk_acceptance', ra_id=ra.id) }}" class="btn btn-sm btn-light border py-0 px-2 d-inline-flex align-items-center gap-1" style="height: 26px; font-size: 11.5px;">
+                  {{ icon('square-pen', size=12) }} {{ _('Edit') }}
+                </a>
+                {% endif %}
+                {% if ra.status == 'approved' and not ra.is_expired and not read_only_role and not ra.hidden_count %}
+                <form action="{{ url_for('projects.manual_expire_ra', ra_id=ra.id) }}" method="POST" data-confirm-message="{{ _('Are you sure you want to manually expire this bundle?') }}" style="display:inline;">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="btn btn-sm btn-light border py-0 px-2 text-warning d-inline-flex align-items-center gap-1" style="height: 26px; font-size: 11.5px;">
+                    {{ icon('hourglass', size=12) }} {{ _('Expire') }}
+                  </button>
+                </form>
+                {% endif %}
+                {% if not read_only_role and not ra.hidden_count %}
+                <form action="{{ url_for('projects.delete_risk_acceptance', ra_id=ra.id) }}" method="POST" data-confirm-message="{{ _('Are you sure you want to delete this bundle? Linked findings will reopen.') }}" style="display:inline;">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="btn btn-sm btn-light border py-0 px-2 text-danger" style="height: 26px; font-size: 11.5px;" title="{{ _('Delete') }}" aria-label="{{ _('Delete') }}">
+                    {{ icon('trash-2', size=12) }}
+                  </button>
+                </form>
+                {% endif %}
+              </div>
+            </td>
+          </tr>
+          {% else %}
+          <tr>
+            <td colspan="6" class="text-center py-5 text-muted small">
+              {{ ui.empty_state(icon='file-pen', title=_('No Risk Acceptances'), message=_('No Risk Acceptances in this tab.')) }}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if total_pages and total_pages > 1 %}
+    <div class="card-footer bg-surface border-top p-3">
+      {{ ui.pagination(
+          current_page=page,
+          total_pages=total_pages,
+          base_url=url_for('projects.risk_acceptances_list'),
+          querystring_params=request.args,
+          total_count=total_count,
+          start_index=start_index,
+          end_index=end_index,
+          item_label=_('risk acceptances')
+      ) }}
+    </div>
+    {% endif %}
+  </div>
+
+</div>
+
+<!-- MODALS -->
+{% for ra in risk_acceptances %}
+<div class="modal fade" id="detailsModal{{ ra.id }}" tabindex="-1">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content border shadow-none" style="border-color: var(--line) !important; border-radius: var(--radius-lg);">
+      <div class="modal-header px-4 py-3 bg-sunken border-bottom" style="border-color: var(--line-2) !important;">
+        <h5 class="modal-title fw-bold text-body" style="font-size: 15px;">{{ ra.name }}</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body p-4">
+        <div class="row g-3 mb-3" style="font-size: 12.5px;">
+          <div class="col-6">
+            <span class="u text-muted d-block mb-1">{{ _('Requested By') }}</span>
+            <span class="fw-semibold text-body">{{ ra.created_by.first_name ~ ' ' ~ ra.created_by.last_name if ra.created_by else '—' }}</span>
+          </div>
+          <div class="col-6">
+            <span class="u text-muted d-block mb-1">{{ _('Owner') }}</span>
+            <span class="fw-semibold text-body">{{ ra.owner.first_name ~ ' ' ~ ra.owner.last_name if ra.owner else '—' }}</span>
+          </div>
+          <div class="col-6">
+            <span class="u text-muted d-block mb-1">{{ _('Requested On') }}</span>
+            <span class="fw-semibold text-body">{{ ra.created_at|ldate('yMMMd') if ra.created_at else '—' }}</span>
+          </div>
+          <div class="col-6">
+            <span class="u text-muted d-block mb-1">{{ _('Expiration') }}</span>
+            {% if ra.expiration_date %}
+              <span class="fw-semibold text-body">{{ ra.expiration_date|ldate('yMMMd') }}</span>
+            {% elif ra.origin == 'no_fix' %}
+              <span class="chip text-warning">{% if ra.no_fix_evidence %}{{ no_fix_ev.last_verified(ra.no_fix_evidence) }}{% else %}{{ _('Not verified yet') }}{% endif %}</span>
+              <small class="text-muted d-block mt-1">{{ _('Rechecked daily, after the %(time)s threat intel downloads', time=schedule_clock('intel_chain_job')) }}</small>
+            {% else %}
+              <span class="fw-semibold text-body">{{ _('Forever') }}</span>
+            {% endif %}
+          </div>
+        </div>
+
+        {% if ra.origin == 'no_fix' and ra.no_fix_evidence %}
+        {#- NOFIX-REV-01-F8: what this automatic acceptance rests on, and the way to its tracking row. -#}
+        <div class="mb-3 p-2.5 rounded border bg-sunken" data-no-fix-ra-evidence style="border-color: var(--line-2) !important;">
+          <span class="u text-muted d-block mb-2">{{ _('Evidence') }}</span>
+          {{ no_fix_ev.evidence_block(ra.no_fix_evidence) }}
+          {% if current_user.role in ('admin', 'sec_admin') %}
+          <a class="small d-inline-flex align-items-center gap-1 mt-2" data-no-fix-row-link href="{{ url_for('config.no_fix_auto_ra_dashboard', row=ra.no_fix_evidence.row_id) }}">
+            {{ _('Open the tracking row') }}{{ icon('arrow-right', size=12) }}
+          </a>
+          {% endif %}
+        </div>
+        {% endif %}
+
+        {% if ra.pending_revision and ra.status == 'approved' %}
+        <div class="mb-3 p-2.5 rounded border bg-sunken" style="border-color: var(--line-2) !important;">
+          <span class="u text-warning d-block mb-2">{{ _('Revision %(num)s — awaiting your decision', num=ra.pending_revision.revision_no) }}</span>
+          <div class="row g-2" style="font-size: 12px;">
+            <div class="col-6">
+              <span class="text-muted d-block">{{ _('Proposed expiration') }}</span>
+              <span class="fw-semibold text-body">
+                {{ ra.pending_revision.expiration_date|ldate('yMMMd') if ra.pending_revision.expiration_date else _('Forever') }}
+              </span>
+            </div>
+            <div class="col-6">
+              <span class="text-muted d-block">{{ _('Proposed scope') }}</span>
+              <span class="fw-semibold text-body">{{ ngettext('%(num)s finding', '%(num)s findings', ra.pending_revision.finding_ids|length) }}</span>
+            </div>
+          </div>
+          {% if ra.pending_revision.proof and ra.pending_revision.proof != ra.proof %}
+          <div class="mt-2">
+            <span class="text-muted d-block small">{{ _('Proposed justification') }}</span>
+            <p class="mb-0 small text-body" style="white-space: pre-wrap; font-size: 12px;">{{ ra.pending_revision.proof }}</p>
+          </div>
+          {% endif %}
+          <div class="small text-muted mt-2" style="font-size: 11px;">
+            {{ _('Approving replaces the terms below. Rejecting leaves them in force.') }}
+          </div>
+        </div>
+        {% endif %}
+
+        <div class="mb-3">
+          <span class="u text-muted d-block mb-1">{{ _('Justification / Proof') }}</span>
+          <p class="mb-0 small text-body p-2.5 rounded border bg-sunken" style="white-space: pre-wrap; font-size: 12px; border-color: var(--line-2) !important;">{{ ra.proof or '—' }}</p>
+        </div>
+
+        {% if ra.security_recommendation %}
+        <div class="mb-3">
+          <span class="u text-muted d-block mb-1">{{ _('Security Recommendations') }}</span>
+          <p class="mb-0 small text-body p-2.5 rounded border bg-sunken" style="white-space: pre-wrap; font-size: 12px; border-color: var(--line-2) !important;">{{ ra.security_recommendation }}</p>
+        </div>
+        {% endif %}
+
+        {% if ra.notes %}
+        <div class="mb-3">
+          <span class="u text-muted d-block mb-1">{{ _('Notes') }}</span>
+          <p class="mb-0 small text-body p-2.5 rounded border bg-sunken" style="white-space: pre-wrap; font-size: 12px; border-color: var(--line-2) !important;">{{ ra.notes }}</p>
+        </div>
+        {% endif %}
+
+        {% if ra.status == 'rejected' and ra.rejection_reason %}
+        <div class="mb-3">
+          <span class="u text-danger d-block mb-1">{{ _('Rejection Reason') }}</span>
+          <p class="mb-0 small text-danger p-2.5 rounded border bg-sunken" style="font-size: 12px; border-color: var(--line-2) !important;">{{ ra.rejection_reason }}</p>
+        </div>
+        {% endif %}
+
+        {% if ra.status == 'approved' %}
+        <div class="mb-3 small text-muted">
+          {% set approver %}<strong class="text-body">{{ ra.approved_by.first_name ~ ' ' ~ ra.approved_by.last_name if ra.approved_by else '—' }}</strong>{% endset %}
+          {% if ra.approved_at %}{% trans who=approver, date=ra.approved_at|ldate('yMMMd') %}Approved by {{ who }} on {{ date }}{% endtrans %}{% else %}{% trans who=approver %}Approved by {{ who }}{% endtrans %}{% endif %}
+        </div>
+        {% endif %}
+
+        {% if ra.pending_revision and (ra.precheck_reviews or not (ai_state and ai_state.shows_as_off)) %}
+        <section class="mb-3 p-3 rounded border" style="background: color-mix(in oklab, var(--accent) 4%, var(--surface)); border-color: var(--accent-line) !important;">
+          <div class="d-flex align-items-start justify-content-between gap-2 mb-2">
+            <div>
+              <span class="u text-primary d-block">{{ _('AI pre-check · advisory only') }}</span>
+              <span class="small text-muted">{{ _('Evidence review for the proposed justification. AI cannot approve or reject this request.') }}</span>
+            </div>
+            <span class="chip">{{ ra.precheck_reviews|length }}/{{ ra.precheck_total }}</span>
+          </div>
+          {% if ra.precheck_reviews %}
+          <div class="d-flex flex-column gap-2">
+            {% for review in ra.precheck_reviews %}
+            <div class="p-2 rounded border bg-surface" style="border-color: var(--line-2) !important; font-size: 12px;">
+              <div class="d-flex align-items-center justify-content-between gap-2">
+                <a href="{{ url_for('projects.finding_details', finding_id=review.finding_id) }}" class="fw-semibold">{{ _('Finding #%(id)s', id=review.finding_id) }}</a>
+                {% if review.verdict == 'pending' %}
+                <span class="chip text-primary">{{ _('Evaluating') }}</span>
+                {% elif review.display_assessment %}
+                <span class="chip {% if review.display_assessment.tone == 'positive' %}text-success{% elif review.display_assessment.tone == 'negative' %}text-danger{% else %}text-warning{% endif %}">{{ review.display_assessment.label|enum_label('ai_assessment') }}</span>
+                {% elif review.verdict == 'failed' %}
+                <span class="chip text-danger">{{ _('Unavailable') }}</span>
+                {% else %}
+                <span class="chip text-warning">{{ _('Needs attention') }}</span>
+                {% endif %}
+              </div>
+              {% if review.reasoning and review.verdict != 'pending' %}
+              <p class="mb-0 mt-1 text-muted" style="white-space: pre-wrap;">{{ review.reasoning }}</p>
+              {% endif %}
+            </div>
+            {% endfor %}
+          </div>
+          {% else %}
+          <div class="small text-muted">{{ _('No pre-check result is available. AI review may be disabled for this scope; the human approval workflow remains authoritative.') }}</div>
+          {% endif %}
+        </section>
+        {% endif %}
+
+        <div>
+          <span class="u text-muted d-block mb-2">{% if ra.hidden_count %}{{ _('Linked Findings (%(visible)s of %(total)s visible)', visible=ra.visible_links|length, total=ra.findings|length) }}{% else %}{{ _('Linked Findings (%(num)s)', num=ra.findings|length) }}{% endif %}</span>
+          <div class="border rounded bg-sunken overflow-y-auto" style="max-height: 240px; border-color: var(--line-2) !important;">
+            <table class="table table-hover align-middle mb-0">
+              <tbody>
+                {% for f in ra.visible_links|sort(attribute='id') %}
+                <tr>
+                  <td class="ps-3 pe-2">
+                    {{ ui.finding_link(f, href=url_for('projects.finding_details', finding_id=f.id)) }}
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer px-4 py-3 bg-sunken border-top" style="border-color: var(--line-2) !important;">
+        <button type="button" class="btn btn-sm btn-light border" data-bs-dismiss="modal">{{ _('Close') }}</button>
+        {% if ra.pending_revision and ra.can_act %}
+        <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#rejectModal{{ ra.id }}">{{ icon('x', size=12) }} {{ _('Reject') }}</button>
+        <form action="{{ url_for('projects.approve_risk_acceptance', ra_id=ra.id) }}" method="POST" class="m-0" data-confirm-message="{{ _('Approve this Risk Acceptance? Linked findings will be marked risk-accepted.') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="btn btn-sm btn-success">{{ icon('check', size=12) }} {{ _('Approve') }}</button>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+{% if ra.pending_revision and ra.can_act %}
+<div class="modal fade" id="rejectModal{{ ra.id }}" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border shadow-none" style="border-color: var(--line) !important; border-radius: var(--radius-lg);">
+      <form action="{{ url_for('projects.reject_risk_acceptance', ra_id=ra.id) }}" method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="modal-header px-4 py-3 bg-sunken border-bottom" style="border-color: var(--line-2) !important;">
+          <h5 class="modal-title fw-bold text-body" style="font-size: 15px;">{{ _('Reject "%(name)s"', name=ra.name) }}</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body p-4">
+          <label class="form-label fw-semibold small">{{ _('Reason for Rejection') }} <span class="text-danger">*</span></label>
+          <textarea class="form-control" name="reason" rows="3" required placeholder="{{ _('Explain why this request is rejected...') }}"></textarea>
+        </div>
+        <div class="modal-footer px-4 py-3 bg-sunken border-top" style="border-color: var(--line-2) !important;">
+          <button type="button" class="btn btn-sm btn-light border" data-bs-dismiss="modal">{{ _('Cancel') }}</button>
+          <button type="submit" class="btn btn-sm btn-danger px-3 fw-semibold">{{ _('Reject Request') }}</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endfor %}
+{% endblock %}

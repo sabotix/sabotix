@@ -1,0 +1,52 @@
+{# SET-05: why automatic FP application is or is not acting. fp_gate comes from
+   services/ai_review_service.py::get_auto_fp_gate_overview -- the same cohort
+   calculation the gate itself uses. #}
+{% import 'partials/components.html' as ui %}
+<div class="card mt-3" id="fp-gate-status">
+    <div class="card-body p-4">
+        <h6 class="fw-bold mb-2">{{ _('Automation status') }}</h6>
+        {% if not fp_gate.enabled %}
+        <p class="mb-0 text-muted small">{% trans %}Automatic FP application is <strong>disabled</strong>. Every suggestion stays a suggestion.{% endtrans %}</p>
+        {% else %}
+        <p class="text-muted small mb-3">
+            {% trans samples=fp_gate.minimum_samples, precision='%.0f'|format(fp_gate.minimum_precision * 100), confidence='%.0f'|format(fp_gate.confidence_threshold * 100) %}Enabled. A suggestion is applied only when its cohort (prompt version, reason, model, evidence quality) has at least <strong>{{ samples }}</strong> admin-assessed suggestions with a precision lower bound of at least <strong>{{ precision }}%</strong>, and the model's confidence is at least <strong>{{ confidence }}%</strong>. KEV, urgent, Critical and unscored findings are never applied automatically, nor is a finding whose artifact the content check found carrying the advisory package's code.{% endtrans %}
+        </p>
+        <p class="text-muted small mb-3">{{ _("A package-mismatch suggestion is applied only while the finding's advisory verdict is still a mismatch; the verification stored with the review is not enough on its own.") }}</p>
+        <p class="text-muted small mb-3">{{ _("It is not applied either when the finding is the CVE's only record in its test while the package the advisory names is there at a version not shown to be patched: closing it would leave that risk on no finding.") }}</p>
+        {% if not fp_gate.cohorts %}
+        <p class="mb-0 small">{{ _('No suggestion has been assessed yet, so every cohort is in shadow mode.') }}</p>
+        {% else %}
+        <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th scope="col">{{ _('Cohort') }}</th>
+                        <th scope="col" class="text-end">{{ _('Assessed') }}</th>
+                        <th scope="col" class="text-end">{{ _('Correct') }}</th>
+                        <th scope="col" class="text-end">{{ _('Precision (lower bound)') }}</th>
+                        <th scope="col">{{ _('Status') }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in fp_gate.cohorts %}
+                    <tr>
+                        <td class="small"><code>{{ row.cohort.prompt_version or '—' }} / {{ row.cohort.reason_code or '—' }} / {{ row.cohort.model_used or '—' }} / {{ row.cohort.evidence_quality or '—' }}</code></td>
+                        <td class="text-end">{% if row.sample_count is not none %}{{ row.sample_count }}/{{ fp_gate.minimum_samples }}{% else %}—{% endif %}</td>
+                        <td class="text-end">{{ row.correct if row.correct is not none else '—' }}</td>
+                        <td class="text-end">{% if row.precision_lower_bound is not none %}{{ '%.1f'|format(row.precision_lower_bound * 100) }}%{% else %}—{% endif %}</td>
+                        <td>
+                            {% if row.verdict == 'authorised' %}{{ ui.chip(_('Authorised'), dot='var(--ok)') }}
+                            {% elif row.verdict == 'samples' %}{{ ui.chip(_('Shadow mode: %(done)s/%(needed)s', done=row.sample_count, needed=fp_gate.minimum_samples), dot='var(--warning)') }}
+                            {% elif row.verdict == 'precision' %}{{ ui.chip(_('Precision too low'), dot='var(--sev-high)') }}
+                            {% else %}{{ ui.chip(_('Incomplete cohort: %(fields)s', fields=row.missing|join(', ')), dot='var(--sev-medium)') }}
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% endif %}
+        {% endif %}
+    </div>
+</div>

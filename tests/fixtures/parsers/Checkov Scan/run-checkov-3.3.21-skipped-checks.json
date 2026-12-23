@@ -1,0 +1,653 @@
+[
+    {
+        "check_type": "terraform",
+        "results": {
+            "passed_checks": [],
+            "failed_checks": [
+                {
+                    "check_id": "CKV_AWS_24",
+                    "bc_check_id": null,
+                    "check_name": "Ensure no security groups allow ingress from 0.0.0.0:0 to port 22",
+                    "check_result": {
+                        "result": "FAILED",
+                        "evaluated_keys": [
+                            "ingress/[0]/from_port",
+                            "ingress/[0]/to_port",
+                            "ingress/[0]/cidr_blocks",
+                            "ingress/[0]/ipv6_cidr_blocks"
+                        ]
+                    },
+                    "code_block": [
+                        [
+                            1,
+                            "resource \"aws_security_group\" \"bastion\" {\n"
+                        ],
+                        [
+                            2,
+                            "  name        = \"bastion\"\n"
+                        ],
+                        [
+                            3,
+                            "  description = \"SSH bastion\"\n"
+                        ],
+                        [
+                            4,
+                            "\n"
+                        ],
+                        [
+                            5,
+                            "  ingress {\n"
+                        ],
+                        [
+                            6,
+                            "    description = \"ssh from anywhere\"\n"
+                        ],
+                        [
+                            7,
+                            "    from_port   = 22\n"
+                        ],
+                        [
+                            8,
+                            "    to_port     = 22\n"
+                        ],
+                        [
+                            9,
+                            "    protocol    = \"tcp\"\n"
+                        ],
+                        [
+                            10,
+                            "    cidr_blocks = [\"0.0.0.0/0\"]\n"
+                        ],
+                        [
+                            11,
+                            "  }\n"
+                        ],
+                        [
+                            12,
+                            "}\n"
+                        ]
+                    ],
+                    "file_path": "/network/sg.tf",
+                    "file_abs_path": "/builds/example/infra/network/sg.tf",
+                    "repo_file_path": "/network/sg.tf",
+                    "file_line_range": [
+                        1,
+                        12
+                    ],
+                    "resource": "aws_security_group.bastion",
+                    "evaluations": null,
+                    "check_class": "checkov.terraform.checks.resource.aws.SecurityGroupUnrestrictedIngress22",
+                    "fixed_definition": null,
+                    "entity_tags": null,
+                    "caller_file_path": null,
+                    "caller_file_line_range": null,
+                    "resource_address": null,
+                    "severity": null,
+                    "bc_category": null,
+                    "benchmarks": {},
+                    "description": null,
+                    "short_description": null,
+                    "vulnerability_details": null,
+                    "connected_node": null,
+                    "guideline": null,
+                    "details": [],
+                    "check_len": null,
+                    "definition_context_file_path": "/builds/example/infra/network/sg.tf"
+                },
+                {
+                    "check_id": "CKV_AWS_18",
+                    "bc_check_id": null,
+                    "check_name": "Ensure the S3 bucket has access logging enabled",
+                    "check_result": {
+                        "result": "FAILED",
+                        "entity": {
+                            "aws_s3_bucket": {
+                                "logs": {
+                                    "__end_line__": 9,
+                                    "__start_line__": 7,
+                                    "bucket": [
+                                        "example-invalid-logs"
+                                    ],
+                                    "__address__": "aws_s3_bucket.logs"
+                                }
+                            }
+                        },
+                        "evaluated_keys": [
+                            "resource_type",
+                            "logging"
+                        ]
+                    },
+                    "code_block": [
+                        [
+                            7,
+                            "resource \"aws_s3_bucket\" \"logs\" {\n"
+                        ],
+                        [
+                            8,
+                            "  bucket = \"example-invalid-logs\"\n"
+                        ],
+                        [
+                            9,
+                            "}\n"
+                        ]
+                    ],
+                    "file_path": "/storage/main.tf",
+                    "file_abs_path": "/builds/example/infra/storage/main.tf",
+                    "repo_file_path": "/storage/main.tf",
+                    "file_line_range": [
+                        7,
+                        9
+                    ],
+                    "resource": "aws_s3_bucket.logs",
+                    "evaluations": null,
+                    "check_class": "checkov.common.graph.checks_infra.base_check",
+                    "fixed_definition": null,
+                    "entity_tags": null,
+                    "caller_file_path": null,
+                    "caller_file_line_range": null,
+                    "resource_address": null,
+                    "severity": null,
+                    "bc_category": null,
+                    "benchmarks": {},
+                    "description": null,
+                    "short_description": null,
+                    "vulnerability_details": null,
+                    "connected_node": null,
+                    "guideline": null,
+                    "details": [],
+                    "check_len": null,
+                    "definition_context_file_path": "/builds/example/infra/storage/main.tf"
+                },
+                {
+                    "check_id": "CKV_AWS_21",
+                    "bc_check_id": null,
+                    "check_name": "Ensure all data stored in the S3 bucket have versioning enabled",
+                    "check_result": {
+                        "result": "FAILED",
+                        "entity": {
+                            "aws_s3_bucket": {
+                                "logs": {
+                                    "__end_line__": 9,
+                                    "__start_line__": 7,
+                                    "bucket": [
+                                        "example-invalid-logs"
+                                    ],
+                                    "__address__": "aws_s3_bucket.logs"
+                                }
+                            }
+                        },
+                        "evaluated_keys": [
+                            "resource_type",
+                            "versioning/enabled",
+                            "versioning_configuration/status"
+                        ]
+                    },
+                    "code_block": [
+                        [
+                            7,
+                            "resource \"aws_s3_bucket\" \"logs\" {\n"
+                        ],
+                        [
+                            8,
+                            "  bucket = \"example-invalid-logs\"\n"
+                        ],
+                        [
+                            9,
+                            "}\n"
+                        ]
+                    ],
+                    "file_path": "/storage/main.tf",
+                    "file_abs_path": "/builds/example/infra/storage/main.tf",
+                    "repo_file_path": "/storage/main.tf",
+                    "file_line_range": [
+                        7,
+                        9
+                    ],
+                    "resource": "aws_s3_bucket.logs",
+                    "evaluations": null,
+                    "check_class": "checkov.common.graph.checks_infra.base_check",
+                    "fixed_definition": null,
+                    "entity_tags": null,
+                    "caller_file_path": null,
+                    "caller_file_line_range": null,
+                    "resource_address": null,
+                    "severity": null,
+                    "bc_category": null,
+                    "benchmarks": {},
+                    "description": null,
+                    "short_description": null,
+                    "vulnerability_details": null,
+                    "connected_node": null,
+                    "guideline": null,
+                    "details": [],
+                    "check_len": null,
+                    "definition_context_file_path": "/builds/example/infra/storage/main.tf"
+                },
+                {
+                    "check_id": "CKV_AWS_145",
+                    "bc_check_id": null,
+                    "check_name": "Ensure that S3 buckets are encrypted with KMS by default",
+                    "check_result": {
+                        "result": "FAILED",
+                        "entity": {
+                            "aws_s3_bucket": {
+                                "data": {
+                                    "__end_line__": 5,
+                                    "__start_line__": 1,
+                                    "bucket": [
+                                        "example-invalid-data"
+                                    ],
+                                    "__address__": "aws_s3_bucket.data"
+                                }
+                            }
+                        },
+                        "evaluated_keys": [
+                            "resource_type",
+                            "rule/apply_server_side_encryption_by_default/sse_algorithm",
+                            "server_side_encryption_configuration/rule/apply_server_side_encryption_by_default/sse_algorithm"
+                        ]
+                    },
+                    "code_block": [
+                        [
+                            1,
+                            "resource \"aws_s3_bucket\" \"data\" {\n"
+                        ],
+                        [
+                            2,
+                            "  bucket = \"example-invalid-data\"\n"
+                        ],
+                        [
+                            3,
+                            "  #checkov:skip=CKV_AWS_18:Access logging is handled by the central log account\n"
+                        ],
+                        [
+                            4,
+                            "  #checkov:skip=CKV_AWS_21\n"
+                        ],
+                        [
+                            5,
+                            "}\n"
+                        ]
+                    ],
+                    "file_path": "/storage/main.tf",
+                    "file_abs_path": "/builds/example/infra/storage/main.tf",
+                    "repo_file_path": "/storage/main.tf",
+                    "file_line_range": [
+                        1,
+                        5
+                    ],
+                    "resource": "aws_s3_bucket.data",
+                    "evaluations": null,
+                    "check_class": "checkov.common.graph.checks_infra.base_check",
+                    "fixed_definition": null,
+                    "entity_tags": null,
+                    "caller_file_path": null,
+                    "caller_file_line_range": null,
+                    "resource_address": null,
+                    "severity": null,
+                    "bc_category": null,
+                    "benchmarks": {},
+                    "description": null,
+                    "short_description": null,
+                    "vulnerability_details": null,
+                    "connected_node": null,
+                    "guideline": null,
+                    "details": [],
+                    "check_len": null,
+                    "definition_context_file_path": "/builds/example/infra/storage/main.tf"
+                },
+                {
+                    "check_id": "CKV_AWS_145",
+                    "bc_check_id": null,
+                    "check_name": "Ensure that S3 buckets are encrypted with KMS by default",
+                    "check_result": {
+                        "result": "FAILED",
+                        "entity": {
+                            "aws_s3_bucket": {
+                                "logs": {
+                                    "__end_line__": 9,
+                                    "__start_line__": 7,
+                                    "bucket": [
+                                        "example-invalid-logs"
+                                    ],
+                                    "__address__": "aws_s3_bucket.logs"
+                                }
+                            }
+                        },
+                        "evaluated_keys": [
+                            "resource_type",
+                            "rule/apply_server_side_encryption_by_default/sse_algorithm",
+                            "server_side_encryption_configuration/rule/apply_server_side_encryption_by_default/sse_algorithm"
+                        ]
+                    },
+                    "code_block": [
+                        [
+                            7,
+                            "resource \"aws_s3_bucket\" \"logs\" {\n"
+                        ],
+                        [
+                            8,
+                            "  bucket = \"example-invalid-logs\"\n"
+                        ],
+                        [
+                            9,
+                            "}\n"
+                        ]
+                    ],
+                    "file_path": "/storage/main.tf",
+                    "file_abs_path": "/builds/example/infra/storage/main.tf",
+                    "repo_file_path": "/storage/main.tf",
+                    "file_line_range": [
+                        7,
+                        9
+                    ],
+                    "resource": "aws_s3_bucket.logs",
+                    "evaluations": null,
+                    "check_class": "checkov.common.graph.checks_infra.base_check",
+                    "fixed_definition": null,
+                    "entity_tags": null,
+                    "caller_file_path": null,
+                    "caller_file_line_range": null,
+                    "resource_address": null,
+                    "severity": null,
+                    "bc_category": null,
+                    "benchmarks": {},
+                    "description": null,
+                    "short_description": null,
+                    "vulnerability_details": null,
+                    "connected_node": null,
+                    "guideline": null,
+                    "details": [],
+                    "check_len": null,
+                    "definition_context_file_path": "/builds/example/infra/storage/main.tf"
+                }
+            ],
+            "skipped_checks": [
+                {
+                    "check_id": "CKV_AWS_18",
+                    "bc_check_id": null,
+                    "check_name": "Ensure the S3 bucket has access logging enabled",
+                    "check_result": {
+                        "result": "SKIPPED",
+                        "entity": {
+                            "aws_s3_bucket": {
+                                "data": {
+                                    "__end_line__": 5,
+                                    "__start_line__": 1,
+                                    "bucket": [
+                                        "example-invalid-data"
+                                    ],
+                                    "__address__": "aws_s3_bucket.data"
+                                }
+                            }
+                        },
+                        "evaluated_keys": [
+                            "resource_type",
+                            "logging"
+                        ],
+                        "suppress_comment": "Access logging is handled by the central log account"
+                    },
+                    "code_block": [
+                        [
+                            1,
+                            "resource \"aws_s3_bucket\" \"data\" {\n"
+                        ],
+                        [
+                            2,
+                            "  bucket = \"example-invalid-data\"\n"
+                        ],
+                        [
+                            3,
+                            "  #checkov:skip=CKV_AWS_18:Access logging is handled by the central log account\n"
+                        ],
+                        [
+                            4,
+                            "  #checkov:skip=CKV_AWS_21\n"
+                        ],
+                        [
+                            5,
+                            "}\n"
+                        ]
+                    ],
+                    "file_path": "/storage/main.tf",
+                    "file_abs_path": "/builds/example/infra/storage/main.tf",
+                    "repo_file_path": "/storage/main.tf",
+                    "file_line_range": [
+                        1,
+                        5
+                    ],
+                    "resource": "aws_s3_bucket.data",
+                    "evaluations": null,
+                    "check_class": "checkov.common.graph.checks_infra.base_check",
+                    "fixed_definition": null,
+                    "entity_tags": null,
+                    "caller_file_path": null,
+                    "caller_file_line_range": null,
+                    "resource_address": null,
+                    "severity": null,
+                    "bc_category": null,
+                    "benchmarks": {},
+                    "description": null,
+                    "short_description": null,
+                    "vulnerability_details": null,
+                    "connected_node": null,
+                    "guideline": null,
+                    "details": [],
+                    "check_len": null,
+                    "definition_context_file_path": "/builds/example/infra/storage/main.tf"
+                },
+                {
+                    "check_id": "CKV_AWS_21",
+                    "bc_check_id": null,
+                    "check_name": "Ensure all data stored in the S3 bucket have versioning enabled",
+                    "check_result": {
+                        "result": "SKIPPED",
+                        "entity": {
+                            "aws_s3_bucket": {
+                                "data": {
+                                    "__end_line__": 5,
+                                    "__start_line__": 1,
+                                    "bucket": [
+                                        "example-invalid-data"
+                                    ],
+                                    "__address__": "aws_s3_bucket.data"
+                                }
+                            }
+                        },
+                        "evaluated_keys": [
+                            "resource_type",
+                            "versioning/enabled",
+                            "versioning_configuration/status"
+                        ],
+                        "suppress_comment": "No comment provided"
+                    },
+                    "code_block": [
+                        [
+                            1,
+                            "resource \"aws_s3_bucket\" \"data\" {\n"
+                        ],
+                        [
+                            2,
+                            "  bucket = \"example-invalid-data\"\n"
+                        ],
+                        [
+                            3,
+                            "  #checkov:skip=CKV_AWS_18:Access logging is handled by the central log account\n"
+                        ],
+                        [
+                            4,
+                            "  #checkov:skip=CKV_AWS_21\n"
+                        ],
+                        [
+                            5,
+                            "}\n"
+                        ]
+                    ],
+                    "file_path": "/storage/main.tf",
+                    "file_abs_path": "/builds/example/infra/storage/main.tf",
+                    "repo_file_path": "/storage/main.tf",
+                    "file_line_range": [
+                        1,
+                        5
+                    ],
+                    "resource": "aws_s3_bucket.data",
+                    "evaluations": null,
+                    "check_class": "checkov.common.graph.checks_infra.base_check",
+                    "fixed_definition": null,
+                    "entity_tags": null,
+                    "caller_file_path": null,
+                    "caller_file_line_range": null,
+                    "resource_address": null,
+                    "severity": null,
+                    "bc_category": null,
+                    "benchmarks": {},
+                    "description": null,
+                    "short_description": null,
+                    "vulnerability_details": null,
+                    "connected_node": null,
+                    "guideline": null,
+                    "details": [],
+                    "check_len": null,
+                    "definition_context_file_path": "/builds/example/infra/storage/main.tf"
+                }
+            ],
+            "parsing_errors": []
+        },
+        "summary": {
+            "passed": 0,
+            "failed": 5,
+            "skipped": 2,
+            "parsing_errors": 0,
+            "resource_count": 3,
+            "checkov_version": "3.3.21"
+        },
+        "url": "Add an api key '--bc-api-key <api-key>' to see more detailed insights via https://bridgecrew.cloud"
+    },
+    {
+        "check_type": "dockerfile",
+        "results": {
+            "passed_checks": [],
+            "failed_checks": [
+                {
+                    "check_id": "CKV_DOCKER_3",
+                    "bc_check_id": null,
+                    "check_name": "Ensure that a user for the container has been created",
+                    "check_result": {
+                        "result": "FAILED",
+                        "results_configuration": null
+                    },
+                    "code_block": [
+                        [
+                            1,
+                            "FROM alpine:3.20\n"
+                        ],
+                        [
+                            2,
+                            "#checkov:skip=CKV_DOCKER_2:Healthcheck is provided by the orchestrator\n"
+                        ],
+                        [
+                            3,
+                            "RUN apk add curl\n"
+                        ],
+                        [
+                            4,
+                            "RUN apk add git"
+                        ]
+                    ],
+                    "file_path": "/app/Dockerfile",
+                    "file_abs_path": "/builds/example/infra/app/Dockerfile",
+                    "repo_file_path": "/app/Dockerfile",
+                    "file_line_range": [
+                        1,
+                        4
+                    ],
+                    "resource": "/app/Dockerfile.",
+                    "evaluations": null,
+                    "check_class": "checkov.dockerfile.checks.UserExists",
+                    "fixed_definition": null,
+                    "entity_tags": null,
+                    "caller_file_path": null,
+                    "caller_file_line_range": null,
+                    "resource_address": null,
+                    "severity": null,
+                    "bc_category": null,
+                    "benchmarks": null,
+                    "description": null,
+                    "short_description": null,
+                    "vulnerability_details": null,
+                    "connected_node": null,
+                    "guideline": null,
+                    "details": [],
+                    "check_len": null,
+                    "definition_context_file_path": null
+                }
+            ],
+            "skipped_checks": [
+                {
+                    "check_id": "CKV_DOCKER_2",
+                    "bc_check_id": null,
+                    "check_name": "Ensure that HEALTHCHECK instructions have been added to container images",
+                    "check_result": {
+                        "result": "SKIPPED",
+                        "suppress_comment": "Healthcheck is provided by the orchestrator",
+                        "results_configuration": null
+                    },
+                    "code_block": [
+                        [
+                            1,
+                            "FROM alpine:3.20\n"
+                        ],
+                        [
+                            2,
+                            "#checkov:skip=CKV_DOCKER_2:Healthcheck is provided by the orchestrator\n"
+                        ],
+                        [
+                            3,
+                            "RUN apk add curl\n"
+                        ],
+                        [
+                            4,
+                            "RUN apk add git"
+                        ]
+                    ],
+                    "file_path": "/app/Dockerfile",
+                    "file_abs_path": "/builds/example/infra/app/Dockerfile",
+                    "repo_file_path": "/app/Dockerfile",
+                    "file_line_range": [
+                        1,
+                        4
+                    ],
+                    "resource": "/app/Dockerfile.",
+                    "evaluations": null,
+                    "check_class": "checkov.dockerfile.checks.HealthcheckExists",
+                    "fixed_definition": null,
+                    "entity_tags": null,
+                    "caller_file_path": null,
+                    "caller_file_line_range": null,
+                    "resource_address": null,
+                    "severity": null,
+                    "bc_category": null,
+                    "benchmarks": null,
+                    "description": null,
+                    "short_description": null,
+                    "vulnerability_details": null,
+                    "connected_node": null,
+                    "guideline": null,
+                    "details": [],
+                    "check_len": null,
+                    "definition_context_file_path": null
+                }
+            ],
+            "parsing_errors": []
+        },
+        "summary": {
+            "passed": 0,
+            "failed": 1,
+            "skipped": 1,
+            "parsing_errors": 0,
+            "resource_count": 1,
+            "checkov_version": "3.3.21"
+        },
+        "url": "Add an api key '--bc-api-key <api-key>' to see more detailed insights via https://bridgecrew.cloud"
+    }
+]

@@ -1,0 +1,109 @@
+{
+  "parser": "Trivy Scan",
+  "source": "DefectDojo unittests/scans/trivy/all_statuses.json@8b12d80ae30904fed44f5a84ff71f28da14bebaf (BSD-3-Clause)",
+  "checked_by_hand": "Eight vulnerabilities, one per Trivy status (unknown, not_affected, affected, fixed, under_investigation, will_not_fix, fix_deferred, end_of_life); fields checked against the report. TEMP-0841856-B18BAF is not a CVE, so cve is empty.",
+  "format_valid": true,
+  "scan_complete": true,
+  "count": 8,
+  "severities": {
+    "Low": 8
+  },
+  "findings": [
+    {
+      "unique_id_from_tool": "noppaknopsta/example-app (debian 10.13)|CVE-2011-3374|apt",
+      "title": "apt - CVE-2011-3374",
+      "severity": "Low",
+      "cve": "CVE-2011-3374",
+      "cwe": "",
+      "component_name": "apt",
+      "component_version": "1.8.2.3",
+      "file_path": "noppaknopsta/example-app:main-159 (debian 10.13)",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "noppaknopsta/example-app (debian 10.13)|CVE-2019-18276|bash",
+      "title": "bash - CVE-2019-18276",
+      "severity": "Low",
+      "cve": "CVE-2019-18276",
+      "cwe": "",
+      "component_name": "bash",
+      "component_version": "5.0-4",
+      "file_path": "noppaknopsta/example-app:main-159 (debian 10.13)",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "noppaknopsta/example-app (debian 10.13)|TEMP-0841856-B18BAF|bash",
+      "title": "bash - TEMP-0841856-B18BAF",
+      "severity": "Low",
+      "cve": "",
+      "cwe": "",
+      "component_name": "bash",
+      "component_version": "5.0-4",
+      "file_path": "noppaknopsta/example-app:main-159 (debian 10.13)",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "noppaknopsta/example-app (debian 10.13)|CVE-2018-1000876|binutils",
+      "title": "binutils - CVE-2018-1000876",
+      "severity": "Low",
+      "cve": "CVE-2018-1000876",
+      "cwe": "",
+      "component_name": "binutils",
+      "component_version": "2.31.1-16",
+      "file_path": "noppaknopsta/example-app:main-159 (debian 10.13)",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "noppaknopsta/example-app (debian 10.13)|CVE-2018-12697|binutils",
+      "title": "binutils - CVE-2018-12697",
+      "severity": "Low",
+      "cve": "CVE-2018-12697",
+      "cwe": "",
+      "component_name": "binutils",
+      "component_version": "2.31.1-16",
+      "file_path": "noppaknopsta/example-app:main-159 (debian 10.13)",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "noppaknopsta/example-app (debian 10.13)|CVE-2018-12698|binutils",
+      "title": "binutils - CVE-2018-12698",
+      "severity": "Low",
+      "cve": "CVE-2018-12698",
+      "cwe": "",
+      "component_name": "binutils",
+      "component_version": "2.31.1-16",
+      "file_path": "noppaknopsta/example-app:main-159 (debian 10.13)",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "noppaknopsta/example-app (debian 10.13)|CVE-2018-12699|binutils",
+      "title": "binutils - CVE-2018-12699",
+      "severity": "Low",
+      "cve": "CVE-2018-12699",
+      "cwe": "",
+      "component_name": "binutils",
+      "component_version": "2.31.1-16",
+      "file_path": "noppaknopsta/example-app:main-159 (debian 10.13)",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "noppaknopsta/example-app (debian 10.13)|CVE-2018-12934|binutils",
+      "title": "binutils - CVE-2018-12934",
+      "severity": "Low",
+      "cve": "CVE-2018-12934",
+      "cwe": "",
+      "component_name": "binutils",
+      "component_version": "2.31.1-16",
+      "file_path": "noppaknopsta/example-app:main-159 (debian 10.13)",
+      "line": null
+    }
+  ],
+  "defectdojo": {
+    "test": "unittests/tools/test_trivy_parser.py::test_all_statuses",
+    "count": 8,
+    "notes": [
+      "Count equal.",
+      "Known difference: DefectDojo maps the status to active/verified/mitigated (not_affected and fixed become inactive); we do not read Status and import all eight as open. Reported to the organizer as a follow-up candidate, not changed here."
+    ]
+  }
+}

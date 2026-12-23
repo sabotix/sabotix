@@ -1,0 +1,53 @@
+{
+  "parser": "Trufflehog Scan",
+  "source": "DefectDojo unittests/scans/trufflehog/v3_github.json@8b12d80ae30904fed44f5a84ff71f28da14bebaf (BSD-3-Clause), redacted copy",
+  "checked_by_hand": "Same results as the git sample, from SourceMetadata.Data.Github. Redacted as above.",
+  "format_valid": true,
+  "scan_complete": null,
+  "count": 3,
+  "severities": {
+    "Critical": 3
+  },
+  "findings": [
+    {
+      "unique_id_from_tool": "AWS|keys|4",
+      "title": "Exposed Secret: AWS",
+      "severity": "Critical",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "keys",
+      "line": 4
+    },
+    {
+      "unique_id_from_tool": "URI|keys|3",
+      "title": "Exposed Secret: URI",
+      "severity": "Critical",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "keys",
+      "line": 3
+    },
+    {
+      "unique_id_from_tool": "PrivateKey|keys|1",
+      "title": "Exposed Secret: PrivateKey",
+      "severity": "Critical",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "keys",
+      "line": 1
+    }
+  ],
+  "defectdojo": {
+    "test": "unittests/tools/test_trufflehog_parser.py::test_many_vulns_github_v3",
+    "count": 3,
+    "notes": [
+      "Equal."
+    ]
+  }
+}

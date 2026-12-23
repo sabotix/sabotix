@@ -1,0 +1,138 @@
+{
+  "source": "https://github.com/DefectDojo/django-DefectDojo/blob/8b12d80ae30904fed44f5a84ff71f28da14bebaf/unittests/scans/tenable/nessus/nessus_with_cvssv3.nessus",
+  "license": "BSD-3-Clause (DefectDojo)",
+  "retrieved": "2026-09-29",
+  "checked": "Count and severity distribution re-derived from the raw report by a separate reader that does not use services/parsers (the tool's own severity field: riskcode, severity attribute, CVSS score, ...), and the values DefectDojo's unit test asserts for this file compared field by field. 2026-09-29, ea.",
+  "defectdojo": {
+    "test": "https://github.com/DefectDojo/django-DefectDojo/blob/8b12d80ae30904fed44f5a84ff71f28da14bebaf/unittests/tools/test_tenable_parser.py",
+    "count": 48,
+    "notes": [
+      "49 against 48: plugin 58987 \"PHP Unsupported Version Detection\" is reported twice on port 80, for two PHP installs (X-Powered-By 5.6.40 and phpinfo.php 5.1.6). DefectDojo merges on severity + title; we keep two findings, told apart by a hash of the plugin output.",
+      "Severity is Nessus's own severity attribute; DefectDojo re-rates from cvss3_base_score when present."
+    ]
+  },
+  "parser_key": "Tenable Scan",
+  "format_valid": true,
+  "scan_complete": true,
+  "count": 49,
+  "severities": {
+    "Critical": 2,
+    "High": 10,
+    "Medium": 13,
+    "Low": 1,
+    "Info": 23
+  },
+  "uids_sha256": "3aa7cd200446e2fe584948c3ad49843011c8a53218477f1fb249a7f34d849c4d",
+  "first_findings_by_uid": [
+    {
+      "unique_id_from_tool": "10107|testphp.vulnweb.com|80/tcp",
+      "title": "HTTP Server Type and Version",
+      "severity": "Info",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "testphp.vulnweb.com:80/tcp",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "10114|testphp.vulnweb.com|0/icmp",
+      "title": "ICMP Timestamp Request Remote Date Disclosure",
+      "severity": "Info",
+      "cve": "CVE-1999-0524",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "testphp.vulnweb.com",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "106375|testphp.vulnweb.com|80/tcp",
+      "title": "nginx HTTP Server Detection",
+      "severity": "Info",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "testphp.vulnweb.com:80/tcp",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "10662|testphp.vulnweb.com|80/tcp",
+      "title": "Web mirroring",
+      "severity": "Info",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "testphp.vulnweb.com:80/tcp",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "11032|testphp.vulnweb.com|80/tcp",
+      "title": "Web Server Directory Enumeration",
+      "severity": "Info",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "testphp.vulnweb.com:80/tcp",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "11153|testphp.vulnweb.com|80/tcp",
+      "title": "Service Detection (HELP Request)",
+      "severity": "Info",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "testphp.vulnweb.com:80/tcp",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "11219|testphp.vulnweb.com|80/tcp",
+      "title": "Nessus SYN scanner",
+      "severity": "Info",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "testphp.vulnweb.com:80/tcp",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "11229|testphp.vulnweb.com|80/tcp",
+      "title": "Web Server info.php / phpinfo.php Detection",
+      "severity": "Medium",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "testphp.vulnweb.com:80/tcp",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "11936|testphp.vulnweb.com|0/tcp",
+      "title": "OS Identification",
+      "severity": "Info",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "testphp.vulnweb.com",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "12053|testphp.vulnweb.com|0/tcp",
+      "title": "Host Fully Qualified Domain Name (FQDN) Resolution",
+      "severity": "Info",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "testphp.vulnweb.com",
+      "line": null
+    }
+  ]
+}

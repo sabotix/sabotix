@@ -1,0 +1,444 @@
+/* LOGIN-01: the hand-written half of the Keycloak login theme's css/login.css.
+ *
+ * scripts/build_keycloak_theme.sh puts the IBM Plex @font-face rules and the tokens from static/css/tokens.css (light
+ * on :root, dark under prefers-color-scheme and .pf-v5-theme-dark) and the website's brand colours (brand.tokens.css) in
+ * front of this file. Here only var(--…) is used, never a raw colour.
+ *
+ * The look is the project website's (site/landing/): the brand colour as the ground in both themes, the header bar with
+ * the logo, and the form of its demo request section (16px text, 48px fields and buttons) on one card.
+ *
+ * keycloak.v2 draws every page with PatternFly 5. Its global variables are bound to our tokens first, so every
+ * PatternFly component follows them; the few components whose look differs from the app get their own variables
+ * below. PatternFly's own dark block is `:where(.pf-v5-theme-dark)` (zero specificity), so these win in both themes.
+ */
+
+:root {
+    --pf-v5-global--FontFamily--text: var(--font-sans);
+    --pf-v5-global--FontFamily--heading: var(--font-sans);
+    --pf-v5-global--FontFamily--monospace: var(--font-mono);
+    --pf-v5-global--FontFamily--text--vf: var(--font-sans);
+    --pf-v5-global--FontFamily--heading--vf: var(--font-sans);
+    --pf-v5-global--FontFamily--monospace--vf: var(--font-mono);
+    --pf-v5-global--FontSize--md: 1rem;
+    --pf-v5-global--FontSize--sm: 0.9375rem;
+
+    --pf-v5-global--BackgroundColor--100: var(--surface);
+    --pf-v5-global--BackgroundColor--150: var(--sunken);
+    --pf-v5-global--BackgroundColor--200: var(--canvas);
+    --pf-v5-global--BackgroundColor--300: var(--sunken);
+    --pf-v5-global--BackgroundColor--400: var(--line-2);
+    --pf-v5-global--BackgroundColor--light-100: var(--surface);
+    --pf-v5-global--BackgroundColor--light-200: var(--sunken);
+    --pf-v5-global--BackgroundColor--light-300: var(--canvas);
+    --pf-v5-global--BackgroundColor--dark-100: var(--ink);
+
+    --pf-v5-global--Color--100: var(--ink);
+    --pf-v5-global--Color--200: var(--ink-2);
+    --pf-v5-global--Color--dark-100: var(--ink);
+    --pf-v5-global--Color--dark-200: var(--ink-2);
+    --pf-v5-global--Color--light-100: var(--on-accent);
+    --pf-v5-global--Color--light-200: var(--ink-3);
+    --pf-v5-global--icon--Color--light: var(--ink-3);
+    --pf-v5-global--icon--Color--dark: var(--ink);
+
+    --pf-v5-global--BorderColor--100: var(--line);
+    --pf-v5-global--BorderColor--200: var(--ink-4);
+    --pf-v5-global--BorderColor--300: var(--line);
+    --pf-v5-global--BorderColor--dark-100: var(--line);
+    --pf-v5-global--BorderColor--light-100: var(--line);
+    --pf-v5-global--BorderRadius--sm: var(--radius-sm);
+
+    --pf-v5-global--primary-color--100: var(--accent);
+    --pf-v5-global--primary-color--200: color-mix(in oklab, var(--accent) 82%, var(--ink));
+    --pf-v5-global--primary-color--dark-100: var(--accent);
+    --pf-v5-global--primary-color--light-100: var(--accent);
+    --pf-v5-global--active-color--100: var(--accent);
+    --pf-v5-global--link--Color: var(--accent);
+    --pf-v5-global--link--Color--hover: var(--accent);
+    --pf-v5-global--link--Color--visited: var(--accent);
+    --pf-v5-global--link--Color--light: var(--accent);
+    --pf-v5-global--link--Color--light--hover: var(--accent);
+    --pf-v5-global--link--Color--dark: var(--accent);
+    --pf-v5-global--link--Color--dark--hover: var(--accent);
+
+    --pf-v5-global--danger-color--100: var(--sev-critical);
+    --pf-v5-global--danger-color--200: var(--sev-critical);
+    --pf-v5-global--warning-color--100: var(--sev-high);
+    --pf-v5-global--warning-color--200: var(--sev-high);
+    --pf-v5-global--success-color--100: var(--ok);
+    --pf-v5-global--success-color--200: var(--ok);
+    --pf-v5-global--info-color--100: var(--sev-low);
+    --pf-v5-global--info-color--200: var(--sev-low);
+    --pf-v5-global--disabled-color--100: var(--ink-3);
+    --pf-v5-global--disabled-color--200: var(--line);
+    --pf-v5-global--disabled-color--300: var(--sunken);
+}
+
+/* --- Page and card ------------------------------------------------------------------------------------------ */
+
+html.login-pf,
+.login-pf body {
+    background: var(--brand);
+    color: var(--ink);
+    font-family: var(--font-sans);
+}
+
+.login-pf body {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+}
+
+.pf-v5-c-login {
+    --pf-v5-c-login__container--MaxWidth: 30rem;
+    --pf-v5-c-login__container--PaddingLeft: 1rem;
+    --pf-v5-c-login__container--PaddingRight: 1rem;
+    --pf-v5-c-login__main--BackgroundColor: var(--surface);
+    --pf-v5-c-login__main--BoxShadow: none;
+    --pf-v5-c-login__main-header--PaddingTop: 2.25rem;
+    --pf-v5-c-login__main-header--PaddingBottom: 1.5rem;
+    --pf-v5-c-login__main-footer-band--BorderTopColor: var(--line-2);
+    flex: 1 0 auto;
+    min-height: 0;
+    align-items: flex-start;
+    padding-block: clamp(1.5rem, 9vh, 6rem) 2rem;
+}
+
+.pf-v5-c-login__container {
+    grid-template-columns: minmax(0, 1fr);
+    width: 100%;
+}
+
+.pf-v5-c-login__main {
+    margin-bottom: 0;
+    border-radius: var(--radius-lg);
+}
+
+/* keycloak.v2 puts a blue bar on top of the card and splits the header 70/30 for the language drop-down; the app's
+   cards have neither, and this theme draws no drop-down. */
+.pf-v5-c-login .pf-v5-c-login__main-header {
+    border-top: 0;
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 0.25rem;
+}
+
+.pf-v5-c-login__main-header .pf-v5-c-title {
+    font-size: clamp(1.6rem, 1.4rem + 0.9vw, 2rem);
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -0.03em;
+    color: var(--ink);
+    overflow-wrap: anywhere;
+}
+
+/* --- Header bar: the website's header (logo and name on the brand colour) ----------------------------------- */
+
+.secops-header {
+    display: flex;
+    align-items: center;
+    padding: 0.75rem max(5vw, 1rem);
+    border-bottom: 1px solid var(--brand-line);
+}
+
+.secops-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    min-height: 44px;
+    font-size: 1.35rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--brand-text);
+}
+
+/* The logo's tile has the colour of the bar, so only the mark shows. At 45px the mark has the website's 34px; the tile's
+   own margin is taken back on the left, so the mark stands on the gutter line. */
+.secops-brand img {
+    width: 45px;
+    height: 45px;
+    margin: -1px 0 -1px -6px;
+}
+
+/* The instance name, when the operator set one. */
+.secops-instance {
+    margin: 0;
+    font-weight: 600;
+    color: var(--ink-2);
+    overflow-wrap: anywhere;
+}
+
+/* --- Form controls: the website's bordered boxes, not PatternFly's underline ----------------------- */
+
+.pf-v5-c-form-control {
+    --pf-v5-c-form-control--BackgroundColor: var(--canvas);
+    --pf-v5-c-form-control--Color: var(--ink);
+    --pf-v5-c-form-control--before--BorderTopColor: var(--ink-3);
+    --pf-v5-c-form-control--before--BorderRightColor: var(--ink-3);
+    --pf-v5-c-form-control--before--BorderBottomColor: var(--ink-3);
+    --pf-v5-c-form-control--before--BorderLeftColor: var(--ink-3);
+    --pf-v5-c-form-control--before--BorderBottomWidth: 1px;
+    --pf-v5-c-form-control--after--BorderBottomWidth: 0;
+    --pf-v5-c-form-control--hover--after--BorderBottomWidth: 0;
+    --pf-v5-c-form-control--focus--after--BorderBottomWidth: 0;
+    --pf-v5-c-form-control--after--BorderBottomColor: transparent;
+    --pf-v5-c-form-control--hover--after--BorderBottomColor: transparent;
+    --pf-v5-c-form-control--focus--after--BorderBottomColor: transparent;
+    --pf-v5-c-form-control--m-readonly--BackgroundColor: var(--sunken);
+    --pf-v5-c-form-control--m-readonly--hover--after--BorderBottomColor: transparent;
+    --pf-v5-c-form-control--m-readonly--focus--after--BorderBottomColor: transparent;
+    --pf-v5-c-form-control--m-error--after--BorderBottomColor: var(--sev-critical);
+    border-radius: var(--radius);
+}
+
+.pf-v5-c-form-control::before,
+.pf-v5-c-form-control::after {
+    border-radius: var(--radius);
+}
+
+.pf-v5-c-form-control > input,
+.pf-v5-c-form-control > select {
+    min-height: 48px;
+    padding-inline-start: 0.75rem;
+}
+
+.pf-v5-c-form-control__utilities {
+    align-self: center;
+    padding-block: 0;
+}
+
+/* The box shows focus (below); the browser's own ring on the input inside it would be a second one. */
+.pf-v5-c-form-control > input:focus,
+.pf-v5-c-form-control > select:focus,
+.pf-v5-c-form-control > textarea:focus {
+    outline: none;
+}
+
+.pf-v5-c-form-control:focus-within {
+    --pf-v5-c-form-control--before--BorderTopColor: var(--accent);
+    --pf-v5-c-form-control--before--BorderRightColor: var(--accent);
+    --pf-v5-c-form-control--before--BorderBottomColor: var(--accent);
+    --pf-v5-c-form-control--before--BorderLeftColor: var(--accent);
+    box-shadow: 0 0 0 2px var(--accent);
+}
+
+.pf-v5-c-form-control.pf-m-error {
+    --pf-v5-c-form-control--before--BorderTopColor: var(--sev-critical);
+    --pf-v5-c-form-control--before--BorderRightColor: var(--sev-critical);
+    --pf-v5-c-form-control--before--BorderBottomColor: var(--sev-critical);
+    --pf-v5-c-form-control--before--BorderLeftColor: var(--sev-critical);
+}
+
+/* The password field is an input group (input + show/hide button): one box, square inner corners. */
+.pf-v5-c-input-group > .pf-v5-c-input-group__item:not(:last-child) .pf-v5-c-form-control,
+.pf-v5-c-input-group > .pf-v5-c-input-group__item:not(:last-child) .pf-v5-c-form-control::before {
+    border-start-end-radius: 0;
+    border-end-end-radius: 0;
+}
+
+.pf-v5-c-input-group > .pf-v5-c-input-group__item:last-child > .pf-v5-c-button.pf-m-control,
+.pf-v5-c-input-group > .pf-v5-c-input-group__item:last-child > .pf-v5-c-button.pf-m-control::after {
+    border-radius: var(--radius);
+    border-start-start-radius: 0;
+    border-end-start-radius: 0;
+}
+
+.pf-v5-c-form__label-text {
+    font-weight: 600;
+    color: var(--ink);
+}
+
+/* --- Buttons --------------------------------------------------------------------------------------------- */
+
+.pf-v5-c-button {
+    --pf-v5-c-button--BorderRadius: var(--radius);
+    --pf-v5-c-button--FontWeight: 600;
+    --pf-v5-c-button--m-primary--BackgroundColor: var(--accent);
+    --pf-v5-c-button--m-primary--Color: var(--on-accent);
+    --pf-v5-c-button--m-primary--hover--BackgroundColor: color-mix(in oklab, var(--accent) 88%, var(--ink));
+    --pf-v5-c-button--m-primary--hover--Color: var(--on-accent);
+    --pf-v5-c-button--m-primary--focus--BackgroundColor: color-mix(in oklab, var(--accent) 88%, var(--ink));
+    --pf-v5-c-button--m-primary--focus--Color: var(--on-accent);
+    --pf-v5-c-button--m-primary--active--BackgroundColor: color-mix(in oklab, var(--accent) 82%, var(--ink));
+    --pf-v5-c-button--m-primary--active--Color: var(--on-accent);
+    --pf-v5-c-button--m-secondary--Color: var(--ink);
+    --pf-v5-c-button--m-secondary--hover--Color: var(--ink);
+    --pf-v5-c-button--m-secondary--focus--Color: var(--ink);
+    --pf-v5-c-button--m-secondary--active--Color: var(--ink);
+    --pf-v5-c-button--m-secondary--BackgroundColor: var(--surface);
+    --pf-v5-c-button--m-secondary--hover--BackgroundColor: var(--sunken);
+    --pf-v5-c-button--m-secondary--focus--BackgroundColor: var(--sunken);
+    --pf-v5-c-button--m-secondary--active--BackgroundColor: var(--sunken);
+    --pf-v5-c-button--m-secondary--after--BorderColor: var(--line);
+    --pf-v5-c-button--m-secondary--hover--after--BorderColor: var(--ink-4);
+    --pf-v5-c-button--m-secondary--focus--after--BorderColor: var(--accent);
+    --pf-v5-c-button--m-secondary--active--after--BorderColor: var(--ink-4);
+    --pf-v5-c-button--after--BorderRadius: var(--radius);
+}
+
+/* The website's button height; not the controls inside a field and not links. */
+.pf-v5-c-button.pf-m-primary,
+.pf-v5-c-button.pf-m-secondary,
+#kc-social-providers .pf-v5-c-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 48px;
+}
+
+.pf-v5-c-button:focus-visible,
+a:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 2px;
+}
+
+/* The show/hide password control and the "restart login" button sit inside the input box. */
+.pf-v5-c-button.pf-m-control {
+    --pf-v5-c-button--m-control--BackgroundColor: var(--canvas);
+    --pf-v5-c-button--m-control--Color: var(--ink-3);
+    --pf-v5-c-button--m-control--hover--Color: var(--ink);
+    --pf-v5-c-button--m-control--after--BorderTopColor: var(--ink-3);
+    --pf-v5-c-button--m-control--after--BorderRightColor: var(--ink-3);
+    --pf-v5-c-button--m-control--after--BorderBottomColor: var(--ink-3);
+    --pf-v5-c-button--m-control--after--BorderLeftColor: var(--ink-3);
+    --pf-v5-c-button--m-control--hover--after--BorderBottomColor: var(--ink-3);
+    --pf-v5-c-button--m-control--focus--after--BorderBottomColor: var(--accent);
+    --pf-v5-c-button--m-control--active--after--BorderBottomColor: var(--ink-3);
+}
+
+/* --- Identity providers ("Sign in with …") --------------------------------------------------------------- */
+
+/* keycloak.v2 tints the brand icons with a hard-coded blue filter; ours follow the text colour instead. */
+#kc-social-providers svg:not(.google) {
+    filter: none;
+    fill: currentColor;
+    color: var(--ink-2);
+}
+
+/* The list carries pf-v5-c-login__main-body (keycloak.v2's kcFormSocialAccountListClass), so it would add the card
+   body's bottom padding a second time. */
+#kc-social-providers > ul {
+    padding-bottom: 0;
+}
+
+#kc-social-providers .pf-v5-c-button {
+    --pf-v5-c-button--after--BorderColor: var(--ink-4);
+    --pf-v5-c-button--m-tertiary--after--BorderColor: var(--ink-4);
+    gap: 0.5rem;
+    justify-content: center;
+}
+
+#kc-social-providers .pf-v5-c-button .pf-v5-u-m-auto {
+    margin: 0;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+#kc-social-providers svg {
+    flex-shrink: 0;
+    width: 1.25rem;
+}
+
+/* From four providers keycloak.v2 switches to two columns, which this card is too narrow for ("Active Directory
+   (SAML)" ran out of its button). One column at every count. */
+#kc-social-providers .pf-v5-l-grid {
+    display: flex;
+    flex-direction: column;
+    gap: var(--pf-v5-global--spacer--sm);
+}
+
+#kc-social-providers .pf-v5-l-grid > .pf-v5-l-grid__item {
+    width: 100%;
+}
+
+/* Identity providers alone (no password form above them): no "Or sign in with" band. */
+.secops-idp-only > .pf-v5-c-login__main-footer-band:first-child {
+    display: none;
+}
+
+/* --- Alerts ---------------------------------------------------------------------------------------------- */
+
+.pf-v5-c-alert {
+    --pf-v5-c-alert--BoxShadow: none;
+    --pf-v5-c-alert--m-inline--m-danger--BackgroundColor: color-mix(in oklab, var(--sev-critical) 8%, var(--surface));
+    --pf-v5-c-alert--m-inline--m-warning--BackgroundColor: color-mix(in oklab, var(--sev-high) 8%, var(--surface));
+    --pf-v5-c-alert--m-inline--m-success--BackgroundColor: color-mix(in oklab, var(--ok) 8%, var(--surface));
+    --pf-v5-c-alert--m-inline--m-info--BackgroundColor: color-mix(in oklab, var(--sev-low) 8%, var(--surface));
+    /* The message itself in the body colour: severity-coloured text on the tinted box was too faint in dark mode
+       (--sev-high on the dark surface). The icon and the tint carry the kind. */
+    --pf-v5-c-alert--m-danger__title--Color: var(--ink);
+    --pf-v5-c-alert--m-warning__title--Color: var(--ink);
+    --pf-v5-c-alert--m-success__title--Color: var(--ink);
+    --pf-v5-c-alert--m-info__title--Color: var(--ink);
+    border-radius: var(--radius);
+    border: 1px solid var(--line-2);
+}
+
+.pf-v5-c-alert__title {
+    font-weight: 500;
+}
+
+/* keycloak.v2 leaves the alert icon empty (kcFeedback*Icon are unset), so the edge carries the kind. */
+.pf-v5-c-alert.pf-m-danger { border-inline-start: 3px solid var(--sev-critical); }
+.pf-v5-c-alert.pf-m-warning { border-inline-start: 3px solid var(--sev-high); }
+.pf-v5-c-alert.pf-m-success { border-inline-start: 3px solid var(--ok); }
+.pf-v5-c-alert.pf-m-info { border-inline-start: 3px solid var(--sev-low); }
+
+/* --- Small things keycloak.v2 hard-codes ------------------------------------------------------------------ */
+
+/* keycloak.v2 parks the "restart login" tooltip at left:160% of its button, hidden but still laid out, which made the
+   OTP page scroll sideways at 390px. It now takes no space until hover and opens below the button, right-aligned. */
+.kc-login-tooltip .kc-tooltip-text {
+    display: none;
+    top: calc(100% + 6px);
+    left: auto;
+    right: 0;
+    background-color: var(--ink);
+    color: var(--surface);
+    border-radius: var(--radius-sm);
+    box-shadow: none;
+}
+
+.kc-login-tooltip:hover .kc-tooltip-text,
+.kc-login-tooltip:focus-visible .kc-tooltip-text {
+    display: block;
+    z-index: 1;
+}
+
+.kc-login-tooltip .kc-tooltip-text::after {
+    content: none;
+}
+
+a {
+    color: var(--accent);
+    text-underline-offset: 0.15em;
+}
+
+/* The question of the sign-out page and the text of the error and info pages. */
+.instruction {
+    margin-bottom: 1.25rem;
+}
+
+hr {
+    border-color: var(--line-2);
+}
+
+@media (max-width: 767.98px) {
+    /* PatternFly drops the container's side padding below md; keep the website's 16px gutter. */
+    .pf-v5-c-login__container {
+        padding-inline: 1rem;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .pf-v5-c-login {
+        padding-top: 1.25rem;
+    }
+
+    .pf-v5-c-login__main-header,
+    .pf-v5-c-login__main-body {
+        --pf-v5-c-login__main-header--PaddingLeft: 1.25rem;
+        --pf-v5-c-login__main-header--PaddingRight: 1.25rem;
+        --pf-v5-c-login__main-body--PaddingLeft: 1.25rem;
+        --pf-v5-c-login__main-body--PaddingRight: 1.25rem;
+    }
+}

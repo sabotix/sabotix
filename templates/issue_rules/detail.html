@@ -1,0 +1,216 @@
+{% extends "base.html" %}
+{% from 'partials/icons.html' import icon %}
+{% import 'partials/components.html' as ui %}
+{% import 'issue_rules/_macros.html' as m %}
+
+{#- INTG-12 part B: one rule: its criteria, the last runs, what it decided, what it will look at again. A person sees
+    the decisions on findings of the Projects their grants reach, nothing else (routes/issue_rules.rule_detail). -#}
+{% set r = row %}
+{% set live = rule.mode == 'live' %}
+{% set lr = r.last_run %}
+{% block title %}{{ rule.name }} | {{ site_name }}{% endblock %}
+
+{% block content %}
+<nav aria-label="{{ _('Breadcrumb') }}" class="mb-2 small text-muted d-flex align-items-center gap-1">
+    {% if staff %}<a href="{{ url_for('issue_rules.list_rules') }}" class="text-decoration-none">{{ _('Issue rules') }}</a>
+    {% else %}<a href="{{ url_for('projects.project_page', project_id=rule.scope_id, _anchor='automatic-issues') }}" class="text-decoration-none">{{ r.scope_name }}</a>{% endif %}
+    {{ icon('chevron-right', size=11) }} <span class="text-body fw-medium">{{ rule.name }}</span>
+</nav>
+
+<form id="ruleActionForm" method="post" action="{{ url_for('issue_rules.set_mode', rule_id=rule.id) }}" hidden>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+</form>
+
+{% set head_actions %}
+{{ m.mode_chip(rule.mode) }}
+{{ m.enabled_chip(rule.enabled) }}
+{% if may_write %}
+<a href="{{ url_for('issue_rules.edit_rule', rule_id=rule.id) }}" class="btn btn-sm btn-light border text-nowrap">{{ icon('edit-3', size=13, cls='text-muted') }} {{ _('Edit') }}</a>
+{% if live %}
+<button type="submit" class="btn btn-sm btn-light border text-nowrap" form="ruleActionForm" formaction="{{ url_for('issue_rules.set_mode', rule_id=rule.id) }}" name="mode" value="dry_run" data-rule-action="to-dry-run">{{ icon('flask-conical', size=13, cls='text-muted') }} {{ _('Back to dry run') }}</button>
+{% else %}
+{{ m.confirm_action('ruleActionForm', url_for('issue_rules.set_mode', rule_id=rule.id), 'mode', _('Go live…'),
+                    _('Going live starts the rule. Its dry-run decisions are cleared, the rule is evaluated again at the next run, and each finding it matches is opened a single time, up to the daily limit. This is written to the audit log.'),
+                    _('Go live'), icon_name='circle-check', fields={'mode': 'live'}, tone='primary') }}
+{% endif %}
+{% endif %}
+{% endset %}
+{{ ui.page_head(rule.name, subtitle=_('Written by %(who)s on %(date)s · %(scope)s', who=r.author or '—', date=rule.created_at|utc_to_ist|ldate('yMMMd'), scope=r.scope_name)|e, actions=head_actions) }}
+
+{% if not switch_on %}{{ m.switch_band(admin=staff, href=url_for('config.connected_features', _anchor='automatic-issues')) }}{% endif %}
+{% if not live %}
+{{ ui.status_band(_('This rule is in dry run. It records what it would open and opens nothing.'),
+                  detail=_('Go live asks you to confirm. After that the rules below are evaluated again once and each finding is opened a single time.'), tone='info', kind='rule-dry-run') }}
+{% endif %}
+{% if waiting is none or (lr and lr.problem) %}
+{{ ui.status_band(_('This rule no longer passes its own checks, so it is skipped at every run and opens nothing.'),
+                  detail=_('Edit the rule and save it again. The form says which box needs a change.'), kind='rule-invalid') }}
+{% endif %}
+
+{% if lr %}
+{% set last_cell = {'label': _('Last run'), 'value': lr.at|utc_to_ist|ldate('Hm'), 'trend': lr.at|utc_to_ist|ldate('MMMd')} %}
+{% if live and totals is not none %}
+{% set kpis = [
+    last_cell,
+    {'label': _('Opened'), 'value': totals.opened, 'tone': 'ok' if totals.opened else ''},
+    {'label': 'fixed'|enum_label('finding_state', 'Fixed'), 'value': totals.fixed},
+    {'label': _('Still open'), 'value': totals.still_open},
+    {'label': _('Failed'), 'value': counts.failed, 'tone': 'critical' if counts.failed else ''},
+] %}
+{% else %}
+{% set kpis = [
+    last_cell,
+    {'label': _('Matched'), 'value': lr.matched},
+    {'label': _('Would open'), 'value': lr.written},
+    {'label': _('Skipped'), 'value': lr.skipped_total},
+    {'label': _('Failed'), 'value': counts.failed, 'tone': 'critical' if counts.failed else ''},
+] %}
+{% endif %}
+
+<div class="kpi-strip-responsive" data-rule-kpis>{{ ui.kpi_strip(kpis) }}</div>
+{% endif %}
+
+<div class="row g-3 mt-0">
+    <div class="col-12 col-xl-4 d-flex flex-column gap-3">
+        <section class="card">
+            <div class="card-header"><h2 class="h6 mb-0 d-flex align-items-center gap-2">{{ icon('sliders', size=14, cls='text-primary') }} {{ _('Criteria') }}</h2></div>
+            <div class="card-body">
+                <dl class="rule-facts">
+                    <dt>{{ _('Scope') }}</dt><dd>{{ m.scope_cell(r.scope_type, r.scope_name, r.scope_projects) }}</dd>
+                    <dt>{{ _('Findings') }}</dt><dd>{{ m.criteria_chips(r.criteria) }}</dd>
+                    <dt>{{ _('Grouping') }}</dt><dd>{{ _('One issue per component version') if rule.grouping == 'component_version' else _('One issue per finding') }}</dd>
+                    <dt>{{ _('Where issues go') }}</dt><dd>{{ _("Each project's own issue tracker target") }}</dd>
+                    <dt>{{ _('Daily limit') }}</dt><dd class="m">{{ rule.daily_cap }}</dd>
+                </dl>
+            </div>
+        </section>
+
+        <section class="card" data-rule-waiting>
+            <div class="card-header"><h2 class="h6 mb-0 d-flex align-items-center gap-2">{{ icon('hourglass', size=14, cls='text-primary') }} {{ _('Checked again at the next run') }}</h2></div>
+            <div class="card-body">
+                <p class="settings-help mt-0 mb-2">{{ _('These findings match now but are not decided, so the rule looks at them again. Nothing is recorded for them.') }}</p>
+                {% if waiting and (waiting.findings or waiting.projects) %}
+                <dl class="rule-facts">
+                    {% for reason, num in (waiting.findings or {}).items() %}
+                    <dt class="m">{{ num }}</dt><dd><strong>{{ reason_name(reason) }}</strong><div class="rule-reason">{{ issue_rule_sentence(reason, {'cap': rule.daily_cap if reason == 'daily_cap' else run_cap}) }}</div></dd>
+                    {% endfor %}
+                    {% for reason, num in (waiting.projects or {}).items() %}
+                    <dt class="m">{{ num }}</dt><dd><strong>{{ _('Projects') }}: {{ reason_name(reason) }}</strong><div class="rule-reason">{{ issue_rule_sentence(reason) }}</div></dd>
+                    {% endfor %}
+                </dl>
+                {% else %}
+                <p class="m-0 small text-muted">{{ _('Nothing is waiting.') }}</p>
+                {% endif %}
+                {% if waiting and waiting.truncated %}<p class="settings-help mb-0 mt-2">{{ _('Only the first findings were read, highest priority first.') }}</p>{% endif %}
+            </div>
+        </section>
+
+        {% if live %}
+        <section class="card" data-rule-daily>
+            <div class="card-header"><h2 class="h6 mb-0 d-flex align-items-center gap-2">{{ icon('zap', size=14, cls='text-primary') }} {{ _('Daily limit') }}</h2></div>
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-baseline mb-2"><span class="m fw-semibold">{{ r.used_today }} / {{ rule.daily_cap }}</span><span class="settings-help m-0">{{ _('issues opened today') }}</span></div>
+                <div class="progress" role="progressbar" aria-label="{{ _('Daily limit') }}" aria-valuenow="{{ r.used_today }}" aria-valuemin="0" aria-valuemax="{{ rule.daily_cap }}"><div class="progress-bar" style="width: {{ [(r.used_today * 100 / rule.daily_cap)|int, 100]|min }}%"></div></div>
+                <p class="settings-help">{{ _('A day is a UTC day. The first run after going live counts against the limit too: what it holds back opens on the next days.') }}</p>
+            </div>
+        </section>
+        {% endif %}
+    </div>
+
+    <div class="col-12 col-xl-8 d-flex flex-column gap-3">
+        <section class="card" data-rule-runs>
+            <div class="card-header d-flex align-items-center justify-content-between gap-2 flex-wrap">
+                <h2 class="h6 mb-0 d-flex align-items-center gap-2">{{ icon('history', size=14, cls='text-primary') }} {{ _('Last runs') }}</h2>
+                <span class="settings-help m-0">{{ _('A run that decided nothing is not listed.') }}</span>
+            </div>
+            {% if history %}
+            <div class="table-responsive">
+                <table class="table align-middle mb-0 rules-table">
+                    <thead><tr>
+                        <th scope="col">{{ _('When') }}</th>
+                        <th scope="col" class="text-end">{{ _('Opened') if live else _('Would open') }}</th>
+                        <th scope="col" class="text-end">{{ _('Skipped') }}</th>
+                    </tr></thead>
+                    <tbody>
+                    {% for run in history %}
+                    <tr><td class="m">{{ run.at|utc_to_ist|ldate('yMMMdHm') }}</td><td class="m text-end">{{ run.written }}</td><td class="m text-end">{{ run.skipped }}</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="card-body small text-muted">{{ _('This rule has not decided anything yet.') }}</div>
+            {% endif %}
+        </section>
+
+        <section class="card" id="decisions" data-rule-decisions>
+            <div class="card-header d-flex align-items-center justify-content-between gap-2 flex-wrap">
+                <h2 class="h6 mb-0 d-flex align-items-center gap-2">{{ icon('list-todo', size=14, cls='text-primary') }} {{ _('Decisions') }}</h2>
+                {% if may_write %}
+                {{ m.confirm_action('ruleActionForm', url_for('issue_rules.reset_decisions', rule_id=rule.id), 'reset', _('Evaluate again…'),
+                                    _('This clears the dry-run and skipped decisions of the rule, so it looks at those findings again at the next run and decides each one afresh. Findings it already queued or opened keep their issue and still count against the daily limit for today. This is written to the audit log.'),
+                                    _('Evaluate again'), icon_name='refresh-cw') }}
+                {% endif %}
+            </div>
+            <div class="px-3 pt-3">
+                {{ ui.segmented([
+                    {'label': _('All'), 'count': counts.all, 'value': 'all', 'href': url_for('issue_rules.rule_detail', rule_id=rule.id, decisions='all', _anchor='decisions')},
+                    {'label': _('Opened') if live else _('Would open'), 'count': counts.opened, 'value': 'opened', 'href': url_for('issue_rules.rule_detail', rule_id=rule.id, decisions='opened', _anchor='decisions')},
+                    {'label': _('Skipped'), 'count': counts.skipped, 'value': 'skipped', 'href': url_for('issue_rules.rule_detail', rule_id=rule.id, decisions='skipped', _anchor='decisions')},
+                    {'label': _('Failed'), 'count': counts.failed, 'value': 'failed', 'href': url_for('issue_rules.rule_detail', rule_id=rule.id, decisions='failed', _anchor='decisions')},
+                ], active_val=which, name='decisions') }}
+            </div>
+            <div class="mt-2">
+                {% for x in decisions %}
+                <div class="decision-list-row" data-decision="{{ x.outcome }}" data-finding="{{ x.finding_id }}">
+                    <div class="min-w-0">
+                        <div class="d-flex align-items-center gap-2 flex-wrap">
+                            {{ ui.severity_chip(x.severity) }}
+                            <a href="{{ url_for('projects.finding_details', finding_id=x.finding_id) }}" class="text-body text-decoration-none fw-semibold hover-primary">{{ x.title }}</a>
+                            <span class="m text-muted small">#{{ x.finding_id }}</span>
+                        </div>
+                        <div class="rule-reason mt-1">
+                            <span class="me-1">{{ x.project }}</span> · {{ x.sentence }}
+                            {% if x.link %}
+                            {% if x.issue_closed %}{{ ui.chip(_('Issue %(num)s · closed', num='#' ~ x.number), icon_name=x.link.tracker_icon, cls='text-muted') }}
+                            {% else %}{{ ui.chip(_('Issue %(num)s', num='#' ~ x.number), icon_name=x.link.tracker_icon) }}{% endif %}
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="d-flex flex-column align-items-end gap-1">
+                        {% if x.finding_state and x.outcome not in ('skipped', 'failed') %}
+                        {{ ui.chip(x.finding_state.key|enum_label('finding_state', x.finding_state.label), dot=x.finding_state.dot) }}
+                        {% else %}
+                        {{ m.decision_chip(x.outcome) }}
+                        {% endif %}
+                        {% if x.at %}<span class="settings-help m-0 text-nowrap">{{ x.at|utc_to_ist|ldate('MMMdHm') }}</span>{% endif %}
+                    </div>
+                </div>
+                {% else %}
+                <div class="px-3 pb-3 small text-muted">{{ _('No decisions here.') }}</div>
+                {% endfor %}
+            </div>
+            {% if total > page_size %}
+            <div class="card-footer d-flex justify-content-between align-items-center gap-2 flex-wrap">
+                <span class="settings-help m-0">{{ _('Showing %(shown)s of %(total)s decisions', shown=decisions|length, total=total) }}</span>
+                <span class="d-inline-flex gap-1">
+                    {% if page > 1 %}<a class="btn btn-sm btn-light border" href="{{ url_for('issue_rules.rule_detail', rule_id=rule.id, decisions=which, page=page - 1, _anchor='decisions') }}">{{ _('Previous') }}</a>{% else %}<span class="btn btn-sm btn-light border disabled">{{ _('Previous') }}</span>{% endif %}
+                    {% if page * page_size < total %}<a class="btn btn-sm btn-light border" href="{{ url_for('issue_rules.rule_detail', rule_id=rule.id, decisions=which, page=page + 1, _anchor='decisions') }}">{{ _('Next') }}</a>{% else %}<span class="btn btn-sm btn-light border disabled">{{ _('Next') }}</span>{% endif %}
+                </span>
+            </div>
+            {% endif %}
+        </section>
+
+        {% if may_write %}
+        <section class="card border-danger-subtle" data-rule-delete>
+            <div class="card-body d-flex align-items-center justify-content-between gap-2 flex-wrap">
+                <span class="settings-help m-0">{{ _('Deleting a rule deletes its decisions. Issues it already opened stay where they are.') }}</span>
+                {{ m.confirm_action('ruleActionForm', url_for('issue_rules.delete_rule', rule_id=rule.id), 'delete', _('Delete rule…'),
+                                    _('Delete this rule and its decisions? This is written to the audit log.'),
+                                    _('Delete rule'), icon_name='trash', tone='danger') }}
+            </div>
+        </section>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

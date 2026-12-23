@@ -1,0 +1,2 @@
+# Fixture allow list.
+CI_UPLOAD_URL  # fixture: a CI variable a recipe defines

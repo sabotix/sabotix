@@ -1,0 +1,67 @@
+{#- The preview (plan 3.7): GET only, writes nothing, works while the installation switch is off. `preview` is
+    issue_rule_view_service.preview(): a result, or {'error': message}. `fragment`: drawn for the Project Settings window's
+    script (the same markup as the page's card, without the card chrome around the heading). -#}
+{% from 'partials/icons.html' import icon %}
+{% import 'partials/components.html' as ui %}
+{% import 'issue_rules/_macros.html' as m %}
+<section class="{% if not fragment %}card{% endif %}" id="preview" data-rule-preview>
+    <div class="{% if fragment %}d-flex align-items-center justify-content-between gap-2 flex-wrap mb-2{% else %}card-header d-flex align-items-center justify-content-between gap-2 flex-wrap{% endif %}">
+        <h2 class="h6 mb-0 d-flex align-items-center gap-2">{{ icon('eye', size=14, cls='text-primary') }} {{ _('Preview') }}</h2>
+        {{ ui.chip(_('Reads only, nothing is changed'), icon_name='lock') }}
+    </div>
+    <div class="{% if not fragment %}card-body {% endif %}d-flex flex-column gap-3">
+    {% if preview.error %}
+        <div class="alert alert-warning small py-2 px-3 mb-0" role="status" data-preview-error>{{ preview.error }}</div>
+    {% else %}
+        <div class="preview-summary">
+            <div><span class="u text-muted">{{ _('Match now') }}</span><span class="m">{{ preview.matched }}{% if preview.truncated %}+{% endif %}</span><span class="rule-reason">{{ _('findings') }}</span></div>
+            <div><span class="u text-muted">{{ _('Would open') }}</span><span class="m">{{ preview.issues }}</span><span class="rule-reason">{{ ngettext('issue, covering %(covered)s finding', 'issues, covering %(covered)s findings', preview.covered, covered=preview.covered) }}</span></div>
+            <div><span class="u text-muted">{{ _('Skipped') }}</span><span class="m">{{ preview.skipped }}</span><span class="rule-reason">{{ _('findings, with a reason each') }}</span></div>
+        </div>
+        {% if preview.truncated %}
+        <div class="settings-help m-0" data-preview-truncated>{{ ngettext('Only the first %(num)s matching finding was read, highest priority first.', 'Only the first %(num)s matching findings were read, highest priority first.', preview.limit, num=preview.limit) }}</div>
+        {% endif %}
+
+        <div>
+            <h3 class="settings-section-title">{{ icon('circle-check', size=14) }} {{ _('Would open') }}</h3>
+            {% for row in preview.open_rows %}
+            <div class="preview-row" data-preview-row="would_open" data-finding="{{ row.id }}">
+                {{ ui.severity_chip(row.severity) }}
+                <div class="preview-row-main">
+                    <a href="{{ url_for('projects.finding_details', finding_id=row.id) }}" class="fw-semibold text-body text-decoration-none">{{ row.title }}</a>
+                    <span class="rule-reason">{% if row.component %}<span class="m" lang="en">{{ row.component }}</span> · {% endif %}{{ row.project }}</span>
+                    {% if row.target %}<span class="target-line">{{ icon('bug', size=12) }} {{ row.target[0] }} · <span class="m">{{ row.target[1] }}</span></span>{% endif %}
+                </div>
+                {{ ui.chip(_('1 issue'), cls='decision-would') }}
+            </div>
+            {% else %}
+            <p class="settings-help m-0">{{ _('Nothing would be opened by this rule right now.') }}</p>
+            {% endfor %}
+        </div>
+
+        {% if preview.skipped_rows %}
+        <div>
+            <h3 class="settings-section-title">{{ icon('ban', size=14) }} {{ _('Skipped') }}</h3>
+            {% for row in preview.skipped_rows %}
+            <div class="preview-row" data-preview-row="skipped" data-finding="{{ row.id }}" data-reason="{{ row.reason }}">
+                {{ ui.severity_chip(row.severity) }}
+                <div class="preview-row-main">
+                    <a href="{{ url_for('projects.finding_details', finding_id=row.id) }}" class="fw-semibold text-body text-decoration-none">{{ row.title }}</a>
+                    <span class="rule-reason">{% if row.component %}<span class="m" lang="en">{{ row.component }}</span> · {% endif %}{{ issue_rule_sentence(row.reason, row.params) }}</span>
+                </div>
+                {{ ui.chip(_('Skipped'), dot='var(--ink-4)') }}
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+        {% if preview.projects_without_destination %}
+        <div class="settings-help m-0" data-preview-projects>
+            {% for reason, num in preview.projects_without_destination.items() %}
+            <div>{{ ngettext('%(num)s project in scope: ', '%(num)s projects in scope: ', num, num=num) }}{{ issue_rule_sentence(reason) }}</div>
+            {% endfor %}
+        </div>
+        {% endif %}
+        <div class="settings-help m-0">{{ _('Showing %(shown)s of %(total)s rows. Each list is capped at %(cap)s.', shown=preview.shown, total=preview.total, cap=preview.row_cap) }}</div>
+    {% endif %}
+    </div>
+</section>

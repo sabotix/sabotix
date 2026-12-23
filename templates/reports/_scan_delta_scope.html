@@ -1,0 +1,39 @@
+{#- RPT-06 part 4: the Scope card of a comparison report's page, in place of the environment report's. Included WITH
+    context from reports/scan_detail.html (`report`, `options`). The two points come from `scan_delta_points` (a
+    global; the rows are read by id and must be of this report's environment, else "No longer exists"). -#}
+{% import 'partials/components.html' as ui %}
+{% from 'reports/_scan_delta_points.html' import point_label %}
+{% set points = scan_delta_points(report) or {} %}
+<div class="card border-0 shadow-sm mb-3" data-scan-delta-scope>
+    <div class="card-header bg-white py-3 border-0 d-flex justify-content-between align-items-center">
+        <h2 class="card-title mb-0" style="font-size: 13.5px; font-weight: 600;">{{ _('Scope') }}</h2>
+        <span data-scan-report-kind="delta">{{ ui.chip(_('Comparison'), icon_name='history') }}</span>
+    </div>
+    <div class="card-body pt-0">
+        <dl class="row small mb-0">
+            <dt class="col-sm-5 text-muted fw-normal">{{ _('Project') }}</dt>
+            <dd class="col-sm-7">{% if report.project_id %}<a href="{{ url_for('projects.project_page', project_id=report.project_id) }}">{{ report.project.name if report.project else report.project_id }}</a>{% else %}—{% endif %}</dd>
+            <dt class="col-sm-5 text-muted fw-normal">{{ _('Environment') }}</dt>
+            <dd class="col-sm-7">{{ report.environment.name if report.environment else '—' }}</dd>
+            <dt class="col-sm-5 text-muted fw-normal">{{ _('Scanner') }}</dt>
+            <dd class="col-sm-7">{{ report.scan_tool.name if report.scan_tool else _('All scanners') }}</dd>
+            {% for side, label in (('baseline', _('Baseline')), ('target', _('Target'))) %}
+            {% set p = points.get(side) %}
+            <dt class="col-sm-5 text-muted fw-normal">{{ label }}</dt>
+            <dd class="col-sm-7" data-scan-delta-point="{{ side }}">
+                {%- if p and p.kind == 'report' -%}
+                <a href="{{ url_for('reports.scan_report_detail', report_id=p.id) }}">{{ point_label(p) }}</a>
+                {%- else -%}
+                {{ point_label(p) }}
+                {%- endif -%}
+            </dd>
+            {% endfor %}
+            <dt class="col-sm-5 text-muted fw-normal">{{ _('Minimum severity') }}</dt>
+            <dd class="col-sm-7">{{ (options.get('min_severity') or 'Low')|enum_label('severity') }}</dd>
+            <dt class="col-sm-5 text-muted fw-normal">{{ _('Finding details section') }}</dt>
+            <dd class="col-sm-7">{{ _('Yes') if options.get('detail', True) else _('No') }}</dd>
+            <dt class="col-sm-5 text-muted fw-normal">{{ _('Appendix: command line and warnings') }}</dt>
+            <dd class="col-sm-7">{{ _('Yes') if options.get('appendix_b') else _('No') }}</dd>
+        </dl>
+    </div>
+</div>

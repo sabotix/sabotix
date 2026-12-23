@@ -1,0 +1,72 @@
+{
+  "source": "https://github.com/DefectDojo/django-DefectDojo/blob/8b12d80ae30904fed44f5a84ff71f28da14bebaf/unittests/scans/fortify/hello_world.fpr",
+  "license": "BSD-3-Clause (DefectDojo)",
+  "retrieved": "2026-09-29",
+  "checked": "Count and severity distribution re-derived from the raw report by a separate reader that does not use services/parsers (the tool's own severity field: riskcode, severity attribute, CVSS score, ...), and the values DefectDojo's unit test asserts for this file compared field by field. 2026-09-29, ea.",
+  "defectdojo": {
+    "test": "https://github.com/DefectDojo/django-DefectDojo/blob/8b12d80ae30904fed44f5a84ff71f28da14bebaf/unittests/tools/test_fortify_parser.py",
+    "count": 4,
+    "notes": [
+      "Same count and the same instance ids.",
+      "Severity is Fortify's Priority Order since 2026-10-04 (see audit.fvdl): A5338E223E737FF81F8A806C50A05969 (InstanceSeverity 2.0) is Low and D3166922519EDD92D132761602EB71B4 (InstanceSeverity 4.0) is High, as there; before, they were Medium and Critical here.",
+      "Line: we store Fortify's reported SourceLocation line (8 and 16). DefectDojo's legacy parser stores the snippet start (5 and 13); its own v2 parser test asserts 8 for this file.",
+      "Titles are ours (\"CWE-615: Password Management - Password in Comment (file:line)\")."
+    ]
+  },
+  "parser_key": "Fortify Scan",
+  "format_valid": true,
+  "scan_complete": true,
+  "count": 4,
+  "severities": {
+    "Critical": 1,
+    "High": 1,
+    "Low": 2
+  },
+  "uids_sha256": "2f3c001338e5910974f85c46a3627b2c8bb8edb100706e029df0c41c41d7624f",
+  "first_findings_by_uid": [
+    {
+      "unique_id_from_tool": "87E3EC5CC8154C006783CC461A6DDEEB",
+      "title": "Build Misconfiguration - External Maven Dependency Repository (pom.xml:3)",
+      "severity": "Low",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "pom.xml",
+      "line": 3
+    },
+    {
+      "unique_id_from_tool": "A5338E223E737FF81F8A806C50A05969",
+      "title": "CWE-615: Password Management - Password in Comment (src/main/java/hello/HelloWorld.java:8)",
+      "severity": "Low",
+      "cve": "",
+      "cwe": "615",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "src/main/java/hello/HelloWorld.java",
+      "line": 8
+    },
+    {
+      "unique_id_from_tool": "BC404E91C2E51405CED64B93EF7A9F32",
+      "title": "CWE-359: Privacy Violation (src/main/java/hello/HelloWorld.java:17)",
+      "severity": "Critical",
+      "cve": "",
+      "cwe": "359",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "src/main/java/hello/HelloWorld.java",
+      "line": 17
+    },
+    {
+      "unique_id_from_tool": "D3166922519EDD92D132761602EB71B4",
+      "title": "CWE-259: Password Management - Hardcoded Password (src/main/java/hello/HelloWorld.java:16)",
+      "severity": "High",
+      "cve": "",
+      "cwe": "259",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "src/main/java/hello/HelloWorld.java",
+      "line": 16
+    }
+  ]
+}

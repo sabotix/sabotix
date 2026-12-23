@@ -1,0 +1,269 @@
+{
+ "$schema": "http://cyclonedx.org/schema/bom-1.7.schema.json",
+ "bomFormat": "CycloneDX",
+ "specVersion": "1.7",
+ "serialNumber": "urn:uuid:dd31aaac-d9b2-4a44-ad6e-3d677057df53",
+ "version": 1,
+ "metadata": {
+  "timestamp": "2026-10-23T16:26:51Z",
+  "tools": {
+   "components": [
+    {
+     "type": "application",
+     "author": "anchore",
+     "name": "syft",
+     "version": "1.55.0"
+    }
+   ]
+  }
+ },
+ "components": [
+  {
+   "bom-ref": "pkg:rpm/amzn/bash@5.2.15-1.amzn2023.0.2?arch=x86_64&distro=amzn-2023&package-id=93252b72f8338a8d&upstream=bash-5.2.15-1.amzn2023.0.2.src.rpm",
+   "type": "library",
+   "publisher": "Amazon Linux",
+   "name": "bash",
+   "version": "5.2.15-1.amzn2023.0.2",
+   "purl": "pkg:rpm/amzn/bash@5.2.15-1.amzn2023.0.2?arch=x86_64&distro=amzn-2023&upstream=bash-5.2.15-1.amzn2023.0.2.src.rpm",
+   "properties": [
+    {
+     "name": "syft:package:foundBy",
+     "value": "rpm-db-cataloger"
+    },
+    {
+     "name": "syft:package:type",
+     "value": "rpm"
+    },
+    {
+     "name": "syft:package:metadataType",
+     "value": "rpm-db-entry"
+    },
+    {
+     "name": "syft:location:0:layerID",
+     "value": "sha256:947bc1b9e305d56251dd4a42334859064522f91e480bb980838c5b0a147ce27b"
+    },
+    {
+     "name": "syft:location:0:path",
+     "value": "/var/lib/rpm/rpmdb.sqlite"
+    },
+    {
+     "name": "syft:metadata:release",
+     "value": "1.amzn2023.0.2"
+    },
+    {
+     "name": "syft:metadata:size",
+     "value": "8570199"
+    },
+    {
+     "name": "syft:metadata:sourceRpm",
+     "value": "bash-5.2.15-1.amzn2023.0.2.src.rpm"
+    }
+   ]
+  },
+  {
+   "bom-ref": "pkg:rpm/amzn/gdbm-libs@1.19-2.amzn2023.0.2?arch=x86_64&distro=amzn-2023&epoch=1&package-id=1a7871a3c6dd4659&upstream=gdbm-1.19-2.amzn2023.0.2.src.rpm",
+   "type": "library",
+   "publisher": "Amazon Linux",
+   "name": "gdbm-libs",
+   "version": "1:1.19-2.amzn2023.0.2",
+   "purl": "pkg:rpm/amzn/gdbm-libs@1.19-2.amzn2023.0.2?arch=x86_64&distro=amzn-2023&epoch=1&upstream=gdbm-1.19-2.amzn2023.0.2.src.rpm",
+   "properties": [
+    {
+     "name": "syft:package:foundBy",
+     "value": "rpm-db-cataloger"
+    },
+    {
+     "name": "syft:package:type",
+     "value": "rpm"
+    },
+    {
+     "name": "syft:package:metadataType",
+     "value": "rpm-db-entry"
+    },
+    {
+     "name": "syft:location:0:layerID",
+     "value": "sha256:947bc1b9e305d56251dd4a42334859064522f91e480bb980838c5b0a147ce27b"
+    },
+    {
+     "name": "syft:location:0:path",
+     "value": "/var/lib/rpm/rpmdb.sqlite"
+    },
+    {
+     "name": "syft:metadata:epoch",
+     "value": "1"
+    },
+    {
+     "name": "syft:metadata:release",
+     "value": "2.amzn2023.0.2"
+    },
+    {
+     "name": "syft:metadata:size",
+     "value": "116522"
+    },
+    {
+     "name": "syft:metadata:sourceRpm",
+     "value": "gdbm-1.19-2.amzn2023.0.2.src.rpm"
+    }
+   ]
+  },
+  {
+   "bom-ref": "pkg:rpm/amzn/glibc@2.34-231.amzn2023.0.5?arch=x86_64&distro=amzn-2023&package-id=331a985deadd9976&upstream=glibc-2.34-231.amzn2023.0.5.src.rpm",
+   "type": "library",
+   "publisher": "Amazon Linux",
+   "name": "glibc",
+   "version": "2.34-231.amzn2023.0.5",
+   "purl": "pkg:rpm/amzn/glibc@2.34-231.amzn2023.0.5?arch=x86_64&distro=amzn-2023&upstream=glibc-2.34-231.amzn2023.0.5.src.rpm",
+   "properties": [
+    {
+     "name": "syft:package:foundBy",
+     "value": "rpm-db-cataloger"
+    },
+    {
+     "name": "syft:package:type",
+     "value": "rpm"
+    },
+    {
+     "name": "syft:package:metadataType",
+     "value": "rpm-db-entry"
+    },
+    {
+     "name": "syft:location:0:layerID",
+     "value": "sha256:947bc1b9e305d56251dd4a42334859064522f91e480bb980838c5b0a147ce27b"
+    },
+    {
+     "name": "syft:location:0:path",
+     "value": "/var/lib/rpm/rpmdb.sqlite"
+    },
+    {
+     "name": "syft:metadata:release",
+     "value": "231.amzn2023.0.5"
+    },
+    {
+     "name": "syft:metadata:size",
+     "value": "6490387"
+    },
+    {
+     "name": "syft:metadata:sourceRpm",
+     "value": "glibc-2.34-231.amzn2023.0.5.src.rpm"
+    }
+   ]
+  },
+  {
+   "bom-ref": "pkg:rpm/amzn/java-21-amazon-corretto-headless@21.0.12%2B13-1.amzn2023.1?arch=x86_64&distro=amzn-2023&epoch=1&package-id=057e8fdd5c3ce5d4&upstream=java-21-amazon-corretto-21.0.12%2B13-1.amzn2023.1.src.rpm",
+   "type": "library",
+   "publisher": "Amazon",
+   "name": "java-21-amazon-corretto-headless",
+   "version": "1:21.0.12+13-1.amzn2023.1",
+   "purl": "pkg:rpm/amzn/java-21-amazon-corretto-headless@21.0.12%2B13-1.amzn2023.1?arch=x86_64&distro=amzn-2023&epoch=1&upstream=java-21-amazon-corretto-21.0.12%2B13-1.amzn2023.1.src.rpm",
+   "properties": [
+    {
+     "name": "syft:package:foundBy",
+     "value": "rpm-db-cataloger"
+    },
+    {
+     "name": "syft:package:type",
+     "value": "rpm"
+    },
+    {
+     "name": "syft:package:metadataType",
+     "value": "rpm-db-entry"
+    },
+    {
+     "name": "syft:location:0:layerID",
+     "value": "sha256:947bc1b9e305d56251dd4a42334859064522f91e480bb980838c5b0a147ce27b"
+    },
+    {
+     "name": "syft:location:0:path",
+     "value": "/var/lib/rpm/rpmdb.sqlite"
+    },
+    {
+     "name": "syft:metadata:epoch",
+     "value": "1"
+    },
+    {
+     "name": "syft:metadata:release",
+     "value": "1.amzn2023.1"
+    },
+    {
+     "name": "syft:metadata:size",
+     "value": "268998111"
+    },
+    {
+     "name": "syft:metadata:sourceRpm",
+     "value": "java-21-amazon-corretto-21.0.12+13-1.amzn2023.1.src.rpm"
+    }
+   ]
+  },
+  {
+   "bom-ref": "pkg:rpm/amzn/zlib@1.2.11-33.amzn2023.0.6?arch=x86_64&distro=amzn-2023&package-id=9f11f6de17bdaaba&upstream=zlib-1.2.11-33.amzn2023.0.6.src.rpm",
+   "type": "library",
+   "publisher": "Amazon Linux",
+   "name": "zlib",
+   "version": "1.2.11-33.amzn2023.0.6",
+   "purl": "pkg:rpm/amzn/zlib@1.2.11-33.amzn2023.0.6?arch=x86_64&distro=amzn-2023&upstream=zlib-1.2.11-33.amzn2023.0.6.src.rpm",
+   "properties": [
+    {
+     "name": "syft:package:foundBy",
+     "value": "rpm-db-cataloger"
+    },
+    {
+     "name": "syft:package:type",
+     "value": "rpm"
+    },
+    {
+     "name": "syft:package:metadataType",
+     "value": "rpm-db-entry"
+    },
+    {
+     "name": "syft:location:0:layerID",
+     "value": "sha256:947bc1b9e305d56251dd4a42334859064522f91e480bb980838c5b0a147ce27b"
+    },
+    {
+     "name": "syft:location:0:path",
+     "value": "/var/lib/rpm/rpmdb.sqlite"
+    },
+    {
+     "name": "syft:metadata:release",
+     "value": "33.amzn2023.0.6"
+    },
+    {
+     "name": "syft:metadata:size",
+     "value": "207257"
+    },
+    {
+     "name": "syft:metadata:sourceRpm",
+     "value": "zlib-1.2.11-33.amzn2023.0.6.src.rpm"
+    }
+   ]
+  },
+  {
+   "bom-ref": "os:amzn@2023",
+   "type": "operating-system",
+   "name": "amzn",
+   "version": "2023",
+   "description": "Amazon Linux 2023.12.20261021",
+   "properties": [
+    {
+     "name": "syft:distro:extendedSupport",
+     "value": "false"
+    },
+    {
+     "name": "syft:distro:id",
+     "value": "amzn"
+    },
+    {
+     "name": "syft:distro:idLike:0",
+     "value": "fedora"
+    },
+    {
+     "name": "syft:distro:prettyName",
+     "value": "Amazon Linux 2023.12.20261021"
+    },
+    {
+     "name": "syft:distro:versionID",
+     "value": "2023"
+    }
+   ]
+  }
+ ]
+}

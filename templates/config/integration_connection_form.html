@@ -1,0 +1,954 @@
+{% extends "base.html" %}
+{% from 'partials/icons.html' import icon %}
+{% import 'partials/components.html' as ui %}
+{% import 'config/_token_checklist.html' as token_needs %}
+
+{#- INTG-03 part B: one connection's form (routes/integration_connections.py), the approved mock's second screen. The
+    credential field is never filled: the page says only whether a credential is set and where. Save and Test are
+    separate buttons; Test checks the saved connection (initIntegrationConnectionTest, static/js/secops.js). The test
+    before save (add form: Test connection; edit form: Test without saving) checks the form as it is and saves nothing
+    (check_unsaved_connection); the script at the bottom enables it once the required fields are filled.
+    INTG-04 part A adds GitHub (the approved mock internal review evidence INTG-04):
+    blocks marked data-provider-only / data-auth-only are shown, and their fields sent, only for that provider and
+    credential kind (initIntegrationConnectionForm). A hidden block's fields are disabled here already, so the page
+    sends the right ones before the script runs. A GitHub App's private key has its own write-only text area; the page
+    shows its fingerprint and size, never the key.
+    INTG-07 part A2 adds Azure DevOps (the approved mock internal review evidence INTG-07): Services or Server
+    (data-edition-only narrows the credential kinds: Entra is Services only), the Entra tenant and client IDs, the
+    Server version, and a certificate's own write-only text area; the page shows the certificate's thumbprint and
+    expiry, never the PEM. INTG-05 part D: Issues (Azure Boards work items) can be turned on for Azure DevOps; the one
+    Issues box serves it, and a new form starts it unticked (routes/integration_connections.ISSUES_OFF_BY_DEFAULT).
+    INTG-08 part A adds Bitbucket (the approved mock internal review evidence INTG-08): Cloud or Data Center
+    (data-edition-only narrows the credential kinds: API token or access token on Cloud, HTTP access token on Data
+    Center), SCM only with Issues greyed and the Jira note, and the token how-to. What the form script needs to know of
+    each provider is the form's data-provider-rules JSON (routes/integration_connections._form_behaviour); the script
+    names no provider.
+    INTG-06 part B adds Jira Data Center (the approved mock internal review evidence INTG-06): Jira Cloud or Jira Data
+    Center (data-edition-only: the e-mail and API token on Cloud, a personal access token on Data Center), the address
+    with its context path, the version policy and the bot user's setup.
+    INTG-14 part B: one "What this token needs" card per provider (config/_token_checklist.html), drawn from
+    services/integrations/scopes.py; the permission sentences that used to sit in the credential's form-text and in the
+    setup cards now live there only. -#}
+{% set editing = connection is not none %}
+{% set source_labels = {'database': _('Set (database)'), 'environment': _('Set (environment, legacy setting)')} %}
+{% set is_github = values.provider == 'github' %}
+{#- INTG-05 part C: Jira Cloud (issues only; e-mail and API token). INTG-06 part B: Jira Data Center (a personal
+    access token). -#}
+{% set is_jira = values.provider == 'jira' %}
+{% set jira_dc = is_jira and values.edition == 'self_hosted' %}
+{% set jira_auth = values.auth_kind if is_jira else '' %}
+{#- INTG-07 part A2: Azure DevOps (Services or Server). -#}
+{% set is_ado = values.provider == 'azure_devops' %}
+{#- INTG-08 part A: Bitbucket (Cloud or Data Center). -#}
+{% set is_bitbucket = values.provider == 'bitbucket' %}
+{% set is_gitlab = not is_github and not is_jira and not is_ado and not is_bitbucket %}
+{% set bb_dc = is_bitbucket and values.edition == 'self_hosted' %}
+{% set bb_auth = values.auth_kind if is_bitbucket else '' %}
+{% set cloud_ca_off = (is_ado and not ado_server) or (is_bitbucket and not bb_dc) or (is_jira and not jira_dc) %}
+{% set ado_server = is_ado and values.edition == 'self_hosted' %}
+{% set ado_auth = values.auth_kind if is_ado else '' %}
+{% set ado_entra = ado_auth in ('entra_secret', 'entra_certificate') and not ado_server %}
+{% set ado_cert = ado_auth == 'entra_certificate' and not ado_server %}
+{% set app_auth = is_github and values.auth_kind == 'github_app' %}
+{% set stored_key = editing and secret_source and connection.auth_kind == 'github_app' %}
+{% set stored_cert = editing and secret_source and connection.provider == 'azure_devops' and connection.auth_kind == 'entra_certificate' %}
+{% set stored_pem = stored_key or stored_cert %}
+{#- The one-line credential field: every kind but a GitHub App's key and an Azure DevOps certificate. -#}
+{% set line_auth = not app_auth and not ado_cert %}
+{#- Test before save: a credential field may stay empty while the stored credential is of the provider and kind chosen
+    (`<provider> <auth_kind>`, data-test-stored); routes/integration_connections._test_missing is the same rule. -#}
+{% set stored_kind = (connection.provider ~ ' ' ~ connection.auth_kind) if (editing and secret_source) else '' %}
+
+{% macro off(shown) %}{{ '' if shown else ' hidden' }}{% endmacro %}
+{% macro dis(shown) %}{{ '' if shown else ' disabled' }}{% endmacro %}
+
+{% block title %}{{ connection.name if editing else _('Add connection') }} | {{ _('Integrations') }} | {{ site_name }}{% endblock %}
+
+{% block head %}
+<style>
+    .integration-kv { display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: 6px 12px; font-size: 12.5px; }
+    .integration-kv dt { color: var(--ink-3); font-weight: 500; margin: 0; }
+    .integration-kv dd { margin: 0; overflow-wrap: anywhere; min-width: 0; }
+    @media (max-width: 575.98px) { .integration-kv { grid-template-columns: minmax(0, 1fr); } }
+    .integration-form .form-text { font-size: 11.5px; overflow-wrap: anywhere; }
+    .integration-form .form-text code, .integration-steps code, .integration-kv code { overflow-wrap: anywhere; word-break: break-word; }
+    .integration-form .form-check-label { overflow-wrap: anywhere; }
+    .integration-step-num { width: 18px; height: 18px; font-size: 10.5px; background: var(--surface); border: 1px solid var(--line); flex-shrink: 0; }
+    .integration-steps, .integration-side { min-width: 0; }
+    /* INTG-09 part B: the Polling card's hourly budget bar. */
+    .polling-budget { width: 140px; max-width: 100%; height: 6px; }
+    /* A provider's or credential kind's block is hidden by the `hidden` attribute; `.d-flex` and `.row` would win
+       over Bootstrap's own `[hidden]` rule (same specificity, later), so this one is more specific. */
+    [data-provider-only][hidden], [data-auth-only][hidden], [data-edition-only][hidden], [data-issues-only][hidden] { display: none !important; }
+    /* INTG-14 part B: the token card's copy box is a few lines, not the runner terminal's 160 px; its table is small print. */
+    .token-needs .scan-terminal { min-height: 0; max-height: 220px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .token-needs-table { font-size: 11.5px; }
+    .token-needs-table td, .token-needs-table th { overflow-wrap: anywhere; vertical-align: top; }
+</style>
+{% endblock %}
+
+{% block content %}
+<a href="{{ url_for('integration_connections.list_connections') }}" class="small text-decoration-none d-inline-flex align-items-center gap-1 mb-2">{{ icon('arrow-left', size=13) }} {{ _('Integrations') }}</a>
+
+{% if editing %}
+{% set head_chips %}{{ ui.chip(_('Enabled') if connection.enabled else _('Disabled'), dot='var(--ok)' if connection.enabled else 'var(--ink-4)') }}{% if connection.scm_enabled %} {{ ui.chip(_('SCM')) }}{% endif %}{% if connection.issues_enabled %} {{ ui.chip(_('Issues')) }}{% endif %}{% endset %}
+{% set connection_editions = edition_labels_by_provider.get(connection.provider, {}) %}
+{{ ui.page_head(connection.name,
+                subtitle=_('Connection #%(id)s · %(provider)s, %(edition)s · %(host)s', id=connection.id, provider=provider_label, edition=connection_editions.get(connection.edition, connection.edition), host=connection.host)|e,
+                actions=head_chips) }}
+{% else %}
+{{ ui.page_head(_('Add connection'), subtitle=_('A GitLab, GitHub, Azure DevOps, Bitbucket or Jira instance this installation reads from and writes to.')|e) }}
+{% endif %}
+
+{% if problems %}
+<div class="alert alert-danger small" role="alert" data-form-problems>
+    <ul class="mb-0 ps-3">{% for problem in problems %}<li>{{ problem }}</li>{% endfor %}</ul>
+</div>
+{% endif %}
+
+<div class="row g-3">
+    <div class="col-12 col-xl-8">
+        <form method="post" class="card integration-form" autocomplete="off" data-integration-connection-form
+              data-provider-rules='{{ form_behaviour|tojson }}'{% if issues_follow_provider %} data-issues-follow-provider{% endif %}
+              action="{{ url_for('integration_connections.edit_connection', connection_id=connection.id) if editing else url_for('integration_connections.new_connection') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="card-header d-flex align-items-center justify-content-between gap-2 flex-wrap">
+                <h2 class="h6 mb-0 d-flex align-items-center gap-2">{{ icon('plug', size=14, cls='text-primary') }} {{ _('Connection') }}</h2>
+            </div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-12 col-md-5 mb-3">
+                        <label for="provider" class="form-label small fw-semibold mb-1">{{ _('Provider') }} <span class="text-danger">*</span></label>
+                        <select id="provider" name="provider" class="form-select form-select-sm" data-connection-provider>
+                            {% for spec in provider_specs %}
+                            {% if spec.enabled %}
+                            <option value="{{ spec.name }}" {% if values.provider == spec.name %}selected{% endif %}>{{ spec.label }}</option>
+                            {% else %}
+                            <option value="{{ spec.name }}" disabled>{{ _('%(provider)s — with %(part)s', provider=spec.label, part=coming_with.get(spec.name, '')) }}</option>
+                            {% endif %}
+                            {% endfor %}
+                        </select>
+                        <div class="form-text" data-provider-only="gitlab"{{ off(is_gitlab) }}>{{ _('GitLab, GitHub, Azure DevOps, Bitbucket and Jira (Cloud and Data Center) can be saved in this release.') }}</div>
+                        <div class="form-text" data-provider-only="github"{{ off(is_github) }}>{{ _('A GitHub connection serves SCM (discovery, refs, trees, files, scans and dependency pull requests) and, with Issues on, the GitHub issues of the projects bound to one of its repositories. Issues opened before keep using the GITHUB_API_TOKEN setting.') }}</div>
+                        <div class="form-text" data-provider-only="jira"{{ off(is_jira) }}>{{ _('A Jira connection serves the Jira issues of the projects bound to one of its project keys. Issues opened before keep using the JIRA_URL settings.') }}</div>
+                        <div class="form-text" data-provider-only="azure_devops"{{ off(is_ado) }}>{{ _('An Azure DevOps connection serves Azure Repos: discovery, refs, trees, files, scans and dependency pull requests. The organization or collection is the connection; its projects and repositories are found under it. With Issues on it also serves Azure Boards work items.') }}</div>
+                        <div class="form-text" data-provider-only="bitbucket"{{ off(is_bitbucket) }}>{{ _('A Bitbucket connection serves repositories only: discovery, refs, trees, files, scans and dependency pull requests. Bitbucket has no issue tracker: Bitbucket Cloud removed its issues on 2026-08-20 and Data Center never had one. Issues for Bitbucket projects go to a Jira connection.') }}</div>
+                    </div>
+                    <div class="col-12 col-md-7 mb-3">
+                        <span class="form-label small fw-semibold mb-1 d-block">{{ _('Edition') }} <span class="text-danger">*</span></span>
+                        <div class="d-flex gap-3 pt-1 flex-wrap" role="radiogroup" aria-label="{{ _('Edition') }}" data-provider-only="gitlab"{{ off(is_gitlab) }}>
+                            {% for value, label in edition_labels.items() %}
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="edition" id="edition-{{ value }}" value="{{ value }}" data-connection-edition {% if is_gitlab and values.edition == value %}checked{% endif %}{{ dis(is_gitlab) }}>
+                                <label class="form-check-label small" for="edition-{{ value }}">{{ label }}</label>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        <div class="d-flex flex-column gap-1 pt-1" role="radiogroup" aria-label="{{ _('Edition') }}" data-provider-only="github"{{ off(is_github) }}>
+                            {% for value, label in github_edition_labels.items() %}
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="edition" id="github-edition-{{ value }}" value="{{ value }}" data-connection-edition {% if is_github and values.edition == value %}checked{% endif %}{{ dis(is_github) }}>
+                                <label class="form-check-label small" for="github-edition-{{ value }}">{{ label }}{% if value == 'ghe_com' %} <span class="text-muted">{{ _('(Enterprise Cloud, data residency)') }}</span>{% endif %}</label>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        <div class="d-flex flex-column gap-1 pt-1" role="radiogroup" aria-label="{{ _('Edition') }}" data-provider-only="jira"{{ off(is_jira) }}>
+                            {% for value, label in jira_edition_labels.items() %}
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="edition" id="jira-edition-{{ value }}" value="{{ value }}" data-connection-edition {% if is_jira and values.edition == value %}checked{% endif %}{{ dis(is_jira) }}>
+                                <label class="form-check-label small" for="jira-edition-{{ value }}">{{ label }} <span class="text-muted">{% if value == 'cloud' %}{{ _('(&lt;site&gt;.atlassian.net, or a custom domain)') }}{% else %}{{ _('(a Jira Server is the same API; its support ended on 2024-02-15)') }}{% endif %}</span></label>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        <div class="d-flex flex-column gap-1 pt-1" role="radiogroup" aria-label="{{ _('Edition') }}" data-provider-only="azure_devops"{{ off(is_ado) }}>
+                            {% for value, label in ado_edition_labels.items() %}
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="edition" id="ado-edition-{{ value }}" value="{{ value }}" data-connection-edition {% if is_ado and values.edition == value %}checked{% endif %}{{ dis(is_ado) }}>
+                                <label class="form-check-label small" for="ado-edition-{{ value }}">{{ label }} <span class="text-muted text-nowrap">{{ '(dev.azure.com)' if value == 'cloud' else _('(on-premises collection)') }}</span></label>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        <div class="d-flex flex-column gap-1 pt-1" role="radiogroup" aria-label="{{ _('Edition') }}" data-provider-only="bitbucket"{{ off(is_bitbucket) }}>
+                            {% for value, label in bitbucket_edition_labels.items() %}
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="edition" id="bitbucket-edition-{{ value }}" value="{{ value }}" data-connection-edition {% if is_bitbucket and values.edition == value %}checked{% endif %}{{ dis(is_bitbucket) }}>
+                                <label class="form-check-label small" for="bitbucket-edition-{{ value }}">{{ label }} <span class="text-muted text-nowrap">{{ '(bitbucket.org)' if value == 'cloud' else _('(self-hosted)') }}</span></label>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        <div class="form-text" data-provider-only="gitlab"{{ off(is_gitlab) }}>{% trans url=gitlab_cloud_url %}gitlab.com uses {{ url }} whatever the address says; self-managed takes yours.{% endtrans %}</div>
+                        <div class="form-text" data-provider-only="github"{{ off(is_github) }}>{% trans %}The API address follows the edition: <code>https://api.github.com</code> · <code>https://api.&lt;subdomain&gt;.ghe.com</code> · <code>https://&lt;host&gt;/api/v3</code> (editable for Enterprise Server).{% endtrans %}</div>
+                        <div class="form-text" data-provider-only="jira"{{ off(is_jira) }}>{% trans %}The API address follows the edition: <code>&lt;address&gt;/rest/api/3</code> on Cloud (Atlassian Document Format) · <code>&lt;address&gt;/rest/api/2</code> on Data Center (wiki markup).{% endtrans %}</div>
+                        <div class="form-text" data-provider-only="azure_devops"{{ off(is_ado) }}>{% trans %}Services: the address names the organization, <code>https://dev.azure.com/&lt;organization&gt;</code>. Server: the address names the collection, <code>https://&lt;host&gt;/tfs/&lt;collection&gt;</code>. Every request names its <code>api-version</code>: 7.1 on Services, the version chosen below on Server.{% endtrans %}</div>
+                        <div class="form-text" data-provider-only="bitbucket"{{ off(is_bitbucket) }}>{% trans %}Cloud: the address names the workspace, <code>https://bitbucket.org/&lt;workspace&gt;</code>; requests go to <code>https://api.bitbucket.org/2.0</code>. Data Center: the address is the installation, with its context path if it has one; requests go to <code>&lt;address&gt;/rest/api/latest</code>.{% endtrans %}</div>
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label for="name" class="form-label small fw-semibold mb-1">{{ _('Name') }} <span class="text-danger">*</span></label>
+                    <input id="name" name="name" class="form-control form-control-sm" maxlength="120" required value="{{ values.name }}" data-test-required data-test-label="{{ _('Name') }}">
+                    <div class="form-text">{{ _('Shown on this page, on Connected features and in the audit log.') }}</div>
+                </div>
+                <div class="row g-3">
+                    <div class="col-12 col-md-7 mb-3">
+                        <label for="web_url" class="form-label small fw-semibold mb-1">{{ _('Address') }} <span class="text-danger">*</span></label>
+                        <input id="web_url" name="web_url" type="url" class="form-control form-control-sm" maxlength="500" placeholder="{{ 'https://github.example.com' if is_github else ((('https://jira.example.com/jira' if jira_dc else 'https://your-site.atlassian.net')) if is_jira else (('https://tfs.example.com/tfs/DefaultCollection' if ado_server else 'https://dev.azure.com/<organization>') if is_ado else ((('https://git.example.com/bitbucket' if bb_dc else 'https://bitbucket.org/<workspace>') if is_bitbucket else 'https://gitlab.example.com')))) }}" value="{{ values.web_url }}"
+                               data-test-required data-test-label="{{ _('Address') }}"
+                               data-connection-web-urldata-placeholder-gitlab="{{ 'https://gitlab.example.com' }}" data-placeholder-github="{{ 'https://github.example.com' }}" data-placeholder-jira="{{ 'https://your-site.atlassian.net' }}" data-placeholder-jira-self-hosted="{{ 'https://jira.example.com/jira' }}"
+                               data-placeholder-azure-devops="{{ 'https://dev.azure.com/<organization>' }}" data-placeholder-azure-devops-self-hosted="{{ 'https://tfs.example.com/tfs/DefaultCollection' }}"
+                               data-placeholder-bitbucket="{{ 'https://bitbucket.org/<workspace>' }}" data-placeholder-bitbucket-self-hosted="{{ 'https://git.example.com/bitbucket' }}">
+                        <div class="form-text">{{ _('https only. The host of a repository address is what finds this connection.') }}</div>
+                        <div class="form-text" data-provider-only="azure_devops" data-edition-only="cloud"{{ off(is_ado and not ado_server) }}>{% trans %}Repository addresses on <code>dev.azure.com/&lt;organization&gt;/…</code> and on the legacy host <code>&lt;organization&gt;.visualstudio.com</code> find this connection; a <code>visualstudio.com</code> address is saved in its current form. One installation connects to one Azure DevOps organization: a second <code>dev.azure.com</code> connection is refused.{% endtrans %}</div>
+                        <div class="form-text" data-provider-only="azure_devops" data-edition-only="self_hosted"{{ off(ado_server) }}>{% trans %}The collection address as the server shows it: <code>https://&lt;host&gt;[:port]/&lt;virtual directory&gt;/&lt;collection&gt;</code>. One connection per collection host. Private networks are allowed.{% endtrans %}</div>
+                        <div class="form-text" data-provider-only="jira" data-edition-only="self_hosted"{{ off(jira_dc) }}>{% trans %}Include the context path when Jira runs under one (<code>server.xml</code>, Context path), exactly as Jira's own Base URL shows it: <code>https://jira.example.com/jira</code>. A typed <code>/rest/api/2</code> is removed. Private networks are allowed. One connection per host.{% endtrans %}</div>
+                        <div class="form-text" data-provider-only="bitbucket" data-edition-only="cloud"{{ off(is_bitbucket and not bb_dc) }}>{% trans %}The workspace's slug, not its <code>{uuid}</code>. Repository addresses on <code>bitbucket.org/&lt;workspace&gt;/…</code> find this connection. One installation connects to one Bitbucket workspace: a second <code>bitbucket.org</code> connection is refused.{% endtrans %}</div>
+                        <div class="form-text" data-provider-only="bitbucket" data-edition-only="self_hosted"{{ off(bb_dc) }}>{% trans %}The base URL as Bitbucket shows it, context path included (<code>server.context-path</code>); a trailing <code>/rest</code> or <code>/scm</code> is removed. Repository addresses in both shapes find this connection: <code>…/projects/&lt;KEY&gt;/repos/&lt;slug&gt;</code> (web) and <code>…/scm/&lt;key&gt;/&lt;slug&gt;.git</code> (clone). Private networks are allowed. One connection per host.{% endtrans %}</div>
+                    </div>
+                    <div class="col-12 col-md-5 mb-3">
+                        <label for="api_url" class="form-label small fw-semibold mb-1">{{ _('API address') }}</label>
+                        <input id="api_url" name="api_url" type="url" class="form-control form-control-sm" maxlength="500" value="{{ values.api_url }}" data-connection-api-url>
+                        <div class="form-text" data-provider-only="gitlab"{{ off(is_gitlab) }}>{% trans %}Optional. Empty means <code>&lt;address&gt;/api/v4</code>.{% endtrans %}</div>
+                        <div class="form-text" data-provider-only="github"{{ off(is_github) }}>{% trans %}Derived from the address for github.com and GHE.com. Optional for Enterprise Server: empty means <code>&lt;address&gt;/api/v3</code>. Checked like the address.{% endtrans %}</div>
+                        <div class="form-text" data-provider-only="jira" data-edition-only="cloud"{{ off(is_jira and not jira_dc) }}>{% trans %}Derived from the address: <code>&lt;address&gt;/rest/api/3</code>.{% endtrans %}</div>
+                        <div class="form-text" data-provider-only="jira" data-edition-only="self_hosted"{{ off(jira_dc) }}>{% trans %}Derived from the address: <code>&lt;address&gt;/rest/api/2</code>, the context path kept.{% endtrans %}</div>
+                        <div class="form-text" data-provider-only="azure_devops"{{ off(is_ado) }}>{% trans %}Same as the address: Azure DevOps has no separate API host. Requests go to <code>&lt;address&gt;/_apis/…</code>.{% endtrans %}</div>
+                        <div class="form-text" data-provider-only="bitbucket" data-edition-only="cloud"{{ off(is_bitbucket and not bb_dc) }}>{% trans %}Derived: Bitbucket Cloud's API lives on its own host, <code>https://api.bitbucket.org/2.0</code>.{% endtrans %}</div>
+                        <div class="form-text" data-provider-only="bitbucket" data-edition-only="self_hosted"{{ off(bb_dc) }}>{% trans %}Optional. Empty means <code>&lt;address&gt;/rest/api/latest</code>; set it only when a proxy serves the API elsewhere. Checked like the address.{% endtrans %}</div>
+                    </div>
+                </div>
+
+                {#- INTG-07 part A2 (K20 a): the Server version sets the api-version every request names. -#}
+                <div class="row g-3" data-provider-only="azure_devops" data-edition-only="self_hosted"{{ off(ado_server) }}>
+                    <div class="col-12 col-md-7 mb-3">
+                        <label for="api_version" class="form-label small fw-semibold mb-1">{{ _('Server version (API version)') }} <span class="text-danger">*</span></label>
+                        <select id="api_version" name="api_version" class="form-select form-select-sm"{{ dis(ado_server) }}>
+                            {% for version, releases in ado_server_versions %}
+                            <option value="{{ version }}" {% if values.api_version == version %}selected{% endif %}>{{ _('Azure DevOps Server %(releases)s (api-version %(version)s)', releases=releases, version=version) }}</option>
+                            {% endfor %}
+                        </select>
+                        <div class="form-text">{{ _('Stored on the connection and sent with every request. When the server does not know the version chosen (HTTP 400), the test says so: pick an older one. Team Foundation Server 2018 and older are not offered.') }}</div>
+                    </div>
+                </div>
+
+                {#- GitLab: how the token is sent. -#}
+                <div class="row g-3" data-provider-only="gitlab"{{ off(is_gitlab) }}>
+                    <div class="col-12 col-md-5 mb-3">
+                        <label for="auth_kind" class="form-label small fw-semibold mb-1">{{ _('Authentication') }} <span class="text-danger">*</span></label>
+                        <select id="auth_kind" name="auth_kind" class="form-select form-select-sm" data-connection-auth{{ dis(is_gitlab) }}>
+                            {% for value, label in auth_labels.items() %}
+                            <option value="{{ value }}" {% if values.auth_kind == value %}selected{% endif %}>{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                        <div class="form-text">{{ _('A group or project access token is not tied to a person.') }}</div>
+                    </div>
+                </div>
+
+                {#- GitHub: an App (recommended) or a personal access token (K3 a). -#}
+                <div class="mb-3" data-provider-only="github"{{ off(is_github) }}>
+                    <span class="form-label small fw-semibold mb-1 d-block">{{ _('Authentication') }} <span class="text-danger">*</span></span>
+                    <div class="d-flex flex-column gap-1 pt-1" role="radiogroup" aria-label="{{ _('Authentication') }}">
+                        {% for value, label in github_auth_labels.items() %}
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="auth_kind" id="github-auth-{{ value }}" value="{{ value }}" data-connection-auth {% if is_github and values.auth_kind == value %}checked{% endif %}{{ dis(is_github) }}>
+                            <label class="form-check-label small" for="github-auth-{{ value }}">{{ label }}{% if value == 'github_app' %} <span class="text-muted">{{ _('(recommended: short-lived installation tokens, narrowed to repositories and permissions)') }}</span>{% endif %}</label>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                {#- INTG-05 part C: Jira Cloud's e-mail and API token (C-1). The e-mail is the connection's user name, not a
+                    secret; the API token is the write-only credential below. INTG-06 part B (K21 a): Jira Data Center
+                    takes a personal access token only (data-edition-only), sent as a Bearer token; no user name. -#}
+                <div class="row g-3" data-provider-only="jira"{{ off(is_jira) }}>
+                    <div class="col-12 col-md-5 mb-3">
+                        <span class="form-label small fw-semibold mb-1 d-block">{{ _('Authentication') }} <span class="text-danger">*</span></span>
+                        <div class="form-check pt-1" data-edition-only="cloud"{{ off(not jira_dc) }}>
+                            <input class="form-check-input" type="radio" name="auth_kind" id="jira-auth-basic" value="basic_email_token" data-connection-auth {% if is_jira and not jira_dc %}checked{% endif %}{{ dis(is_jira and not jira_dc) }}>
+                            <label class="form-check-label small" for="jira-auth-basic">{{ jira_auth_labels['basic_email_token'] }}</label>
+                        </div>
+                        <div class="form-check pt-1" data-edition-only="self_hosted"{{ off(jira_dc) }}>
+                            <input class="form-check-input" type="radio" name="auth_kind" id="jira-auth-pat" value="pat" data-connection-auth {% if jira_dc %}checked{% endif %}{{ dis(jira_dc) }}>
+                            <label class="form-check-label small" for="jira-auth-pat">{{ jira_auth_labels['pat'] }} <span class="text-muted">{{ _('(Jira 8.14 and later; the only kind offered for Data Center)') }}</span></label>
+                        </div>
+                    </div>
+                    <div class="col-12 col-md-7 mb-3" data-edition-only="cloud"{{ off(not jira_dc) }}>
+                        <label for="username" class="form-label small fw-semibold mb-1">{{ _('E-mail') }} <span class="text-danger">*</span></label>
+                        <input id="username" name="username" type="email" class="form-control form-control-sm" maxlength="255" value="{{ values.username }}" autocomplete="off" spellcheck="false" placeholder="{{ 'bot@example.com' }}" data-test-required data-test-label="{{ _('E-mail') }}"{{ dis(is_jira and not jira_dc) }}>
+                        <div class="form-text">{{ _('The Atlassian account the API token belongs to. Not a secret; shown on this page only.') }}</div>
+                    </div>
+                    <div class="col-12 col-md-7 mb-3" data-edition-only="self_hosted"{{ off(jira_dc) }}>
+                        <div class="form-text pt-md-4">{% trans %}Created by the bot user under Profile › Personal Access Tokens, with a name and an expiry (the instance allows up to 365 days by default). The token carries that user's permissions: give the dashboard a user of its own, not a person's. A user name and password are not offered.{% endtrans %}</div>
+                    </div>
+                </div>
+
+                {#- INTG-06 part C: Jira Cloud's token kind. A scoped API token and a service account's token are accepted only at
+                    Atlassian's API gateway; the save looks the site's cloud id up and stores that address (no column). The
+                    script reads the radios by `data-connection-scope` and the rule's `api_scope` (`_form_behaviour`). -#}
+                <div class="mb-3" data-provider-only="jira" data-edition-only="cloud"{{ off(is_jira and not jira_dc) }}>
+                    <span class="form-label small fw-semibold mb-1 d-block">{{ _('Token kind') }}</span>
+                    <div class="d-flex flex-column gap-1 pt-1" role="radiogroup" aria-label="{{ _('Token kind') }}">
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="token_scope" id="jira-scope-site" value="site" data-connection-scope {% if values.token_scope != 'gateway' %}checked{% endif %}{{ dis(is_jira and not jira_dc) }}>
+                            <label class="form-check-label small" for="jira-scope-site">{{ _('API token') }} <span class="text-muted">{{ _('(works on the site address)') }}</span></label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="token_scope" id="jira-scope-gateway" value="gateway" data-connection-scope {% if values.token_scope == 'gateway' %}checked{% endif %}{{ dis(is_jira and not jira_dc) }}>
+                            <label class="form-check-label small" for="jira-scope-gateway">{{ _('Scoped API token / service account') }} <span class="text-muted">{{ '(api.atlassian.com)' }}</span></label>
+                        </div>
+                    </div>
+                    <div class="form-text">{% trans %}A token with scopes, and every service account's token, is accepted only at Atlassian's API gateway, <code>https://api.atlassian.com/ex/jira/&lt;cloudId&gt;/rest/api/3</code>. Saving asks the site for its cloud id once (<code>&lt;address&gt;/_edge/tenant_info</code>, no credential) and stores that address; links to issues keep the site address. Give the token the scopes <code>read:jira-user</code>, <code>read:jira-work</code> and <code>write:jira-work</code>. For a service account, the e-mail is the service account's own.{% endtrans %}</div>
+                    {% if values.cloud_id %}<div class="form-text">{{ _('Cloud id') }}: <code lang="en">{{ values.cloud_id }}</code></div>{% endif %}
+                </div>
+
+                {#- INTG-07 part A2: Azure DevOps' credential kinds. Entra is Services only (data-edition-only="cloud"):
+                    on Server the form offers the personal access token alone, and the service layer refuses Entra too. -#}
+                <div class="mb-3" data-provider-only="azure_devops"{{ off(is_ado) }}>
+                    <span class="form-label small fw-semibold mb-1 d-block">{{ _('Authentication') }} <span class="text-danger">*</span></span>
+                    <div class="d-flex flex-column gap-1 pt-1" role="radiogroup" aria-label="{{ _('Authentication') }}">
+                        {% for value, label in ado_auth_labels.items() %}
+                        {% set entra_kind = value != 'basic_pat' %}
+                        <div class="form-check"{% if entra_kind %} data-edition-only="cloud"{{ off(not ado_server) }}{% endif %}>
+                            <input class="form-check-input" type="radio" name="auth_kind" id="ado-auth-{{ value }}" value="{{ value }}" data-connection-auth {% if is_ado and values.auth_kind == value %}checked{% endif %}{{ dis(is_ado and not (entra_kind and ado_server)) }}>
+                            <label class="form-check-label small" for="ado-auth-{{ value }}">{{ label }} <span class="text-muted">{% if value == 'entra_secret' %}{{ _('(recommended for Services: short-lived tokens, an identity that is not a person)') }}{% elif value == 'entra_certificate' %}{{ _('(Microsoft prefers a certificate over a secret)') }}{% else %}{{ _('(the only option on Azure DevOps Server; tied to a person, it expires)') }}{% endif %}</span></label>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    <div class="form-text" data-edition-only="self_hosted"{{ off(ado_server) }}>{% trans %}Azure DevOps Server takes a personal access token: Microsoft Entra is not available there. A server that answers only with Windows authentication (NTLM or Kerberos) is refused: a personal access token needs IIS Basic Authentication <em>off</em> on the server.{% endtrans %}</div>
+                </div>
+
+                {#- INTG-08 part A (K27 a): Bitbucket's credential kinds. Cloud takes an API token or an access token, Data Center
+                    an HTTP access token (data-edition-only); the service layer refuses the others too. All three are
+                    Bearer tokens in the one write-only field below. -#}
+                <div class="mb-3" data-provider-only="bitbucket"{{ off(is_bitbucket) }}>
+                    <span class="form-label small fw-semibold mb-1 d-block">{{ _('Authentication') }} <span class="text-danger">*</span></span>
+                    <div class="d-flex flex-column gap-1 pt-1" role="radiogroup" aria-label="{{ _('Authentication') }}">
+                        {% for value, label in bitbucket_auth_labels.items() %}
+                        {% set kind_edition = 'self_hosted' if value == 'bitbucket_http_token' else 'cloud' %}
+                        {% set kind_shown = is_bitbucket and (bb_dc == (kind_edition == 'self_hosted')) %}
+                        <div class="form-check" data-edition-only="{{ kind_edition }}"{{ off(not is_bitbucket or kind_shown) }}>
+                            <input class="form-check-input" type="radio" name="auth_kind" id="bitbucket-auth-{{ value }}" value="{{ value }}" data-connection-auth {% if is_bitbucket and values.auth_kind == value %}checked{% endif %}{{ dis(kind_shown) }}>
+                            <label class="form-check-label small" for="bitbucket-auth-{{ value }}">{{ label }} <span class="text-muted">{% if value == 'bitbucket_api_token' %}{{ _('(scoped, expires within a year; tied to a person)') }}{% elif value == 'bitbucket_access_token' %}{{ _('(tied to the workspace, not to a person; workspace and project tokens need Premium)') }}{% else %}{{ _('(personal, project or repository; Bearer)') }}{% endif %}</span></label>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    <div class="form-text" data-edition-only="cloud"{{ off(not bb_dc) }}>{% trans %}Both are sent as <code>Authorization: Bearer</code>. App passwords are gone: Bitbucket stopped creating them on 2025-09-09 and switched them off on 2026-07-28; the test says so when one is pasted. OAuth consumers are not offered (two-hour tokens).{% endtrans %}</div>
+                    <div class="form-text" data-edition-only="self_hosted"{{ off(bb_dc) }}>{% trans %}Sent as <code>Authorization: Bearer</code>; scans clone with the user name <code>x-token-auth</code>. No Basic user name and password is offered. The permissions are listed under "What this token needs".{% endtrans %}</div>
+                </div>
+
+                {#- Microsoft Entra service principal (D4, D7): neither ID is a secret; the token comes from
+                    login.microsoftonline.com/<tenant> and is held in memory only. -#}
+                <div class="row g-3" data-provider-only="azure_devops" data-auth-only="entra_secret entra_certificate"{{ off(ado_entra) }}>
+                    <div class="col-12 col-md-6 mb-3">
+                        <label for="tenant_id" class="form-label small fw-semibold mb-1">{{ _('Directory (tenant) ID') }} <span class="text-danger">*</span></label>
+                        <input id="tenant_id" name="tenant_id" class="form-control form-control-sm font-monospace" maxlength="100" value="{{ values.tenant_id }}" autocomplete="off" spellcheck="false" data-test-required data-test-label="{{ _('Directory (tenant) ID') }}"{{ dis(ado_entra) }}>
+                        <div class="form-text">{% trans %}Microsoft Entra › Overview › Tenant ID: a GUID or the directory's domain. The token is requested from <code>login.microsoftonline.com/&lt;tenant&gt;</code>. Not a secret.{% endtrans %}</div>
+                    </div>
+                    <div class="col-12 col-md-6 mb-3">
+                        <label for="entra_app_id" class="form-label small fw-semibold mb-1">{{ _('Application (client) ID') }} <span class="text-danger">*</span></label>
+                        <input id="entra_app_id" name="app_id" class="form-control form-control-sm font-monospace" maxlength="100" value="{{ values.app_id if is_ado else '' }}" autocomplete="off" spellcheck="false" data-test-required data-test-label="{{ _('Application (client) ID') }}"{{ dis(ado_entra) }}>
+                        <div class="form-text">{{ _('From the app registration. Add the service principal to the organization as a user with Basic access. Not a secret.') }}</div>
+                    </div>
+                </div>
+
+                {#- An Entra certificate: the unencrypted RSA private key and the certificate in one write-only area (D22). The
+                    page shows the certificate's thumbprint and expiry, never the PEM. -#}
+                <div class="mb-3" data-provider-only="azure_devops" data-auth-only="entra_certificate"{{ off(ado_cert) }}>
+                    <label for="entra_certificate" class="form-label small fw-semibold mb-1">{{ _('Private key and certificate (PEM)') }}{% if not stored_cert %} <span class="text-danger">*</span>{% endif %}</label>
+                    <textarea id="entra_certificate" name="entra_certificate" class="form-control form-control-sm font-monospace" rows="4" autocomplete="off" spellcheck="false" placeholder="{{ '-----BEGIN PRIVATE KEY-----' }}&#10;…&#10;{{ '-----BEGIN CERTIFICATE-----' }}&#10;…" data-test-required data-test-label="{{ _('Private key and certificate (PEM)') }}"{% if stored_kind %} data-test-stored="{{ stored_kind }}"{% endif %}{{ dis(ado_cert) }}></textarea>
+                    <div class="d-flex align-items-center gap-2 flex-wrap mt-2" data-credential-state="{{ secret_source or 'none' }}">
+                        {% if stored_cert and certificate_info %}
+                        {{ ui.chip(source_labels[secret_source], dot='var(--ok)') }}
+                        <span class="small text-muted" data-certificate-info>{{ _('SHA-1 thumbprint') }} <code class="text-break">{{ certificate_info.thumbprint }}</code> · {{ _('valid until %(date)s', date=certificate_info.not_after.strftime('%Y-%m-%d')) }}</span>
+                        {% elif stored_cert %}
+                        {{ ui.chip(_('Set, but not a usable certificate (expired or unreadable): paste it again'), dot='var(--sev-high)') }}
+                        {% elif editing and secret_source %}
+                        {{ ui.chip(_('A secret or a token is stored: paste the key and the certificate to switch'), dot='var(--sev-medium)') }}
+                        {% else %}
+                        {{ ui.chip(_('Not set'), dot='var(--ink-4)') }}
+                        {% endif %}
+                    </div>
+                    {% if stored_cert %}
+                    <div class="form-check mt-2">
+                        <input class="form-check-input" type="checkbox" name="clear_secret" value="1" id="clear_certificate"{{ dis(ado_cert) }}>
+                        <label class="form-check-label small" for="clear_certificate">{{ _('Clear the stored certificate') }}</label>
+                    </div>
+                    {% endif %}
+                    <div class="form-text">{{ icon('eye-off', size=11) }} {% trans key=secret_key_name %}Write-only: the unencrypted RSA private key and the certificate registered on the app, in one area. Checked when you save (the key matches the certificate, the certificate has not expired), stored as the setting <code>{{ key }}</code>, never shown again and never sent to a scan runner. The page shows the certificate's thumbprint, as the Entra admin center lists it, and its expiry; the audit log records <code>***</code>. Leave the field empty to keep the stored certificate.{% endtrans %}</div>
+                </div>
+
+                {#- GitHub App fields (D7: neither ID is a secret; D1/D2: the private key is the connection's one secret). -#}
+                <div data-provider-only="github" data-auth-only="github_app"{{ off(app_auth) }}>
+                    <div class="row g-3">
+                        <div class="col-12 col-md-6 mb-3">
+                            <label for="app_id" class="form-label small fw-semibold mb-1">{{ _('App ID or Client ID') }} <span class="text-danger">*</span></label>
+                            <input id="app_id" name="app_id" class="form-control form-control-sm font-monospace" maxlength="100" value="{{ values.app_id if is_github else '' }}" autocomplete="off" spellcheck="false" data-test-required data-test-label="{{ _('App ID or Client ID') }}"{{ dis(app_auth) }}>
+                            <div class="form-text">{% trans %}From the App's settings page. The Client ID (<code>Iv23li…</code>) is recommended; the numeric App ID works too. Not a secret.{% endtrans %}</div>
+                        </div>
+                        <div class="col-12 col-md-6 mb-3">
+                            <label for="installation_id" class="form-label small fw-semibold mb-1">{{ _('Installation ID') }} <span class="text-danger">*</span></label>
+                            <input id="installation_id" name="installation_id" class="form-control form-control-sm font-monospace" inputmode="numeric" maxlength="19" value="{{ values.installation_id }}" autocomplete="off" spellcheck="false" data-test-required data-test-label="{{ _('Installation ID') }}"{{ dis(app_auth) }}>
+                            <div class="form-text">{% trans %}The number at the end of the installation page address, <code>github.com/settings/installations/&lt;id&gt;</code> (an organization's is under <code>/organizations/&lt;org&gt;/settings/installations/</code>). Not a secret.{% endtrans %}</div>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="private_key" class="form-label small fw-semibold mb-1">{{ _('Private key (PEM)') }}{% if not stored_key %} <span class="text-danger">*</span>{% endif %}</label>
+                        <textarea id="private_key" name="private_key" class="form-control form-control-sm font-monospace" rows="4" autocomplete="off" spellcheck="false" placeholder="{{ '-----BEGIN RSA PRIVATE KEY-----' }}&#10;…&#10;{{ '-----END RSA PRIVATE KEY-----' }}" data-test-required data-test-label="{{ _('Private key (PEM)') }}"{% if stored_kind %} data-test-stored="{{ stored_kind }}"{% endif %}{{ dis(app_auth) }}></textarea>
+                        <div class="d-flex align-items-center gap-2 flex-wrap mt-2" data-credential-state="{{ secret_source or 'none' }}">
+                            {% if stored_key and key_info %}
+                            {{ ui.chip(source_labels[secret_source], dot='var(--ok)') }}
+                            <span class="small text-muted" data-key-info>{{ _('RSA %(bits)s', bits=key_info.bits) }} · <code class="text-break">{{ key_info.fingerprint }}</code></span>
+                            {% elif stored_key %}
+                            {{ ui.chip(_('Set, but not a readable private key: paste it again'), dot='var(--sev-high)') }}
+                            {% elif editing and secret_source %}
+                            {{ ui.chip(_('A token is stored: paste the private key to switch'), dot='var(--sev-medium)') }}
+                            {% else %}
+                            {{ ui.chip(_('Not set'), dot='var(--ink-4)') }}
+                            {% endif %}
+                        </div>
+                        {% if stored_key %}
+                        <div class="form-check mt-2">
+                            <input class="form-check-input" type="checkbox" name="clear_secret" value="1" id="clear_private_key"{{ dis(app_auth) }}>
+                            <label class="form-check-label small" for="clear_private_key">{{ _('Clear the stored private key') }}</label>
+                        </div>
+                        {% endif %}
+                        <div class="form-text">{{ icon('eye-off', size=11) }} {% trans key=secret_key_name %}Write-only: the key is checked (RSA, unencrypted, PEM) when you save, stored as the setting <code>{{ key }}</code>, never shown again and never sent to a scan runner. The page shows its fingerprint, as GitHub lists it, and its size; the audit log records <code>***</code>. Leave the field empty to keep the stored key.{% endtrans %}</div>
+                    </div>
+                </div>
+
+                {#- The one-line credential: GitLab's token, a GitHub personal access token, Jira's API token, an Azure DevOps
+                    client secret or personal access token. -#}
+                <div class="row g-3" data-auth-only="private_token bearer pat basic_email_token entra_secret basic_pat bitbucket_api_token bitbucket_access_token bitbucket_http_token"{{ off(line_auth) }}>
+                    <div class="col-12 mb-3">
+                        <label for="secret" class="form-label small fw-semibold mb-1"><span data-provider-only="gitlab"{{ off(is_gitlab) }}>{{ _('Credential') }}</span><span data-provider-only="github"{{ off(is_github) }}>{{ _('Personal access token') }}</span><span data-provider-only="jira" data-auth-only="basic_email_token"{{ off(jira_auth == 'basic_email_token') }}>{{ _('API token') }}</span><span data-provider-only="jira" data-auth-only="pat"{{ off(jira_auth == 'pat') }}>{{ _('Personal access token') }}</span><span data-provider-only="azure_devops" data-auth-only="entra_secret"{{ off(ado_auth == 'entra_secret' and not ado_server) }}>{{ _('Client secret') }}</span><span data-provider-only="azure_devops" data-auth-only="basic_pat"{{ off(ado_auth == 'basic_pat') }}>{{ _('Personal access token') }}</span><span data-provider-only="bitbucket" data-auth-only="bitbucket_api_token"{{ off(bb_auth == 'bitbucket_api_token') }}>{{ _('API token') }}</span><span data-provider-only="bitbucket" data-auth-only="bitbucket_access_token"{{ off(bb_auth == 'bitbucket_access_token') }}>{{ _('Access token') }}</span><span data-provider-only="bitbucket" data-auth-only="bitbucket_http_token"{{ off(bb_auth == 'bitbucket_http_token') }}>{{ _('HTTP access token') }}</span>{% if not editing %} <span class="text-danger">*</span>{% endif %}</label>
+                        <div class="d-flex align-items-center gap-2 flex-wrap">
+                            <input id="secret" name="secret" type="password" autocomplete="new-password" class="form-control form-control-sm" style="max-width: 380px;" maxlength="512"
+                                   placeholder="{{ _('Enter a new token to replace the stored one') if editing else _('The token') }}"
+                                   data-test-required data-test-label="{{ _('Credential') }}"{% if stored_kind %} data-test-stored="{{ stored_kind }}"{% endif %}{{ dis(line_auth) }}>
+                            <span data-credential-state="{{ secret_source or 'none' }}">
+                            {% if secret_source and not stored_pem %}{{ ui.chip(source_labels[secret_source], dot='var(--ok)') }}{% elif stored_key %}{{ ui.chip(_('A private key is stored: enter a token to switch'), dot='var(--sev-medium)') }}{% elif stored_cert %}{{ ui.chip(_('A certificate is stored: enter a secret or a token to switch'), dot='var(--sev-medium)') }}{% elif editing %}{{ ui.chip(_('Not set'), dot='var(--sev-medium)') }}{% endif %}
+                            </span>
+                        </div>
+                        {% if editing and secret_source and not stored_pem %}
+                        <div class="form-check mt-2">
+                            <input class="form-check-input" type="checkbox" name="clear_secret" value="1" id="clear_secret"{{ dis(line_auth) }}>
+                            <label class="form-check-label small" for="clear_secret">{{ _('Clear the stored credential') }}</label>
+                        </div>
+                        {% endif %}
+                        <div class="form-text" data-provider-only="github"{{ off(is_github) }}>{% trans %}A fine-grained token starts with <code>github_pat_…</code>, a classic one with <code>ghp_…</code>; a classic token is accepted with a warning because it grants far more than this needs. The permissions are listed under "What this token needs".{% endtrans %}</div>
+                        <div class="form-text" data-provider-only="jira" data-auth-only="basic_email_token"{{ off(jira_auth == 'basic_email_token') }}>{{ _('An API token of the account above (Atlassian account settings, Security, API tokens). Issues are opened as that account and see what it sees: give it Browse projects, Create issues, Transition issues and Add comments in the bound projects.') }}</div>
+                        <div class="form-text" data-provider-only="jira" data-auth-only="pat"{{ off(jira_auth == 'pat') }}>{% trans %}A personal access token of the bot user, sent as <code>Authorization: Bearer</code>. Issues are opened as that user and see what it sees: give it Browse projects, Create issues, Transition issues, Resolve issues, Edit issues, Assign issues and Add comments in the bound projects.{% endtrans %}</div>
+                        <div class="form-text" data-provider-only="azure_devops" data-auth-only="entra_secret"{{ off(ado_auth == 'entra_secret' and not ado_server) }}>{{ _("The client secret's value from Certificates & secrets on the app registration, one line. It never reaches a scan runner.") }}</div>
+                        <div class="form-text" data-provider-only="azure_devops" data-auth-only="basic_pat"{{ off(ado_auth == 'basic_pat') }}>{% trans %}Sent as <code>Authorization: Basic</code> with an empty user name. The form warns when the value does not look like an Azure DevOps Services token; it does not refuse it. The scopes are listed under "What this token needs".{% endtrans %}</div>
+                        <div class="form-text" data-provider-only="bitbucket" data-auth-only="bitbucket_api_token"{{ off(bb_auth == 'bitbucket_api_token') }}>{% trans %}It starts with <code>ATATT</code>. A scan runner receives it only as the clone credential (user name <code>x-token-auth</code>). The scopes are listed under "What this token needs".{% endtrans %}</div>
+                        <div class="form-text" data-provider-only="bitbucket" data-auth-only="bitbucket_access_token"{{ off(bb_auth == 'bitbucket_access_token') }}>{% trans %}It starts with <code>ATCTT</code>. A workspace or project token sees every repository under it (Premium plans); a repository token sees one repository, so discovery lists one. The test skips the "who am I" step: access tokens cannot call <code>/2.0/user</code>. Each level allows 25 tokens: use one per integration. The scopes are listed under "What this token needs".{% endtrans %}</div>
+                        <div class="form-text" data-provider-only="bitbucket" data-auth-only="bitbucket_http_token"{{ off(bb_auth == 'bitbucket_http_token') }}>{% trans %}A Bitbucket Data Center HTTP access token (<code>BBDC-…</code>, Data Center 8.0 or later). A scan runner receives it only as the clone credential (user name <code>x-token-auth</code>).{% endtrans %}</div>
+                        <div class="form-text">{{ icon('eye-off', size=11) }} {% trans key=secret_key_name %}Write-only: the value is never shown, not even to you. Leave the field empty to keep it. Stored as the setting <code>{{ key }}</code>; the audit log records <code>***</code>.{% endtrans %}</div>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label for="ca_bundle_pem" class="form-label small fw-semibold mb-1">{{ _('Corporate CA (PEM)') }}</label>
+                    <textarea id="ca_bundle_pem" name="ca_bundle_pem" class="form-control form-control-sm font-monospace" rows="3" placeholder="{{ '-----BEGIN CERTIFICATE-----' }}" data-connection-ca{{ dis(not cloud_ca_off) }}>{{ values.ca_bundle_pem }}</textarea>
+                    <div class="form-text" data-provider-only="gitlab github"{{ off(is_gitlab or is_github) }}>{% trans %}Optional, for this host only. For every outbound client in the pod set <code>REQUESTS_CA_BUNDLE</code> in the deployment instead. TLS verification cannot be turned off.{% endtrans %}</div>
+                    <div class="form-text" data-provider-only="jira" data-edition-only="self_hosted"{{ off(jira_dc) }}>{% trans %}Optional, for this host only. For every outbound client in the pod set <code>REQUESTS_CA_BUNDLE</code> in the deployment instead. TLS verification cannot be turned off.{% endtrans %}</div>
+                    <div class="form-text" data-provider-only="jira" data-edition-only="cloud"{{ off(is_jira and not jira_dc) }}>{{ _('Not used for Jira Cloud: its certificates are public. TLS verification cannot be turned off.') }}</div>
+                    <div class="form-text" data-provider-only="azure_devops" data-edition-only="cloud"{{ off(is_ado and not ado_server) }}>{{ _('Not used for Azure DevOps Services: its certificates are public. TLS verification cannot be turned off.') }}</div>
+                    <div class="form-text" data-provider-only="azure_devops" data-edition-only="self_hosted"{{ off(ado_server) }}>{{ _('Most Azure DevOps Server installations use an internal CA or a self-signed certificate: paste it here, for this host only. TLS verification cannot be turned off.') }}</div>
+                    <div class="form-text" data-provider-only="bitbucket" data-edition-only="cloud"{{ off(is_bitbucket and not bb_dc) }}>{{ _('Not used for Bitbucket Cloud: its certificates are public. TLS verification cannot be turned off.') }}</div>
+                    <div class="form-text" data-provider-only="bitbucket" data-edition-only="self_hosted"{{ off(bb_dc) }}>{{ _('Most Bitbucket Data Center installations use an internal CA or a self-signed certificate: paste it here, for this host only. TLS verification cannot be turned off.') }}</div>
+                </div>
+                <div class="row g-3">
+                    <div class="col-12 col-md-7 mb-3">
+                        <span class="form-label small fw-semibold mb-1 d-block">{{ _('Capabilities') }}</span>
+                        <div class="d-flex gap-3 pt-1 flex-wrap">
+                            <div class="form-check" data-provider-only="gitlab github azure_devops bitbucket"{{ off(not is_jira) }}>
+                                <input class="form-check-input" type="checkbox" name="scm_enabled" value="1" id="scm_enabled" {% if values.scm_enabled %}checked{% endif %}{{ dis(not is_jira) }}>
+                                <label class="form-check-label small" for="scm_enabled">{{ _('SCM: discovery, refs, trees, files, scans, dependency merge requests') }}</label>
+                            </div>
+                            {#- INTG-05 part D: one Issues box for every provider that has issues (Azure DevOps too: Azure Boards work
+                                items); Bitbucket draws its own box off below. -#}
+                            <div class="form-check" data-provider-only="gitlab github jira azure_devops"{{ off(not is_bitbucket) }}>
+                                <input class="form-check-input" type="checkbox" name="issues_enabled" value="1" id="issues_enabled" data-connection-issues {% if values.issues_enabled %}checked{% endif %}{{ dis(not is_bitbucket) }}>
+                                <label class="form-check-label small" for="issues_enabled"><span data-provider-only="gitlab github jira"{{ off(not is_ado and not is_bitbucket) }}>{{ _('Issues') }}</span><span data-provider-only="azure_devops"{{ off(is_ado) }}>{{ _('Issues: Azure Boards work items') }}</span></label>
+                            </div>
+                            {#- INTG-08 (D2): Bitbucket has no issue tracker; the box is drawn off and never sent. -#}
+                            <div class="form-check" data-provider-only="bitbucket"{{ off(is_bitbucket) }}>
+                                <input class="form-check-input" type="checkbox" id="bitbucket_issues_enabled" data-keep-disabled disabled>
+                                <label class="form-check-label small text-muted" for="bitbucket_issues_enabled">{{ _('Issues — Bitbucket has no issue tracker') }}</label>
+                            </div>
+                        </div>
+                        {#- INTG-05 part D: what Issues means on Azure DevOps, and what the legacy token keeps doing. -#}
+                        <div class="form-text" data-provider-only="azure_devops"{{ off(is_ado) }}>{{ _('With Issues on, projects can be bound to this connection and their work items are opened through it; on dev.azure.com it takes over from the AZURE_DEVOPS_TOKEN setting, which keeps serving the work items opened before.') }}</div>
+                        <div class="form-text" data-provider-only="bitbucket"{{ off(is_bitbucket) }}>{% trans %}Issues for a project whose repositories live here are opened through a <strong>Jira</strong> connection (Integrations › Connections › Jira; Project Settings › Issue tracker).{% endtrans %}</div>
+                    </div>
+                    <div class="col-12 col-md-5 mb-3">
+                        <span class="form-label small fw-semibold mb-1 d-block">{{ _('Enabled') }}</span>
+                        <div class="form-check form-switch pt-1">
+                            <input class="form-check-input" type="checkbox" role="switch" name="enabled" value="1" id="enabled" {% if values.enabled %}checked{% endif %}>
+                            <label class="form-check-label small" for="enabled">{{ _('Calls to this host are made') }}</label>
+                        </div>
+                        <div class="form-text">{{ _('A disabled connection keeps its credential; nothing is called through it.') }}</div>
+                    </div>
+                </div>
+            </div>
+            <div class="card-footer bg-transparent d-flex justify-content-between align-items-center gap-2 flex-wrap">
+                <div class="d-flex gap-2 flex-wrap">
+                    <button type="submit" class="btn btn-sm btn-primary d-inline-flex align-items-center gap-1.5">{{ icon('save', size=14) }} {{ _('Save') }}</button>
+                    {% if editing %}
+                    <button type="button" class="btn btn-sm btn-light border d-inline-flex align-items-center gap-1.5"
+                            data-integration-test-url="{{ url_for('integration_connections.check_connection', connection_id=connection.id) }}"
+                            data-integration-test-target="{{ connection.key }}"
+                            data-label-running="{{ _('Testing…') }}"
+                            data-label-failed="{{ _('The test could not be run. Reload the page and try again.') }}">{{ icon('zap', size=14) }} {{ _('Test connection') }}</button>
+                    {% endif %}
+                    {#- Test before save: the form's values as they are, checked by the save's rules and tested like the
+                        saved connection, nothing saved (check_unsaved_connection). Disabled until the fields marked
+                        data-test-required that the chosen provider, edition and credential kind use are filled; the
+                        server draws the first state (_test_missing), the script below keeps it live. -#}
+                    <button type="button" class="btn btn-sm btn-light border d-inline-flex align-items-center gap-1.5"
+                            data-integration-test-url="{{ url_for('integration_connections.check_unsaved_connection', connection_id=connection.id) if editing else url_for('integration_connections.check_unsaved_connection') }}"
+                            data-integration-test-target="form" data-integration-test-form
+                            data-label-running="{{ _('Testing…') }}"
+                            data-label-failed="{{ _('The test could not be run. Reload the page and try again.') }}"{% if test_missing %} data-integration-test-blocked disabled{% endif %}>{{ icon('zap', size=14) }} {{ _('Test without saving') if editing else _('Test connection') }}</button>
+                    <span class="small text-muted align-self-center" data-integration-test-reason data-label-missing="{{ _('To test, fill in:') }}"{{ off(test_missing) }}>{% if test_missing %}{{ _('To test, fill in:') }} {{ test_missing|join(', ') }}{% endif %}</span>
+                </div>
+                {% if editing %}
+                <span class="small text-muted">{{ _('Test connection checks the saved connection; Test without saving checks this form as it is, and saves nothing.') }}</span>
+                {% endif %}
+                <div class="w-100 small" data-integration-test-result="form" data-integration-test-detailed aria-live="polite"></div>
+            </div>
+        </form>
+        {% if editing %}
+        <div class="d-flex justify-content-end gap-2 flex-wrap mt-2">
+            <form method="post" action="{{ url_for('integration_connections.disable_connection' if connection.enabled else 'integration_connections.enable_connection', connection_id=connection.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="next" value="form">
+                <button type="submit" class="btn btn-sm btn-light border">{{ _('Disable') if connection.enabled else _('Enable') }}</button>
+            </form>
+            <form method="post" action="{{ url_for('integration_connections.delete_connection', connection_id=connection.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-sm btn-light border text-danger d-inline-flex align-items-center gap-1.5"
+                        {% if linked_issues %}disabled title="{{ ngettext('%(num)s linked issue uses this connection; disable it instead.', '%(num)s linked issues use this connection; disable it instead.', linked_issues) }}"{% endif %}>{{ icon('trash-2', size=14) }} {{ _('Delete') }}</button>
+            </form>
+        </div>
+        {% endif %}
+    </div>
+
+    <div class="col-12 col-xl-4 d-flex flex-column gap-3 integration-side">
+        {% if editing %}
+        {% set saved_github = connection.provider == 'github' %}
+        <div class="card" data-test-card>
+            <div class="card-header"><h2 class="h6 mb-0 d-flex align-items-center gap-2">{{ icon('zap', size=14, cls='text-primary') }} {{ _('Test result') }}</h2></div>
+            <div class="card-body small d-flex flex-column gap-2">
+                <div class="integration-steps" data-integration-test-result="{{ connection.key }}" data-integration-test-detailed>
+                    {% if last_test %}
+                    <div class="d-flex align-items-center gap-2 flex-wrap">{{ ui.chip(last_test.label, dot=last_test.dot) }}<span class="text-muted text-nowrap">{{ last_test.at_local.strftime('%Y-%m-%d %H:%M:%S') }}</span></div>
+                    {% if last_test.message %}<div class="text-muted mt-1">{{ last_test.message }}</div>{% endif %}
+                    {% else %}
+                    <span class="text-muted">{{ _('Not tested yet') }}</span>
+                    {% endif %}
+                </div>
+                <dl class="integration-kv mb-0">
+                    {% if connection.provider == 'jira' and connection.edition == 'self_hosted' %}
+                    <dt>{{ _('Requests') }}</dt><dd><code lang="en">{{ 'GET /rest/api/2/serverInfo' }}</code> · <code lang="en">{{ 'GET /rest/api/2/myself' }}</code> · <code lang="en">{{ 'GET /rest/api/2/project?maxResults=1' }}</code></dd>
+                    <dt>{{ _('API address') }}</dt><dd><code lang="en">{{ connection.effective_api_url }}</code></dd>
+                    {% elif connection.provider == 'jira' %}
+                    <dt>{{ _('Requests') }}</dt><dd><code lang="en">{{ 'GET /rest/api/3/myself' }}</code> · <code lang="en">{{ 'GET /rest/api/3/serverInfo' }}</code>{% if values.cloud_id %} · <code lang="en">{{ 'GET /rest/api/3/project/search?maxResults=1' }}</code>{% endif %}</dd>
+                    {% if values.cloud_id %}
+                    <dt>{{ _('API address') }}</dt><dd><code lang="en">{{ connection.effective_api_url }}</code></dd>
+                    {% endif %}
+                    {% elif connection.provider == 'azure_devops' %}
+                    <dt>{{ _('Requests') }}</dt><dd>{% if connection.auth_kind in ('entra_secret', 'entra_certificate') %}<code lang="en">{{ 'POST login.microsoftonline.com/…/oauth2/v2.0/token' }}</code> · {% endif %}<code lang="en">{{ 'GET /_apis/projects?$top=1' }}</code> · <code lang="en">{{ 'GET /_apis/git/repositories' }}</code></dd>
+                    {% elif connection.provider == 'bitbucket' and connection.edition == 'self_hosted' %}
+                    <dt>{{ _('Requests') }}</dt><dd><code lang="en">{{ 'GET /rest/api/latest/application-properties' }}</code> · <code lang="en">{{ 'GET /rest/api/latest/projects?limit=1' }}</code> · <code lang="en">{{ 'GET /rest/api/latest/repos?limit=1' }}</code></dd>
+                    <dt>{{ _('Clone') }}</dt><dd><code lang="en">{{ connection.web_url ~ '/scm/<key>/<slug>.git' }}</code> · {{ _('user name %(name)s', name='x-token-auth') }}</dd>
+                    {% elif connection.provider == 'bitbucket' %}
+                    <dt>{{ _('Requests') }}</dt><dd>{% if connection.auth_kind == 'bitbucket_api_token' %}<code lang="en">{{ 'GET /2.0/user' }}</code> · {% endif %}<code lang="en">{{ 'GET /2.0/workspaces/%s'|format(bitbucket_workspace or '<workspace>') }}</code> · <code lang="en">{{ 'GET /2.0/repositories/%s?pagelen=1'|format(bitbucket_workspace or '<workspace>') }}</code></dd>
+                    <dt>{{ _('Clone') }}</dt><dd><code lang="en">{{ connection.web_url ~ '/<repository>.git' }}</code> · {{ _('user name %(name)s', name='x-token-auth') }}</dd>
+                    {% elif not saved_github %}
+                    <dt>{{ _('Request') }}</dt><dd><code lang="en">{{ 'GET /api/v4/projects?per_page=1&membership=true' }}</code></dd>
+                    {% elif connection.auth_kind == 'github_app' %}
+                    <dt>{{ _('Requests') }}</dt><dd><code lang="en">{{ 'GET /app' }}</code> · <code lang="en">{{ 'POST /app/installations/%s/access_tokens'|format(connection.installation_id) }}</code> · <code lang="en">{{ 'GET /installation/repositories?per_page=1' }}</code></dd>
+                    {% else %}
+                    <dt>{{ _('Requests') }}</dt><dd><code lang="en">{{ 'GET /user' }}</code> · <code lang="en">{{ 'GET /user/repos?per_page=1' }}</code></dd>
+                    {% endif %}
+                </dl>
+                {% if earlier_failure %}
+                <div class="pt-2 border-top">
+                    <div class="text-muted mb-1">{{ _('Earlier') }}</div>
+                    <div class="d-flex align-items-center gap-2 flex-wrap">{{ ui.chip(earlier_failure.label, dot=earlier_failure.dot) }}<span class="text-muted text-nowrap">{{ earlier_failure.at_local.strftime('%Y-%m-%d %H:%M:%S') }}</span></div>
+                    {% if earlier_failure.message %}<div class="text-muted mt-1">{{ earlier_failure.message }}</div>{% endif %}
+                </div>
+                {% endif %}
+                <div class="text-muted">{% if connection.provider == 'bitbucket' %}{{ _("Bitbucket's own answer is in the log under the reference; it is never shown here.") }}{% elif connection.provider == 'azure_devops' %}{{ _("Azure DevOps' own answer is in the log under the reference, next to its ActivityId; it is never shown here.") }}{% elif connection.provider == 'jira' %}{{ _("Jira's own answer is in the log under the reference; it is never shown here.") }}{% elif saved_github %}{{ _("GitHub's own answer is in the log under the reference, next to its X-GitHub-Request-Id; it is never shown here.") }}{% else %}{{ _("GitLab's own answer is in the log under the reference; it is never shown here.") }}{% endif %}</div>
+            </div>
+        </div>
+        {% endif %}
+        {#- INTG-09 part B: the tracker poll of this connection (routes/integration_connections._polling_card; the approved
+            mock internal review evidence INTG-09). The switch and "Poll now" are their own
+            small POSTs (plan §3.4); times are the scheduler's zone. No card for a provider without issues (Bitbucket). -#}
+        {% if polling %}
+        {% set ps = polling.state %}
+        <div class="card" id="polling" data-polling-card data-polling-kind="{{ ps.kind }}">
+            <div class="card-header d-flex align-items-center justify-content-between gap-2 flex-wrap">
+                <h2 class="h6 mb-0 d-flex align-items-center gap-2">{{ icon('refresh-cw', size=14, cls='text-primary') }} {{ _('Polling') }}</h2>
+                {% if ps.kind == 'paused' %}{{ ui.chip(_('Paused'), dot='var(--sev-medium)') }}
+                {% elif ps.pollable %}{{ ui.chip(_('Enabled'), dot='var(--ok)') }}
+                {% else %}{{ ui.chip(_('Off'), dot='var(--ink-4)') }}{% endif %}
+            </div>
+            <div class="card-body small d-flex flex-column gap-3">
+                {% if ps.kind == 'issues_off' %}
+                <div class="text-muted" data-polling-off-reason>{{ _('Issues is off for this connection; nothing is read.') }}</div>
+                {% else %}
+                <form method="post" action="{{ url_for('integration_connections.set_polling', connection_id=connection.id) }}" data-polling-switch>
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" role="switch" id="poll-enabled" name="poll_enabled" value="1"
+                               data-submit-on-change{% if connection.poll_enabled %} checked{% endif %}>
+                        <label class="form-check-label" for="poll-enabled">{{ _("Poll this connection's linked issues") }}</label>
+                    </div>
+                    <div class="form-text">{% trans minutes=polling.every_minutes, job=polling.job_id %}Every {{ minutes }} minutes (the scheduler's timetable, <code>{{ job }}</code>), only connections with Issues on. Off: nothing is read; the states below stop updating.{% endtrans %}</div>
+                    <noscript><button type="submit" class="btn btn-sm btn-light border mt-2">{{ _('Save') }}</button></noscript>
+                </form>
+                {% if ps.kind == 'disabled' %}
+                <div class="text-muted" data-polling-off-reason>{{ _('The connection is disabled; nothing is read until it is enabled.') }}</div>
+                {% endif %}
+                <div class="d-flex flex-column gap-1" data-polling-last>
+                    {% if ps.kind == 'paused' %}
+                    <div class="d-flex align-items-center gap-2 flex-wrap">{{ ui.chip(_('Paused until %(when)s', when=polling.paused_local.strftime('%H:%M')), dot='var(--sev-medium)') }}<span class="text-muted">{{ polling.reason }}</span></div>
+                    {% endif %}
+                    {% if ps.last_at %}
+                    <div class="d-flex align-items-center gap-2 flex-wrap">
+                        {% if ps.status == 'ok' %}{{ ui.chip(_('Last poll OK'), dot='var(--ok)') }}
+                        {% elif ps.status == 'partial' %}{{ ui.chip(_('Last poll partial'), dot='var(--sev-medium)') }}
+                        {% elif ps.status == 'skipped' %}{{ ui.chip(_('Last poll skipped'), dot='var(--sev-medium)') }}
+                        {% else %}{{ ui.chip(_('Last poll failed'), dot='var(--sev-high)') }}{% endif %}
+                        <span class="text-muted text-nowrap">{{ polling.last_local.strftime('%Y-%m-%d %H:%M:%S') }}</span>
+                        <span class="text-muted">· {{ ngettext('%(num)s link', '%(num)s links', ps.links or 0) }} · {{ ngettext('%(num)s request', '%(num)s requests', ps.requests or 0) }}{% if polling.duration is not none %} · {{ _('%(seconds)s s', seconds='%.1f'|format(polling.duration)) }}{% endif %}</span>
+                    </div>
+                    {% if polling.detail %}<div class="text-muted" data-polling-detail>{% if ps.error_class and ps.error_class != 'budget' %}{{ polling.reason }}: {% endif %}{{ polling.detail }}</div>{% endif %}
+                    {% else %}
+                    <div class="text-muted">{{ _('Not polled yet.') }}</div>
+                    {% endif %}
+                </div>
+                <dl class="integration-kv mb-0">
+                    {% if polling.counts %}
+                    {% set pc = polling.counts %}
+                    <dt>{{ _('Links polled') }}</dt>
+                    <dd data-polling-links>{{ _('%(polled)s (%(open)s open, %(closed)s closed within %(days)s days)', polled=pc.open + pc.closed_recent, open=pc.open, closed=pc.closed_recent, days=polling.closed_days) }}{% if pc.closed_old %}; {{ ngettext('%(num)s older closed link is not polled', '%(num)s older closed links are not polled', pc.closed_old) }}{% endif %}</dd>
+                    <dt>{{ _('Differ from tracker') }}</dt>
+                    <dd data-polling-drift>{{ pc.drift }}{% if pc.drift %} — <a href="{{ url_for('reports.issues') }}">{{ _('see the Issues report') }}</a>{% endif %}</dd>
+                    {% endif %}
+                    <dt>{{ _('Requests this hour') }}</dt>
+                    <dd>
+                        <div class="d-flex align-items-center gap-2 flex-wrap" data-polling-budget="{{ ps.used }}/{{ ps.cap }}">
+                            <div class="progress polling-budget" role="progressbar" aria-label="{{ _('Requests this hour') }}" aria-valuemin="0" aria-valuemax="{{ ps.cap }}" aria-valuenow="{{ ps.used }}">
+                                <div class="progress-bar{% if polling.percent >= 100 %} bg-warning{% endif %}" style="width: {{ polling.percent }}%;"></div>
+                            </div>
+                            <span class="text-nowrap">{{ _('%(used)s of %(cap)s', used=ps.used, cap=ps.cap) }}</span>
+                        </div>
+                    </dd>
+                    <dt>{{ _('How it reads') }}</dt>
+                    <dd data-polling-how="{{ polling.lane }}">
+                        {% if polling.lane == 'batch' %}
+                        {% trans request=polling.batch_request, size=polling.batch_size, single=polling.single_request, verify=polling.verify %}<code lang="en">{{ request }}</code> per project (one request per {{ size }} links), then <code lang="en">{{ single }}</code> for links never read and for a slow verification lane ({{ verify }} per poll, least recently read first).{% endtrans %}
+                        {% elif polling.lane == 'since' %}
+                        {% trans request=polling.batch_request, pages=polling.first_pages, single=polling.single_request, verify=polling.verify %}<code lang="en">{{ request }}</code> per repository: the issues updated since the last poll (at most {{ pages }} pages of 100 on the first poll), then <code lang="en">{{ single }}</code> for links never read and for a slow verification lane ({{ verify }} per poll, least recently read first).{% endtrans %}
+                        {% else %}
+                        {% trans single=polling.single_request, verify=polling.verify %}<code lang="en">{{ single }}</code>, one request per issue: {{ verify }} per poll, the links never read first, then the least recently read.{% endtrans %}
+                        {% endif %}
+                    </dd>
+                    {% if ps.pollable and polling.next_local %}
+                    <dt>{{ _('Next poll') }}</dt>
+                    <dd>{{ _('%(when)s (every %(minutes)s minutes)', when=polling.next_local.strftime('%H:%M'), minutes=polling.every_minutes) }}</dd>
+                    {% endif %}
+                </dl>
+                <form method="post" action="{{ url_for('integration_connections.poll_connection_now', connection_id=connection.id) }}" class="d-flex gap-2 flex-wrap align-items-center" data-poll-now>
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-sm btn-light border d-inline-flex align-items-center gap-1.5"
+                            {% if not polling.can_poll_now %}disabled title="{{ _("Polling is off or paused at the tracker's request; nothing can be read now.") }}"{% endif %}>{{ icon('refresh-cw', size=13, cls='text-muted') }} {{ _('Poll now') }}</button>
+                    <span class="text-muted">{{ _('Runs one poll of this connection now, within the same hourly budget, at most once a minute; audited.') }}</span>
+                </form>
+                {% endif %}
+                <div class="pt-2 border-top text-muted" data-tracker-sync-guide>{{ _('docs/tracker-sync.md has the guide: what is polled and how often, the hourly budget, pauses, what the bands and chips mean, and troubleshooting.') }}</div>
+            </div>
+        </div>
+        {% endif %}
+        {#- INTG-09 part D: the inbound webhook of this connection (routes/integration_connections._webhook_card; the
+            approved mock's Webhooks card). Two switches (D6): the installation's INTEGRATION_WEBHOOKS_ENABLED and this
+            connection's own; the card is locked while the first is off (K32 a). The secret is shown once, on the
+            response that made it; the page otherwise names only where it is stored. -#}
+        {% if webhook %}
+        {% set wk = webhook.kind %}
+        <div class="card" id="webhooks" data-webhook-card data-webhook-kind="{{ wk }}">
+            <div class="card-header d-flex align-items-center justify-content-between gap-2 flex-wrap">
+                <h2 class="h6 mb-0 d-flex align-items-center gap-2">{{ icon('radio', size=14, cls='text-primary') }} {{ _('Webhooks') }}</h2>
+                {% if wk == 'installation_off' %}{{ ui.chip(_('Off (installation)'), dot='var(--ink-4)') }}
+                {% elif wk == 'accepting' %}{{ ui.chip(_('Accepting'), dot='var(--ok)') }}
+                {% else %}{{ ui.chip(_('Off'), dot='var(--ink-4)') }}{% endif %}
+            </div>
+            <div class="card-body small d-flex flex-column gap-3">
+                {% if wk == 'installation_off' %}
+                <div class="d-flex gap-2 align-items-start rounded p-2" style="background: var(--surface-2); border: 1px solid var(--line);" data-webhook-locked>
+                    {{ icon('lock', size=14, cls='text-muted flex-shrink-0 mt-0.5') }}
+                    <div style="min-width: 0;">
+                        <div class="fw-semibold">{{ _('Inbound webhooks are off for this installation.') }}</div>
+                        <div class="text-muted mt-1">{% trans key=webhook.setting_key, path=webhook.path_template %}The switch <code lang="en">{{ key }}</code> (Integrations › Connected features › Inbound webhooks, administrators, confirmed) opens the path <code lang="en">{{ path }}</code> for every connection that asks for it. Opening an inbound path on production is a deployment decision: the dashboard must be reachable by the provider (gitlab.com, github.com, Atlassian, Azure DevOps IP ranges) or, for a self-managed GitLab, the GitLab administrator must allow webhooks to the local network. Until then this connection is read by polling only.{% endtrans %}</div>
+                    </div>
+                </div>
+                {% endif %}
+                {% if webhook.unsigned %}
+                <div class="d-flex gap-2 align-items-start rounded p-2" style="background: var(--surface-2); border: 1px solid var(--line);" data-webhook-unsigned>
+                    {{ icon('shield-alert', size=14, cls='text-warning flex-shrink-0 mt-0.5') }}
+                    <div style="min-width: 0;">
+                        <div class="fw-semibold">{{ _('Azure DevOps service hooks carry no signature.') }}</div>
+                        <div class="text-muted mt-1">{% trans %}The delivery is authenticated with HTTP basic authentication over HTTPS (user name <code lang="en">webhook</code>, the secret as the password). This is weaker than a signed delivery: polling is the recommended way to read Azure Boards. Turn webhooks on here only when the dashboard's address is HTTPS and reachable by Azure DevOps' IP ranges.{% endtrans %}</div>
+                    </div>
+                </div>
+                {% endif %}
+                {% if wk == 'jira_dc' %}
+                <div class="text-muted" data-webhook-refusal>{{ _("Jira Data Center's webhook secret support has not been confirmed on a real installation. Until it is, this connection is read by polling only; an unsigned webhook is accepted from Azure DevOps alone.") }}</div>
+                {% endif %}
+                <form method="post" action="{{ url_for('integration_connections.set_webhook', connection_id=connection.id) }}" data-webhook-switch>
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" role="switch" id="webhook-enabled" name="webhook_enabled" value="1"
+                               data-submit-on-change{% if webhook.enabled %} checked{% endif %}{% if not webhook.can_switch %} disabled{% endif %}>
+                        <label class="form-check-label" for="webhook-enabled">{% if webhook.unsigned %}{{ _('Accept webhooks from %(host)s (basic authentication)', host=webhook.host) }}{% else %}{{ _('Accept webhooks from %(host)s', host=webhook.host) }}{% endif %}</label>
+                    </div>
+                    {% if wk == 'no_secret' %}
+                    <div class="form-text">{{ _('Generate a secret first: a hook without one cannot verify a delivery.') }}</div>
+                    {% elif wk != 'installation_off' and wk != 'jira_dc' %}
+                    <div class="form-text">{% trans provider=webhook.provider_label %}Deliveries are verified with the secret below, recorded once per delivery id, answered within a second, and processed by the minute job. A webhook is a hint: the issue is read from {{ provider }} afterwards; nothing in the body is trusted.{% endtrans %}</div>
+                    {% endif %}
+                    <noscript><button type="submit" class="btn btn-sm btn-light border mt-2">{{ _('Save') }}</button></noscript>
+                </form>
+                {% if webhook_secret_once %}
+                <div class="alert alert-success d-flex align-items-start gap-2 mb-0 py-2" role="alert" data-webhook-secret-box>
+                    {{ icon('key-round', size=14, cls='flex-shrink-0 mt-0.5') }}
+                    <div style="min-width: 0;">
+                        <div class="fw-semibold">{{ _('Secret generated. Copy it now: it is not shown again.') }}</div>
+                        <div class="d-flex align-items-center gap-2 flex-wrap mt-1">
+                            <strong class="user-select-all font-monospace text-dark bg-warning-subtle px-2 py-1 border rounded text-nowrap" style="font-size: 12px;" data-webhook-secret-once>{{ webhook_secret_once }}</strong>
+                            <button type="button" class="btn btn-sm btn-light border d-inline-flex align-items-center gap-1.5" data-copy="{{ webhook_secret_once }}">{{ icon('copy', size=12, cls='text-muted') }} {{ _('Copy') }}</button>
+                        </div>
+                        <div class="text-muted mt-1">
+                            {% if connection.provider == 'gitlab' %}{% trans %}Paste it into GitLab's <strong>Secret token</strong> field (sent as <code lang="en">X-Gitlab-Token</code>). It is not a signing token: GitLab generates that one itself, and it goes into the signing-token field below.{% endtrans %}
+                            {% elif connection.provider == 'azure_devops' %}{{ _('Paste it into the service hook as the basic-authentication password; the user name is "webhook".') }}
+                            {% else %}{{ _('Paste it into the webhook\'s Secret field on the provider.') }}{% endif %}
+                            {{ _('Stored write-only as %(key)s; the audit log records ***.', key=webhook.secret_key_name) }}
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+                {% if webhook.url and wk != 'installation_off' %}
+                <div data-webhook-url>
+                    <div class="text-muted mb-1">{{ _('Webhook URL') }}</div>
+                    <div class="d-flex align-items-center gap-2 flex-wrap"><code lang="en" style="overflow-wrap: anywhere;">{{ webhook.url }}</code><button type="button" class="btn btn-sm btn-light border d-inline-flex align-items-center gap-1.5" data-copy="{{ webhook.url }}">{{ icon('copy', size=12, cls='text-muted') }} {{ _('Copy') }}</button></div>
+                    <div class="form-text">{{ _("The id is the connection's own random public id, not its number. An unknown id, a disabled connection or a disabled installation answers 404 alike.") }}</div>
+                </div>
+                {% endif %}
+                {% if wk not in ('jira_dc', 'installation_off') %}
+                <form method="post" action="{{ url_for('integration_connections.rotate_webhook_secret', connection_id=connection.id) }}" class="d-flex gap-2 flex-wrap align-items-center" data-webhook-secret-form{% if webhook.has_secret %} data-confirm-message="{{ _('Rotate the secret? The old one stops working at once; deliveries fail until the new one is pasted into the provider.') }}"{% endif %}>
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    {% if webhook.has_secret %}
+                    <button type="submit" class="btn btn-sm btn-light border d-inline-flex align-items-center gap-1.5">{{ icon('key-round', size=13, cls='text-muted') }} {{ _('Rotate secret') }}</button>
+                    <span class="text-muted">{{ _('The old secret stops working at once; deliveries fail until the new one is pasted.') }}{% if webhook.rotated_local %} {{ _('Last generated %(when)s.', when=webhook.rotated_local.strftime('%Y-%m-%d %H:%M')) }}{% endif %} <span lang="en">{{ webhook.secret_key_name }}</span></span>
+                    {% else %}
+                    <button type="submit" class="btn btn-sm btn-light border d-inline-flex align-items-center gap-1.5">{{ icon('key-round', size=13, cls='text-muted') }} {{ _('Generate secret') }}</button>
+                    <span class="text-muted">{{ _('Creates the URL and a secret shown once; stored write-only as %(key)s.', key=webhook.secret_key_name) }}</span>
+                    {% endif %}
+                </form>
+                {% endif %}
+                {#- INTG-09 follow-up: GitLab's signing token is generated by GitLab and pasted here (write-only; the page
+                    only says whether one is stored). Optional: the secret token above works without it. -#}
+                {% if webhook.signing and webhook.has_secret and wk != 'installation_off' %}
+                <form method="post" action="{{ url_for('integration_connections.save_webhook_signing_token', connection_id=connection.id) }}" class="d-flex flex-column gap-1" data-webhook-signing-form data-webhook-signing-token="{{ 'set' if webhook.signing.set else 'unset' }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <label class="text-muted" for="webhook-signing-token">{{ _('GitLab signing token (optional)') }}</label>
+                    <div class="d-flex gap-2 flex-wrap align-items-center">
+                        <input type="password" class="form-control form-control-sm font-monospace" style="max-width: 28rem;" id="webhook-signing-token" name="signing_token" autocomplete="off" spellcheck="false"
+                               placeholder="{% if webhook.signing.set %}{{ _('Stored; paste a new one to replace it') }}{% else %}{{ _('Paste the token GitLab generated') }}{% endif %}">
+                        <button type="submit" class="btn btn-sm btn-light border d-inline-flex align-items-center gap-1.5">{{ icon('key-round', size=13, cls='text-muted') }} {{ _('Save signing token') }}</button>
+                        {% if webhook.signing.set %}<button type="submit" name="clear" value="1" class="btn btn-sm btn-light border" data-confirm-message="{{ _('Remove the signing token? GitLab shows it only once: signed deliveries are refused until a new one is generated in GitLab and pasted here.') }}">{{ _('Remove') }}</button>{% endif %}
+                    </div>
+                    <div class="form-text">{% if webhook.signing.set %}{{ _('Stored.') }}{% else %}{{ _('Not set: a delivery GitLab signs is refused; the secret token works without it.') }}{% endif %} {% trans minutes=webhook.window_minutes, key=webhook.signing.key_name %}GitLab generates it (Settings › Webhooks › Generate signing token, shown once); this dashboard cannot make one. A delivery with <code lang="en">webhook-signature</code> is checked against it alone, with its timestamp within {{ minutes }} minutes of now. Stored write-only as <span lang="en">{{ key }}</span>; the audit log records ***.{% endtrans %}</div>
+                </form>
+                {% endif %}
+                <form method="post" action="{{ url_for('integration_connections.set_webhook_scan_trigger', connection_id=connection.id) }}" data-webhook-scan-switch>
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" role="switch" id="webhook-scan-trigger" name="webhook_scan_trigger" value="1"
+                               data-submit-on-change{% if webhook.scan_trigger %} checked{% endif %}{% if not webhook.can_switch %} disabled{% endif %}>
+                        <label class="form-check-label" for="webhook-scan-trigger">{{ _('Start a scan on push and tag events') }}</label>
+                    </div>
+                    <div class="form-text">{% trans n=webhook.scan.per_hour %}A push to a branch scans the Environments last scanned on that branch; a new tag scans the Environments last scanned on a tag, at that tag. Only Environments whose repository address is on this connection are scanned, from their own address; an Environment with a scan already queued or running is skipped. At most {{ n }} scans an hour; Manual scans must be on too (MANUAL_SCAN_ENABLED).{% endtrans %}</div>
+                    {% if webhook.scan_trigger and not webhook.scan.manual_scans_on %}
+                    <div class="form-text d-flex align-items-center gap-1.5" data-webhook-scan-off>{{ icon('circle-alert', size=12, cls='text-muted') }} {{ _('Manual scans are off for this installation: push and tag events are answered and skipped.') }}</div>
+                    {% endif %}
+                    {% if webhook.has_secret and wk != 'installation_off' %}
+                    <div class="form-text" data-webhook-last-scan>{% if webhook.scan.last %}{% trans when=webhook.scan.last.at.strftime('%Y-%m-%d %H:%M'), environment=webhook.scan.last.environment, ref=webhook.scan.last.ref, status=webhook.scan.last.status %}Last scan from a webhook: {{ environment }} at {{ ref }}, {{ when }} ({{ status }}).{% endtrans %} <a href="{{ url_for('manual_scans.job_detail', job_id=webhook.scan.last.job_id) }}">{{ _('Open the scan') }}</a>{% else %}{{ _('No scan from a webhook yet.') }}{% endif %} {{ _('%(num)s of %(n)s this hour.', num=webhook.scan.this_hour, n=webhook.scan.per_hour) }}</div>
+                    {% endif %}
+                </form>
+                {% if webhook.steps and wk not in ('installation_off', 'jira_dc') %}
+                <div data-webhook-steps>
+                    <div class="text-muted mb-2">{{ _('Set up in %(provider)s', provider=webhook.provider_label) }}</div>
+                    <div class="d-flex flex-column gap-1.5">
+                        {% for text in webhook.steps %}
+                        <div class="d-flex gap-2 align-items-start"><span class="integration-step-num rounded d-flex align-items-center justify-content-center text-primary fw-bold">{{ loop.index }}</span><span style="min-width: 0;">{{ text }}</span></div>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+                {% if webhook.has_secret and wk != 'installation_off' %}
+                <div data-webhook-deliveries>
+                    <div class="text-muted mb-1">{{ _('Deliveries') }}</div>
+                    <dl class="integration-kv mb-0">
+                        <dt>{{ _('Last delivery') }}</dt>
+                        <dd>{% if webhook.last %}{{ ui.chip(webhook.last.outcome_label, dot=('var(--ok)' if webhook.last.outcome in ('processed', 'queued') else 'var(--ink-4)')) }} <span class="text-muted">{{ webhook.last.at.strftime('%Y-%m-%d %H:%M:%S') }}{% if webhook.last.event %} · <code lang="en">{{ webhook.last.event }}</code>{% endif %}{% if webhook.last.detail %} · <span lang="en">{{ webhook.last.detail }}</span>{% endif %}</span>{% else %}<span class="text-muted">{{ _('None yet') }}</span>{% endif %}</dd>
+                        <dt>{{ _('Today (UTC)') }}</dt>
+                        <dd class="d-flex gap-1 flex-wrap" data-webhook-day>{{ ui.chip(_('%(num)s processed', num=webhook.day.processed), dot='var(--ok)') }} {{ ui.chip(_('%(num)s ignored', num=webhook.day.ignored), dot='var(--ink-4)') }} {{ ui.chip(_('%(num)s rejected', num=webhook.day.rejected), dot=('var(--sev-medium)' if webhook.day.rejected else 'var(--ink-4)')) }}</dd>
+                        <dt>{{ _('Ignored means') }}</dt>
+                        <dd>{{ _('an event for an issue the dashboard did not open, or an event type that is not read (comments, labels, pushes without the scan switch). Cheap: no request is made.') }}</dd>
+                        <dt>{{ _('Last rejection') }}</dt>
+                        <dd>{% if webhook.rejected %}<span class="text-muted">{{ webhook.rejected.at.strftime('%Y-%m-%d %H:%M:%S') }}</span> · {{ webhook.rejected.reason }}{% else %}<span class="text-muted">{{ _('— (a wrong or missing signature, a stale timestamp, a body over %(mib)s MiB, or more than %(n)s deliveries a minute from one address)', mib=webhook.max_mib, n=webhook.per_minute) }}</span>{% endif %}</dd>
+                    </dl>
+                </div>
+                {% endif %}
+                <div class="pt-2 border-top text-muted" data-tracker-sync-guide>{{ _('docs/tracker-sync.md has the guide: turning webhooks on, each provider\'s setup, what each answer means, rotation, the inbound network path and troubleshooting.') }}</div>
+            </div>
+        </div>
+        {% endif %}
+        {#- INTG-14 part B: what the token needs, from scopes.py; and how to create a GitLab token (the other providers have
+            their setup card below). -#}
+        {% for provider_name in token_checklists %}
+        {{ token_needs.token_card(provider_name, token_checklists[provider_name], values) }}
+        {% endfor %}
+        <div class="card" data-provider-only="gitlab" data-gitlab-setup{{ off(is_gitlab) }}>
+            <div class="card-header"><h2 class="h6 mb-0 d-flex align-items-center gap-2">{{ icon('circle-help', size=14, cls='text-primary') }} {{ _('Creating the token') }}</h2></div>
+            <div class="card-body small d-flex flex-column gap-2">
+                {% for text in [
+                    _('Group › Settings › Access tokens › Add new token: a group token reaches every project of the group. For one project use Project › Settings › Access tokens.'),
+                    _('Give it a name and an expiry date, choose the role Reporter and tick the scopes listed under "What this token needs".'),
+                    _('Create it and copy the token: GitLab shows it once. Paste it into the Credential field and choose PRIVATE-TOKEN.'),
+                    _('Save, then Test connection. Then Inventory › Repository discovery.'),
+                    _('On a self-managed GitLab the account also lists internal projects without being a member. To open issues in a project, add the account to it, or to its group, as Reporter.'),
+                ] %}
+                <div class="d-flex gap-2 align-items-start"><span class="integration-step-num rounded d-flex align-items-center justify-content-center text-primary fw-bold">{{ loop.index }}</span><span style="min-width: 0;">{{ text }}</span></div>
+                {% endfor %}
+                <div class="pt-2 border-top text-muted d-flex gap-2">{{ icon('eye-off', size=12, cls='flex-shrink-0 mt-1') }}<span>{{ _('Never paste a token anywhere but this form. The group and project paths are not secrets.') }}</span></div>
+            </div>
+        </div>
+        <div class="card" data-provider-only="github" data-github-app-setup{{ off(is_github) }}>
+            <div class="card-header"><h2 class="h6 mb-0 d-flex align-items-center gap-2">{{ icon('circle-help', size=14, cls='text-primary') }} {{ _('Creating the App on GitHub') }}</h2></div>
+            <div class="card-body small d-flex flex-column gap-2">
+                {% for text in [
+                    _('Settings › Developer settings › GitHub Apps › New GitHub App. Name it, point the homepage at anything, and turn Webhook › Active off.'),
+                    _('Repository permissions: the ones listed under "What this token needs". Nothing else.'),
+                    _('Create it, then Generate a private key. The .pem file downloads once: keep it on your disk and paste it into the private key field.'),
+                    _('Install App on the account or organization, only selected repositories. The installation page address ends in the Installation ID.'),
+                    _('On GitHub Enterprise Server the App is registered on your instance (an App from github.com cannot be installed there): docs/github-app-setup.md describes the manifest flow.'),
+                ] %}
+                <div class="d-flex gap-2 align-items-start"><span class="integration-step-num rounded d-flex align-items-center justify-content-center text-primary fw-bold">{{ loop.index }}</span><span style="min-width: 0;">{{ text }}</span></div>
+                {% endfor %}
+                <div class="pt-2 border-top text-muted d-flex gap-2">{{ icon('eye-off', size=12, cls='flex-shrink-0 mt-1') }}<span>{{ _("Never paste the key, a token or the App's client secret anywhere but this form. The App ID, the Client ID and the Installation ID are not secrets.") }}</span></div>
+            </div>
+        </div>
+        <div class="card" data-provider-only="azure_devops" data-ado-setup{{ off(is_ado) }}>
+            <div class="card-header"><h2 class="h6 mb-0 d-flex align-items-center gap-2">{{ icon('circle-help', size=14, cls='text-primary') }} {{ _('Adding the service principal to Azure DevOps') }}</h2></div>
+            <div class="card-body small d-flex flex-column gap-2">
+                {% for text in [
+                    _('Microsoft Entra admin center › App registrations › New registration. No redirect URI. Note the Application (client) ID and the Directory (tenant) ID.'),
+                    _('Certificates & secrets: upload a certificate (preferred) or create a client secret. Copy the secret value once; it is shown only when it is created.'),
+                    _('Azure DevOps › Organization settings › Users › Add users: the service principal by name, with the access level and the groups listed under "What this token needs", only in the projects to scan. No Entra application permissions are needed.'),
+                    _('Paste the tenant ID, the client ID and the secret (or the key and certificate) into this form, save, then Test connection.'),
+                    _("Azure DevOps Server: create a personal access token in the collection with the scopes listed under \"What this token needs\", keep IIS Basic Authentication off, and give this host's CA above."),
+                    _('docs/azure-devops-setup.md has the long form: permissions, Server versions, scans and what each test failure means.'),
+                ] %}
+                <div class="d-flex gap-2 align-items-start"><span class="integration-step-num rounded d-flex align-items-center justify-content-center text-primary fw-bold">{{ loop.index }}</span><span style="min-width: 0;">{{ text }}</span></div>
+                {% endfor %}
+                <div class="pt-2 border-top text-muted d-flex gap-2">{{ icon('eye-off', size=12, cls='flex-shrink-0 mt-1') }}<span>{{ _('Never paste the client secret, a certificate key, a personal access token or an access token anywhere but this form. The tenant ID, the client ID and the organization and collection names are not secrets.') }}</span></div>
+            </div>
+        </div>
+        {#- INTG-08 part A: how to create each Bitbucket token (the approved mock's "Creating the token" card). -#}
+        <div class="card" data-provider-only="bitbucket" data-bitbucket-setup{{ off(is_bitbucket) }}>
+            <div class="card-header"><h2 class="h6 mb-0 d-flex align-items-center gap-2">{{ icon('circle-help', size=14, cls='text-primary') }} {{ _('Creating the token') }}</h2></div>
+            <div class="card-body small d-flex flex-column gap-2">
+                {% for text in [
+                    _('Cloud, API token: id.atlassian.com › Security › API tokens › Create API token with scopes › product Bitbucket › the scopes listed under "What this token needs" › an expiry (at most one year). Copy it once.'),
+                    _('Cloud, access token: Workspace settings › Access tokens (Premium), Project settings › Access tokens (Premium) or Repository settings › Access tokens: the scopes listed under "What this token needs", an expiry date.'),
+                    _("Data Center: Project settings › HTTP access tokens, or your profile › HTTP access tokens, with the permissions listed under \"What this token needs\"; set an expiry. Paste this host's CA above when it is internal."),
+                    _('Paste the token into the form, save, then Test connection. Then Inventory › Repository discovery.'),
+                    _("Issues: bind a Jira connection in each project's settings; Bitbucket opens none."),
+                    _('docs/bitbucket-setup.md has the long form: the scopes each part needs, the access token levels, app passwords (gone since 2026-07-28), Data Center versions and context path, rate limits and what each test failure means.'),
+                ] %}
+                <div class="d-flex gap-2 align-items-start"><span class="integration-step-num rounded d-flex align-items-center justify-content-center text-primary fw-bold">{{ loop.index }}</span><span style="min-width: 0;">{{ text }}</span></div>
+                {% endfor %}
+                <div class="pt-2 border-top text-muted d-flex gap-2">{{ icon('eye-off', size=12, cls='flex-shrink-0 mt-1') }}<span>{{ _('Never paste a token anywhere but this form. The workspace, project keys and repository names are not secrets.') }}</span></div>
+            </div>
+        </div>
+        {#- INTG-06 part B (the approved mock's "Version policy" and "Before you connect" cards; K22 a). -#}
+        <div class="card" data-provider-only="jira" data-jira-version-policy{{ off(is_jira) }}>
+            <div class="card-header"><h2 class="h6 mb-0 d-flex align-items-center gap-2">{{ icon('badge-check', size=14, cls='text-primary') }} {{ _('Version policy') }}</h2></div>
+            <div class="card-body small d-flex flex-column gap-2">
+                <div class="table-responsive">
+                    <table class="table table-sm mb-0">
+                        <thead><tr><th scope="col">{{ _('Jira') }}</th><th scope="col">{{ _('Result') }}</th></tr></thead>
+                        <tbody>
+                            <tr><td class="text-nowrap">{{ _('Data Center below %(version)s', version='8.14') }}</td><td>{{ ui.chip(_('Refused'), dot='var(--sev-high)') }} <span class="text-muted">{{ _('no personal access tokens before 8.14') }}</span></td></tr>
+                            <tr><td class="text-nowrap">{{ '8.14 – 10.2' }}</td><td>{{ ui.chip(_('Warning'), dot='var(--sev-medium)') }} <span class="text-muted">{{ _('Atlassian support has ended or ends soon (the oldest supported release is 10.3)') }}</span></td></tr>
+                            <tr><td class="text-nowrap">{{ _('10.3 and later') }}</td><td>{{ ui.chip(_('OK'), dot='var(--ok)') }}</td></tr>
+                            <tr><td class="text-nowrap">{{ 'Jira Cloud' }}</td><td>{{ ui.chip(_('OK'), dot='var(--ok)') }} <span class="text-muted">{{ _('no version') }}</span></td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="text-muted">{% trans %}Read from <code>serverInfo</code> on every test, before the token is sent. The two thresholds are revised once a year against Atlassian's end-of-life table; Data Center itself reaches end of life on 2029-03-28.{% endtrans %}</div>
+            </div>
+        </div>
+        <div class="card" data-provider-only="jira" data-jira-setup{{ off(is_jira) }}>
+            <div class="card-header"><h2 class="h6 mb-0 d-flex align-items-center gap-2">{{ icon('circle-help', size=14, cls='text-primary') }} {{ _('Before you connect: the bot user') }}</h2></div>
+            <div class="card-body small d-flex flex-column gap-2">
+                {% for text in [
+                    _('Create a Jira user for the dashboard and add it to every project that will take findings.'),
+                    _('The permissions it needs in those projects: Browse projects, Create issues, Transition issues, Resolve issues (the resolution on closing), Edit issues (clearing the resolution on reopening), Assign issues, Add comments, Link issues (the link back to the finding) and, on Data Center, Schedule issues (the due date). A transition this user may not see is not offered by the API either.'),
+                    _('Jira Cloud: an API token of that account (Atlassian account settings › Security › API tokens). Jira Data Center: Profile › Personal Access Tokens › Create token, with a name and an expiry. Paste it into this form, save, then Test connection.'),
+                    _("Bind a project key to this connection in the project's settings; the workflow policy (which transition closes, which resolution, which required fields) is set there."),
+                    _('docs/jira-setup.md has the long form: the permissions, Cloud and Data Center tokens, scoped tokens and service accounts, the context path, the workflow policy, rate limits and what each test failure means.'),
+                ] %}
+                <div class="d-flex gap-2 align-items-start"><span class="integration-step-num rounded d-flex align-items-center justify-content-center text-primary fw-bold">{{ loop.index }}</span><span style="min-width: 0;">{{ text }}</span></div>
+                {% endfor %}
+                <div class="pt-2 border-top text-muted d-flex gap-2">{{ icon('eye-off', size=12, cls='flex-shrink-0 mt-1') }}<span>{{ _('Never paste a token anywhere but this form. The project keys and the user name are not secrets.') }}</span></div>
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-header"><h2 class="h6 mb-0 d-flex align-items-center gap-2">{{ icon('globe', size=14, cls='text-primary') }} {{ _('Network rules for this address') }}</h2></div>
+            <div class="card-body small d-flex flex-column gap-2">
+                <div class="d-flex gap-2">{{ icon('shield-check', size=14, cls='text-primary flex-shrink-0 mt-1') }}<span>{{ _('Checked when you save and when you test: https only; no login in the address; loopback, link-local (169.254.0.0/16, fe80::/10), cloud metadata, unspecified and multicast addresses are refused, after DNS resolution too. Private networks (10/8, 172.16/12, 192.168/16) are allowed.') }}</span></div>
+                <div class="d-flex gap-2">{{ icon('lock', size=14, cls='text-primary flex-shrink-0 mt-1') }}<span>{% trans %}TLS is always verified: the system CAs, <code>REQUESTS_CA_BUNDLE</code> if the deployment sets it, or the PEM above for this host.{% endtrans %}</span></div>
+                <div class="d-flex gap-2">{{ icon('server', size=14, cls='text-primary flex-shrink-0 mt-1') }}<span>{% trans %}Proxy: the pod's <code>HTTPS_PROXY</code> applies to this host unless it is listed in <code>NO_PROXY</code>. Redirects are not followed.{% endtrans %}</span></div>
+                <div class="d-flex gap-2" data-provider-only="azure_devops"{{ off(is_ado) }}>{{ icon('key-round', size=14, cls='text-primary flex-shrink-0 mt-1') }}<span>{% trans %}Requests go to this connection's address only, plus <code>login.microsoftonline.com</code> for a Microsoft Entra token. Addresses Azure DevOps returns in its answers are never followed with a credential, and a repository address must name this connection's organization or collection. The client secret and the certificate key never leave the application.{% endtrans %}</span></div>
+                <div class="d-flex gap-2" data-provider-only="bitbucket"{{ off(is_bitbucket) }}>{{ icon('key-round', size=14, cls='text-primary flex-shrink-0 mt-1') }}<span>{% trans %}Requests go to this connection's API address only (<code>api.bitbucket.org</code> for Cloud). Addresses Bitbucket returns in its answers (<code>links.html</code>, <code>links.clone</code>) are never followed with a token, and every repository address must name this connection's workspace or context path. Bitbucket Cloud allows about 1 000 repository requests an hour per token: the later steps pace themselves, and <code>X-RateLimit-NearLimit</code> pauses them.{% endtrans %}</span></div>
+                <div class="d-flex gap-2" data-provider-only="jira"{{ off(is_jira) }}>{{ icon('key-round', size=14, cls='text-primary flex-shrink-0 mt-1') }}<span>{% trans %}Every request goes to this connection's API address only; addresses Jira returns in its answers (<code>self</code> links, pagination) are never followed with the token. A Data Center inside your network: private addresses are allowed, the proxy comes from the pod, the corporate CA from this form.{% endtrans %}</span></div>
+                <div class="d-flex gap-2" data-provider-only="github"{{ off(is_github) }}>{{ icon('key-round', size=14, cls='text-primary flex-shrink-0 mt-1') }}<span>{{ _("Every request goes to this connection's API address only. Addresses GitHub returns in its answers are never followed with a token. The App's private key never leaves the application.") }}</span></div>
+                <div class="pt-2 border-top text-muted" data-provider-only="gitlab"{{ off(is_gitlab) }}>{% trans path='docs/deployment-network.md', url=url_for('config.connected_features') %}<code lang="en">{{ path }}</code> · <a href="{{ url }}">Connected features</a> shows this address under GitLab.{% endtrans %}</div>
+                <div class="pt-2 border-top text-muted" data-provider-only="github"{{ off(is_github) }}>{% trans path='docs/deployment-network.md', url=url_for('config.connected_features') %}<code lang="en">{{ path }}</code> · <a href="{{ url }}">Connected features</a> shows this connection's API address under GitHub (SCM).{% endtrans %}</div>
+                <div class="pt-2 border-top text-muted" data-provider-only="azure_devops"{{ off(is_ado) }}>{% trans path='docs/deployment-network.md', url=url_for('config.connected_features') %}<code lang="en">{{ path }}</code> · <a href="{{ url }}">Connected features</a> shows this connection's address under Azure DevOps (SCM), and <code>login.microsoftonline.com</code> when it uses Microsoft Entra.{% endtrans %}</div>
+                <div class="pt-2 border-top text-muted" data-provider-only="bitbucket"{{ off(is_bitbucket) }}>{% trans path='docs/deployment-network.md', url=url_for('config.connected_features') %}<code lang="en">{{ path }}</code> · <a href="{{ url }}">Connected features</a> shows this connection's API address under Bitbucket (SCM).{% endtrans %}</div>
+                <div class="pt-2 border-top text-muted" data-provider-only="jira"{{ off(is_jira) }}>{% trans path='docs/deployment-network.md', url=url_for('config.connected_features') %}<code lang="en">{{ path }}</code> · <a href="{{ url }}">Connected features</a> shows this connection's API address under Jira.{% endtrans %}</div>
+            </div>
+        </div>
+        {% if editing %}
+        <div class="card" data-used-by>
+            <div class="card-header"><h2 class="h6 mb-0 d-flex align-items-center gap-2">{{ icon('folder-git-2', size=14, cls='text-primary') }} {{ _('Used by') }}</h2></div>
+            <div class="card-body small">
+                <dl class="integration-kv mb-0">
+                    <dt>{{ _('Environments') }}</dt><dd>{{ ngettext('%(num)s, by repository host', '%(num)s, by repository host', environments) }}</dd>
+                    <dt>{{ _('Linked issues') }}</dt><dd>{{ linked_issues }}{% if linked_issues %} · {{ _('why Delete is off') }}{% endif %}</dd>
+                    <dt>{{ _('Audit') }}</dt><dd>{{ ngettext('%(num)s entry for this connection', '%(num)s entries for this connection', audit_entries) }}</dd>
+                </dl>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+

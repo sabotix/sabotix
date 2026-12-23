@@ -1,0 +1,74 @@
+{
+  "results": [
+    {
+      "source": {
+        "path": "/src/requirements.txt",
+        "type": "lockfile"
+      },
+      "packages": [
+        {
+          "package": {
+            "name": "examplelib",
+            "version": "1.0.0",
+            "ecosystem": "PyPI",
+            "purl": "pkg:pypi/examplelib@1.0.0"
+          },
+          "vulnerabilities": [
+            {
+              "id": "GHSA-dddd-eeee-ffff",
+              "aliases": [
+                "CVE-2024-44444"
+              ],
+              "summary": "Path traversal in examplelib",
+              "details": "Path traversal when extracting archives.",
+              "severity": [
+                {
+                  "type": "CVSS_V3",
+                  "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N"
+                }
+              ],
+              "database_specific": {
+                "severity": "HIGH",
+                "cwe_ids": [
+                  "CWE-22"
+                ]
+              },
+              "affected": [
+                {
+                  "ranges": [
+                    {
+                      "type": "ECOSYSTEM",
+                      "events": [
+                        {
+                          "introduced": "0"
+                        },
+                        {
+                          "fixed": "1.0.1"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "references": [
+                {
+                  "type": "ADVISORY",
+                  "url": "https://github.com/advisories/GHSA-dddd-eeee-ffff"
+                }
+              ]
+            },
+            {
+              "id": "PYSEC-2024-9999",
+              "aliases": [],
+              "summary": "Denial of service in examplelib",
+              "details": "Unbounded recursion.",
+              "database_specific": {
+                "severity": "MODERATE"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "id": 880001,
+  "node_id": "R_example",
+  "name": "payments-api",
+  "full_name": "octo-corp/payments-api",
+  "owner": {"login": "octo-corp", "id": 1001, "type": "Organization"},
+  "private": true,
+  "visibility": "private",
+  "archived": false,
+  "disabled": false,
+  "fork": false,
+  "html_url": "https://github.com/octo-corp/payments-api",
+  "clone_url": "https://github.com/octo-corp/payments-api.git",
+  "default_branch": "main",
+  "created_at": "2026-01-12T09:00:00Z",
+  "updated_at": "2026-10-01T09:00:00Z",
+  "pushed_at": "2026-10-01T09:00:00Z"
+}

@@ -1,0 +1,7 @@
+{#- RUNNER-01 part 3.2: under the DAST page's "cannot run" notice when the reason is that no scan runner takes DAST scans,
+    the way to the Runners page, for an administrator only (the page answers 403 to everyone else, so nobody else is
+    shown the way). `not_running` is the refusal of `dast_scan_service.not_running_reason`; a `direct` refusal has no `kind`. -#}
+{% from 'partials/icons.html' import icon %}
+{% if not_running.kind == 'no_dast_runner' and current_user.role == 'admin' %}
+<div><a class="d-inline-flex align-items-center gap-1" href="{{ url_for('scan_runners.list_runners') }}" data-runners-link>{{ icon('cpu', size=12) }} {{ _('Open Runners') }}</a></div>
+{% endif %}

@@ -1,0 +1,35 @@
+{#- DAST-20-B: Run scan's "Web address (DAST)" section: the saved DAST definitions this person may start (Q2: maintainer,
+    owner, admin, sec_admin), each with its environment and a link to its run page. `dast_choices` comes from
+    routes/manual_scans._dast_choices. -#}
+{% from 'partials/icons.html' import icon %}
+{% if dast_choices %}
+<div class="card border-0 shadow-sm mb-3" aria-labelledby="dastChoicesTitle" data-dast-choices>
+    <div class="card-header bg-white py-3 border-0">
+        <h6 class="fw-bold mb-0" id="dastChoicesTitle">{{ _('Web address (DAST)') }}</h6>
+        <div class="small text-muted">{{ _('Saved DAST scan definitions: ZAP scans their web address from the scan runner. No branch is asked.') }}</div>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+            <thead><tr>
+                <th scope="col">{{ _('Definition') }}</th>
+                <th scope="col">{{ _('Environment') }}</th>
+                <th scope="col">{{ _('Target') }}</th>
+                <th scope="col">{{ _('Mode') }}</th>
+                <th scope="col"><span class="visually-hidden">{{ _('Actions') }}</span></th>
+            </tr></thead>
+            <tbody>
+            {% for row in dast_choices %}
+            {% set options = row.definition.options or {} %}
+            <tr data-dast-definition="{{ row.definition.id }}">
+                <td class="small fw-semibold">{{ row.definition.name }}</td>
+                <td class="small">{{ row.portfolio_name }} → {{ row.project_name }} → {{ row.environment.name }}</td>
+                <td class="small font-monospace" lang="en">{{ options.get('target_url') or '' }}</td>
+                <td class="small">{% if options.get('mode') == 'active' %}<span class="text-danger fw-semibold">{{ _('Active') }}</span>{% else %}{{ _('Passive') }}{% endif %}</td>
+                <td class="text-end"><a class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1" href="{{ url_for('manual_scans.run_dast_form', definition_id=row.definition.id) }}">{{ icon('zap', 13) }} {{ _('Run now') }}</a></td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}

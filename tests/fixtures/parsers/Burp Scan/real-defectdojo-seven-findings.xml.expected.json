@@ -1,0 +1,136 @@
+{
+  "source": "https://github.com/DefectDojo/django-DefectDojo/blob/8b12d80ae30904fed44f5a84ff71f28da14bebaf/unittests/scans/burp/seven_findings.xml",
+  "license": "BSD-3-Clause (DefectDojo)",
+  "retrieved": "2026-09-29",
+  "checked": "Count and severity distribution re-derived from the raw report by a separate reader that does not use services/parsers (the tool's own severity field: riskcode, severity attribute, CVSS score, ...), and the values DefectDojo's unit test asserts for this file compared field by field. 2026-09-29, ea.",
+  "defectdojo": {
+    "test": "https://github.com/DefectDojo/django-DefectDojo/blob/8b12d80ae30904fed44f5a84ff71f28da14bebaf/unittests/tools/test_burp_parser.py",
+    "count": 7,
+    "notes": [
+      "16 against 7: the file has 16 <issue>s of 7 issue types. DefectDojo merges on type + name and lists the locations as endpoints; we keep one finding per host + location (PARSE-03), so SQL injection in three parameters is three findings.",
+      "Checked: \"Frameable response (potential Clickjacking)\" Info, as DefectDojo."
+    ]
+  },
+  "parser_key": "Burp Scan",
+  "format_valid": true,
+  "scan_complete": null,
+  "count": 16,
+  "severities": {
+    "High": 5,
+    "Low": 2,
+    "Info": 9
+  },
+  "uids_sha256": "612325fade16680bfa9a131aaed458092345d5ea93a7611584f19e1c7c9a5c33",
+  "first_findings_by_uid": [
+    {
+      "unique_id_from_tool": "1049088|http://bwa|/bodgeit/basket.jsp [b_id cookie]",
+      "title": "SQL injection",
+      "severity": "High",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "http://bwa/bodgeit/basket.jsp",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "1049088|http://bwa|/bodgeit/login.jsp [password parameter]",
+      "title": "SQL injection",
+      "severity": "High",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "http://bwa/bodgeit/login.jsp",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "1049088|http://bwa|/bodgeit/login.jsp [username parameter]",
+      "title": "SQL injection",
+      "severity": "High",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "http://bwa/bodgeit/login.jsp",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "2097920|http://bwa|/bodgeit/search.jsp [q parameter]",
+      "title": "Cross-site scripting (reflected)",
+      "severity": "High",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "http://bwa/bodgeit/search.jsp",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "3145984|http://bwa|/bodgeit/login.jsp",
+      "title": "Cleartext submission of password",
+      "severity": "High",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "http://bwa/bodgeit/login.jsp",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "5244416|http://bwa|/bodgeit/",
+      "title": "Cookie without HttpOnly flag set",
+      "severity": "Low",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "http://bwa/bodgeit",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "5244928|http://bwa|/bodgeit/login.jsp",
+      "title": "Password field with autocomplete enabled",
+      "severity": "Low",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "http://bwa/bodgeit/login.jsp",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "5245344|http://bwa|/bodgeit/",
+      "title": "Frameable response (potential Clickjacking)",
+      "severity": "Info",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "http://bwa/bodgeit",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "5245344|http://bwa|/bodgeit/product.jsp",
+      "title": "Frameable response (potential Clickjacking)",
+      "severity": "Info",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "http://bwa/bodgeit/product.jsp",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "5245344|http://bwa|/bodgeit/search.jsp",
+      "title": "Frameable response (potential Clickjacking)",
+      "severity": "Info",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "http://bwa/bodgeit/search.jsp",
+      "line": null
+    }
+  ]
+}

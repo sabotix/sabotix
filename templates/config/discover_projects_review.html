@@ -1,0 +1,184 @@
+{% extends "base.html" %}
+{% from 'partials/icons.html' import icon %}
+{% import 'partials/components.html' as ui %}
+{% import 'config/_discovery.html' as disc %}
+
+{% block title %}{{ _('Review repository import') }} | {{ site_name }}{% endblock %}
+
+{% block content %}
+<a href="{{ url_for('config.discover_projects', connection=connection_key) }}" class="btn btn-sm btn-outline-secondary rounded-pill px-3 mb-3">
+    {{ icon('arrow-left', size=13, cls='me-1') }} {{ _('Back to the repository list') }}
+</a>
+{{ ui.page_head(_('Review repository import'),
+                subtitle=_('The defaults are the names the repository\'s CI sends, so its uploads land in these projects. Nothing is written until you import.')) }}
+
+{% if error %}
+<div class="alert alert-danger py-2" role="alert" data-discovery-error>{{ icon('circle-alert', size=14, cls='me-1') }} {{ error }}</div>
+{% endif %}
+
+{#- UX-1 D3: the failing rows as in-page anchors, so a long batch does not hide the red line below the fold. A repository
+    left out (`skip_<id>`) is not validated and never fails the batch. The summary is `status_band`
+    with its danger tone; `data-error-summary` is kept through `attrs`. -#}
+{% set failing = rows|selectattr('errors')|rejectattr('skipped')|list %}
+{% if failing %}
+{% set summary = ngettext('%(num)s repository needs a change before the import can run:', '%(num)s repositories need a change before the import can run:', failing|length, num=failing|length) %}
+{% call ui.status_band(summary, tone='danger', kind='discovery-errors', attrs='data-error-summary') %}
+<ul class="mb-1 mt-1 ps-4 small">
+    {#- loop.index must count every row (it is the card's anchor), so the filter is an `if`, not a loop filter. -#}
+    {% for row in rows %}{% if row.errors and not row.skipped %}
+    <li><a href="#discovery-row-{{ loop.index }}" class="fw-semibold" data-error-link>{{ row.repo.full_path }}</a> <span class="text-muted">{{ row.errors[0] }}</span></li>
+    {% endif %}{% endfor %}
+</ul>
+<div class="small">{{ _('Fix a row, or tick "Leave this repository out of this import" on it: the rest is still imported in one transaction.') }}</div>
+{% endcall %}
+{% endif %}
+
+<form method="POST" action="{{ url_for('config.discover_projects') }}" data-discovery-review>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="step" value="import">
+    {% if connection_key %}<input type="hidden" name="connection" value="{{ connection_key }}">{% endif %}
+    {% for row in rows %}
+    {% set gid = row.gitlab_id %}
+    {% set row_no = loop.index %}
+    <input type="hidden" name="project_ids" value="{{ gid }}">
+    <div class="card mb-3{% if row.skipped %} opacity-50{% endif %}" id="discovery-row-{{ row_no }}" data-discovery-row="{{ gid }}" data-provider="{{ row.provider }}">
+        <div class="card-body">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                <div style="min-width: 0;">
+                    <div class="fw-semibold d-flex align-items-center gap-2">{{ disc.provider_icon(row.provider) }}<span class="text-nowrap">{{ row.repo.full_path }}</span></div>
+                    <div class="text-muted small text-break" data-scm-uri>{{ row.web_url or '—' }}</div>
+                </div>
+                <div class="d-flex flex-wrap gap-1" data-visibility="{{ row.repo.visibility or '' }}">
+                    {{ disc.visibility_chips(row.repo) }}
+                    {{ disc.role_chip(row.role) }}
+                    {% if row.provider == 'bitbucket' %}{{ ui.chip(_('Project: %(name)s', name=row.repo.namespace ~ (' (' ~ row.repo.project_key ~ ')' if row.repo.project_key else ''))) }}{% if row.repo.personal %}{{ ui.chip(_('Personal repository'), dot='var(--ink-4)') }}{% endif %}{% endif %}
+                    {% if row.project is not none %}{{ ui.chip(_('Will be added to the existing project'), dot='var(--accent)') }}{% endif %}
+                    {% if row.environment is not none %}{{ ui.chip(_('Environment exists')) }}{% endif %}
+                    {% if row.repo.default_branch %}{{ ui.chip(_('Branch: %(branch)s', branch=row.repo.default_branch)) }}{% endif %}
+                </div>
+            </div>
+            <div class="form-check mb-3">
+                <input class="form-check-input" type="checkbox" id="skip_{{ gid }}" name="skip_{{ gid }}" value="1" data-skip-row {% if row.skipped %}checked{% endif %}>
+                <label class="form-check-label small" for="skip_{{ gid }}">{{ _('Leave this repository out of this import') }}</label>
+            </div>
+            {% if row.role %}
+            {#- UX-5 D7: the role line is a status band (info for a Reporter, whose access is enough, warning otherwise). -#}
+            {{ ui.status_band(row.role.line, tone=('info' if row.role.reporter else 'warning'), kind='role', attrs='data-role-line') }}
+            {% endif %}
+            {% if row.renamed_from and row.renamed_from != row.web_url %}
+            <div class="mb-3 small text-muted" data-renamed-from>{{ icon('info', size=13, cls='me-1') }}{{ _('Matched by repository id: an environment already points at its old address, %(uri)s.', uri=row.renamed_from) }}</div>
+            {% endif %}
+
+            <div class="row g-3">
+                <div class="col-12 col-lg-4">
+                    {#- SELECTOR-STD-01 P10 (A7): ui.scope_select over options_for(user, 'manage'), in the partial. -#}
+                    {% include 'config/partials/discovery_product_select.html' %}
+                    {#- UX-1 D2: the name box exists only for "New product…"; hidden otherwise, and then never required. -#}
+                    <div data-new-portfolio-box {% if row.portfolio_choice != new_portfolio %}hidden{% endif %}>
+                        <label class="form-label small text-muted mt-2 mb-1" for="portfolio_name_{{ gid }}">{{ _('New product name') }}</label>
+                        <input class="form-control form-control-sm" id="portfolio_name_{{ gid }}" name="portfolio_name_{{ gid }}" value="{{ row.portfolio_name }}" maxlength="255" {% if row.portfolio_choice == new_portfolio %}required{% endif %}>
+                    </div>
+                </div>
+                <div class="col-12 col-md-6 col-lg-4">
+                    <label class="form-label small fw-semibold" for="project_{{ gid }}">{{ _('Project name') }}</label>
+                    <input class="form-control form-control-sm" id="project_{{ gid }}" name="project_{{ gid }}" value="{{ row.project_name }}" maxlength="255" data-required required>
+                </div>
+                <div class="col-12 col-md-6 col-lg-4">
+                    <label class="form-label small fw-semibold" for="environment_{{ gid }}">{{ _('Environment name') }}</label>
+                    {#- UX-1 D1: a free text box (a new name is allowed) with the project's own Environments as suggestions. The
+                        value stays what the CI template sends ("Development") unless this repository's own environment
+                        was found. -#}
+                    <input class="form-control form-control-sm" id="environment_{{ gid }}" name="environment_{{ gid }}" value="{{ row.environment_name }}" maxlength="255"
+                           list="environment-choices-{{ row_no }}" data-combobox aria-describedby="environment-help-{{ row_no }}" autocomplete="off" data-required required>
+                    <datalist id="environment-choices-{{ row_no }}" data-environment-choices>
+                        {% for name in row.environment_choices %}<option value="{{ name }}"></option>{% endfor %}
+                    </datalist>
+                    <div class="form-text small" id="environment-help-{{ row_no }}">{{ _('The CI job sends this name; a different name here needs the same change in the job.') }}</div>
+                </div>
+            </div>
+
+            {% if row.scm_differs %}
+            <div class="mt-3 p-2 rounded small" style="background: var(--sunken);" data-scm-differs>
+                <div>{{ _('Current SCM URI: %(uri)s', uri=row.scm_current) }}</div>
+                <div>{{ _('%(provider)s says: %(uri)s', provider=row.provider_label, uri=row.web_url) }}</div>
+                <div class="form-check mt-1">
+                    <input class="form-check-input" type="checkbox" id="update_scm_{{ gid }}" name="update_scm_{{ gid }}" value="1" {% if row.update_scm %}checked{% endif %}>
+                    <label class="form-check-label" for="update_scm_{{ gid }}">{{ _('Update the SCM URI to the %(provider)s address', provider=row.provider_label) }}</label>
+                </div>
+            </div>
+            {% endif %}
+
+            {% if row.provider == 'gitlab' %}
+            <div class="mt-3 small text-muted" data-ci-identity>
+                {{ _('CI template sends: product %(product)s, project %(project)s, environment %(environment)s',
+                     product=row.ci.portfolio, project=row.ci.project, environment=row.ci.environment) }}
+            </div>
+            {% else %}
+            <div class="mt-3 small text-muted" data-ci-identity>
+                {% if row.provider == 'bitbucket' %}
+                {{ _('Suggested from the Bitbucket project name and project-repository, the way the CI integration names them (not from the workspace: one workspace holds every project): product %(product)s, project %(project)s, environment %(environment)s',
+                     product=row.ci.portfolio, project=row.ci.project, environment=row.ci.environment) }}
+                {% elif row.provider == 'azure_devops' %}
+                {{ _('Suggested from the Azure DevOps project and project-repository, the way the CI integration names them: product %(product)s, project %(project)s, environment %(environment)s',
+                     product=row.ci.portfolio, project=row.ci.project, environment=row.ci.environment) }}
+                {% else %}
+                {{ _('Suggested from the owner and owner-repo, the way the CI integration names them: product %(product)s, project %(project)s, environment %(environment)s',
+                     product=row.ci.portfolio, project=row.ci.project, environment=row.ci.environment) }}
+                {% endif %}
+            </div>
+            <div class="mt-1 small text-muted" data-cigen-note>{{ icon('info', size=13, cls='me-1') }}{% if row.provider == 'bitbucket' %}{{ _('Pick this Project in the CI integration wizard; a Bitbucket Pipelines template comes with INTG-11.') }}{% else %}{{ _('Pick this Project in the CI integration wizard; its job carries these names as fixed values.') }}{% endif %}</div>
+            {% endif %}
+
+            {#- UX-5 D7: a row's refusals and warnings use the status band, not hand-coloured lines. -#}
+            {% for msg in row.errors %}
+            {{ ui.status_band(msg, tone='danger', kind='row-error', attrs='data-row-error') }}
+            {% endfor %}
+            {% for msg in row.warnings %}
+            {{ ui.status_band(msg, tone='warning', kind='row-warning', attrs='data-row-warning') }}
+            {% endfor %}
+        </div>
+    </div>
+    {% endfor %}
+    <div class="d-flex flex-wrap align-items-center justify-content-end gap-3 mb-4">
+        <span class="small text-muted" role="status" aria-live="polite" data-import-count
+              data-import-template="{{ _('%(num)s of %(total)s will be imported', num='__N__', total='__T__') }}">{{ _('%(num)s of %(total)s will be imported', num=rows|rejectattr('skipped')|list|length, total=rows|length) }}</span>
+        <button type="submit" class="btn btn-primary">{{ icon('check', size=14, cls='me-1') }} {{ _('Import the repositories that are not left out') }}</button>
+    </div>
+</form>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+    // UX-1 D2/D3: the new-product name box follows the Product choice, and a repository left out stops being required.
+    const form = document.querySelector('[data-discovery-review]');
+    if (!form) return;
+    const counter = form.querySelector('[data-import-count]');
+    const cards = Array.from(form.querySelectorAll('[data-discovery-row]'));
+    const syncRow = (card) => {
+        const skip = card.querySelector('[data-skip-row]').checked;
+        const select = card.querySelector('[data-portfolio-select]');
+        const box = card.querySelector('[data-new-portfolio-box]');
+        const isNew = select.value === select.dataset.newPortfolio;
+        box.hidden = !isNew;
+        box.querySelector('input').required = isNew && !skip;
+        card.querySelectorAll('[data-required]').forEach((el) => { el.required = !skip; });
+        // The Product control is a native select, or a text box with suggestions that drives the (then hidden) select.
+        const productField = card.querySelector('.scope-select-input') || select;
+        productField.required = !skip;
+        card.classList.toggle('opacity-50', skip);
+    };
+    const syncAll = () => {
+        cards.forEach(syncRow);
+        if (counter) {
+            const left = cards.filter((c) => !c.querySelector('[data-skip-row]').checked).length;
+            counter.textContent = counter.dataset.importTemplate.replace('__N__', String(left)).replace('__T__', String(cards.length));
+        }
+    };
+    form.addEventListener('change', (event) => {
+        if (event.target.matches('[data-skip-row], [data-portfolio-select]')) syncAll();
+    });
+    syncAll();
+})();
+</script>
+{% endblock %}

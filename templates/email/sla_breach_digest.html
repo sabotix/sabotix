@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f4f4f4;
+            margin: 0;
+            padding: 20px;
+            -webkit-font-smoothing: antialiased;
+        }
+        .container {
+            max-width: 650px;
+            margin: 0 auto;
+            background-color: #1a1a1a;
+            border: 1px solid #333;
+            border-radius: 8px;
+            overflow: hidden;
+            color: #ffffff;
+        }
+        .header {
+            padding: 30px;
+            border-bottom: 2px solid #dc3545; /* Red for SLA breaches */
+        }
+        .header h2 {
+            margin: 0;
+            color: #dc3545;
+            font-size: 24px;
+            font-weight: bold;
+        }
+        .content {
+            padding: 35px;
+        }
+        .alert-box {
+            background: #222222;
+            border: 1px solid #444444;
+            color: #dc3545;
+            padding: 20px;
+            margin-bottom: 30px;
+            border-radius: 8px;
+            font-size: 15px;
+            line-height: 1.6;
+        }
+        .project-name {
+            color: #ffffff;
+            font-weight: 800;
+            display: block;
+            font-size: 20px;
+            margin-top: 8px;
+        }
+        .table-container {
+            width: 100%;
+            margin-bottom: 30px;
+            overflow-x: auto;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 14px;
+        }
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #333;
+        }
+        th {
+            color: #888888;
+            text-transform: uppercase;
+            font-size: 10px;
+            letter-spacing: 1px;
+            background: #222222;
+        }
+        .badge-sev {
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-weight: bold;
+            font-size: 11px;
+            text-transform: uppercase;
+        }
+        .sev-critical { background-color: #b91c1c; color: #fff; }
+        .sev-high { background-color: #b45309; color: #fff; }
+        .sev-medium { background-color: #0369a1; color: #fff; }
+        .sev-low { background-color: #4b5563; color: #fff; }
+        
+        .btn-container {
+            text-align: center;
+            margin: 30px 0;
+        }
+        .btn {
+            display: inline-block;
+            background: #dc3545;
+            color: #ffffff !important;
+            padding: 12px 30px;
+            text-decoration: none;
+            border-radius: 4px;
+            font-weight: bold;
+        }
+        .footer {
+            padding: 30px;
+            border-top: 1px solid #333;
+            font-size: 12px;
+            color: #888;
+        }
+        .recipient-tag {
+            display: inline-block;
+            background: #222222;
+            padding: 4px 10px;
+            border-radius: 4px;
+            margin-right: 8px;
+            margin-bottom: 8px;
+            color: #888888;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h2>{{ _('SLA Breach Daily Digest') }}</h2>
+        </div>
+        <div class="content">
+            <div class="alert-box">
+                {% trans %}<strong>URGENT:</strong> The following project has unresolved security findings that have breached remediation SLA periods.{% endtrans %}
+                <span class="project-name">{{ product_name }}</span>
+            </div>
+
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>{{ _('Severity')|upper_locale }}</th>
+                            <th>{{ _('Finding Title')|upper_locale }}</th>
+                            <th>{{ _('SLA Expiry')|upper_locale }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for f in breaches %}
+                        <tr>
+                            <td>
+                                <span class="badge-sev {% if f.severity == 'Critical' %}sev-critical{% elif f.severity == 'High' %}sev-high{% elif f.severity == 'Medium' %}sev-medium{% else %}sev-low{% endif %}">
+                                    {{ f.severity|enum_label('severity')|upper_locale }}
+                                </span>
+                            </td>
+                            <td style="color: #fff; font-weight: 600;">{{ f.title | truncate(40) }}</td>
+                            <td style="color: #ccc;">{{ f.sla_expiration_date|ldate('yMMMd') if f.sla_expiration_date else _('N/A') }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <p style="font-size: 15px; line-height: 1.6; color: #ccc;">
+                {{ _('Please address these lifecycle delays immediately to maintain acceptable risk metrics. Remediate the vulnerabilities or submit valid Risk Acceptance justifications.') }}
+            </p>
+
+            <div class="btn-container">
+                <a href="{{ dashboard_url }}/project/{{ product_id }}" class="btn">{{ _('View Project Dashboard') }}</a>
+            </div>
+        </div>
+        <div class="footer">
+            <div style="margin-bottom: 10px; font-weight: bold; color: #888; text-transform: uppercase; font-size: 10px;">{{ _('Recipients')|upper_locale }}</div>
+            <div style="margin-bottom: 20px;">
+                {% for u in users %}
+                <span class="recipient-tag"><strong>{{ u.name }}</strong> ({{ u.role|enum_label('recipient_role') }})</span>
+                {% endfor %}
+            </div>
+            <p>{% trans site=site_name %}This is an automated security governance digest from {{ site }}.{% endtrans %}</p>
+        </div>
+    </div>
+</body>
+</html>

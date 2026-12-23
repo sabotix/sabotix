@@ -1,0 +1,547 @@
+{% extends "base.html" %}
+{% from 'partials/icons.html' import icon %}
+{% import 'partials/components.html' as ui %}
+
+{% block title %}{{ _('Vuln intelligence') }} | {{ site_name }}{% endblock %}
+
+{% block content %}
+{% set head_sub %}{% trans %}EPSS exploit-probability scores and the CISA Known Exploited Vulnerabilities catalog feed the "exploitability" component of the priority score. Both are optional — unused, the score simply doesn't include that signal.{% endtrans %}{% endset %}
+{{ ui.page_head(_('Vuln intelligence'), subtitle=head_sub) }}
+
+{# SET-02 groups B and A, each section its own form. The daily-fetch switch (first row of the feeds section) and the
+   No-Fix switch (first row of the No-Fix section) used to be a card of their own with one form that wrote both keys
+   on every save; they save like every other field here now: changed fields only, one audit row per key. #}
+{% for registry_section, registry_title, registry_template in registry_sections %}
+{% include registry_template %}
+{% endfor %}
+
+<div class="row g-4">
+    <div class="col-lg-4 col-md-6">
+        <div class="card border-0 shadow-sm bg-glass h-100">
+            <div class="card-body p-4">
+                <h5 class="fw-bold text-body mb-2">{{ icon('chart-line', size=16, cls='text-info me-2') }} {{ _('EPSS Scores') }}</h5>
+                <p class="text-muted small mb-3">
+                    {% trans %}Download <code>epss_scores-current.csv.gz</code> from <span class="text-muted">epss.empiricalsecurity.com</span> and upload it here.{% endtrans %}
+                </p>
+                {% if last_epss %}
+                <p class="small mb-3">
+                    {% trans time=last_epss.created_at|ldate('yMMMdHm') %}Last update: <strong>{{ time }} UTC</strong>{% endtrans %}
+                    ({{ last_epss.mode }}{% if last_epss.uploaded_by %}, {{ _('by %(name)s', name=last_epss.uploaded_by.first_name ~ ' ' ~ last_epss.uploaded_by.last_name) }}{% endif %})
+                    — {{ ngettext('%(num)s CVE.', '%(num)s CVEs.', last_epss.record_count or 0) }}
+                </p>
+                {% else %}
+                <p class="small text-muted mb-3">{{ _('Never updated.') }}</p>
+                {% endif %}
+                <form action="{{ url_for('config.config_vuln_intel') }}" method="POST" enctype="multipart/form-data" class="mb-3">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="action" value="upload_epss">
+                    <input type="file" class="form-control mb-3" name="epss_file" accept=".csv,.gz" required>
+                    <button type="submit" class="btn btn-outline-primary fw-bold rounded-pill px-4">
+                        {{ icon('upload', size=14, cls='me-2') }} {{ _('Upload EPSS File') }}
+                    </button>
+                </form>
+                <form action="{{ url_for('config.config_vuln_intel') }}" method="POST">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="action" value="fetch_now_epss">
+                    <button type="submit" class="btn btn-primary fw-bold rounded-pill px-4" title="{{ _('Downloads the current EPSS bulk file directly, without waiting for the daily fetch — requires outbound internet access') }}">
+                        {{ icon('zap', size=14, cls='me-2') }} {{ _('Fetch Now') }}
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4 col-md-6">
+        <div class="card border-0 shadow-sm bg-glass h-100">
+            <div class="card-body p-4">
+                <h5 class="fw-bold text-body mb-2">{{ icon('triangle-alert', size=16, cls='text-danger me-2') }} {{ _('CISA KEV Catalog') }}</h5>
+                <p class="text-muted small mb-3">
+                    {% trans %}Download <code>known_exploited_vulnerabilities.json</code> from <span class="text-muted">cisa.gov</span> and upload it here.{% endtrans %}
+                </p>
+                {% if last_kev %}
+                <p class="small mb-3">
+                    {% trans time=last_kev.created_at|ldate('yMMMdHm') %}Last update: <strong>{{ time }} UTC</strong>{% endtrans %}
+                    ({{ last_kev.mode }}{% if last_kev.uploaded_by %}, {{ _('by %(name)s', name=last_kev.uploaded_by.first_name ~ ' ' ~ last_kev.uploaded_by.last_name) }}{% endif %})
+                    — {{ ngettext('%(num)s CVE.', '%(num)s CVEs.', last_kev.record_count or 0) }}
+                </p>
+                {% else %}
+                <p class="small text-muted mb-3">{{ _('Never updated.') }}</p>
+                {% endif %}
+                <form action="{{ url_for('config.config_vuln_intel') }}" method="POST" enctype="multipart/form-data" class="mb-3">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="action" value="upload_kev">
+                    <input type="file" class="form-control mb-3" name="kev_file" accept=".json" required>
+                    <button type="submit" class="btn btn-outline-danger fw-bold rounded-pill px-4">
+                        {{ icon('upload', size=14, cls='me-2') }} {{ _('Upload KEV File') }}
+                    </button>
+                </form>
+                <form action="{{ url_for('config.config_vuln_intel') }}" method="POST">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="action" value="fetch_now_kev">
+                    <button type="submit" class="btn btn-danger fw-bold rounded-pill px-4" title="{{ _('Downloads the current CISA KEV catalog directly, without waiting for the daily fetch — requires outbound internet access') }}">
+                        {{ icon('zap', size=14, cls='me-2') }} {{ _('Fetch Now') }}
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4 col-md-12">
+        <div class="card border-0 shadow-sm bg-glass h-100" data-moved-note="advisory">
+            <div class="card-body p-4">
+                <h5 class="fw-bold text-body mb-2">{{ icon('shield-check', size=16, cls='text-success me-2') }} {{ _('OSV & GitHub Advisory') }}</h5>
+                <p class="text-muted small mb-3">{{ _('The advisory data (daily sync, ecosystems, upload and fetch), the package content check and the AI review lookup are on the Advisory tab.') }}</p>
+                <a class="btn btn-outline-success fw-bold rounded-pill px-4" href="{{ url_for('config.settings', category='advisory') }}">{{ icon('arrow-right', size=14, cls='me-2') }}{{ _('Open the Advisory tab') }}</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+{#- INT-02 part 4: the signed intel feed. `intel_feed` is routes/config.py::_intel_feed_card(): the state from
+    services/intel_feed_service.feed_status(), the section rows in apply order, and whether any feed key is installed.
+    `intel_feed.shown` (ONBOARD-01 S5) is false where the feed cannot matter: then there is no card. -#}
+{% set feed = intel_feed.status %}
+{% set applied = feed.applied if feed else None %}
+{% set running = feed.running if feed else None %}
+{% set failure = feed.last_failure if feed else None %}
+{% set run_labels = {'success': _('Applied'), 'partial': _('Partly applied'), 'failed': _('Failed'), 'running': _('Applying')} %}
+{% set run_dots = {'success': 'var(--ok)', 'partial': 'var(--sev-medium)', 'failed': 'var(--sev-critical)', 'running': 'var(--accent)'} %}
+{% set section_state_labels = {'applied': _('Applied'), 'skipped': _('Skipped'), 'failed': _('Failed'), 'recorded': _('Recorded')} %}
+{% set section_state_dots = {'applied': 'var(--ok)', 'skipped': 'var(--ink-4)', 'failed': 'var(--sev-critical)', 'recorded': 'var(--ink-3)'} %}
+{% set skip_reasons = {'unchanged': _('unchanged since the last package'), 'not_selected': _('ecosystem not selected here'), 'unknown_section': _('unknown to this version')} %}
+{#- INT-03 part 7: the licence and download sections. `intel_feed.licence` and `intel_feed.download` are
+    services/intel_feed_card_service.build(): raw states and datetimes, plus the sentences it writes (one per reason;
+    never a stored error text, a key or a 402's free text). The chips' words and colours are here. -#}
+{% set licence = intel_feed.licence %}
+{% set download = intel_feed.download %}
+{% set licence_labels = {'active': _('Active'), 'inactive': _('Not active'), 'invalid': _('Cannot be verified'), 'not_yet_valid': _('Not valid yet'), 'expired': _('Expired')} %}
+{% set licence_dots = {'active': 'var(--ok)', 'inactive': 'var(--sev-critical)', 'invalid': 'var(--sev-critical)', 'not_yet_valid': 'var(--sev-medium)', 'expired': 'var(--sev-critical)'} %}
+{% set check_labels = {'running': _('Running'), 'up_to_date': _('Up to date'), 'applied': _('Applied'), 'partial': _('Partly applied'), 'failed': _('Failed'), 'licence_inactive': _('Licence not active'), 'skipped': _('Skipped')} %}
+{% set check_dots = {'running': 'var(--accent)', 'up_to_date': 'var(--ok)', 'applied': 'var(--ok)', 'partial': 'var(--sev-medium)', 'failed': 'var(--sev-critical)', 'licence_inactive': 'var(--sev-high)', 'skipped': 'var(--ink-4)'} %}
+{% set trigger_labels = {'schedule': _('Daily check'), 'manual': _('Manual check')} %}
+{% macro section_label(name) -%}
+    {%- if name == 'kev' %}{{ _('CISA KEV Catalog') }}
+    {%- elif name == 'ghsa' %}{{ _('GitHub Advisory Database') }}
+    {%- elif name == 'content-index' %}{{ _('Package content index') }}
+    {%- elif name == 'package-versions' %}{{ _('Package version lists') }}
+    {%- elif name.startswith('package-versions/') %}{{ _('Package version lists (%(ecosystem)s)', ecosystem=name[17:]) }}
+    {%- elif name == 'advisory-enrichment' %}{{ _('Advisory enrichment') }}
+    {%- elif name == 'epss' %}{{ _('EPSS Scores') }}
+    {%- elif name == 'nvd-cve' %}{{ _('NVD CVE records') }}
+    {%- elif name == 'release-digest' %}{{ _('Package release digests') }}
+    {%- elif name == 'osv-scanner' %}{{ _('OSV-Scanner database layout') }}
+    {%- elif name == 'trivy-db' %}{{ _('Trivy database reference') }}
+    {%- elif name == 'nvd-datafeed' %}{{ _('NVD data feed files (Dependency-Check)') }}
+    {%- elif name == 'retirejs' %}{{ _('Retire.js repository (Dependency-Check)') }}
+    {%- elif name == 'dc-suppressions' %}{{ _('Dependency-Check published suppressions') }}
+    {%- elif name == 'runner-image' %}{{ _('Scan runner image reference') }}
+    {%- elif name.startswith('osv/') %}{{ _('OSV advisories (%(ecosystem)s)', ecosystem=name[4:]) }}
+    {%- else %}<span lang="en">{{ name }}</span>{% endif -%}
+{%- endmacro %}
+
+{% if intel_feed.shown %}
+<div class="card mt-4 mb-4" id="intel-feed" data-intel-feed>
+    <div class="card-header fw-semibold d-flex align-items-center justify-content-between gap-2 flex-wrap">
+        <span>{{ icon('layers', size=16, cls='me-2') }}{{ _('Intel feed') }}</span>
+        {% if running %}{{ ui.chip(run_labels['running'], dot=run_dots['running']) }}
+        {% elif applied %}{{ ui.chip(run_labels.get(applied.status, applied.status), dot=run_dots.get(applied.status)) }}
+        {% else %}{{ ui.chip(_('Nothing applied yet'), dot='var(--ink-4)') }}{% endif %}
+    </div>
+    <div class="card-body p-4">
+        <p class="text-muted small">{{ _('One signed package with the CISA KEV catalog, the OSV and GitHub advisories, the package content index, the EPSS scores, the NVD CVE records and package release digests. Every package is verified before anything is applied; upload it here when the installation has no internet access.') }}</p>
+
+        {% if intel_feed.unreadable %}
+        <div class="alert alert-warning py-2 d-flex align-items-start gap-2" role="status" data-intel-feed-unreadable>
+            {{ icon('triangle-alert', size=14, cls='mt-1') }}<span>{{ _('The Intel feed state could not be read.') }}</span>
+        </div>
+        {% endif %}
+
+        {% if intel_feed.show_key_notices and not intel_feed.keys_installed %}
+        <div class="alert alert-warning py-2 d-flex align-items-start gap-2" role="status" data-intel-feed-no-key>
+            {{ icon('key-round', size=14, cls='mt-1') }}<span>{{ _('This version has no feed signing key yet, so it refuses every package until a release that includes one.') }}</span>
+        </div>
+        {% endif %}
+
+        {% if applied %}
+        <div class="row g-3 mb-3" data-intel-feed-applied>
+            <div class="col-6 col-lg-3">
+                <div class="small text-muted">{{ _('Feed package') }}</div>
+                <div>
+                    <span class="m fw-semibold">#{{ applied.sequence }}</span>
+                    {% if applied.kind == 'delta' %}{{ ui.chip(_('Delta of snapshot %(base)s', base=applied.base_sequence)) }}{% else %}{{ ui.chip(_('Snapshot')) }}{% endif %}
+                </div>
+            </div>
+            <div class="col-6 col-lg-3">
+                <div class="small text-muted">{{ _('Created') }}</div>
+                <div>{{ _('%(time)s UTC', time=applied.created_at|ldate('yMMMdHm')) if applied.created_at else '—' }}</div>
+            </div>
+            <div class="col-6 col-lg-3">
+                <div class="small text-muted">{{ _('Applied') }}</div>
+                <div>
+                    {{ _('%(time)s UTC', time=applied.finished_at|ldate('yMMMdHm')) if applied.finished_at else '—' }}
+                    <span class="small text-muted">{{ _('Uploaded') if applied.source == 'upload' else _('Downloaded') }}</span>
+                    {% if applied.forced %}{{ ui.chip(_('Older package allowed')) }}{% endif %}
+                </div>
+            </div>
+            <div class="col-6 col-lg-3">
+                <div class="small text-muted">{{ _('Signing key') }}</div>
+                <div class="m" lang="en">{{ applied.key_id or '—' }}</div>
+            </div>
+        </div>
+        {% endif %}
+
+        {% if running %}
+        <div class="alert alert-info py-2 d-flex align-items-center gap-2" role="status" data-intel-feed-running>
+            {{ icon('loader-circle', size=14) }}
+            <span>{{ _('Package %(sequence)s has been applying since %(time)s UTC. Refresh this page to follow it.', sequence=running.sequence, time=running.started_at|ldate('yMMMdHm')) }}</span>
+        </div>
+        {% endif %}
+
+        {% if failure %}
+        {# A failure after the applied package is the current problem; an older one is history, shown quietly. #}
+        {% set failure_is_newer = (not applied) or (failure.finished_at and applied.finished_at and failure.finished_at > applied.finished_at) %}
+        <div class="alert{{ ' alert-danger' if failure_is_newer else '' }} py-2" role="status" data-intel-feed-failure data-newer="{{ 'true' if failure_is_newer else 'false' }}">
+            <div class="fw-semibold">{{ icon('triangle-alert', size=14, cls='me-1') }}{{ _('Last failed attempt') }}</div>
+            <div class="small text-muted">
+                {% if failure.finished_at %}{{ _('%(time)s UTC', time=failure.finished_at|ldate('yMMMdHm')) }}{% endif %}
+                {% if failure.sequence %}· <span class="m">#{{ failure.sequence }}</span>{% endif %}
+            </div>
+            <div class="small">{{ failure.error|i18n_text(failure.error_i18n) }}</div>
+        </div>
+        {% endif %}
+
+        {% if intel_feed.sections %}
+        <div class="table-responsive mb-4">
+            <table class="table table-sm align-middle mb-0" data-intel-feed-sections>
+                <thead>
+                    <tr>
+                        <th scope="col">{{ _('Section') }}</th>
+                        <th scope="col">{{ _('Last result') }}</th>
+                        <th scope="col">{{ _('Feed package') }}</th>
+                        <th scope="col">{{ _('Source version') }}</th>
+                        <th scope="col">{{ _('Data as of') }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in intel_feed.sections %}
+                    {% set last = row.last %}
+                    <tr data-intel-feed-section="{{ row.name }}" data-status="{{ last.status if last else '' }}">
+                        <td>{{ section_label(row.name) }}</td>
+                        <td>
+                            {% if last %}
+                            {{ ui.chip(section_state_labels.get(last.status, last.status), dot=section_state_dots.get(last.status)) }}
+                            {% if last.status == 'skipped' and last.reason %}<span class="small text-muted ms-1">{{ skip_reasons.get(last.reason, last.reason) }}</span>{% endif %}
+                            {% if last.status == 'applied' and last.filled_from %}<span class="small text-muted ms-1" data-filled-from="{{ last.filled_from }}">{{ _('filled from snapshot %(sequence)s', sequence=last.filled_from) }}</span>{% endif %}
+                            {% if last.status == 'failed' and last.error %}<div class="small text-danger mt-1">{{ last.error|i18n_text(last.error_i18n) }}</div>{% endif %}
+                            {% else %}—{% endif %}
+                        </td>
+                        <td class="m">{% if row.applied and row.applied.sequence %}#{{ row.applied.sequence }}{% else %}—{% endif %}</td>
+                        <td class="small">{{ row.applied.source_version if row.applied and row.applied.source_version else '—' }}</td>
+                        <td class="small">{% if row.as_of %}{{ _('%(time)s UTC', time=row.as_of|ldate('yMMMdHm')) }}{% elif row.as_of_text %}{{ row.as_of_text }}{% else %}—{% endif %}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% endif %}
+
+        {#- INT-09 part 7 (K4 = 1): the runner image the feed offers. Recording it changes nothing the scans use; the
+            button writes MANUAL_SCAN_AGENT_IMAGE and its digest (admin only). `intel_feed.runner_image` is
+            services/runner_image_offer_service.offer(): None while the feed is off or offers none. -#}
+        {% set runner_offer = intel_feed.runner_image %}
+        {% if runner_offer %}
+        <div class="border rounded p-3 mb-4" data-intel-feed-runner-image data-state="{{ runner_offer.state }}" style="border-color: var(--line-2) !important;">
+            <div class="d-flex align-items-center justify-content-between gap-2 flex-wrap mb-1">
+                <h3 class="fw-semibold text-body mb-0 d-flex align-items-center gap-2" style="font-size: 13.5px;">{{ icon('box', size=14) }}{{ _('Scan runner image') }}</h3>
+                {% if runner_offer.state == 'in_use' %}{{ ui.chip(_('In use'), dot='var(--ok)') }}{% else %}{{ ui.chip(_('Waiting for approval'), dot='var(--sev-medium)') }}{% endif %}
+            </div>
+            {% if runner_offer.state == 'in_use' %}
+            <p class="small text-muted mb-2" data-runner-image-sentence>{{ _('The runner image the intel feed offers is the one scans use.') }}</p>
+            {% else %}
+            <p class="small mb-2" data-runner-image-sentence>{{ _('A new runner image is offered by the intel feed. Scans keep using the current image until you approve this one.') }}</p>
+            {% endif %}
+            <dl class="row small mb-2">
+                <dt class="col-sm-3 text-muted fw-normal">{{ _('Offered digest') }}</dt>
+                <dd class="col-sm-9 m text-break mb-1" lang="en" data-runner-image-digest>{{ runner_offer.digest }}</dd>
+                <dt class="col-sm-3 text-muted fw-normal">{{ _('Created') }}</dt>
+                <dd class="col-sm-9 mb-1">{{ _('%(time)s UTC', time=runner_offer.created|ldate('yMMMdHm')) }} <span class="text-muted">{{ _('Feed package %(sequence)s', sequence=runner_offer.sequence) }}</span></dd>
+                <dt class="col-sm-3 text-muted fw-normal">{{ _('In use') }}</dt>
+                <dd class="col-sm-9 m text-break mb-1" lang="en" data-runner-image-running>{{ runner_offer.running_digest or '—' }}</dd>
+                {% if runner_offer.reference %}
+                <dt class="col-sm-3 text-muted fw-normal">{{ _('Image') }}</dt>
+                <dd class="col-sm-9 m text-break mb-1" lang="en">{{ runner_offer.reference }}</dd>
+                {% endif %}
+                {% if runner_offer.notes %}
+                <dt class="col-sm-3 text-muted fw-normal">{{ _('Notes') }}</dt>
+                <dd class="col-sm-9 mb-1" lang="en">{{ runner_offer.notes }}</dd>
+                {% endif %}
+            </dl>
+            {% if runner_offer.state == 'waiting' %}
+            {% if current_user.role == 'admin' %}
+            <form action="{{ url_for('config.approve_runner_image') }}" method="POST" data-runner-image-approve data-confirm-message="{{ _('Use this runner image for new scans? Scans already running keep the image they started with.') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="digest" value="{{ runner_offer.digest }}">
+                <button type="submit" class="btn btn-outline-primary fw-bold rounded-pill px-4"{% if not runner_offer.reference %} disabled{% endif %}>
+                    {{ icon('check', size=14, cls='me-2') }}{{ _('Approve') }}
+                </button>
+            </form>
+            {% else %}
+            <div class="form-text" data-runner-image-admin-only>{{ _('Only an administrator can approve the runner image.') }}</div>
+            {% endif %}
+            {% endif %}
+        </div>
+        {% endif %}
+
+        <form action="{{ url_for('config.upload_intel_feed') }}" method="POST" enctype="multipart/form-data" class="mb-3" data-intel-feed-upload>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="file" class="form-control mb-2" name="feed_bundle" accept=".zip" required aria-label="{{ _('Intel feed package') }}">
+            <div class="form-check mb-1">
+                <input class="form-check-input" type="checkbox" name="allow_older" value="1" id="intelFeedAllowOlder">
+                <label class="form-check-label" for="intelFeedAllowOlder">{{ _('Allow an older package (roll back)') }}</label>
+            </div>
+            <div class="form-text {{ 'mb-1' if intel_feed.download_enabled else 'mb-3' }}">{{ _('Tick it only to go back to an earlier snapshot; the change is recorded in the audit log. A package is at most %(limit)s.', limit=intel_feed.limit) }}</div>
+            {#- INT-03 part 7: the download moves the feed forward again the next morning (it never goes backwards). -#}
+            {% if intel_feed.download_enabled %}
+            <div class="form-text mb-3" data-intel-feed-rollback-note>{{ _('While the download is on, a rollback lasts only until the next check; turn the download off to keep it.') }}</div>
+            {% endif %}
+            <button type="submit" class="btn btn-outline-primary fw-bold rounded-pill px-4">
+                {{ icon('upload', size=14, cls='me-2') }}{{ _('Upload and apply') }}
+            </button>
+        </form>
+
+        <ul class="small text-muted mb-0" data-intel-feed-notes>
+            <li>{{ _('While the download below is on, the package is fetched every day at %(time)s, as the first step of the threat intel checks; upload it here when the installation has no internet access.', time=schedule_clock('intel_chain_job')) }}</li>
+            <li>{{ _('The advisory checks that use this data run once a day; a package applied after that run is checked the next day.') }}</li>
+        </ul>
+
+        {% if intel_feed.show_licence_section %}
+        {#- The licence: its state (INT-03 part 7; licence_service.licence_status, through the card service) and the
+            form to install one (part 2; admin only; POST /config/vuln-intel/licence). Nothing of the licence is shown
+            but what verified: a licence that no longer verifies is named by the reason's fixed sentence only. -#}
+        {% set licence_state = licence.state if licence and not licence.unreadable else None %}
+        <div class="border-top pt-3 mt-4" id="intel-licence" data-intel-licence{% if licence_state %} data-intel-licence-status="{{ licence_state.status }}"{% endif %} style="border-color: var(--line-2) !important;">
+            <div class="d-flex align-items-center justify-content-between gap-2 flex-wrap mb-1">
+                <h3 class="fw-semibold text-body mb-0 d-flex align-items-center gap-2" style="font-size: 13.5px;">{{ icon('key-round', size=14) }}{{ _('Licence') }}</h3>
+                {% if licence_state %}
+                <span class="d-inline-flex align-items-center gap-2 flex-wrap">
+                    {% if licence_state.status == 'not_installed' %}
+                    {% if licence_state.required %}{{ ui.chip(_('Licence required'), dot='var(--sev-critical)') }}{% else %}{{ ui.chip(_('No licence'), dot='var(--ink-4)') }}{% endif %}
+                    {% else %}
+                    {{ ui.chip(licence_labels.get(licence_state.status, '—'), dot=licence_dots.get(licence_state.status)) }}
+                    {% endif %}
+                    {% if licence_state.status == 'active' and licence_state.expiring %}
+                    <span data-intel-licence-expiring>{{ ui.chip(ngettext('Ends in %(num)d day', 'Ends in %(num)d days', licence_state.days_left), dot='var(--sev-medium)') }}</span>
+                    {% endif %}
+                </span>
+                {% endif %}
+            </div>
+            <p class="text-muted small mb-2">{{ _('The signed licence file you received. It is checked offline before anything is stored, and it only replaces an older licence.') }}</p>
+
+            {% if licence and licence.unreadable %}
+            <div class="alert alert-warning py-2 d-flex align-items-start gap-2" role="status" data-intel-licence-unreadable>
+                {{ icon('triangle-alert', size=14, cls='mt-1') }}<span>{{ _('The licence state could not be read.') }}</span>
+            </div>
+            {% elif licence_state and licence.sentence %}
+            {% if licence_state.status == 'not_installed' and not licence_state.required %}
+            <p class="small text-muted mb-2" data-intel-licence-sentence>{{ licence.sentence }}</p>
+            {% else %}
+            <div class="alert {{ 'alert-warning' if licence_state.status == 'not_yet_valid' else 'alert-danger' }} py-2" role="status" data-intel-licence-sentence>
+                <div class="d-flex align-items-start gap-2">{{ icon('triangle-alert', size=14, cls='mt-1') }}<span>{{ licence.sentence }}</span></div>
+                {% if licence_state.status == 'inactive' and licence_state.since %}
+                <div class="small mt-1">{{ _('Not active since %(date)s.', date=licence_state.since|ldate('yMMMd')) }}</div>
+                {% endif %}
+            </div>
+            {% endif %}
+            {% endif %}
+
+            {% if licence and licence.verified %}
+            {% set held = licence_state.licence %}
+            <div class="row g-3 mb-2" data-intel-licence-facts>
+                <div class="col-6 col-lg-3">
+                    <div class="small text-muted">{{ _('Customer') }}</div>
+                    <div class="text-break">{{ held.customer_name }}</div>
+                </div>
+                <div class="col-6 col-lg-3">
+                    <div class="small text-muted">{{ _('Licence ID') }}</div>
+                    <div class="m text-break" lang="en">{{ held.licence_id }}</div>
+                </div>
+                <div class="col-6 col-lg-3">
+                    <div class="small text-muted">{{ _('Valid until') }}</div>
+                    <div>{{ held.not_after|ldate('yMMMd') }}</div>
+                    {% if licence_state.days_left is not none %}<div class="small text-muted">{{ ngettext('%(num)d day left', '%(num)d days left', licence_state.days_left) }}</div>{% endif %}
+                </div>
+                <div class="col-6 col-lg-3">
+                    <div class="small text-muted">{{ _('Installed') }}</div>
+                    <div>{% if licence_state.installed_at %}{{ _('%(time)s UTC', time=licence_state.installed_at|ldate('yMMMdHm')) }}{% else %}—{% endif %}</div>
+                    {% if licence_state.installed_source == 'upload' %}<div class="small text-muted">{{ _('Uploaded') }}</div>
+                    {% elif licence_state.installed_source == 'feed_service' %}<div class="small text-muted">{{ _('From the feed service') }}</div>{% endif %}
+                </div>
+            </div>
+            {#- What the licence grants; the dot is green only while the licence is active (a granted right of a licence that is not active is not in effect). -#}
+            <div class="d-flex align-items-center flex-wrap gap-2 mb-3" data-intel-licence-rights>
+                <span class="small text-muted">{{ _('Rights') }}</span>
+                {% for right in licence.rights %}
+                <span data-intel-licence-right="{{ right.name }}" data-granted="{{ 'true' if right.granted else 'false' }}">
+                    {% if right.granted %}{{ ui.chip(right.label, dot='var(--ok)' if licence_state.status == 'active' else 'var(--ink-3)') }}{% else %}{{ ui.chip(_('%(right)s: not in this licence', right=right.label), dot='var(--ink-4)') }}{% endif %}
+                </span>
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            {% if intel_feed.show_key_notices and not intel_feed.licence_keys_installed %}
+            <div class="alert alert-warning py-2 d-flex align-items-start gap-2" role="status" data-intel-licence-no-key>
+                {{ icon('key-round', size=14, cls='mt-1') }}<span>{{ _('This version has no licence signing key yet, so it refuses every licence until a release that includes one.') }}</span>
+            </div>
+            {% endif %}
+            {% if current_user.role == 'admin' %}
+            <form action="{{ url_for('config.upload_licence') }}" method="POST" enctype="multipart/form-data" class="mb-1" data-licence-upload>
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="file" class="form-control mb-2" name="licence_file" accept=".secops-licence,.json" required aria-label="{{ _('Licence file') }}">
+                <div class="form-text mb-3">{{ _('A licence file is at most %(limit)s.', limit=intel_feed.licence_limit) }}</div>
+                <button type="submit" class="btn btn-outline-primary fw-bold rounded-pill px-4">
+                    {{ icon('upload', size=14, cls='me-2') }}{{ _('Install licence') }}
+                </button>
+            </form>
+            {% else %}
+            <p class="small text-muted mb-0" data-licence-admin-only>{{ _('Only an admin can install a licence.') }}</p>
+            {% endif %}
+        </div>
+        {% endif %}
+
+        {#- The automatic download (INT-03 part 7): whether it is on, where it goes (the address's host, the proxy the
+            pod's environment gives it), when it runs next, the last check and the recent ones. The switch, the
+            address and the write-only licence key are the registry section below (part 2); "Check now" (part 5;
+            POST /config/vuln-intel/feed/check) runs a check in the background outside the daily schedule, and the
+            route refuses it while the download is off or unconfigured, or a run holds the lock. -#}
+        <div class="border-top pt-3 mt-4" id="intel-download" data-intel-download style="border-color: var(--line-2) !important;">
+            <div class="d-flex align-items-center justify-content-between gap-2 flex-wrap mb-1">
+                <h3 class="fw-semibold text-body mb-0 d-flex align-items-center gap-2" style="font-size: 13.5px;">{{ icon('download', size=14) }}{{ _('Automatic download') }}</h3>
+                {% if download and not download.unreadable %}
+                {{ ui.chip(_('On') if download.on else _('Off'), dot='var(--ok)' if download.on else 'var(--ink-4)') }}
+                {% endif %}
+            </div>
+
+            {% if download and download.unreadable %}
+            <div class="alert alert-warning py-2 d-flex align-items-start gap-2" role="status" data-intel-download-unreadable>
+                {{ icon('triangle-alert', size=14, cls='mt-1') }}<span>{{ _('The download state could not be read.') }}</span>
+            </div>
+            {% elif download %}
+            {% if not download.on %}
+            <p class="text-muted small mb-2" data-intel-download-off>{{ _('The download is off. Packages are applied only when you upload them.') }}</p>
+            {% elif download.needs_setup and not (download.last and download.last.reason == 'not_configured') %}
+            <div class="alert alert-warning py-2 d-flex align-items-start gap-2" role="status" data-intel-download-needs-setup>
+                {{ icon('triangle-alert', size=14, cls='mt-1') }}<span>{{ download.needs_setup }}</span>
+            </div>
+            {% endif %}
+
+            <div class="row g-3 mb-3" data-intel-download-facts>
+                <div class="col-12 col-lg-3">
+                    <div class="small text-muted">{{ _('Feed service') }}</div>
+                    <div class="text-break" data-intel-feed-host>{% if download.host %}<span class="m" lang="en">{{ download.host }}</span>{% else %}{{ _('Not set') }}{% endif %}</div>
+                </div>
+                <div class="col-12 col-lg-9 small">
+                    {% if download.next_check %}<div data-intel-feed-next-check>{{ download.next_check }}</div>{% endif %}
+                    {% if download.proxy %}<div class="text-muted" data-intel-feed-proxy>{{ download.proxy }}</div>{% endif %}
+                </div>
+            </div>
+
+            {% if download.running %}
+            <div class="alert alert-info py-2 d-flex align-items-center gap-2" role="status" data-intel-feed-check-running>
+                {{ icon('loader-circle', size=14) }}
+                <span>{{ _('A check has been running since %(time)s UTC. Refresh this page to follow it.', time=download.running.started_at|ldate('yMMMdHm')) }}</span>
+            </div>
+            {% endif %}
+
+            {% set last = download.last %}
+            <div data-intel-feed-last-check{% if last %} data-status="{{ last.status }}" data-failing="{{ 'true' if download.failing else 'false' }}"{% endif %}>
+            {% if last %}
+                <div class="row g-3 mb-3">
+                    <div class="col-6 col-lg-3">
+                        <div class="small text-muted">{{ _('Last check') }}</div>
+                        <div>{{ ui.chip(check_labels.get(last.status, '—'), dot=check_dots.get(last.status)) }}</div>
+                    </div>
+                    <div class="col-6 col-lg-3">
+                        <div class="small text-muted">{{ _('Started') }}</div>
+                        <div>{{ _('%(time)s UTC', time=last.started_at|ldate('yMMMdHm')) if last.started_at else '—' }}</div>
+                        <div class="small text-muted">{{ trigger_labels.get(last.trigger, '—') }}</div>
+                    </div>
+                    <div class="col-6 col-lg-3">
+                        <div class="small text-muted">{{ _('Newest package') }}</div>
+                        <div class="m">{% if last.latest_sequence %}#{{ last.latest_sequence }}{% else %}—{% endif %}</div>
+                    </div>
+                    <div class="col-6 col-lg-3">
+                        <div class="small text-muted">{{ _('Downloaded') }}</div>
+                        <div>{{ last.size or '—' }}</div>
+                    </div>
+                </div>
+                {% if download.failing %}
+                {# Checks that fail since the last one that got through: the current problem, said with the last check's sentence. #}
+                <div class="alert alert-danger py-2" role="status" data-intel-feed-failing>
+                    <div class="fw-semibold">{{ icon('triangle-alert', size=14, cls='me-1') }}{% if download.failing_since %}{{ ngettext('Failing since %(time)s UTC (%(num)d check)', 'Failing since %(time)s UTC (%(num)d checks)', download.failing_count, time=download.failing_since|ldate('yMMMdHm')) }}{% endif %}</div>
+                    {% if last.sentence %}<div class="small" data-intel-feed-check-sentence>{{ last.sentence }}</div>{% endif %}
+                </div>
+                {% elif last.sentence %}
+                <p class="small text-muted mb-2" data-intel-feed-check-sentence>{{ last.sentence }}</p>
+                {% endif %}
+            {% elif download.on %}
+                <p class="small text-muted mb-2">{{ _('No check has run yet.') }}</p>
+            {% endif %}
+            </div>
+            {% endif %}
+
+            <form action="{{ url_for('config.check_intel_feed_now') }}" method="POST" class="mb-3" data-intel-feed-check>
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-outline-primary fw-bold rounded-pill px-4"{% if not intel_feed.download_enabled %} disabled{% endif %}>
+                    {{ icon('refresh-cw', size=14, cls='me-2') }}{{ _('Check now') }}
+                </button>
+                <div class="form-text mt-2">
+                    {%- if intel_feed.download_enabled -%}
+                    {{ _('Asks the feed service for the licence and the newest package now, in the background; the outcome is recorded like the daily run.') }}
+                    {%- else -%}
+                    {{ _('Turn on the download and set the feed service address and the licence key to check now.') }}
+                    {%- endif -%}
+                </div>
+            </form>
+
+            {% if download and not download.unreadable and download.recent|length > 1 %}
+            <div class="small fw-semibold mb-1">{{ _('Recent checks') }}</div>
+            <div class="table-responsive mb-3">
+                <table class="table table-sm align-middle mb-0" data-intel-feed-checks>
+                    <thead>
+                        <tr>
+                            <th scope="col">{{ _('Started') }}</th>
+                            <th scope="col">{{ _('Result') }}</th>
+                            <th scope="col" class="d-none d-md-table-cell">{{ _('Newest package') }}</th>
+                            <th scope="col" class="d-none d-md-table-cell">{{ _('Downloaded') }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for run in download.recent %}
+                        <tr data-intel-feed-check-row="{{ run.id }}" data-status="{{ run.status }}">
+                            <td class="small">
+                                <div class="text-nowrap">{{ _('%(time)s UTC', time=run.started_at|ldate('yMMMdHm')) if run.started_at else '—' }}</div>
+                                <div class="text-muted">{{ trigger_labels.get(run.trigger, '—') }}</div>
+                            </td>
+                            <td>
+                                {{ ui.chip(check_labels.get(run.status, '—'), dot=check_dots.get(run.status)) }}
+                                {% if run.sentence %}<div class="small text-muted mt-1">{{ run.sentence }}</div>{% endif %}
+                                {#- On a phone the two narrow columns fold under the result. -#}
+                                {% if run.latest_sequence or run.size %}<div class="small text-muted mt-1 d-md-none"><span class="m">{% if run.latest_sequence %}#{{ run.latest_sequence }}{% endif %}</span>{% if run.latest_sequence and run.size %} · {% endif %}{{ run.size or '' }}</div>{% endif %}
+                            </td>
+                            <td class="m text-nowrap d-none d-md-table-cell">{% if run.latest_sequence %}#{{ run.latest_sequence }}{% else %}—{% endif %}</td>
+                            <td class="small text-nowrap d-none d-md-table-cell">{{ run.size or '—' }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% endif %}
+
+            <div class="mt-4" data-intel-feed-settings>
+                {% with registry_section=intel_feed_settings, registry_title=_('Download settings') %}
+                {% include 'config/partials/registry_section.html' %}
+                {% endwith %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

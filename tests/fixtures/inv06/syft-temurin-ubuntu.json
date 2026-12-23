@@ -1,0 +1,443 @@
+{
+ "$schema": "http://cyclonedx.org/schema/bom-1.7.schema.json",
+ "bomFormat": "CycloneDX",
+ "specVersion": "1.7",
+ "serialNumber": "urn:uuid:26ae778a-07f4-4337-ae73-a10f514f789a",
+ "version": 1,
+ "metadata": {
+  "timestamp": "2026-10-23T16:27:06Z",
+  "tools": {
+   "components": [
+    {
+     "type": "application",
+     "author": "anchore",
+     "name": "syft",
+     "version": "1.55.0"
+    }
+   ]
+  },
+  "properties": [
+   {
+    "name": "syft:image:labels:org.opencontainers.image.created",
+    "value": "2026-10-06T20:38:12.175309+00:00"
+   },
+   {
+    "name": "syft:image:labels:org.opencontainers.image.description",
+    "value": "The Ubuntu container image maintained by Canonical\n\nUbuntu is a Debian-based Linux operating system that runs from the desktop to the cloud, to all your internet connected things.\nIt is the world's most popular operating system across public clouds and OpenStack clouds.\nIt is the number one platform for containers; from Docker to Kubernetes to LXD, Ubuntu can run your containers at scale.\nFast, secure and simple, Ubuntu powers millions of PCs worldwide.\n"
+   },
+   {
+    "name": "syft:image:labels:org.opencontainers.image.title",
+    "value": "ubuntu"
+   },
+   {
+    "name": "syft:image:labels:org.opencontainers.image.version",
+    "value": "26.04"
+   }
+  ]
+ },
+ "components": [
+  {
+   "bom-ref": "pkg:deb/ubuntu/bsdutils@1%3A2.41.3-3ubuntu2.2?arch=arm64&distro=ubuntu-26.04&package-id=042d173f9989c326&upstream=util-linux%402.41.3-3ubuntu2.2",
+   "type": "library",
+   "publisher": "Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>",
+   "name": "bsdutils",
+   "version": "1:2.41.3-3ubuntu2.2",
+   "purl": "pkg:deb/ubuntu/bsdutils@1%3A2.41.3-3ubuntu2.2?arch=arm64&distro=ubuntu-26.04&upstream=util-linux%402.41.3-3ubuntu2.2",
+   "properties": [
+    {
+     "name": "syft:package:foundBy",
+     "value": "dpkg-db-cataloger"
+    },
+    {
+     "name": "syft:package:type",
+     "value": "deb"
+    },
+    {
+     "name": "syft:package:metadataType",
+     "value": "dpkg-db-entry"
+    },
+    {
+     "name": "syft:location:0:layerID",
+     "value": "sha256:647119b1a3d842729c88dc491eef41a48f14e41223072e2825057ab2e082c0f9"
+    },
+    {
+     "name": "syft:location:0:path",
+     "value": "/var/lib/dpkg/status"
+    },
+    {
+     "name": "syft:location:1:layerID",
+     "value": "sha256:862e6cfe4341019f54f4dc7c3325a967558a7102a32ceff4edaadf02796c5c07"
+    },
+    {
+     "name": "syft:location:1:path",
+     "value": "/usr/share/doc/bsdutils/copyright"
+    },
+    {
+     "name": "syft:location:2:layerID",
+     "value": "sha256:862e6cfe4341019f54f4dc7c3325a967558a7102a32ceff4edaadf02796c5c07"
+    },
+    {
+     "name": "syft:location:2:path",
+     "value": "/var/lib/dpkg/info/bsdutils.md5sums"
+    },
+    {
+     "name": "syft:location:3:layerID",
+     "value": "sha256:862e6cfe4341019f54f4dc7c3325a967558a7102a32ceff4edaadf02796c5c07"
+    },
+    {
+     "name": "syft:location:3:path",
+     "value": "/var/lib/dpkg/info/bsdutils.list"
+    },
+    {
+     "name": "syft:metadata:installedSize",
+     "value": "411"
+    },
+    {
+     "name": "syft:metadata:source",
+     "value": "util-linux"
+    },
+    {
+     "name": "syft:metadata:sourceVersion",
+     "value": "2.41.3-3ubuntu2.2"
+    }
+   ]
+  },
+  {
+   "bom-ref": "pkg:deb/ubuntu/dash@0.5.12-12ubuntu3?arch=arm64&distro=ubuntu-26.04&package-id=c14dae2d7f4cbd62",
+   "type": "library",
+   "publisher": "Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>",
+   "name": "dash",
+   "version": "0.5.12-12ubuntu3",
+   "purl": "pkg:deb/ubuntu/dash@0.5.12-12ubuntu3?arch=arm64&distro=ubuntu-26.04",
+   "properties": [
+    {
+     "name": "syft:package:foundBy",
+     "value": "dpkg-db-cataloger"
+    },
+    {
+     "name": "syft:package:type",
+     "value": "deb"
+    },
+    {
+     "name": "syft:package:metadataType",
+     "value": "dpkg-db-entry"
+    },
+    {
+     "name": "syft:location:0:layerID",
+     "value": "sha256:647119b1a3d842729c88dc491eef41a48f14e41223072e2825057ab2e082c0f9"
+    },
+    {
+     "name": "syft:location:0:path",
+     "value": "/var/lib/dpkg/status"
+    },
+    {
+     "name": "syft:location:1:layerID",
+     "value": "sha256:862e6cfe4341019f54f4dc7c3325a967558a7102a32ceff4edaadf02796c5c07"
+    },
+    {
+     "name": "syft:location:1:path",
+     "value": "/usr/share/doc/dash/copyright"
+    },
+    {
+     "name": "syft:location:2:layerID",
+     "value": "sha256:862e6cfe4341019f54f4dc7c3325a967558a7102a32ceff4edaadf02796c5c07"
+    },
+    {
+     "name": "syft:location:2:path",
+     "value": "/var/lib/dpkg/info/dash.md5sums"
+    },
+    {
+     "name": "syft:location:3:layerID",
+     "value": "sha256:862e6cfe4341019f54f4dc7c3325a967558a7102a32ceff4edaadf02796c5c07"
+    },
+    {
+     "name": "syft:location:3:path",
+     "value": "/var/lib/dpkg/info/dash.list"
+    },
+    {
+     "name": "syft:location:4:layerID",
+     "value": "sha256:862e6cfe4341019f54f4dc7c3325a967558a7102a32ceff4edaadf02796c5c07"
+    },
+    {
+     "name": "syft:location:4:path",
+     "value": "/var/lib/dpkg/info/dash.postinst"
+    },
+    {
+     "name": "syft:location:5:layerID",
+     "value": "sha256:862e6cfe4341019f54f4dc7c3325a967558a7102a32ceff4edaadf02796c5c07"
+    },
+    {
+     "name": "syft:location:5:path",
+     "value": "/var/lib/dpkg/info/dash.postrm"
+    },
+    {
+     "name": "syft:location:6:layerID",
+     "value": "sha256:862e6cfe4341019f54f4dc7c3325a967558a7102a32ceff4edaadf02796c5c07"
+    },
+    {
+     "name": "syft:location:6:path",
+     "value": "/var/lib/dpkg/info/dash.preinst"
+    },
+    {
+     "name": "syft:location:7:layerID",
+     "value": "sha256:862e6cfe4341019f54f4dc7c3325a967558a7102a32ceff4edaadf02796c5c07"
+    },
+    {
+     "name": "syft:location:7:path",
+     "value": "/var/lib/dpkg/info/dash.prerm"
+    },
+    {
+     "name": "syft:location:8:layerID",
+     "value": "sha256:862e6cfe4341019f54f4dc7c3325a967558a7102a32ceff4edaadf02796c5c07"
+    },
+    {
+     "name": "syft:location:8:path",
+     "value": "/var/lib/dpkg/info/dash.templates"
+    },
+    {
+     "name": "syft:metadata:installedSize",
+     "value": "204"
+    }
+   ]
+  },
+  {
+   "bom-ref": "pkg:maven/jrt-fs/jrt-fs@21.0.12.1?package-id=0f678fafa9ff4668",
+   "type": "library",
+   "name": "jrt-fs",
+   "version": "21.0.12.1",
+   "purl": "pkg:maven/jrt-fs/jrt-fs@21.0.12.1",
+   "properties": [
+    {
+     "name": "syft:package:foundBy",
+     "value": "java-archive-cataloger"
+    },
+    {
+     "name": "syft:package:language",
+     "value": "java"
+    },
+    {
+     "name": "syft:package:type",
+     "value": "java-archive"
+    },
+    {
+     "name": "syft:package:metadataType",
+     "value": "java-archive"
+    },
+    {
+     "name": "syft:location:0:layerID",
+     "value": "sha256:582970787d84b0eae2494cea9a04271fb1b22f0e80b9187e632ad74bf38238e3"
+    },
+    {
+     "name": "syft:location:0:path",
+     "value": "/opt/java/openjdk/lib/jrt-fs.jar"
+    },
+    {
+     "name": "syft:metadata:virtualPath",
+     "value": "/opt/java/openjdk/lib/jrt-fs.jar"
+    }
+   ]
+  },
+  {
+   "bom-ref": "pkg:deb/ubuntu/libc-bin@2.43-2ubuntu2.4?arch=arm64&distro=ubuntu-26.04&package-id=2c926c32988cf6aa&upstream=glibc",
+   "type": "library",
+   "publisher": "Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>",
+   "name": "libc-bin",
+   "version": "2.43-2ubuntu2.4",
+   "purl": "pkg:deb/ubuntu/libc-bin@2.43-2ubuntu2.4?arch=arm64&distro=ubuntu-26.04&upstream=glibc",
+   "properties": [
+    {
+     "name": "syft:package:foundBy",
+     "value": "dpkg-db-cataloger"
+    },
+    {
+     "name": "syft:package:type",
+     "value": "deb"
+    },
+    {
+     "name": "syft:package:metadataType",
+     "value": "dpkg-db-entry"
+    },
+    {
+     "name": "syft:location:0:layerID",
+     "value": "sha256:647119b1a3d842729c88dc491eef41a48f14e41223072e2825057ab2e082c0f9"
+    },
+    {
+     "name": "syft:location:0:path",
+     "value": "/var/lib/dpkg/status"
+    },
+    {
+     "name": "syft:location:1:layerID",
+     "value": "sha256:862e6cfe4341019f54f4dc7c3325a967558a7102a32ceff4edaadf02796c5c07"
+    },
+    {
+     "name": "syft:location:1:path",
+     "value": "/usr/share/doc/libc-bin/copyright"
+    },
+    {
+     "name": "syft:location:2:layerID",
+     "value": "sha256:862e6cfe4341019f54f4dc7c3325a967558a7102a32ceff4edaadf02796c5c07"
+    },
+    {
+     "name": "syft:location:2:path",
+     "value": "/var/lib/dpkg/info/libc-bin.conffiles"
+    },
+    {
+     "name": "syft:location:3:layerID",
+     "value": "sha256:862e6cfe4341019f54f4dc7c3325a967558a7102a32ceff4edaadf02796c5c07"
+    },
+    {
+     "name": "syft:location:3:path",
+     "value": "/var/lib/dpkg/info/libc-bin.md5sums"
+    },
+    {
+     "name": "syft:location:4:layerID",
+     "value": "sha256:862e6cfe4341019f54f4dc7c3325a967558a7102a32ceff4edaadf02796c5c07"
+    },
+    {
+     "name": "syft:location:4:path",
+     "value": "/var/lib/dpkg/info/libc-bin.list"
+    },
+    {
+     "name": "syft:location:5:layerID",
+     "value": "sha256:862e6cfe4341019f54f4dc7c3325a967558a7102a32ceff4edaadf02796c5c07"
+    },
+    {
+     "name": "syft:location:5:path",
+     "value": "/var/lib/dpkg/info/libc-bin.postinst"
+    },
+    {
+     "name": "syft:location:6:layerID",
+     "value": "sha256:862e6cfe4341019f54f4dc7c3325a967558a7102a32ceff4edaadf02796c5c07"
+    },
+    {
+     "name": "syft:location:6:path",
+     "value": "/var/lib/dpkg/info/libc-bin.triggers"
+    },
+    {
+     "name": "syft:metadata:installedSize",
+     "value": "2240"
+    },
+    {
+     "name": "syft:metadata:source",
+     "value": "glibc"
+    }
+   ]
+  },
+  {
+   "bom-ref": "pkg:generic/oracle/openjdk@21.0.12.1%2B1-LTS?package-id=5b695cd7098d0677&repository_url=https%3A%2F%2Fgithub.com%2Fadoptium%2Fjdk21u.git",
+   "type": "application",
+   "name": "openjdk",
+   "version": "21.0.12.1+1-LTS",
+   "purl": "pkg:generic/oracle/openjdk@21.0.12.1%2B1-LTS?repository_url=https%3A%2F%2Fgithub.com%2Fadoptium%2Fjdk21u.git",
+   "properties": [
+    {
+     "name": "syft:package:foundBy",
+     "value": "java-jvm-cataloger"
+    },
+    {
+     "name": "syft:package:type",
+     "value": "binary"
+    },
+    {
+     "name": "syft:package:metadataType",
+     "value": "java-jvm-installation"
+    },
+    {
+     "name": "syft:location:0:layerID",
+     "value": "sha256:582970787d84b0eae2494cea9a04271fb1b22f0e80b9187e632ad74bf38238e3"
+    },
+    {
+     "name": "syft:location:0:path",
+     "value": "/opt/java/openjdk/release"
+    }
+   ]
+  },
+  {
+   "bom-ref": "pkg:deb/ubuntu/zlib1g@1%3A1.3.dfsg%2Breally1.3.1-1ubuntu3.1?arch=arm64&distro=ubuntu-26.04&package-id=a76966b1faebd191&upstream=zlib",
+   "type": "library",
+   "publisher": "Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>",
+   "name": "zlib1g",
+   "version": "1:1.3.dfsg+really1.3.1-1ubuntu3.1",
+   "purl": "pkg:deb/ubuntu/zlib1g@1%3A1.3.dfsg%2Breally1.3.1-1ubuntu3.1?arch=arm64&distro=ubuntu-26.04&upstream=zlib",
+   "properties": [
+    {
+     "name": "syft:package:foundBy",
+     "value": "dpkg-db-cataloger"
+    },
+    {
+     "name": "syft:package:type",
+     "value": "deb"
+    },
+    {
+     "name": "syft:package:metadataType",
+     "value": "dpkg-db-entry"
+    },
+    {
+     "name": "syft:location:0:layerID",
+     "value": "sha256:647119b1a3d842729c88dc491eef41a48f14e41223072e2825057ab2e082c0f9"
+    },
+    {
+     "name": "syft:location:0:path",
+     "value": "/var/lib/dpkg/status"
+    },
+    {
+     "name": "syft:location:1:layerID",
+     "value": "sha256:862e6cfe4341019f54f4dc7c3325a967558a7102a32ceff4edaadf02796c5c07"
+    },
+    {
+     "name": "syft:location:1:path",
+     "value": "/usr/share/doc/zlib1g/copyright"
+    },
+    {
+     "name": "syft:location:2:layerID",
+     "value": "sha256:862e6cfe4341019f54f4dc7c3325a967558a7102a32ceff4edaadf02796c5c07"
+    },
+    {
+     "name": "syft:location:2:path",
+     "value": "/var/lib/dpkg/info/zlib1g:arm64.md5sums"
+    },
+    {
+     "name": "syft:metadata:installedSize",
+     "value": "181"
+    },
+    {
+     "name": "syft:metadata:source",
+     "value": "zlib"
+    }
+   ]
+  },
+  {
+   "bom-ref": "os:ubuntu@26.04",
+   "type": "operating-system",
+   "name": "ubuntu",
+   "version": "26.04",
+   "description": "Ubuntu 26.04.1 LTS",
+   "properties": [
+    {
+     "name": "syft:distro:extendedSupport",
+     "value": "false"
+    },
+    {
+     "name": "syft:distro:id",
+     "value": "ubuntu"
+    },
+    {
+     "name": "syft:distro:idLike:0",
+     "value": "debian"
+    },
+    {
+     "name": "syft:distro:prettyName",
+     "value": "Ubuntu 26.04.1 LTS"
+    },
+    {
+     "name": "syft:distro:versionCodename",
+     "value": "resolute"
+    },
+    {
+     "name": "syft:distro:versionID",
+     "value": "26.04"
+    }
+   ]
+  }
+ ]
+}

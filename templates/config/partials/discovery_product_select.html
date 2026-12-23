@@ -1,0 +1,10 @@
+{#- The Product of one review row of repository discovery (SELECTOR-STD-01 P10, A7). Included once per row: it reads
+    `gid` (the repository's id, which names the field), `row.portfolio_choice` (an id as text, "new" or ""),
+    `product_options` (ScopeOptions of options_for(user, 'manage', kind='product')) and `new_portfolio` (the sentinel
+    "New product…" posts). The row script (discover_projects_review.html) reads `data-portfolio-select` and
+    `data-new-portfolio`, and keeps the control required unless the row is left out. -#}
+{% import 'partials/components.html' as ui %}
+{{ ui.scope_select(product_options, mode='product', kind='action', name='portfolio_' ~ gid, id='portfolio_' ~ gid,
+                   label=_('Product'), value=row.portfolio_choice, placeholder=_('Choose a product…'),
+                   extra_options=[(new_portfolio, _('New product…'))], extra_first=true,
+                   attrs=('data-portfolio-select data-new-portfolio="' ~ new_portfolio ~ '"')|safe) }}

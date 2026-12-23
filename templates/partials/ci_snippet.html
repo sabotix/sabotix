@@ -1,0 +1,29 @@
+{#- CIGEN-03: the generated pipeline text in a box with its file name, a Copy button and a Download link. Shared by the
+    wizard, the documentation pages and the organisation setup. Imported WITHOUT context: the
+    caller passes the download address (`url_for` is the caller's), and `text` is printed escaped (Jinja autoescape; the
+    box is code, never markup). The Copy button is wired by SecOps.initIntegrationWizard (`data-code-copy` names the
+    <pre>), the answer to a click goes to the `data-copy-status` line. `download_href` None: no download link. -#}
+{% from 'partials/icons.html' import icon %}
+{% macro ci_snippet(text, filename, download_href=None, lines=None, code_id='integrationCode') %}
+<div class="cig-code" data-ci-snippet>
+  <div class="cig-code-bar">
+    <div class="d-flex align-items-center gap-2 flex-wrap">
+      {{ icon('file-text', size=13, cls='text-muted') }}
+      <span class="m" style="font-size: 12px;" lang="en">{{ filename }}</span>
+      {% if lines %}<span class="text-muted cig-xs">{{ ngettext('%(num)s line', '%(num)s lines', lines) }}</span>{% endif %}
+    </div>
+    <div class="d-flex align-items-center gap-2">
+      <button type="button" class="btn btn-sm btn-light border d-inline-flex align-items-center gap-1.5" data-code-copy="{{ code_id }}">
+        {{ icon('copy', size=13) }} {{ _('Copy') }}
+      </button>
+      {% if download_href %}
+      <a href="{{ download_href }}" class="btn btn-sm btn-primary d-inline-flex align-items-center gap-1.5" download>
+        {{ icon('download', size=13) }} {{ _('Download') }}
+      </a>
+      {% endif %}
+    </div>
+  </div>
+  <pre id="{{ code_id }}" class="scan-terminal" lang="en" tabindex="0">{{ text }}</pre>
+  <div class="cig-xs text-muted px-3 py-1" role="status" aria-live="polite" data-copy-status></div>
+</div>
+{% endmacro %}

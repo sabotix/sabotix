@@ -1,0 +1,96 @@
+# Container images of a release: the application (`dashboard`), the scan runner (`scan-runner`) and Keycloak with the
+# sign-in theme (`keycloak`), for linux/amd64 and linux/arm64, pushed to the registry below with the job's own token.
+#
+# NOT YET RUN. Started by hand on a release tag, never by a push:
+#
+#   gh workflow run images.yml --ref v<version>
+#
+# By hand, because an image is published together with the source archive of the GPL and LGPL packages in it, and that
+# archive is prepared outside this workflow. A new package on ghcr.io is private until the organisation's owner makes it
+# public in the package settings.
+
+name: Images
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: images-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  REGISTRY: ghcr.io/sabotix
+
+jobs:
+  build:
+    name: ${{ matrix.image }} (${{ matrix.arch }})
+    if: ${{ github.ref_type == 'tag' && startsWith(github.ref_name, 'v') }}
+    # Native runners for both architectures: no emulation, no third-party action.
+    runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: true
+      matrix:
+        image: [dashboard, keycloak, scan-runner]
+        arch: [amd64, arm64]
+    env:
+      IMAGE: ${{ matrix.image }}
+      ARCH: ${{ matrix.arch }}
+      TAG: ${{ github.ref_name }}
+      REVISION: ${{ github.sha }}
+      SOURCE: ${{ github.server_url }}/${{ github.repository }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: The tag is the version of the tree
+        run: test "$TAG" = "v$(sed -n 's/^version = "\(.*\)"$/\1/p' pyproject.toml | head -n 1)"
+
+      - name: Build
+        run: |
+          case "$IMAGE" in
+            dashboard) set -- --file .docker/Dockerfile . ;;
+            keycloak) set -- --build-arg IMAGE_RELEASE="${TAG#v}" --build-arg IMAGE_REVISION="$REVISION" --file .docker/keycloak.Dockerfile . ;;
+            scan-runner) set -- --build-arg IMAGE_RELEASE="${TAG#v}" --build-arg IMAGE_REVISION="$REVISION" scan-runner ;;
+          esac
+          docker build --build-arg IMAGE_SOURCE="$SOURCE" --tag "$REGISTRY/$IMAGE:${TAG#v}-$ARCH" "$@"
+
+      - name: Push
+        env:
+          TOKEN: ${{ github.token }}
+          ACTOR: ${{ github.actor }}
+        run: |
+          printf '%s' "$TOKEN" | docker login "${REGISTRY%%/*}" --username "$ACTOR" --password-stdin
+          docker push "$REGISTRY/$IMAGE:${TAG#v}-$ARCH"
+          docker logout "${REGISTRY%%/*}"
+
+  manifest:
+    name: ${{ matrix.image }} (both architectures)
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      packages: write
+    strategy:
+      matrix:
+        image: [dashboard, keycloak, scan-runner]
+    env:
+      IMAGE: ${{ matrix.image }}
+      TAG: ${{ github.ref_name }}
+    steps:
+      - name: Join the two builds under the version tag
+        env:
+          TOKEN: ${{ github.token }}
+          ACTOR: ${{ github.actor }}
+        run: |
+          printf '%s' "$TOKEN" | docker login "${REGISTRY%%/*}" --username "$ACTOR" --password-stdin
+          name="$REGISTRY/$IMAGE:${TAG#v}"
+          docker buildx imagetools create --tag "$name" "$name-amd64" "$name-arm64"
+          docker buildx imagetools inspect "$name"
+          docker logout "${REGISTRY%%/*}"

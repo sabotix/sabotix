@@ -1,0 +1,106 @@
+{#- PROFILE-02 follow-up (0.9.3): the Scorecard, the page `/developer/<id>` used to be. Reads `scorecard`
+    (routes/profile._scorecard_context -> services/profile_scorecard_service.py): `stats` (grade and totals),
+    `historical` (12-week series) and `products` (the Projects the person holds at developer level or above). The trend
+    chart is drawn by `initScorecardTrend` (static/js/secops.js) from the JSON bridge below; the page loads Chart.js. -#}
+{% import 'partials/components.html' as ui %}
+{% from 'partials/icons.html' import icon %}
+{% set own = own is not defined or own %}
+{% set stats = scorecard.stats %}
+{% set historical = scorecard.historical %}
+{% set products = scorecard.products %}
+
+<div class="card" data-profile-scorecard>
+    <div class="card-body">
+        <div class="profile-score-head">
+            <div>
+                <h2 class="h6 fw-semibold d-flex align-items-center gap-2 mb-1">{{ icon('list-checks', size=16) }} {{ _('Security scorecard') }}</h2>
+                <p class="small text-muted mb-0">{% if own %}{{ _('The grade and the numbers of the Projects you hold at developer level or above.') }}{% else %}{{ _('The grade and the numbers of the Projects this person holds at developer level or above.') }}{% endif %}</p>
+            </div>
+            <div class="profile-score-grade">
+                <span class="u text-muted">{{ _('Security Grade') }}</span>
+                <span data-scorecard-grade>{{ ui.grade_mark(stats.grade) }}</span>
+            </div>
+        </div>
+
+        <div class="profile-score-pills" data-scorecard-stats>
+            <div class="profile-score-pill"><span class="u text-muted">{{ _('Projects') }}</span><span class="m fw-bold text-body" data-scorecard-projects>{{ stats.projects }}</span></div>
+            <div class="profile-score-pill"><span class="u text-muted">{{ _('Critical') }}</span><span class="m fw-bold text-danger" data-scorecard-critical>{{ stats.critical }}</span></div>
+            <div class="profile-score-pill"><span class="u text-muted">{{ _('High') }}</span><span class="m fw-bold text-warning" data-scorecard-high>{{ stats.high }}</span></div>
+            <div class="profile-score-pill"><span class="u text-muted">{{ _('Active') }}</span><span class="m fw-bold text-body" data-scorecard-active>{{ stats.active }}</span></div>
+            <div class="profile-score-pill"><span class="u text-muted">{{ _('SLA Breaches') }}</span><span class="m fw-bold {% if stats.breaches > 0 %}text-danger{% else %}text-success{% endif %}" data-scorecard-breaches>{{ stats.breaches }}</span></div>
+            <div class="profile-score-pill"><span class="u text-muted">{{ _('Compliance') }}</span><span class="m fw-bold {% if stats.compliance >= 90 %}text-success{% elif stats.compliance >= 70 %}text-warning{% else %}text-danger{% endif %}" data-scorecard-compliance>{{ stats.compliance }}%</span></div>
+            <div class="profile-score-pill"><span class="u text-muted">{{ _('Mitigation Rate') }}</span><span class="m fw-bold text-success" data-scorecard-mitigation>{{ stats.mitigation_rate }}%</span></div>
+        </div>
+    </div>
+</div>
+
+{% if historical and historical.labels|length > 0 %}
+<div class="card" data-scorecard-trend>
+    <div class="card-body">
+        <div class="profile-score-head">
+            <h2 class="h6 fw-semibold d-flex align-items-center gap-2 mb-1">{{ icon('chart-area', size=16) }} {{ _('Vulnerability Trend (12 Weeks)') }}</h2>
+            <span class="chip">{{ _('Critical · High · Active') }}</span>
+        </div>
+        <div class="profile-score-chart"><canvas id="scorecardTrendChart" role="img" aria-label="{{ _('Vulnerability Trend (12 Weeks)') }}"></canvas></div>
+        <script type="application/json" id="scorecardTrendData">{{ {'series': historical, 'labels': {'critical': _('Critical'), 'high': _('High'), 'active': _('Active')}}|tojson }}</script>
+    </div>
+</div>
+{% endif %}
+
+<div class="card overflow-hidden" data-scorecard-projects-table>
+    <div class="card-body pb-0">
+        <div class="profile-score-head">
+            <h2 class="h6 fw-semibold d-flex align-items-center gap-2 mb-1">{{ icon('folder-open', size=16) }} {{ _('Assigned Projects') }}</h2>
+            <span class="chip">{{ products|length }}</span>
+        </div>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="bg-sunken">
+                <tr>
+                    <th scope="col" class="ps-3">{{ _('Project') }}</th>
+                    <th scope="col" class="text-center">{{ _('Grade') }}</th>
+                    <th scope="col" class="text-center">{{ _('Critical') }}</th>
+                    <th scope="col" class="text-center">{{ _('High') }}</th>
+                    <th scope="col" class="text-center">{{ _('Active') }}</th>
+                    <th scope="col" class="text-center">{{ _('Breaches') }}</th>
+                    <th scope="col" class="text-center">{{ _('Rate') }}</th>
+                    <th scope="col" class="text-center profile-score-trend-col">{{ _('Trend') }}</th>
+                    <th scope="col" class="text-center">{{ _('Last Scan') }}</th>
+                    <th scope="col" class="text-end pe-3">{{ _('Action') }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for p in products %}
+                <tr>
+                    <td class="ps-3">
+                        <a href="{{ url_for('projects.project_page', project_id=p.info.id) }}" class="text-body fw-semibold text-decoration-none d-block text-truncate profile-score-project">{{ p.info.name }}</a>
+                        <small class="text-muted">{{ p.info.type or _('General') }}</small>
+                    </td>
+                    <td class="text-center">{{ ui.grade_mark(p.stats.grade) }}</td>
+                    <td class="text-center">
+                        {% if p.stats.critical > 0 %}<span class="chip profile-score-count text-danger fw-bold">{{ p.stats.critical }}</span>{% else %}<span class="m text-muted">0</span>{% endif %}
+                    </td>
+                    <td class="text-center">
+                        {% if p.stats.high > 0 %}<span class="chip profile-score-count text-warning fw-bold">{{ p.stats.high }}</span>{% else %}<span class="m text-muted">0</span>{% endif %}
+                    </td>
+                    <td class="text-center"><span class="m fw-bold text-body">{{ p.stats.active }}</span></td>
+                    <td class="text-center">
+                        {% if p.stats.breaches > 0 %}<span class="chip profile-score-count text-danger fw-bold">{{ p.stats.breaches }}</span>{% else %}<span class="text-success">{{ icon('circle-check', size=13, cls='text-success') }}</span>{% endif %}
+                    </td>
+                    <td class="text-center m small fw-semibold {% if p.stats.rate >= 80 %}text-success{% elif p.stats.rate >= 50 %}text-warning{% else %}text-danger{% endif %}">{{ p.stats.rate }}%</td>
+                    <td class="text-center">
+                        {% if p.stats.trend %}{{ ui.sparkline(p.stats.trend, w=70, h=24) }}{% else %}<span class="text-muted">—</span>{% endif %}
+                    </td>
+                    <td class="text-center small text-muted">{{ p.info.last_scan_date|utc_to_ist|ldate('yMMMd') if p.info.last_scan_date else _('Never') }}</td>
+                    <td class="text-end pe-3"><a href="{{ url_for('projects.project_page', project_id=p.info.id) }}" class="btn btn-sm btn-light border py-0 px-2">{{ _('View') }}</a></td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="10" class="text-center py-4 text-muted small" data-scorecard-empty>{% if own %}{{ _('No projects assigned to you.') }}{% else %}{{ _('No projects assigned to this developer.') }}{% endif %}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>

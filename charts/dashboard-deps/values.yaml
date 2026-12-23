@@ -1,0 +1,79 @@
+# Values of the dashboard-deps chart. No secret belongs here: every password and token is read from a Secret you made
+# (`existingSecret`). charts/README.md lists the Secrets, their keys and the commands.
+#
+# The object names are fixed (postgresql, valkey, keycloak, tunnel ...): install the chart once per namespace.
+
+dashboard:
+  # Required with keycloak or tunnel: the address people open, for example https://dashboard.example.com
+  url: ""
+  # Where the dashboard chart is installed. Only its pods reach PostgreSQL and Valkey.
+  namespace: dashboard
+  service: dashboard-web
+  port: 5000
+
+clusterDomain: cluster.local
+
+postgresql:
+  enabled: true
+  image: postgres:18.7-trixie@sha256:5bf055c7e002b432aea71501b03b09c53097f68e4456a87529efb48637fae579
+  # Keys: superuser-password, dashboard-password, keycloak-password. Read once, when the data volume is empty.
+  existingSecret: postgresql-auth
+  storage: {size: 15Gi, className: ""}
+  maxConnections: 200
+  sharedBuffers: 192MB
+  resources:
+    requests: {cpu: 100m, memory: 384Mi}
+    limits: {memory: 768Mi}
+  backup:
+    # Every night both databases are dumped to a volume of their own; seven days are kept. On the same disk this does
+    # not protect against the loss of the disk.
+    enabled: true
+    schedule: "30 1 * * *"
+    timeZone: Etc/UTC
+    storage: {size: 10Gi, className: ""}
+
+valkey:
+  enabled: true
+  image: valkey/valkey:8.1.13-trixie@sha256:d7fbb828d41b0d6859be1f33d53f65b5f7c3f07a4052e6b83b3b3664d2f147cd
+  # Key: password.
+  existingSecret: valkey-auth
+  storage: {size: 1Gi, className: ""}
+  resources:
+    requests: {cpu: 25m, memory: 32Mi}
+    limits: {memory: 256Mi}
+
+keycloak:
+  enabled: true
+  # Required: the product's Keycloak image, by tag or digest. It is built from .docker/keycloak.Dockerfile, has the sign-in
+  # theme inside and is already built for PostgreSQL.
+  image: ""
+  # false: `image` is a stock Keycloak (26.8.2 or later). It builds itself at every start and shows its own sign-in pages.
+  optimized: true
+  # Required: Keycloak's public address, for example https://auth.example.com
+  url: ""
+  # Keys: db-password (= keycloak-password of postgresql-auth), admin-password (user temp-admin, realm master),
+  # client-secret (= KEYCLOAK_CLIENT_SECRET of the dashboard), first-admin-password (user admin, temporary).
+  existingSecret: keycloak-auth
+  # The e-mail address of the first administrator (user name admin).
+  firstAdminEmail: admin@example.com
+  imagePullSecrets: []
+  resources:
+    requests: {cpu: 250m, memory: 768Mi}
+    limits: {memory: 1152Mi}
+  # Without the tunnel: NetworkPolicyPeer entries of what may reach Keycloak (port 8080) besides the dashboard's pods, for
+  # example your ingress controller. It must not publish /admin/ and /realms/master/.
+  ingressFrom: []
+
+tunnel:
+  # A Cloudflare Tunnel: no open inbound port, no public address, no certificate to renew. The tunnel is made in Cloudflare
+  # and both public names point to http://tunnel-gateway:8080 there.
+  enabled: false
+  image: cloudflare/cloudflared:2026.12.2@sha256:1984c699f48667554b8249e4f4953bf3d217ec20a9f6974a3770fb79712087e4
+  gatewayImage: nginx:1.30.9-alpine@sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce
+  # Key: token.
+  existingSecret: tunnel-token
+  # Required: a free address of the cluster's Service range. The dashboard's pods reach Keycloak's public name on it
+  # (hostAliases of the dashboard chart), over TLS, /admin/ included.
+  internalClusterIP: ""
+  # A kubernetes.io/tls Secret whose certificate names Keycloak's public host; the dashboard trusts it through extraCA.
+  internalTlsSecret: tunnel-gateway-tls

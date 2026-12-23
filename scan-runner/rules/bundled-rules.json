@@ -1,0 +1,62 @@
+{
+  "version": "83dfb473e366",
+  "path": "/opt/scan-runner/rules/bundled",
+  "files": 67,
+  "rules": 77,
+  "languages": [
+    "c",
+    "cpp",
+    "generic",
+    "go",
+    "java",
+    "php",
+    "regex",
+    "yaml"
+  ],
+  "sets": [
+    {
+      "name": "elttam",
+      "repository": "https://github.com/elttam/semgrep-rules",
+      "commit": "244268562cc92d33f54b8a60a187df5520f91b26",
+      "sha256": "4a1c064f24391ec8423e53b9d423c5ba2cdedd5b481a0c73237ca32d6cd9d748",
+      "include": [
+        "rules/"
+      ],
+      "license": "MIT",
+      "files": 17,
+      "rules": 27,
+      "languages": [
+        "generic",
+        "go",
+        "java",
+        "php",
+        "yaml"
+      ],
+      "excluded_files": [
+        "rules/generic/jsp-likely-xss.yaml"
+      ],
+      "excluded_rules": [
+        "UnsafeHttpInvokerServiceExporter-extends"
+      ]
+    },
+    {
+      "name": "0xdea",
+      "repository": "https://github.com/0xdea/semgrep-rules",
+      "commit": "dae50da6e6e629750f1daec73a01ef9206a372ab",
+      "sha256": "2fe6c11b0c9b031d9e601d6a9966e28c5b15ba3bf246cb06e2c48c653e2d8b34",
+      "include": [
+        "rules/"
+      ],
+      "license": "MIT",
+      "files": 50,
+      "rules": 50,
+      "languages": [
+        "c",
+        "cpp",
+        "regex"
+      ],
+      "excluded_files": [],
+      "excluded_rules": []
+    }
+  ]
+}

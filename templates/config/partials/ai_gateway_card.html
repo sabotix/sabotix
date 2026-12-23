@@ -1,0 +1,107 @@
+{#- INT-06-H: the "Included AI service" card of the AI Review tab (services/ai_gateway_card.py builds `ai_gateway`; it is
+    None for every role but admin, and the page includes this file only when it is set). The three forms post to
+    routes/ai_gateway.py. Nothing here prints the licence key, the installation id or a header: the card names the
+    gateway's host at most. The card is not inside #settingsForm (forms do not nest). -#}
+{% import 'partials/components.html' as ui %}
+{% from 'partials/icons.html' import icon %}
+{% set gw = ai_gateway %}
+{% if gw.state == 'unavailable' %}
+<p class="text-muted small mb-4" data-ai-gateway="unavailable">{{ icon('info', size=13, cls='me-1') }}{{ _('The included AI service becomes available with a licence.') }}</p>
+{% else %}
+{% set usage = gw.usage %}
+{% if gw.state == 'on' and usage and usage.band == 'near' %}
+{{ ui.status_band(_('The included AI service has used %(used)s of %(limit)s reviews. It takes no new reviews once the limit is reached.', used=usage.used, limit=usage.limit), tone='info', kind='ai_gateway_limit_near') }}
+{% elif gw.state == 'on' and usage and usage.band == 'reached' %}
+{{ ui.status_band(_('The included AI service has reached its review limit: %(used)s of %(limit)s used.', used=usage.used, limit=usage.limit), tone='warning',
+    detail=(_('Reviews through the included AI service wait until the count starts again.') if usage.period == 'month' else _('Reviews through the included AI service wait until a licence with a higher limit is installed.')),
+    kind='ai_gateway_limit_reached') }}
+{% endif %}
+<div class="card mb-4" id="ai-gateway-card" data-ai-gateway="{{ gw.state }}" data-gw-band="{{ gw.band }}"
+     {%- if gw.state == 'on' %}
+     data-gw-near-percent="{{ gw.near_percent }}" data-gw-periods='{{ gw.periods|tojson }}'
+     data-gw-msg-testing="{{ _('Testing...') }}" data-gw-msg-failed="{{ _('The connection could not be tested.') }}"
+     {%- endif %}>
+    <div class="card-body p-4">
+        <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+            <h5 class="fw-bold mb-0">{{ _('Included AI service') }}</h5>
+            {% if gw.state == 'on' %}
+            <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill small" data-gw-state-badge>{{ _('On') }}</span>
+            {% else %}
+            <span class="badge bg-secondary-subtle text-secondary rounded-pill small" data-gw-state-badge>{{ _('Off') }}</span>
+            {% endif %}
+        </div>
+        <p class="text-muted small mb-3">{{ _("AI review through your subscription's gateway, without a provider key of your own.") }}
+            {% if gw.host %}<span class="text-nowrap">{{ _('Gateway: %(host)s', host=gw.host) }}</span>{% endif %}</p>
+
+        {% if gw.state == 'on' %}
+        <p class="small mb-3">{{ _("The service is on. A review uses your subscription's gateway after any provider of your own that is set up.") }}</p>
+        {% if gw.paused_until %}
+        <p class="small mb-3" style="color: var(--sev-high);" data-gw-paused>{{ icon('triangle-alert', size=13, cls='me-1') }}{{ _('The included AI service is paused until %(when)s.', when=gw.paused_until|utc_to_ist|ldate('yMMMdHm')) }}</p>
+        {% endif %}
+
+        <div class="mb-3" data-gw-usage{% if not usage %} hidden{% endif %}>
+            <div class="fw-semibold small mb-1">{{ _('Last known usage') }}</div>
+            <dl class="row small mb-0">
+                <dt class="col-sm-3 fw-normal text-muted">{{ _('Reviews used') }}</dt>
+                <dd class="col-sm-9 mb-1" data-gw-used>{{ usage.used if usage else '' }}</dd>
+                <dt class="col-sm-3 fw-normal text-muted">{{ _('Limit') }}</dt>
+                <dd class="col-sm-9 mb-1" data-gw-limit>{{ usage.limit if usage and usage.limit is not none else '—' }}</dd>
+                <dt class="col-sm-3 fw-normal text-muted">{{ _('Period') }}</dt>
+                <dd class="col-sm-9 mb-1" data-gw-period>{{ (usage.period_label|string) if usage and usage.period_label else '—' }}</dd>
+                <dt class="col-sm-3 fw-normal text-muted">{{ _('Resets on') }}</dt>
+                <dd class="col-sm-9 mb-1" data-gw-resets>{{ usage.resets_at|utc_to_ist|ldate('yMMMd') if usage and usage.resets_at else '—' }}</dd>
+            </dl>
+        </div>
+        <p class="text-muted small mb-3" data-gw-no-usage{% if usage %} hidden{% endif %}>{{ _('No usage figures are known right now. Test the connection to read them.') }}</p>
+
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <form method="POST" action="{{ url_for('ai_gateway.test_connection') }}" id="gw-test-form" class="d-inline">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-outline-primary btn-sm rounded-pill px-3" id="gw-test-button">
+                    {{ icon('flask-conical', size=13, cls='me-2') }}{{ _('Test the connection') }}
+                </button>
+            </form>
+            <form method="POST" action="{{ url_for('ai_gateway.disable') }}" class="d-inline">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-outline-secondary btn-sm rounded-pill px-3">{{ _('Turn off the included AI service') }}</button>
+            </form>
+            <span id="gw-test-result" class="small" aria-live="polite"></span>
+        </div>
+
+        {% else %}
+        {% if gw.state == 'needs_acceptance' %}
+        <p class="small mb-3" style="color: var(--sev-high);" data-gw-reaccept>{{ icon('triangle-alert', size=13, cls='me-1') }}{{ _('The data notice has changed since it was accepted. The included AI service is not used until an administrator accepts the new notice.') }}</p>
+        {% else %}
+        <p class="small mb-3">{{ _('The service is off. Nothing is sent to the gateway until you accept the data notice below and turn it on.') }}</p>
+        {% endif %}
+
+        <form method="POST" action="{{ url_for('ai_gateway.enable') }}" id="gw-enable-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="notice_version" value="{{ gw.notice.version }}">
+            <div class="border rounded-3 p-3 mb-3" style="background: var(--bs-body-bg);" data-gw-notice="{{ gw.notice.version }}">
+                <div class="fw-semibold mb-2">{{ gw.notice.title|string }}</div>
+                {% for paragraph in gw.notice.paragraphs %}
+                <p class="small mb-2">{{ paragraph|string }}</p>
+                {% endfor %}
+                <p class="text-muted mb-0" style="font-size: 11.5px;">{{ _('Version of the data notice: %(version)s', version=gw.notice.version) }}</p>
+            </div>
+            <div class="form-check mb-3">
+                <input class="form-check-input" type="checkbox" name="acknowledge" id="gw-acknowledge" value="1" required>
+                <label class="form-check-label small" for="gw-acknowledge">{{ gw.notice.acknowledgement|string }}</label>
+            </div>
+            <button type="submit" class="btn btn-primary btn-sm rounded-pill px-4" id="gw-enable-button">{{ _('Turn on the included AI service') }}</button>
+        </form>
+        {% endif %}
+
+        <form method="POST" action="{{ url_for('ai_gateway.set_priority') }}" id="gw-priority-form"
+              class="d-flex flex-wrap align-items-center gap-2 mt-3 pt-3 border-top">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <label class="small mb-0" for="gw-priority">{{ _('Priority (lower runs first; your own providers are 10, 20 and 30 by default)') }}</label>
+            <input class="form-control form-control-sm" style="width: 6rem;" type="number" min="1" max="999" step="1"
+                   name="priority" id="gw-priority" value="{{ gw.priority }}" required>
+            <button type="submit" class="btn btn-outline-secondary btn-sm rounded-pill px-3">{{ _('Save the priority') }}</button>
+        </form>
+    </div>
+</div>
+
+{% endif %}

@@ -1,0 +1,58 @@
+{
+  "version": "15.0.7",
+  "vulnerabilities": [
+    {
+      "id": "e1e10000-0000-4000-8000-000000000501",
+      "name": "Cross Site Scripting (Reflected)",
+      "description": "Reflected XSS: user input is echoed into the response without encoding.",
+      "severity": "High",
+      "solution": "Encode output for the context it is written into.",
+      "identifiers": [
+        {"type": "ZAProxy_PluginId", "name": "Cross Site Scripting (Reflected)", "value": "40012", "url": "https://www.zaproxy.org/docs/alerts/40012/"},
+        {"type": "CWE", "name": "CWE-79", "value": "79", "url": "https://cwe.mitre.org/data/definitions/79.html"}
+      ],
+      "links": [{"url": "https://owasp.org/www-community/attacks/xss/"}],
+      "evidence": {
+        "summary": "<script>alert(1)</script>",
+        "request": {"method": "GET", "url": "https://app.example.com:8443/search?q=%3Cscript%3E", "headers": []},
+        "response": {"status_code": 200, "reason_phrase": "OK", "headers": []}
+      },
+      "location": {"hostname": "https://app.example.com:8443", "method": "GET", "path": "/search", "param": "q"}
+    },
+    {
+      "id": "e1e10000-0000-4000-8000-000000000502",
+      "name": "Cross Site Scripting (Reflected)",
+      "description": "Reflected XSS: user input is echoed into the response without encoding.",
+      "severity": "High",
+      "solution": "Encode output for the context it is written into.",
+      "identifiers": [
+        {"type": "ZAProxy_PluginId", "name": "Cross Site Scripting (Reflected)", "value": "40012"},
+        {"type": "CWE", "name": "CWE-79", "value": "79"}
+      ],
+      "location": {"hostname": "https://app.example.com:8443", "method": "POST", "path": "/search", "param": "q"}
+    },
+    {
+      "id": "e1e10000-0000-4000-8000-000000000503",
+      "name": "Server Leaks Version Information via \"Server\" HTTP Response Header Field",
+      "description": "The web server leaks its version in the Server header.",
+      "severity": "Info",
+      "identifiers": [
+        {"type": "ZAProxy_PluginId", "name": "Server Leaks Version Information", "value": "10036"},
+        {"type": "CWE", "name": "CWE-200", "value": "200"}
+      ],
+      "location": {"hostname": "https://app.example.com:8443", "method": "GET", "path": "/"}
+    }
+  ],
+  "scan": {
+    "analyzer": {"id": "gitlab-dast", "name": "GitLab DAST", "version": "5.0.0", "vendor": {"name": "GitLab"}},
+    "scanner": {"id": "zaproxy-browserker", "name": "OWASP Zed Attack Proxy (ZAP) and Browserker", "version": "2.14.0", "vendor": {"name": "GitLab"}},
+    "type": "dast",
+    "start_time": "2026-09-29T08:00:00",
+    "end_time": "2026-09-29T08:30:00",
+    "status": "success",
+    "scanned_resources": [
+      {"method": "GET", "type": "url", "url": "https://app.example.com:8443/"},
+      {"method": "GET", "type": "url", "url": "https://app.example.com:8443/search"}
+    ]
+  }
+}

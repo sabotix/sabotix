@@ -1,0 +1,50 @@
+# OpenAPI 3.0: a server with a variable that has a default, a server on this machine (skipped), paths that share the
+# prefix /v1, and a security scheme the parser must not read.
+openapi: 3.0.3
+info:
+  title: Billing API
+  version: 1.4.0
+  description: Invoices and refunds.
+servers:
+- url: https://{host}
+  variables:
+    host:
+      default: pay.example.com
+      enum:
+      - pay.example.com
+      - pay-staging.example.com
+- url: http://localhost:8080
+paths:
+  /v1/invoices:
+    get:
+      summary: List invoices
+      responses:
+        '200':
+          description: OK
+  /v1/invoices/{id}:
+    get:
+      summary: One invoice
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+  /v1/refunds:
+    post:
+      summary: Refund
+      responses:
+        '201':
+          description: Created
+components:
+  securitySchemes:
+    api_key:
+      type: apiKey
+      in: header
+      name: X-API-Key
+      x-canary: CANARY-OPENAPI-SCHEME-33ef
+security:
+- api_key: []

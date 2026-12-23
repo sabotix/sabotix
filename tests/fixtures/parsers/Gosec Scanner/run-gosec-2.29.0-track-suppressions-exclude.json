@@ -1,0 +1,164 @@
+{
+	"Golang errors": {},
+	"Issues": [
+		{
+			"severity": "HIGH",
+			"confidence": "LOW",
+			"cwe": {
+				"id": "798",
+				"url": "https://cwe.mitre.org/data/definitions/798.html"
+			},
+			"rule_id": "G101",
+			"details": "Potential hardcoded credentials",
+			"file": "/src/reports/store.go",
+			"code": "9: \n10: const apiPassword = \"hunter2-not-a-real-secret\"\n11: \n",
+			"line": "10",
+			"column": "7",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "MEDIUM",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "328",
+				"url": "https://cwe.mitre.org/data/definitions/328.html"
+			},
+			"rule_id": "G401",
+			"details": "Use of weak cryptographic primitive",
+			"file": "/src/reports/store.go",
+			"code": "26: func fingerprint(data []byte) [16]byte {\n27: \treturn md5.Sum(data) // #nosec\n28: }\n",
+			"line": "27",
+			"column": "9",
+			"nosec": false,
+			"suppressions": [
+				{
+					"kind": "inSource",
+					"justification": ""
+				}
+			]
+		},
+		{
+			"severity": "MEDIUM",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "89",
+				"url": "https://cwe.mitre.org/data/definitions/89.html"
+			},
+			"rule_id": "G201",
+			"details": "SQL string formatting",
+			"file": "/src/reports/store.go",
+			"code": "12: func lookup(db *sql.DB, name string) {\n13: \tq := fmt.Sprintf(\"SELECT id FROM users WHERE name = '%s'\", name)\n14: \tdb.Query(q)\n",
+			"line": "13",
+			"column": "7",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "MEDIUM",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "22",
+				"url": "https://cwe.mitre.org/data/definitions/22.html"
+			},
+			"rule_id": "G304",
+			"details": "Potential file inclusion via variable",
+			"file": "/src/reports/store.go",
+			"code": "22: func readAttachment(name string) ([]byte, error) {\n23: \treturn os.ReadFile(name)\n24: }\n",
+			"line": "23",
+			"column": "9",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "MEDIUM",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "22",
+				"url": "https://cwe.mitre.org/data/definitions/22.html"
+			},
+			"rule_id": "G304",
+			"details": "Potential file inclusion via variable",
+			"file": "/src/reports/store.go",
+			"code": "18: \t// #nosec G304 -- name is picked from a fixed list of template names\n19: \treturn os.ReadFile(name)\n20: }\n",
+			"line": "19",
+			"column": "9",
+			"nosec": false,
+			"suppressions": [
+				{
+					"kind": "inSource",
+					"justification": "name is picked from a fixed list of template names"
+				}
+			]
+		},
+		{
+			"severity": "MEDIUM",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "327",
+				"url": "https://cwe.mitre.org/data/definitions/327.html"
+			},
+			"rule_id": "G501",
+			"details": "Blocklisted import crypto/md5: weak cryptographic primitive",
+			"file": "/src/reports/store.go",
+			"code": "3: import (\n4: \t\"crypto/md5\"\n5: \t\"database/sql\"\n",
+			"line": "4",
+			"column": "2",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "LOW",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "703",
+				"url": "https://cwe.mitre.org/data/definitions/703.html"
+			},
+			"rule_id": "G104",
+			"details": "Errors unhandled",
+			"file": "/src/reports/store.go",
+			"code": "30: func cleanup(path string) {\n31: \tos.Remove(path) // #nosec G104 -- best effort, the file may already be gone\n32: }\n",
+			"line": "31",
+			"column": "2",
+			"nosec": false,
+			"suppressions": [
+				{
+					"kind": "inSource",
+					"justification": "best effort, the file may already be gone"
+				},
+				{
+					"kind": "external",
+					"justification": "Globally suppressed."
+				}
+			]
+		},
+		{
+			"severity": "LOW",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "703",
+				"url": "https://cwe.mitre.org/data/definitions/703.html"
+			},
+			"rule_id": "G104",
+			"details": "Errors unhandled",
+			"file": "/src/reports/store.go",
+			"code": "13: \tq := fmt.Sprintf(\"SELECT id FROM users WHERE name = '%s'\", name)\n14: \tdb.Query(q)\n15: }\n",
+			"line": "14",
+			"column": "2",
+			"nosec": false,
+			"suppressions": [
+				{
+					"kind": "external",
+					"justification": "Globally suppressed."
+				}
+			]
+		}
+	],
+	"Stats": {
+		"files": 2,
+		"lines": 45,
+		"nosec": 3,
+		"found": 4
+	},
+	"GosecVersion": "2.29.0"
+}

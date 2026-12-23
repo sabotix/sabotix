@@ -1,0 +1,24 @@
+{# OWASP licence note. The category names and identifiers are OWASP's (Top 10 and API Security Top 10, CC BY-SA 4.0);
+   the descriptions are our own (OSS-01 HK-4). The licence name is not translated; the sentences are.
+   `guide_code` picks the API Security Top 10 for an API category and the Top 10 for everything else. #}
+{% from 'partials/icons.html' import icon %}
+
+{% macro owasp_licence_note(version, guide_code='') %}
+{% if guide_code[:3] == 'API' %}
+  {% set source_name = 'OWASP API Security Top 10:' ~ version %}
+  {% set source_url = 'https://owasp.org/API-Security/editions/' ~ version ~ '/en/0x00-header/' %}
+{% else %}
+  {% set source_name = 'OWASP Top 10:' ~ version %}
+  {% set source_url = 'https://owasp.org/Top10/' ~ (version ~ '/' if version == '2025' else '') %}
+{% endif %}
+{% set source_link %}<a href="{{ source_url }}" target="_blank" rel="noopener noreferrer" class="text-muted" data-owasp-licence-source>{{ source_name }}</a>{% endset %}
+{% set licence_link %}<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer" class="text-muted" data-owasp-licence-deed>CC BY-SA 4.0</a>{% endset %}
+<footer id="owasp-licence" class="text-muted d-flex align-items-start gap-2 pt-3 mt-3 border-top" style="font-size: 11px; line-height: 1.55; border-color: var(--line-2) !important;" data-owasp-licence>
+  {{ icon('info', size=12, cls='flex-shrink-0 mt-1') }}
+  <p class="mb-0">
+    {% trans source=source_link %}Category names and identifiers are from {{ source }}, © OWASP Foundation.{% endtrans %}
+    {% trans licence=licence_link %}The OWASP Top 10 and the OWASP API Security Top 10 are licensed under {{ licence }}.{% endtrans %}
+    {{ _('The descriptions and attack scenarios on this page were written for this application and are our own.') }}
+  </p>
+</footer>
+{% endmacro %}

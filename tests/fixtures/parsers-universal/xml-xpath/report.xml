@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<report>
+  <issues>
+    <issue>
+      <ref>X-1</ref>
+      <name>Outdated library</name>
+      <level>High</level>
+      <details>A known vulnerable version is in use.</details>
+      <component><name>libacme</name><version>2.0.1</version></component>
+      <cve>CVE-2026-0100</cve>
+      <location><file>pom.xml</file><line>14</line></location>
+    </issue>
+    <issue>
+      <ref>X-2</ref>
+      <name>Blocking defect</name>
+      <level>blocker</level>
+      <details>Mapped through the definition's severity table.</details>
+      <location><file>src/Main.java</file><line>3</line></location>
+    </issue>
+    <issue>
+      <ref>X-3</ref>
+      <name>Informational note</name>
+      <level>note</level>
+    </issue>
+  </issues>
+</report>

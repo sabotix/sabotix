@@ -1,0 +1,51 @@
+{#- CIGEN-03: the CI integration wizard. One page, four steps; the step comes from the query string (routes/integration.py).
+    Every colour is a token, every component an existing class or a macro of partials/components.html. -#}
+{% extends "base.html" %}
+{% import 'partials/components.html' as ui %}
+{% from 'partials/icons.html' import icon %}
+{% from 'integration/_macros.html' import stepper %}
+
+{% block title %}{{ _('CI integration') }} | {{ site_name }}{% endblock %}
+
+{% block content %}
+{% set subtitle %}
+  {%- if step == 1 -%}{{ _('Choose your CI tool and a scanner; get a pipeline that runs the scan and uploads the report to %(site)s. No token is ever written into the code.', site=site_name) }}
+  {%- elif step == 2 -%}{{ _('%(ci)s. Now pick the scanner the pipeline runs, or whose report it uploads.', ci=result.target.label) }}
+  {%- elif step == 3 and result.zap_definition -%}{{ _('%(ci)s · %(scanner)s. Say which Project and Environment the platform scans, and which saved definition it runs.', ci=result.target.label, scanner=result.scanner.name) }}
+  {%- elif step == 3 and result.platform -%}{{ _('%(ci)s. Say which Project and Environment the platform scans, and which of its saved scan definitions the job starts.', ci=result.target.label) }}
+  {%- elif step == 3 -%}{{ _('%(ci)s · %(scanner)s. Say where the findings go and how the scan runs.', ci=result.target.label, scanner=result.scanner.name) }}
+  {%- elif step == 4 and result.zap_definition -%}{{ _('Add the call to a job that runs after your deploy job, and set the scan token variable. The code carries no secret.') }}
+  {%- elif step == 4 and result.platform -%}{{ _('Add the job to your repository, set the scan token variable, run it on the default branch. The code carries no secret.') }}
+  {%- else -%}{{ _('Add the code to your repository, set the token variable, run it on the default branch. The code carries no secret.') }}
+  {%- endif -%}
+{% endset %}
+{% set title %}{% if step == 4 and result.ok and result.zap_definition %}{{ _('Your %(ci)s call that runs a saved ZAP definition', ci=result.target.label) }}{% elif step == 4 and result.ok and result.platform %}{{ _('Your %(ci)s job that starts saved scans', ci=result.target.label) }}{% elif step == 4 and result.ok %}{{ _('Your %(ci)s pipeline for %(scanner)s', ci=result.target.label, scanner=result.scanner.name) }}{% else %}{{ _('CI integration') }}{% endif %}{% endset %}
+{% set actions %}
+  {%- if step > 1 %}<a href="{{ url_for('integration.wizard') }}" class="btn btn-sm btn-light border d-inline-flex align-items-center gap-1.5" style="height: 32px; font-size: 12px;">{{ icon('refresh-cw', size=14) }} {{ _('Start over') }}</a>{% endif -%}
+  {% if step == 1 %}<a href="{{ url_for('integration.ci_index') }}" class="btn btn-sm btn-light border d-inline-flex align-items-center gap-1.5" style="height: 32px; font-size: 12px;">{{ icon('circle-help', size=14) }} {{ _('How it works') }}</a>
+  {% elif step == 2 %}<a href="{{ url_for('integration.scanner_index') }}" class="btn btn-sm btn-light border d-inline-flex align-items-center gap-1.5" style="height: 32px; font-size: 12px;">{{ icon('circle-help', size=14) }} {{ _('Scanner documentation') }}</a>
+  {% elif result.scanner and not result.platform %}<a href="{{ url_for('integration.scanner_doc', slug=result.scanner.slug) }}" class="btn btn-sm btn-light border d-inline-flex align-items-center gap-1.5" style="height: 32px; font-size: 12px;">{{ icon('circle-help', size=14) }} {{ _('%(scanner)s documentation', scanner=result.scanner.name) }}</a>{% endif %}
+  <a href="{{ url_for('help.api_v3') }}" class="btn btn-sm btn-light border d-inline-flex align-items-center gap-1.5" style="height: 32px; font-size: 12px;">{{ icon('file-up', size=14) }} {{ _('Import API') }}</a>
+{% endset %}
+<div class="d-flex flex-column gap-3 mb-4" data-integration-wizard data-step="{{ step }}">
+  {{ ui.page_head(title, subtitle=subtitle, actions=actions) }}
+  {{ stepper(step, links) }}
+
+  {% if general_errors and step != 4 %}
+  <div class="cig-note cig-note-error" role="alert">{{ icon('triangle-alert', size=15, cls='flex-shrink-0 mt-0.5') }}<div>{% for message in general_errors %}<div>{{ message }}</div>{% endfor %}</div></div>
+  {% endif %}
+
+  {% if step == 1 %}{% include 'integration/_step_ci.html' %}
+  {% elif step == 2 %}{% include 'integration/_step_scanner.html' %}
+  {% elif step == 3 and result.zap_definition %}{% include 'integration/_step_zap_definition.html' %}
+  {% elif step == 3 and result.platform %}{% include 'integration/_step_platform.html' %}
+  {% elif step == 3 %}{% include 'integration/_step_target.html' %}
+  {% elif result.zap_definition %}{% include 'integration/_step_zap_definition_code.html' %}
+  {% elif result.platform %}{% include 'integration/_step_platform_code.html' %}
+  {% else %}{% include 'integration/_step_code.html' %}
+  {% endif %}
+</div>
+
+{#- The Product > Project > Environment tree the user may pick from, for the datalists of step 3: data, not script. -#}
+{% if step == 3 %}<script type="application/json" id="integrationTree">{{ tree|tojson }}</script>{% endif %}
+{% endblock %}

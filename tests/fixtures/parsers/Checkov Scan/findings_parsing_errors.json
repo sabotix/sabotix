@@ -1,0 +1,28 @@
+{
+  "check_type": "terraform",
+  "results": {
+    "passed_checks": [],
+    "failed_checks": [
+      {
+        "check_id": "CKV_AWS_18",
+        "check_name": "Ensure the S3 bucket has access logging enabled",
+        "check_result": {"result": "FAILED"},
+        "file_path": "/storage/main.tf",
+        "file_line_range": [1, 9],
+        "resource": "aws_s3_bucket.data",
+        "severity": null,
+        "guideline": "https://docs.example.invalid/policies/s3-13-enable-logging"
+      }
+    ],
+    "skipped_checks": [],
+    "parsing_errors": ["/builds/acme/infra/templates/broken.tf"]
+  },
+  "summary": {
+    "passed": 0,
+    "failed": 1,
+    "skipped": 0,
+    "parsing_errors": 1,
+    "resource_count": 1,
+    "checkov_version": "3.2.255"
+  }
+}

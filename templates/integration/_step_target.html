@@ -1,0 +1,215 @@
+{% import 'partials/components.html' as ui %}
+{% from 'partials/icons.html' import icon %}
+{% from 'integration/_macros.html' import hidden_fields, rail, field_error %}
+{% set ident = result.identity %}
+{% set scanner = result.scanner %}
+<div class="row g-3">
+  <div class="col-12 col-xl-7 d-flex flex-column gap-3">
+    {% include 'integration/_definitions_band.html' %}
+    <form method="get" action="{{ url_for('integration.wizard') }}" class="d-flex flex-column gap-3" data-integration-target-form>
+      {#- This form owns every other choice; only the CI tool and the scanner are carried. -#}
+      {{ hidden_fields(keep('ci', 'scanner')) }}
+      <input type="hidden" name="go" value="1">
+      {#- The Environment whose streams the page lists: the script keeps it in step with the list. -#}
+      <input type="hidden" name="streams_seen" value="{% if result.streams %}{{ result.environment_id }}{% endif %}">
+
+      <div class="card border rounded-3 shadow-none bg-surface cig-card">
+        <div class="cig-head"><h2>{{ icon('folder-open', size=14, cls='text-primary') }} {{ _('3. Where the findings go') }}</h2></div>
+        <div class="card-body p-3 d-flex flex-column gap-3">
+          {% include 'integration/_location_fields.html' %}
+          {% for note in result.notes %}<div class="cig-note cig-note-warn" role="status">{{ icon('info', size=14, cls='flex-shrink-0 mt-0.5') }}<span>{{ note }}</span></div>{% endfor %}
+
+          {#- CIGEN-03-F3: the Environment's streams are listed as soon as the selection names one (here for a link, by
+              GET integration.streams as the person types). The title and service of the stream are the radio's own
+              values, so they are shown only under "Advanced" while a new stream is chosen. -#}
+          <fieldset class="cig-sunken p-2" data-stream-fieldset data-streams-url="{{ url_for('integration.streams') }}" data-scanner="{{ scanner.name }}" data-default-title="{{ default_title }}" data-default-service="{{ default_service }}">
+            <legend class="u text-muted mb-2 float-none w-auto px-1" style="font-size: 10px;">{{ _('Scan stream') }}</legend>
+            <div data-stream-list>{% include 'integration/_stream_choices.html' %}</div>
+            {% set advanced_open = errors.get('test_title') or errors.get('service') or (not result.continuing and (ident.test_title != default_title or ident.service != default_service)) %}
+            <details data-stream-advanced {% if result.continuing and not advanced_open %}hidden{% endif %} {% if advanced_open %}open{% endif %}>
+              <summary class="small text-muted" style="cursor: pointer;">{{ _('Advanced: name of the stream') }}</summary>
+              <div class="mt-2 ps-2">
+                <div class="text-muted cig-xs mb-2">{{ _('The service tells apart two streams of the same scanner in one Environment, for example two services of a monorepo. Most pipelines leave both as they are.') }}</div>
+                <div class="row g-2">
+                  <div class="col-12 col-md-6">
+                    <label class="form-label small mb-1 text-muted" for="test_title">{{ _('Stream name') }}</label>
+                    <input id="test_title" name="test_title" class="form-control form-control-sm m" maxlength="255" value="{{ ident.test_title }}" {% if errors.get('test_title') %}aria-invalid="true" aria-describedby="err-test_title"{% endif %}>
+                    {{ field_error(errors, 'test_title') }}
+                    <div class="form-text cig-xs">{% trans %}Sent as <span class="m">test_title</span>.{% endtrans %}</div>
+                  </div>
+                  <div class="col-12 col-md-6">
+                    <label class="form-label small mb-1 text-muted" for="service">{{ _('Service') }}</label>
+                    <input id="service" name="service" class="form-control form-control-sm m" maxlength="255" value="{{ ident.service }}" {% if errors.get('service') %}aria-invalid="true" aria-describedby="err-service"{% endif %}>
+                    {{ field_error(errors, 'service') }}
+                    <div class="form-text cig-xs">{{ _('Left empty, it is the Project\'s name without the Product prefix.') }}</div>
+                  </div>
+                </div>
+              </div>
+            </details>
+            {#- While "Advanced" is closed, the stream the fields name, in one line; the script keeps it in step with them.
+                An empty service is sent as the default one (integration_service.identity_for), so the line says that one. -#}
+            {% set summary_service = ident.service or default_service %}
+            <div class="cig-xs text-muted mt-2" data-stream-summary data-t-none="{{ _('Stream: %(name)s · no service', name='%(name)s') }}" data-t-service="{{ _('Stream: %(name)s · service %(service)s', name='%(name)s', service='%(service)s') }}" {% if advanced_open or result.continuing %}hidden{% endif %}>{% if summary_service %}{{ _('Stream: %(name)s · service %(service)s', name=(ident.test_title or default_title), service=summary_service) }}{% else %}{{ _('Stream: %(name)s · no service', name=(ident.test_title or default_title)) }}{% endif %}</div>
+          </fieldset>
+        </div>
+      </div>
+
+      <div class="card border rounded-3 shadow-none bg-surface cig-card">
+        <div class="cig-head"><h2>{{ icon('settings', size=14, cls='text-primary') }} {{ _('How the scan runs') }}</h2></div>
+        <div class="card-body p-3 d-flex flex-column gap-3">
+          <div>
+            <div class="form-label small fw-semibold mb-1" id="modeLabel">{{ _('Mode') }}</div>
+            <div role="radiogroup" aria-labelledby="modeLabel">
+              {% if modes|length > 1 %}
+              <div class="form-check mb-1">
+                <input class="form-check-input" type="radio" name="mode" id="mode-full" value="full" {% if result.mode == 'full' %}checked{% endif %}>
+                <label class="form-check-label small" for="mode-full"><span class="fw-semibold">{{ _('Run %(scanner)s in the pipeline, then upload', scanner=scanner.name) }}</span>
+                  <span class="d-block text-muted cig-xs">{{ _('A scan runs the scanner and writes %(report)s; the upload sends it. A failed scan uploads nothing.', report=scanner.recipe.report) }}</span></label>
+              </div>
+              <div class="form-check mb-1">
+                <input class="form-check-input" type="radio" name="mode" id="mode-upload" value="upload" {% if result.mode == 'upload' %}checked{% endif %}>
+                <label class="form-check-label small" for="mode-upload"><span class="fw-semibold">{{ _('Only upload a report your pipeline already produces') }}</span>
+                  <span class="d-block text-muted cig-xs">{{ _('One upload that needs the step writing %(report)s.', report=scanner.recipe.report) }}</span></label>
+              </div>
+              {% else %}
+              <div class="form-check mb-1">
+                <input class="form-check-input" type="radio" name="mode" id="mode-upload" value="upload" checked>
+                <label class="form-check-label small" for="mode-upload"><span class="fw-semibold">{{ _('Only upload a report your pipeline already produces') }}</span>
+                  <span class="d-block text-muted cig-xs">
+                    {% if result.target.key == 'curl' %}{{ _('The curl command only uploads a report you already have.') }}
+                    {% else %}{{ _('%(scanner)s cannot be run by a pipeline: it only uploads a report you already have.', scanner=scanner.name) }}{% endif %}
+                  </span></label>
+              </div>
+              {% endif %}
+              {#- ONB-01 K11: the third mode. It does not upload: the job asks the platform to start the Project's saved scan
+                  definitions. GitLab only in this version; the other CI tools show it off, with the reason. -#}
+              <div class="form-check" data-platform-mode>
+                <input class="form-check-input" type="radio" name="mode" id="mode-platform" value="platform" {% if platform_reason %}disabled{% endif %}>
+                <label class="form-check-label small" for="mode-platform"><span class="fw-semibold">{{ _('Start a saved scan definition on the platform') }}</span>
+                  <span class="d-block text-muted cig-xs">{% if platform_reason %}{{ platform_reason }}{% else %}{{ _('No scanner runs in your pipeline and nothing is uploaded: the job asks the platform to start the scan definitions of an existing Project. It needs a scan token.') }}{% endif %}</span></label>
+              </div>
+              {#- DAST-20-C: the ZAP recipe's second choice. ZAP does not run in the pipeline and no web address is written in
+                  it: the job asks the platform to run one saved ZAP definition (the address, mode and login stay in it).
+                  GitLab only in this version, so the other CI tools show it off, with the reason. -#}
+              {% if zap_reason is defined %}
+              <div class="form-check mt-1" data-zap-definition-mode>
+                <input class="form-check-input" type="radio" name="mode" id="mode-zap-definition" value="zap_definition" {% if zap_reason %}disabled{% endif %}>
+                <label class="form-check-label small" for="mode-zap-definition"><span class="fw-semibold">{{ _('Ask Sabotix to run the saved definition') }}</span>
+                  <span class="d-block text-muted cig-xs">{% if zap_reason %}{{ zap_reason }}{% else %}{{ _('ZAP runs on the platform, not in your pipeline: the job names a saved ZAP definition of an existing Project and Environment, and the web address, the scan mode and any login stay in the definition. Nothing is uploaded by the pipeline. It needs a scan token.') }}{% endif %}</span></label>
+              </div>
+              {% endif %}
+            </div>
+          </div>
+
+          {% for field in param_fields %}
+          <div>
+            {% if field.kind == 'scope' %}
+            <div class="form-label small fw-semibold mb-1" id="label-{{ field.name }}">{{ field.label }}</div>
+            <input type="hidden" name="{{ field.name }}" value="">
+            <div class="d-flex flex-wrap gap-3" role="group" aria-labelledby="label-{{ field.name }}">
+              {% for token, on in field.options %}
+              <div class="form-check form-check-inline m-0">
+                <input class="form-check-input" type="checkbox" name="{{ field.name }}" id="{{ field.name }}-{{ token }}" value="{{ token }}" {% if on %}checked{% endif %}>
+                <label class="form-check-label small m" for="{{ field.name }}-{{ token }}">{{ token }}</label>
+              </div>
+              {% endfor %}
+            </div>
+            {% else %}
+            <label class="form-label small fw-semibold mb-1" for="param-{{ field.name }}">{{ field.label }}</label>
+            <input id="param-{{ field.name }}" name="{{ field.name }}" type="text" class="form-control form-control-sm m" maxlength="1024" value="{{ field.value }}" placeholder="{{ field.placeholder }}" {% if field.required %}required{% endif %} {% if errors.get(field.name) %}aria-invalid="true" aria-describedby="err-{{ field.name }}"{% endif %}>
+            {% endif %}
+            {{ field_error(errors, field.name) }}
+          </div>
+          {% endfor %}
+
+          <div class="form-check form-switch">
+            {#- The checkbox comes first, then a hidden 0: a checked box sends 1 first (the first value is read), an
+                unchecked one sends only 0, which is how "off" is told from "not asked" (the scanner's own default). -#}
+            <input class="form-check-input" type="checkbox" role="switch" name="close" id="close" value="1" {% if close_on %}checked{% endif %} {% if close_locked %}disabled{% endif %}>
+            <input type="hidden" name="close" value="0">
+            <label class="form-check-label small" for="close"><span class="fw-semibold">{{ _('Close findings the report no longer contains') }}</span> (<span class="m">close_old_findings</span>)
+              <span class="d-block text-muted cig-xs">
+                {% if close_locked %}{{ _('%(scanner)s never closes findings, so this stays off.', scanner=scanner.name) }}
+                {% else %}{{ _('Where the pipeline can check it, it stops before it would start a new stream; SECOPS_NEW_STREAM=true lets it through.') }}{% endif %}
+              </span></label>
+          </div>
+
+          {% if result.target.key != 'curl' %}{#- the curl target is one command: nothing to allow to fail -#}
+          <div class="form-check form-switch">
+            {#- Same pair as `close`: a checked box sends 1 first, an unchecked one only the hidden 0, so "off" is told
+                from "not asked" (the default, which is on). -#}
+            <input class="form-check-input" type="checkbox" role="switch" name="noblock" id="noblock" value="1" {% if result.allow_failure %}checked{% endif %}>
+            <input type="hidden" name="noblock" value="0">
+            <label class="form-check-label small" for="noblock"><span class="fw-semibold">{{ _('Never block the pipeline') }}</span>
+              <span class="d-block text-muted cig-xs">{{ _('A failed scan or upload is shown as a warning (allow_failure, continue-on-error, continueOnError, catchError) and the pipeline stays green. Turn it off to make a failure stop the pipeline.') }}</span></label>
+          </div>
+          {% endif %}
+
+          <div class="row g-3">
+            <div class="col-12 col-md-6">
+              <label class="form-label small fw-semibold mb-1" for="severity">{{ _('Minimum severity') }}</label>
+              <select id="severity" name="severity" class="form-select form-select-sm" {% if errors.get('severity') %}aria-invalid="true" aria-describedby="err-severity"{% endif %}>
+                <option value="">{{ _('Keep every severity') }}</option>
+                {% for sev in severities %}<option value="{{ sev }}" {% if result.severity and result.severity|lower == sev|lower %}selected{% endif %}>{{ sev|enum_label('severity') }}</option>{% endfor %}
+              </select>
+              {{ field_error(errors, 'severity') }}
+              <div class="form-text cig-xs">{{ _('Findings below this level are not imported. A lower finding the Project already has stays as it is: this upload neither updates nor closes it.') }}</div>
+            </div>
+            {% if result.target.key == 'gitlab' %}
+            <div class="col-12 col-md-6">
+              <label class="form-label small fw-semibold mb-1" for="runner_tags">{{ _('Runner tags') }}</label>
+              <input id="runner_tags" name="runner_tags" type="text" class="form-control form-control-sm m" maxlength="1024" autocomplete="off" value="{{ result.runner_tags }}" {% if errors.get('runner_tags') %}aria-invalid="true" aria-describedby="err-runner_tags"{% endif %}>
+              {{ field_error(errors, 'runner_tags') }}
+              <div class="form-text cig-xs">{{ _('Optional, separated by commas. Written as tags: into every job. Leave it empty if your runners take untagged jobs; a job without the tag a runner asks for waits for one in vain.') }}</div>
+            </div>
+            {% endif %}
+          </div>
+
+          <details {% if result.do_not_reactivate or result.report or errors.get('report') %}open{% endif %}>
+            <summary class="small text-muted" style="cursor: pointer;">{{ _('Advanced') }}</summary>
+            <div class="d-flex flex-column gap-2 mt-2 ps-2">
+              <div class="form-check">
+                <input class="form-check-input" type="checkbox" name="noreact" id="noreact" value="1" {% if result.do_not_reactivate %}checked{% endif %}>
+                <label class="form-check-label small" for="noreact">{{ _('Do not reactivate closed findings') }} (<span class="m">do_not_reactivate</span>)</label>
+              </div>
+              <div style="max-width: 320px;">
+                <label class="form-label small mb-1 text-muted" for="report">{{ _('Report path') }}</label>
+                <input id="report" name="report" type="text" class="form-control form-control-sm m" maxlength="1024" value="{{ result.report or '' }}" placeholder="{{ scanner.recipe.report }}" {% if errors.get('report') %}aria-invalid="true" aria-describedby="err-report"{% endif %}>
+                {{ field_error(errors, 'report') }}
+              </div>
+            </div>
+          </details>
+        </div>
+        <div class="cig-foot">
+          <a href="{{ links[2] }}" class="btn btn-sm btn-light border d-inline-flex align-items-center gap-1.5" style="height: 32px; font-size: 12px;">{{ icon('arrow-left', size=14) }} {{ _('Back') }}</a>
+          <button type="submit" class="btn btn-sm btn-primary d-inline-flex align-items-center gap-1.5" style="height: 32px; font-size: 12px;">{{ icon('zap', size=14) }} {% if review_streams %}{{ _('Generate the pipeline') }}{% else %}{{ _('Continue') }}{% endif %}</button>
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <div class="col-12 col-xl-5 d-flex flex-column gap-3">
+    {% if secrets %}
+    <div class="card border rounded-3 shadow-none bg-surface cig-card" data-scanner-needs>
+      <div class="cig-head"><h2>{{ icon('key-round', size=14, cls='text-primary') }} {{ _('What this scanner needs') }}</h2></div>
+      <div class="card-body p-3 d-flex flex-column gap-2 cig-sm">
+        <div class="text-muted cig-xs">{{ _('When the pipeline runs the scanner, store these as CI/CD variables (masked). Only the names are listed here; a value never goes into the generated code.') }}</div>
+        {% for name, purpose in secrets %}
+        <div class="d-flex gap-2">{{ icon('check', size=14, cls='text-primary flex-shrink-0 mt-0.5') }}<span><span class="m fw-semibold" lang="en">{{ name }}</span>{% if purpose %}<span class="d-block text-muted cig-xs">{{ purpose }}</span>{% endif %}</span></div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+    {{ rail([(_('CI tool'), result.target.label, links[1]), (_('Scanner'), scanner.name, links[2]),
+             (_('Project'), (ident.product_name ~ ' › ' ~ ident.project_name ~ ' › ' ~ ident.environment) if (ident.product_name and ident.project_name and ident.environment) else None, None),
+             (_('Mode'), (_('Run the scanner, then upload') if result.mode == 'full' else _('Upload a report')), None)]) }}
+    <div class="card border rounded-3 shadow-none bg-surface cig-card">
+      <div class="cig-head"><h2>{{ icon('circle-help', size=14, cls='text-primary') }} {{ _('What the first run does') }}</h2></div>
+      <div class="card-body p-3 d-flex flex-column gap-2 cig-sm">
+        <div class="d-flex gap-2">{{ icon('check', size=14, cls='text-primary flex-shrink-0 mt-0.5') }}<span>{{ _('It runs on your default branch only: a scan of another branch would close the default branch\'s findings.') }}</span></div>
+        <div class="d-flex gap-2">{{ icon('check', size=14, cls='text-primary flex-shrink-0 mt-0.5') }}<span>{{ _('The upload carries the pipeline\'s build number and commit where the CI gives them, so a retried job returns the earlier import instead of importing twice.') }}</span></div>
+        <div class="d-flex gap-2">{{ icon('key-round', size=14, cls='text-primary flex-shrink-0 mt-0.5') }}<span>{{ _('It needs a token with the import scope that covers the project: one scoped to the project, to its Product, or to all projects. The next step tells you where to put it.') }}</span></div>
+      </div>
+    </div>
+  </div>
+</div>

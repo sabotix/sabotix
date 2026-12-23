@@ -1,0 +1,10 @@
+/* The brand colour of the project's website, for the sign-in theme only. Source: site/landing/assets/landing.css, `:root`
+ * (`--brand`; tests/test_login_01_keycloak_theme.py compares the two). It is the same in light and
+ * dark, as on the website. Every other colour comes from static/css/tokens.css, whose values the website shares.
+ * scripts/build_keycloak_theme.sh puts this file into css/login.css. */
+:root {
+  --brand: #3730a3;
+  /* The text and the hairline of the header bar: `#fff` and `rgb(255 255 255 / 0.16)` in the website's .site-header. */
+  --brand-text: #ffffff;
+  --brand-line: rgb(255 255 255 / 0.16);
+}

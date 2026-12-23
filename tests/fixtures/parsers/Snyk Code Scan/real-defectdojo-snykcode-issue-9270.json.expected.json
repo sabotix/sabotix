@@ -1,0 +1,134 @@
+{
+  "parser": "Snyk Code Scan",
+  "source": "DefectDojo unittests/scans/snyk_code/snykcode_issue_9270.json@8b12d80ae30904fed44f5a84ff71f28da14bebaf (BSD-3-Clause)",
+  "checked_by_hand": "Juice Shop, 39 results of 22 rules, TypeScript. First ten checked against the report: rule, level, file, line, CWE, fingerprint \"0\" as the identity, severity from level. 38 findings: the two results of oauth.component.spec.ts:85 carry one fingerprint. 37 files failed to parse (TypeScript 35, XML 2), so the run is not complete.",
+  "format_valid": true,
+  "scan_complete": null,
+  "count": 38,
+  "severities": {
+    "High": 12,
+    "Low": 3,
+    "Medium": 23
+  },
+  "findings": [
+    {
+      "unique_id_from_tool": "fp0:041274fc0869f892f98d45c0bd6903f2cfad48bc93a806c69ccfdb2c86f32781",
+      "title": "CWE-79: Cross-site Scripting (XSS)",
+      "severity": "Medium",
+      "cve": "",
+      "cwe": "79",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "frontend/src/app/score-board/score-board.component.ts",
+      "line": 216
+    },
+    {
+      "unique_id_from_tool": "fp0:1ea030f297935ab7db59fe215a71ce9c51aacfc72938e77d615d828f87adc0e0",
+      "title": "CWE-79: Cross-site Scripting (XSS)",
+      "severity": "Medium",
+      "cve": "",
+      "cwe": "79",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "frontend/src/app/data-export/data-export.component.ts",
+      "line": 45
+    },
+    {
+      "unique_id_from_tool": "fp0:145bb7c088f3191c1b0d55120ac56ba0cbb22ea4b26198b225aee2f2b777e4ba",
+      "title": "CWE-79: Cross-site Scripting (XSS)",
+      "severity": "Medium",
+      "cve": "",
+      "cwe": "79",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "frontend/src/app/administration/administration.component.ts",
+      "line": 50
+    },
+    {
+      "unique_id_from_tool": "fp0:0b74757bb31439faf25f1dcf6062dd282cc8090d43b9d1b69fc44ac6b0c8a0fd",
+      "title": "CWE-79: Cross-site Scripting (XSS)",
+      "severity": "Medium",
+      "cve": "",
+      "cwe": "79",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "frontend/src/app/administration/administration.component.ts",
+      "line": 65
+    },
+    {
+      "unique_id_from_tool": "fp0:33df10f2aa9f160fc2b96996c33d9012491b8540f9ca56f7fdf4557d9edd621d",
+      "title": "CWE-79: Cross-site Scripting (XSS)",
+      "severity": "Medium",
+      "cve": "",
+      "cwe": "79",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "frontend/src/app/track-result/track-result.component.ts",
+      "line": 41
+    },
+    {
+      "unique_id_from_tool": "fp0:abd4e0bd5997a9d87e6687d628a4a73eccda02a164cbb4bcc2dfc5d0fb62b2ea",
+      "title": "CWE-79: Cross-site Scripting (XSS)",
+      "severity": "Medium",
+      "cve": "",
+      "cwe": "79",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "frontend/src/app/about/about.component.ts",
+      "line": 84
+    },
+    {
+      "unique_id_from_tool": "fp0:046e16ab4dbfb48a4781c00cff82e58e29672069dc0a150e72aed4b8da04427a",
+      "title": "CWE-79: Cross-site Scripting (XSS)",
+      "severity": "Medium",
+      "cve": "",
+      "cwe": "79",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "frontend/src/app/last-login-ip/last-login-ip.component.ts",
+      "line": 36
+    },
+    {
+      "unique_id_from_tool": "fp0:00ca59a0355087ec9f0affdc8fd90a7dbbdf6f4a31f3c55a053e5028fc1fc577",
+      "title": "CWE-79: Cross-site Scripting (XSS)",
+      "severity": "High",
+      "cve": "",
+      "cwe": "79",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "routes/userProfile.ts",
+      "line": 65
+    },
+    {
+      "unique_id_from_tool": "fp0:ca83cad0f9e3992c2cdcd287969b4fe89bf3906a312dc6b114fcfaead4419687",
+      "title": "CWE-79: Cross-site Scripting (XSS)",
+      "severity": "High",
+      "cve": "",
+      "cwe": "79",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "routes/recycles.ts",
+      "line": 17
+    },
+    {
+      "unique_id_from_tool": "fp0:22e73eee0efe2f75ab91d1b6197fcb36ca60a94dd923daf4398205d4bd5ac2f4",
+      "title": "CWE-79: Cross-site Scripting (XSS)",
+      "severity": "High",
+      "cve": "",
+      "cwe": "79",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "frontend/src/app/search-result/search-result.component.ts",
+      "line": 151
+    }
+  ],
+  "defectdojo": {
+    "test": "unittests/tools/test_snyk_code_parser.py::test_snykcode_issue_9270",
+    "count": 39,
+    "notes": [
+      "Known difference: DefectDojo keeps all 39 results; we merge the pair with one fingerprint on one line (38).",
+      "Known difference (user decision K2 = a): DefectDojo's first finding is Medium from score 504, ours Medium from level warning; its severity by score is Medium 26, High 12, Low 1, ours by level High 12, Medium 23, Low 3 (after merging).",
+      "DefectDojo reads CWE 79 for the first finding, as we do."
+    ]
+  }
+}

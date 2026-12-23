@@ -1,0 +1,20 @@
+{#- TOK-01: the projects an API token acts on, as chips. `ts` is one value of `token_scopes`
+    (api_token_service.token_scope_summaries), `token_id` the token. Used by the API Tokens page and by the Users page's
+    list of tokens whose creator is deactivated. -#}
+{% from 'partials/icons.html' import icon %}
+{% import 'partials/components.html' as ui %}
+{% macro scope_cell(ts, token_id) %}
+<div class="small" data-token-scope="{{ token_id }}">
+    <div class="d-flex flex-wrap gap-1">
+        {% if ts.all_projects %}{{ ui.chip(_('All projects'), tone='accent') }}{% endif %}
+        {% for name in ts.portfolios[:3] %}{{ ui.chip(_('%(name)s (product)', name=name)) }}{% endfor %}
+        {% for name in ts.projects[:3] %}{{ ui.chip(name) }}{% endfor %}
+        {% set more = (ts.portfolios|length - 3 if ts.portfolios|length > 3 else 0) + (ts.projects|length - 3 if ts.projects|length > 3 else 0) %}
+        {% if more %}<span class="text-muted">{{ _('+%(num)s more', num=more) }}</span>{% endif %}
+        {% if not ts.all_projects and not ts.portfolios and not ts.projects %}<span class="text-muted">{{ _('No project') }}</span>{% endif %}
+    </div>
+    {% if ts.scanning_without_projects %}
+    <div class="text-danger mt-1" data-scan-unscoped>{{ icon('triangle-alert', size=12, cls='me-1') }}{{ _('Scanning needs projects; none assigned.') }}</div>
+    {% endif %}
+</div>
+{% endmacro %}

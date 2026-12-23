@@ -1,0 +1,91 @@
+{#- ISSUE-AUTOBIND-01 part C (owner Q2 a): the default issue target card, for a Product (the Product page's Settings window)
+    or the installation (Settings › Connected features › Automatic issues). `section` is
+    routes/issue_target_defaults.default_context(); the card is drawn for administrators and the security team only.
+    The fields are the Project section's own (`projects/_issue_binding_fields.html`) and belong to `#issueBindingForm`
+    (a hidden form the page holds outside any other form) through the `form` attribute; initIssueBindingSection
+    (static/js/secops.js) sends the buttons and puts the card the server renders back in place. -#}
+{% import 'partials/components.html' as ui %}
+{% from 'partials/icons.html' import icon %}
+{% set s = section %}
+{% set b = s.binding %}
+{% set inh = s.inheritance %}
+{% set is_product = s.scope == 'product' %}
+{% set title %}{% if is_product %}{{ _('Default issue target for this Product') }}{% else %}{{ _('Installation default issue target') }}{% endif %}{% endset %}
+{% set status_chip %}
+  {% if b is none %}{{ ui.chip(_('Not set'), dot='var(--ink-3)') }}
+  {% elif not b.enabled %}{{ ui.chip(_('Disabled'), dot='var(--ink-3)') }}
+  {% elif b.last_validation_error_class %}{{ ui.chip(_('Not validated: %(label)s', label=s.class_label.get(b.last_validation_error_class, s.class_label['unknown'])), dot='var(--sev-high)') }}
+  {% elif b.last_validated_at %}{{ ui.chip(ngettext('Set · %(num)s project inherits it', 'Set · %(num)s projects inherit it', inh.count), dot='var(--sev-low)') }}
+  {% else %}{{ ui.chip(_('Not validated'), dot='var(--sev-medium)') }}{% endif %}
+{% endset %}
+<div id="issue-target-default" class="issue-binding-section{% if is_product %} settings-section{% else %} card border rounded-3 overflow-hidden shadow-none bg-surface mb-4{% endif %}"{% if not is_product %} style="border-color: var(--line-2) !important;"{% endif %} data-issue-binding-section data-default-scope="{{ s.scope }}">
+<style>
+  .issue-binding-section .binding-kv { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 6px 12px; font-size: 12.5px; }
+  .issue-binding-section .binding-kv dt { color: var(--ink-3); font-weight: 500; margin: 0; }
+  .issue-binding-section .binding-kv dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+  .issue-binding-section select.form-select { min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+  .issue-binding-section [data-provider-only][hidden] { display: none !important; }
+  @media (max-width: 575.98px) { .issue-binding-section .binding-kv { grid-template-columns: minmax(0, 1fr); } }
+</style>
+{% if is_product %}
+<h6 class="settings-section-title justify-content-between flex-wrap">
+  <span class="d-flex align-items-center gap-2">{{ icon('layers', size=14) }} {{ title }}</span>
+  {{ status_chip }}
+</h6>
+{% else %}
+<div class="card-header bg-transparent px-3 py-2 border-bottom d-flex align-items-center justify-content-between flex-wrap gap-2" style="border-color: var(--line-2) !important;">
+  <h2 class="mb-0 text-body d-flex align-items-center gap-2" style="font-size: 13.5px; font-weight: 600;">{{ icon('server', size=14, cls='text-primary') }} {{ title }}</h2>
+  {{ status_chip }}
+</div>
+{% endif %}
+<div{% if not is_product %} class="card-body p-3"{% endif %}>
+
+<p class="settings-help d-flex align-items-start gap-2 mt-0 mb-2">
+  {{ icon('info', size=13, cls='text-primary flex-shrink-0 mt-0.5') }}
+  <span>{% if is_product %}{{ _("Projects of %(name)s without a target of their own send their issues here. A project's own choice wins over this default; this default wins over the installation default and the repository address.", name=s.product.name) }}{% else %}{{ _("Projects with no target of their own and no Product default send their issues here. It wins over the repository address. Leave it unset to let each project's repository take its issues.") }}{% endif %}</span>
+</p>
+
+{% if s.notice %}
+<div class="alert alert-{{ 'success' if s.notice.tone == 'success' else ('warning' if s.notice.tone == 'warning' else 'danger') }} small py-2 px-3 mb-3" role="status" data-binding-notice style="font-size: 0.78rem;">{{ s.notice.text }}</div>
+{% endif %}
+
+{% if b is not none and b.enabled and not s.usable %}
+<div class="alert alert-warning small py-1 px-2 mb-2 d-flex align-items-start gap-2" role="status" style="font-size: 0.78rem;" data-default-unusable>
+  {{ icon('triangle-alert', size=14, cls='flex-shrink-0 mt-0.5') }}
+  <div>{{ _('The connection of this default is disabled, or Issues are off for it, in Integrations › Connections: the projects that inherit it have no target until it is turned back on or the default is changed.') }}</div>
+</div>
+{% endif %}
+
+{% include 'projects/_issue_binding_validation.html' %}
+
+{% if s.choices %}
+{% include 'projects/_issue_binding_fields.html' %}
+
+<dl class="binding-kv mb-3" data-default-inheritance>
+  <dt>{{ _('Projects that inherit it') }}</dt>
+  <dd>
+    {% if inh.count %}
+      {% for name in inh.names %}{{ name }}{% if not loop.last %}, {% endif %}{% endfor %}{% if inh.more %}, {{ _('and %(num)s more', num=inh.more) }}{% endif %}
+    {% else %}
+      <span class="text-muted">{{ _('None yet') }}</span>
+    {% endif %}
+    {% if is_product and inh.with_own %}<span class="text-muted">{{ ngettext('(%(num)s project has a target of its own)', '(%(num)s projects have a target of their own)', inh.with_own) }}</span>{% endif %}
+  </dd>
+  <dt>{{ _('Issues already linked') }}</dt>
+  <dd>{{ _('Stay where they were opened and keep syncing when this default changes.') }}</dd>
+</dl>
+
+<div class="d-flex justify-content-between align-items-center gap-2 flex-wrap mb-2">
+  <div class="d-flex gap-2 flex-wrap">
+    <button type="submit" form="issueBindingForm" formaction="{{ s.urls.validate }}" class="btn btn-sm btn-light border d-inline-flex align-items-center gap-1.5" data-binding-action="validate">{{ icon('zap', size=13) }} {{ _('Validate') }}</button>
+    <button type="submit" form="issueBindingForm" formaction="{{ s.urls.save }}" class="btn btn-sm btn-primary d-inline-flex align-items-center gap-1.5" data-binding-action="save">{{ icon('save', size=13) }} {{ _('Save default') }}</button>
+  </div>
+  {% if b is not none %}
+  <button type="submit" form="issueBindingForm" formaction="{{ s.urls.delete }}" class="btn btn-sm btn-light border text-danger d-inline-flex align-items-center gap-1.5" data-binding-action="delete" data-confirm-text="{{ _('Remove this default? The projects it covers use the next default, or the target their repository gives.') }}">{{ icon('trash-2', size=13) }} {{ _('Remove default') }}</button>
+  {% endif %}
+</div>
+<div class="form-text d-flex gap-2 mb-0" style="font-size: 11.5px;">{{ icon('info', size=12, cls='flex-shrink-0 mt-0.5') }}<span>{{ _('These buttons act on the default only, right away, and show their result here.') }}</span></div>
+{% endif %}
+
+</div>
+</div>

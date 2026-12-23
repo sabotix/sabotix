@@ -1,0 +1,28 @@
+[
+  {
+    "RuleID": "aws-access-token",
+    "Description": "AWS Access Token",
+    "File": "config/aws.py",
+    "StartLine": 14,
+    "EndLine": 14,
+    "StartColumn": 10,
+    "EndColumn": 30,
+    "Secret": "AKIAEXAMPLEEXAMPLE00",
+    "Match": "key = AKIAEXAMPLEEXAMPLE00",
+    "Commit": "0000000000000000000000000000000000000001",
+    "Fingerprint": "0000000000000000000000000000000000000001:config/aws.py:aws-access-token:14"
+  },
+  {
+    "RuleID": "generic-api-key",
+    "Description": "Generic API Key",
+    "File": "src/client.js",
+    "StartLine": 3,
+    "EndLine": 3,
+    "StartColumn": 1,
+    "EndColumn": 40,
+    "Secret": "example-not-a-real-key-0123456789",
+    "Match": "apiKey: example-not-a-real-key-0123456789",
+    "Commit": "0000000000000000000000000000000000000002",
+    "Fingerprint": "0000000000000000000000000000000000000002:src/client.js:generic-api-key:3"
+  }
+]

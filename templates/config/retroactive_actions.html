@@ -1,0 +1,279 @@
+{% extends "base.html" %}
+{% from 'partials/icons.html' import icon %}
+{% from 'partials/components.html' import page_head, chip, severity_chip, scope_select %}
+
+{% block title %}{{ _('Retroactive actions') }} | {{ site_name }}{% endblock %}
+
+{% set status_labels = {
+    'previewed': _('Previewed'), 'applying': _('Applying'), 'applied': _('Applied'), 'failed': _('Stopped'),
+    'expired': _('Expired'), 'undoing': _('Undoing'), 'undone': _('Undone')} %}
+{% set status_tones = {'applied': 'success', 'undone': 'default', 'failed': 'danger', 'expired': 'default',
+                       'applying': 'accent', 'undoing': 'accent'} %}
+
+{% block content %}
+{{ page_head(_('Retroactive actions'),
+             subtitle=_('Run an automatic decision over the findings that existed before it was turned on. Preview first: nothing changes until you apply what the preview shows, and every run can be undone.')) }}
+
+
+{% for card in cards %}
+{% set kind = card.kind %}
+{% set latest = card.latest %}
+<div class="card mb-4" id="retro-{{ kind.key }}" data-retro-kind="{{ kind.key }}">
+    <div class="card-header d-flex flex-wrap align-items-center justify-content-between gap-2">
+        <h5 class="mb-0">{{ icon('history', size=16, cls='me-2') }}{{ kind.title() }}</h5>
+        <div class="d-flex align-items-center gap-2">
+            {{ chip(kind.live_mode()) }}
+            <form action="{{ url_for('config_retro.preview', kind=kind.key) }}" method="POST" class="d-inline"
+                  id="retro-preview-{{ kind.key }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() if csrf_token else '' }}">
+                <button type="submit" class="btn btn-sm btn-outline-secondary" {% if card.busy %}disabled{% endif %}>
+                    {{ icon('eye', size=13) }} {{ _('Preview') }}
+                </button>
+            </form>
+        </div>
+    </div>
+    <div class="card-body">
+        {#- SBOM-01 staged first apply: a kind with a scope offers one Project and Environment list (`scope_select`, scope mode, SELECTOR-STD-01); its boxes post with the Preview button above. -#}
+        {% if card.scope_options is not none %}
+        <div class="mb-3 pb-3 border-bottom" id="retroScopeBox" data-retro-scope>
+            <h6 class="fw-semibold small mb-1">{{ _('Stage the first apply') }}</h6>
+            <p class="small text-muted mb-2">{{ _('Choose Projects, single Environments, or both; the preview covers all of them. A Project covers all of its Environments. Choose nothing to cover everything. A scoped apply opens nothing outside its scope, and each run can be undone on its own.') }}</p>
+            {{ scope_select(card.scope_options, mode='scope', id='retro-scope-' ~ kind.key, project_name='project_ids', environment_name='environment_ids',
+                            products_selectable=False, label=_('Projects and Environments'),
+                            empty_message=_('No Project holds a component list yet, so there is nothing to choose.'),
+                            form_id='retro-preview-' ~ kind.key) }}
+            {% if kind.switch_off_note is defined and kind.switch_off_note() %}
+            <p class="small mb-2" data-retro-switch-off-note>{{ chip(kind.switch_off_note(), tone='default') }}</p>
+            {% endif %}
+            <p class="small text-muted mb-0" data-retro-scope-note>{{ _('Staging limits only this manual run. While the switch is on, the nightly run and every import with a component list open findings in all projects, whatever scope was applied here.') }}</p>
+        </div>
+        {% endif %}
+        {% if latest %}
+        <div class="d-flex flex-wrap align-items-baseline gap-2 mb-2">
+            <span class="fs-4 fw-bold">{{ latest.eligible_count }}</span>
+            <span>{% if kind.count_label is defined %}{{ kind.count_label(latest.eligible_count) }}{% else %}{{ ngettext('finding would change', 'findings would change', latest.eligible_count) }}{% endif %}</span>
+            <span class="text-muted small">
+                {% trans total=latest.candidate_count %}of {{ total }} evaluated{% endtrans %}
+            </span>
+        </div>
+        <p class="small text-muted mb-2">
+            {% trans at=latest.previewed_at.strftime('%Y-%m-%d %H:%M'), who=latest.previewed_by_email or '' %}As of {{ at }} UTC, previewed by {{ who }}.{% endtrans %}
+            {% if not card.latest_fresh %}
+            {{ chip(_('Older than %(minutes)s minutes: preview again', minutes=max_age_minutes), tone='default') }}
+            {% elif not card.latest_settings_match %}
+            {{ chip(_('Settings changed since: preview again'), tone='default') }}
+            {% else %}
+            {{ chip(_('Settings unchanged since'), tone='accent') }}
+            {% endif %}
+        </p>
+        {% if card.latest_scope %}
+        <p class="small mb-2" data-retro-latest-scope>
+            <span class="text-muted">{{ _('Scope of this preview:') }}</span> {{ card.latest_scope }}
+        </p>
+        {% endif %}
+        {% if card.latest_snapshot %}
+        <p class="small mb-3">
+            <span class="text-muted">{{ _('With these settings:') }}</span>
+            {% for key, value in card.latest_snapshot.items() %}<code class="me-2">{{ key }}={{ value }}</code>{% endfor %}
+        </p>
+        {% endif %}
+
+        {#- SBOM-01 phase 3: a kind with `metric_blocks` shows its figures as small tables (what opens, by scanner, by ecosystem, held back, not matched). -#}
+        {% if card.latest_metric_blocks %}
+        <div class="row g-3 mb-3" data-retro-metrics data-retro-metric-blocks>
+            {% for block in card.latest_metric_blocks %}
+            <div class="col-md-6 col-xl-4" data-retro-block="{{ block.key }}">
+                <h6 class="fw-semibold small mb-1">{{ block.title }}</h6>
+                <table class="table table-sm align-middle mb-0">
+                    <tbody>
+                    {% for label, number in block.rows %}
+                        <tr><td>{{ label }}</td><td class="text-end">{{ number }}</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% endfor %}
+        </div>
+        {% elif card.latest_metric_lines %}
+        <ul class="small mb-3 ps-3" data-retro-metrics>
+            {% for line in card.latest_metric_lines %}<li>{{ line }}</li>{% endfor %}
+        </ul>
+        {% endif %}
+
+        <div class="row g-4">
+            {% if card.latest_reasons %}
+            <div class="col-lg-4">
+                <h6 class="fw-semibold">{{ _('Not changed, and why') }}</h6>
+                <table class="table table-sm align-middle mb-0">
+                    <thead><tr><th scope="col">{{ _('Reason') }}</th><th scope="col" class="text-end">{{ _('Findings') }}</th></tr></thead>
+                    <tbody>
+                    {% for code, count in card.latest_reasons|dictsort(by='value', reverse=true) %}
+                        <tr><td>{{ kind.reason_label(code) }}</td><td class="text-end">{{ count }}</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% endif %}
+            {% if card.latest_sample %}
+            <div class="col-lg-8">
+                <h6 class="fw-semibold">{{ _('Sample of the findings that would change') }}</h6>
+                <table class="table table-sm align-middle mb-0">
+                    <thead><tr><th scope="col">{{ _('Finding') }}</th><th scope="col">{{ _('Severity') }}</th></tr></thead>
+                    <tbody>
+                    {% for row in card.latest_sample %}
+                        <tr>
+                            <td>
+                                {#- MAL-01: a kind whose items are not findings yet (a package a malicious-package record names) draws no finding link. -#}
+                                {% if row.get('no_finding') %}<span data-retro-no-finding>{{ row.title }}</span>{% else %}<a href="{{ url_for('projects.finding_details', finding_id=row.id) }}">{{ row.title }}</a>{% endif %}
+                                {% if row.get('old_deadline') and row.get('new_deadline') %}
+                                <div class="small text-muted">{% trans old=row.old_deadline, new=row.new_deadline %}deadline {{ old }} → {{ new }}{% endtrans %}</div>
+                                {% endif %}
+                                {% if row.get('malicious') %}
+                                <div class="small text-muted" data-retro-malicious>{% trans records=row.malicious|join(', ') %}malicious-package record: {{ records }}{% endtrans %}</div>
+                                {% endif %}
+                                {#- SBOM-01: the CVEs the package would get a finding for, and the date of the component list they come from. -#}
+                                {% if row.get('inventory_date') or row.get('cves') %}
+                                <div class="small text-muted" data-retro-inventory>{% if row.get('cves') %}{{ row.cves|join(', ') }}{% endif %}{% if row.get('inventory_date') %}{% if row.get('cves') %} · {% endif %}{% trans day=row.inventory_date %}component list of {{ day }}{% endtrans %}{% endif %}</div>
+                                {% endif %}
+                                {% if row.get('derived') %}
+                                <div class="small text-muted" data-retro-derived>{% trans to=row.derived|join(', ') %}derived finding: {{ to }}{% endtrans %}</div>
+                                {% endif %}
+                                {#- ADV-29: the finding's package and the packages its CVE's advisories name, so the preview can be read signature by signature. -#}
+                                {% if row.get('named') %}
+                                <div class="small text-muted" data-retro-cross-ecosystem>{% trans package=row.get('package') or '', version=row.get('version') or '', cve=row.get('cve') or '', named=row.named|join(', ') %}{{ package }} {{ version }} · {{ cve }} · advisories name {{ named }}{% endtrans %}</div>
+                                {% endif %}
+                                {#- CPE-EXTRAS-02: the requirement, the CVE and the products Dependency-Check made up from its extras names. -#}
+                                {% if row.get('made_up') %}
+                                <div class="small text-muted" data-retro-pip-extras>{% trans package=row.get('package') or '', version=row.get('version') or '', cve=row.get('cve') or '', extras=(row.get('extras') or [])|join(', '), made=row.made_up|join(', ') %}{{ package }} {{ version }} · {{ cve }} · CPE made up from the extras {{ extras }}: {{ made }}{% endtrans %}</div>
+                                {% endif %}
+                                {% if row.get('rule') %}
+                                <div class="small text-muted">{% trans rule=row.rule %}rule: {{ rule }}{% endtrans %}</div>
+                                {% endif %}
+                                {#- ADV-28: the scanned file beside the scanner's name, and what the run does with it. -#}
+                                {% if row.get('scanned_file') %}
+                                <div class="small text-muted" data-retro-artifact="{{ row.get('action') or '' }}">{% trans file=row.scanned_file, scanner=row.get('scanner_package') or '' %}scanned file {{ file }}, scanner named {{ scanner }}{% endtrans %} · {% if row.get('action') == 'reopen' %}{{ _('reopened: the file is the advisory package') }}{% else %}{{ _('judged by the file, status unchanged here') }}{% endif %}</div>
+                                {% endif %}
+                                {% if row.get('confidence') is not none or row.get('reviewed_at') %}
+                                <div class="small text-muted">
+                                    {% if row.get('confidence') is not none %}{% trans pct=(row.confidence * 100)|round|int %}confidence {{ pct }}%{% endtrans %}{% endif %}
+                                    {% if row.get('reviewed_at') %}{% trans day=row.reviewed_at %}reviewed {{ day }}{% endtrans %}{% endif %}
+                                </div>
+                                {% endif %}
+                            </td>
+                            <td>{% if row.severity is not none %}{{ severity_chip(row.severity) }}{% else %}—{% endif %}{% if row.get('severity_unrated') %} <span class="small text-muted" data-severity-unrated>({{ _('unrated') }})</span>{% endif %}</td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% endif %}
+        </div>
+
+        {% if card.latest_preview_only %}
+        <p class="small text-muted mt-3 pt-3 border-top mb-0" data-retro-preview-only>
+            {% if kind.preview_only_text is defined %}{{ kind.preview_only_text() }}{% else %}{{ _('Preview only: applying this action is not available yet.') }}{% endif %}
+        </p>
+        {% elif latest.eligible_count and card.latest_fresh and card.latest_settings_match and not card.busy %}
+        <form action="{{ url_for('config_retro.apply', run_id=latest.id) }}" method="POST"
+              class="d-flex flex-wrap align-items-end gap-2 mt-3 pt-3 border-top">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() if csrf_token else '' }}">
+            <div>
+                <label for="confirm-{{ latest.id }}" class="form-label small mb-1">
+                    {% if card.latest_scope %}{% trans count=latest.eligible_count, scope=card.latest_scope %}Type {{ count }} to apply to these findings, in the chosen scope only ({{ scope }}){% endtrans %}{% else %}{% trans count=latest.eligible_count %}Type {{ count }} to apply to these findings{% endtrans %}{% endif %}
+                </label>
+                <input type="number" min="0" inputmode="numeric" class="form-control form-control-sm" style="max-width: 10rem;"
+                       id="confirm-{{ latest.id }}" name="confirm_count" required autocomplete="off">
+            </div>
+            <button type="submit" class="btn btn-sm btn-danger">{{ icon('check-check', size=13) }} {{ _('Apply') }}</button>
+        </form>
+        {% endif %}
+        {% else %}
+        <p class="text-muted small mb-0">{{ _('No preview yet. A preview changes nothing.') }}</p>
+        {% endif %}
+    </div>
+
+    {% if card.history %}
+    <div class="card-body border-top p-0">
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th scope="col">{{ _('Applied') }}</th>
+                        <th scope="col">{{ _('By') }}</th>
+                        <th scope="col">{{ _('Status') }}</th>
+                        <th scope="col" class="text-end">{{ _('Changed') }}</th>
+                        <th scope="col" class="text-end">{{ _('Skipped') }}</th>
+                        <th scope="col" class="text-end">{{ _('Failed') }}</th>
+                        <th scope="col" class="text-end">{{ _('Undone') }}</th>
+                        <th scope="col" class="text-end"><span class="visually-hidden">{{ _('Actions') }}</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for run in card.history %}
+                    <tr data-retro-run="{{ run.id }}">
+                        <td class="small">{{ run.applied_at.strftime('%Y-%m-%d %H:%M') ~ ' UTC' if run.applied_at else '—' }}{% if card.run_scopes.get(run.id) %}<div class="text-muted" data-retro-run-scope>{{ card.run_scopes[run.id] }}</div>{% endif %}</td>
+                        <td class="small">{{ run.applied_by_email or '—' }}</td>
+                        <td>{{ chip(status_labels.get(run.status, run.status), tone=status_tones.get(run.status, 'default')) }}</td>
+                        <td class="text-end">{{ run.applied_count }}</td>
+                        <td class="text-end">{{ run.skipped_count }}</td>
+                        <td class="text-end">{{ run.failed_count }}</td>
+                        <td class="text-end">
+                            {{ run.undone_count }}{% if run.undo_skipped_count %}
+                            <span class="text-muted small">{% trans count=run.undo_skipped_count %}({{ count }} kept: changed by a person){% endtrans %}</span>{% endif %}
+                        </td>
+                        <td class="text-end">
+                            {% set undoable = card.undoable.get(run.id, 0) %}
+                            {% if undoable and not card.busy %}
+                            <form action="{{ url_for('config_retro.undo', run_id=run.id) }}" method="POST" class="d-inline">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() if csrf_token else '' }}">
+                                <button type="submit" class="btn btn-sm btn-light border">
+                                    {{ icon('rotate-ccw', size=13) }} {{ ngettext('Undo %(num)s', 'Undo %(num)s', undoable) }}
+                                </button>
+                            </form>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endfor %}
+
+{% if no_fix %}
+{% set health = no_fix.health %}
+<div class="card mb-4" id="retro-no-fix" data-retro-card="no_fix"
+     data-no-fix-untracked="{{ health.untracked_active_findings if health.untracked_active_findings is not none else '' }}">
+    <div class="card-header d-flex flex-wrap align-items-center justify-content-between gap-2">
+        <h5 class="mb-0">{{ icon('bot', size=16, cls='me-2') }}{{ _('Awaiting-fix acceptance') }}</h5>
+        <div class="d-flex align-items-center gap-2">
+            {{ chip(_('Live: daily sweep') if no_fix.enabled else _('Off'), tone='accent' if no_fix.enabled else 'default') }}
+            <a href="{{ url_for('config.no_fix_auto_ra_dashboard') }}" class="btn btn-sm btn-outline-secondary">
+                {{ _('Open Awaiting-fix acceptances to run the sweep now') }}
+            </a>
+        </div>
+    </div>
+    <div class="card-body">
+        <p class="small text-muted mb-3">
+            {{ _('Awaiting-fix acceptance already goes over existing findings every night. Its decision needs the package registries (the internet, or a mirror profile), so it has no preview here; its own page runs the sweep now.') }}
+        </p>
+        <div class="d-flex flex-wrap gap-4">
+            <div>
+                <div class="fw-bold fs-5">{{ health.untracked_active_findings if health.untracked_active_findings is not none else '—' }}</div>
+                <small class="text-muted">{{ _('Open findings not yet checked') }}</small>
+            </div>
+            <div>
+                <div class="fw-bold fs-5">{{ health.due_backlog if health.due_backlog is not none else '—' }}</div>
+                <small class="text-muted">{{ _('Checks due now') }}</small>
+            </div>
+            <div>
+                <div class="fw-bold fs-5">{{ health.stale_evidence_active if health.stale_evidence_active is not none else '—' }}</div>
+                <small class="text-muted">{{ _('Acceptances on stale evidence') }}</small>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

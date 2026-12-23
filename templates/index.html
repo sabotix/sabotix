@@ -1,0 +1,299 @@
+{% extends "base.html" %}
+{% import 'partials/components.html' as ui %}
+{% import 'setup/_card.html' as setup_ui %}
+{% from 'partials/icons.html' import icon %}
+
+{% block title %}{{ _('Projects') }} | {{ site_name }}{% endblock %}
+
+{% block content %}
+<!-- PAGE HEAD -->
+{% set head_meta %}
+{% trans projects=products|length, products=(product_type_count or product_types|length) %}<span class="m fw-semibold text-dark">{{ projects }}</span> projects across <span class="m fw-semibold text-dark">{{ products }}</span> products{% endtrans %}
+{% if not installation_empty %}
+<span style="color: var(--ink-4); margin: 0 4px;">·</span>
+<span class="d-inline-flex align-items-center gap-1"><span style="width: 6px; height: 6px; border-radius: 50%; background: var(--ok);"></span>{{ _('Synced recently') }}</span>
+{% endif %}
+{% endset %}
+
+{% set head_actions %}
+<button type="button" class="btn btn-secondary border no-print" data-bs-toggle="modal" data-bs-target="#changelogModal">
+    {{ icon('list-checks', 14, 'me-1 text-primary') }} {{ _("What's New") }}
+</button>
+{% endset %}
+
+{{ ui.page_head(_('Projects'), meta=head_meta, actions=head_actions) }}
+
+{% if setup_card %}
+<div class="mb-4">{{ setup_ui.setup_card(setup_card) }}</div>
+{% endif %}
+
+<!-- KPI STRIP -->
+{% set kpi_cells = [
+    {'label': _('Active'), 'value': stats.active|int, 'tone': 'default', 'delta_tone': 'critical'},
+    {'label': _('Critical'), 'value': stats.critical|int, 'tone': 'critical' if stats.critical > 0 else 'default'},
+    {'label': _('High'), 'value': stats.high|int, 'tone': 'critical' if stats.high > 0 else 'default'},
+    {'label': _('SLA Breached'), 'value': stats.breaches|int, 'tone': 'critical' if stats.breaches > 0 else 'default'},
+    {'label': _('Mitigated 30d'), 'value': stats.mitigated_30d|int, 'tone': 'ok'},
+    {'label': _('Stale Scans'), 'value': stats.stale|int if stats.stale is defined else 0, 'tone': 'default'}
+] %}
+<div class="mb-4 kpi-strip-responsive">
+    {{ ui.kpi_strip(kpi_cells) }}
+    {% if excluded_projects %}
+    {# Totals that quietly drop a project's whole backlog are worse than no
+       change at all -- say which ones, by name, right under the numbers. #}
+    <div class="mt-2 d-flex align-items-center gap-2" style="font-size: 11.5px; color: var(--ink-3);">
+        {{ icon('archive', size=12) }}
+        <span>
+            {{ ngettext('%(num)s project out of development, excluded from these totals:', '%(num)s projects out of development, excluded from these totals:', excluded_projects|length) }}
+            {% for p in excluded_projects %}<a href="/project/{{ p.info.id }}" class="text-decoration-none" style="color: var(--ink-2);">{{ p.info.name }}</a>{{ ', ' if not loop.last }}{% endfor %}
+        </span>
+    </div>
+    {% endif %}
+</div>
+
+<!-- ACT NOW / PRIORITY ACTIONS -->
+<section class="card border rounded-3 mb-4 overflow-hidden" aria-labelledby="next-actions-heading" style="background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg, 8px);">
+    <div class="card-header bg-transparent border-bottom d-flex flex-wrap align-items-center justify-content-between gap-2 px-3 py-2" style="border-bottom: 1px solid var(--line-2);">
+        <div class="d-flex align-items-center gap-2">
+            <h2 id="next-actions-heading" class="m-0" style="font-size: 13.5px; font-weight: 600; letter-spacing: -0.01em; color: var(--ink);">{{ _('Now act') }}</h2>
+            <span style="font-size: 12px; color: var(--ink-3);">{{ _('Decisions blocking this week’s SLA') }}</span>
+        </div>
+        <a href="{{ url_for('dashboard.all_findings', sort='priority') }}" class="d-inline-flex align-items-center gap-1 text-decoration-none" style="font-size: 12.5px; font-weight: 500; color: var(--accent);">
+            {{ _('Open priority queue') }} {{ icon('arrow-right', 13) }}
+        </a>
+    </div>
+    {% if priority_actions %}
+    <div class="d-flex flex-column">
+        {% for action in priority_actions %}
+        <div class="d-flex align-items-center gap-3 px-3 py-2 {% if not loop.last %}border-bottom{% endif %}" style="min-height: 52px; border-color: var(--line-2) !important;">
+            <span style="width: 3px; height: 26px; border-radius: 2px; background: {% if action.tone == 'danger' %}var(--sev-critical){% elif action.tone == 'warning' %}var(--sev-high){% else %}var(--accent){% endif %}; flex-shrink: 0;"></span>
+            <div class="d-flex flex-column" style="gap: 2px; min-width: 0; flex: 1 1 auto;">
+                <div style="font-size: 13px; font-weight: 500; color: var(--ink);">{{ action.title }}</div>
+                <div style="font-size: 11.5px; color: var(--ink-3);">{{ action.detail }}</div>
+            </div>
+            {% if action.tone == 'danger' %}
+            <span class="u" style="color: var(--sev-critical); background: color-mix(in oklab, var(--sev-critical) 8%, var(--surface)); border: 1px solid color-mix(in oklab, var(--sev-critical) 22%, var(--surface)); border-radius: var(--radius-sm, 4px); padding: 2px 6px; flex-shrink: 0; font-size: 10px;">{{ _('ACTION REQUIRED') }}</span>
+            {% endif %}
+            <a href="{{ action.url }}" class="btn btn-sm btn-secondary border text-nowrap flex-shrink-0">
+                {{ action.cta }}
+            </a>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="p-3 text-muted small d-flex align-items-center gap-2" style="font-size: 12.5px; color: var(--ink-3);">
+        <span style="width: 6px; height: 6px; border-radius: 50%; background: var(--ok);"></span> {{ _('No SLA breaches, KEV-linked findings, or critical findings in this view.') }}
+    </div>
+    {% endif %}
+</section>
+
+<!-- FILTER BAR -->
+{% call ui.filter_bar(id='filterForm') %}
+    {# Segmented bir bağlantı kümesi, form alanı değil — Apply'a basınca
+       seçili dilim düşmesin diye view gizli alan olarak taşınıyor. #}
+    {% if current_view %}<input type="hidden" name="view" value="{{ current_view }}">{% endif %}
+    <!-- Segmented Status View Switcher -->
+    {% set segmented_items = [
+        {'label': _('All'), 'value': '', 'href': url_for('dashboard.index', type=current_type, q=current_q, person=current_person, month=current_month)},
+        {'label': _('SLA breached'), 'value': 'breached', 'href': url_for('dashboard.index', view='breached', type=current_type, q=current_q, person=current_person, month=current_month)},
+        {'label': _('Compliant'), 'value': 'compliant', 'href': url_for('dashboard.index', view='compliant', type=current_type, q=current_q, person=current_person, month=current_month)},
+        {'label': _('KEV exposed'), 'value': 'kev', 'href': url_for('dashboard.index', view='kev', type=current_type, q=current_q, person=current_person, month=current_month)},
+        {'label': _('Stale'), 'value': 'stale', 'href': url_for('dashboard.index', view='stale', type=current_type, q=current_q, person=current_person, month=current_month)}
+    ] %}
+    {{ ui.segmented(segmented_items, active_val=current_view) }}
+
+    <span style="width: 1px; height: 22px; background: var(--line); margin: 0 2px;"></span>
+
+    <!-- Product Type Filter -->
+    <div class="input-group input-group-sm shadow-none" style="flex: 1 1 170px; min-width: 150px;">
+        <label class="input-group-text text-muted u">
+            {{ icon('layers', 13, 'me-1') }} {{ _('Product') }}
+        </label>
+        <select name="type" class="form-select fw-semibold">
+            <option value="">{{ _('All Products') }}</option>
+            {% for t in product_types %}
+            <option value="{{ t }}" {% if current_type==t %}selected{% endif %}>{{ t }}</option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <!-- Project Search -->
+    {{ ui.search_select_input('q', current_q, _('Search project name...'), all_projects, label=_('Project'), icon='search', id='project-search', auto_submit=True, style='flex: 1 1 190px; min-width: 170px;') }}
+
+    <!-- Person Search -->
+    {{ ui.search_select_input('person', current_person, _('Search person...'), all_persons, label=_('Person'), icon='user', id='person-search', tooltip=_("Matches the project's manager or technical contact."), auto_submit=True, style='flex: 1 1 170px; min-width: 150px;') }}
+
+    <div class="d-flex gap-2 ms-auto">
+        <button type="submit" class="btn btn-sm btn-primary px-3 shadow-none">{{ _('Apply') }}</button>
+        {% if current_q or current_type or current_person or current_view %}
+        <a href="/" class="btn btn-sm btn-secondary border text-danger">{{ _('Reset') }}</a>
+        {% endif %}
+    </div>
+{% endcall %}
+
+<!-- MAIN TABLE -->
+<div class="card border-0 overflow-hidden" style="background: var(--surface); border: 1px solid var(--line) !important; border-radius: var(--radius-lg, 8px);">
+    <div class="card-body p-0 table-responsive">
+        <table class="table mb-0" id="vulnTable">
+            <thead>
+                <tr>
+                    {{ ui.sortable_th(_('Project'), column_idx=0, extra_class='ps-3') }}
+                    {{ ui.sortable_th(_('Grade'), column_idx=1, extra_class='text-center') }}
+                    {# Severity mix carries all four counts now, so the separate
+                       Crit and High columns are gone — they repeated two of them.
+                       Sorting this column orders by Critical, then High, then
+                       Medium, then Low. #}
+                    {{ ui.sortable_th(_('Severity mix'), column_idx=2, is_number=True) }}
+                    {{ ui.sortable_th(_('Active'), column_idx=3, is_number=True, extra_class='text-end') }}
+                    {{ ui.sortable_th(_('Mitigated 30d'), column_idx=4, is_number=True, extra_class='text-end') }}
+                    {{ ui.sortable_th(_('Mitigation %%'), column_idx=5, is_number=True, extra_class='text-end') }}
+                    {{ ui.sortable_th(_('Last Scan'), column_idx=6) }}
+                    <th style="width: 42px;" class="pe-3"></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for p in products %}
+                <tr>
+                    <!-- Project Info -->
+                    <td class="ps-3" data-sort="{{ p.info.name }}">
+                        <div class="d-flex flex-column" style="gap: 3px;">
+                            <div class="d-flex align-items-center gap-2">
+                                <a href="/project/{{ p.info.id }}?month={{ current_month or '' }}&start={{ start_date }}&end={{ end_date }}"
+                                    class="text-decoration-none fw-bold {% if p.stats.breaches > 0 %}text-danger{% else %}text-dark{% endif %}" style="font-size: 13.5px; letter-spacing: -0.01em;">
+                                    {{ p.info.name }}
+                                </a>
+                                {% if p.stats.breaches > 0 %}
+                                <span class="u" style="color: var(--sev-critical); background: color-mix(in oklab, var(--sev-critical) 8%, var(--surface)); border: 1px solid color-mix(in oklab, var(--sev-critical) 20%, var(--surface)); border-radius: var(--radius-sm, 3px); padding: 1px 5px;">SLA</span>
+                                {% endif %}
+                                {% if p.stats.kev_count %}
+                                <span class="u" style="color: var(--sev-critical); background: color-mix(in oklab, var(--sev-critical) 8%, var(--surface)); border: 1px solid color-mix(in oklab, var(--sev-critical) 20%, var(--surface)); border-radius: var(--radius-sm, 3px); padding: 1px 5px;"
+                                    title="{{ ngettext('%(num)s finding with a CISA Known Exploited Vulnerability', '%(num)s findings with a CISA Known Exploited Vulnerability', p.stats.kev_count) }}" lang="en">
+                                    KEV
+                                </span>
+                                {% endif %}
+                                {% if p.info.out_of_development %}
+                                <span class="u" style="color: var(--ink-3); background: color-mix(in oklab, var(--ink-3) 6%, var(--surface)); border: 1px solid color-mix(in oklab, var(--ink-3) 18%, var(--surface)); border-radius: var(--radius-sm, 3px); padding: 1px 5px;"
+                                    title="{{ _('Out of development: still listed and still scanned, but left out of org-wide metrics, scores, rankings and reports.') }}">
+                                    {{ _('OUT OF DEV') }}
+                                </span>
+                                {% endif %}
+                            </div>
+                            <div class="d-flex align-items-center gap-2" style="font-size: 11.5px; color: var(--ink-3);">
+                                {% if p.info.type %}
+                                <span class="fw-medium text-secondary">{{ _('Unknown') if p.info.type == 'Unknown' else p.info.type }}</span>
+                                <span style="color: var(--ink-4);">·</span>
+                                {% endif %}
+                                {% if p.info.contacts.manager != "Unassigned" %}
+                                <span title="{{ _('Manager: %(name)s', name=p.info.contacts.manager) }}">
+                                    {{ icon('user-tie', 12, 'me-1 opacity-75') }}
+                                    {% if p.info.contacts.manager_id %}
+                                    <a href="{{ url_for('developer.developer_profile', user_id=p.info.contacts.manager_id) }}" class="text-decoration-none text-muted">
+                                        {{ p.info.contacts.manager.split(' <')[0] }}
+                                    </a>
+                                    {% else %}
+                                    {{ p.info.contacts.manager.split(' <')[0] }}
+                                    {% endif %}
+                                </span>
+                                {% endif %}
+                                {% if p.info.contacts.technical != "Unassigned" %}
+                                <span title="{{ _('Technical: %(name)s', name=p.info.contacts.technical) }}">
+                                    {{ icon('user', 12, 'me-1 opacity-75') }}
+                                    {% if p.info.contacts.technical_id %}
+                                    <a href="{{ url_for('developer.developer_profile', user_id=p.info.contacts.technical_id) }}" class="text-decoration-none text-muted">
+                                        {{ p.info.contacts.technical.split(' <')[0] }}
+                                    </a>
+                                    {% else %}
+                                    {{ p.info.contacts.technical.split(' <')[0] }}
+                                    {% endif %}
+                                </span>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </td>
+
+                    <!-- Grade -->
+                    <td class="text-center" data-sort="{{ p.stats.grade }}">
+                        {{ ui.grade_mark(p.stats.grade) }}
+                    </td>
+
+                    {# Composite sort: Critical first, then High, Medium, Low.
+                       The old weights (1000/100/10) overflowed — a project with
+                       2705 High outranked one with more Critical. #}
+                    <td data-sort="{{ (p.stats.critical * 1000000000000) + (p.stats.high * 100000000) + (p.stats.medium * 10000) + p.stats.low }}">
+                        {{ ui.severity_mix(crit=p.stats.critical, high=p.stats.high, med=p.stats.medium, low=p.stats.low) }}
+                    </td>
+
+                    <!-- Active -->
+                    <td class="text-end" data-sort="{{ p.stats.active }}">
+                        <div class="d-flex flex-column align-items-end" style="gap: 2px;">
+                            <span class="m fw-bold" style="color: var(--ink);">{{ p.stats.active }}</span>
+                            {{ ui.sparkline(p.stats.trend, w=56, h=14) }}
+                        </div>
+                    </td>
+
+                    <!-- Mitigated in the last 30 days (DASH-01); the Mitigation % bar stays on the all-time rate -->
+                    <td class="text-end" data-sort="{{ p.stats.mitigated_30d }}">
+                        <span class="m fw-bold" style="color: var(--ink-2);">{{ p.stats.mitigated_30d }}</span>
+                    </td>
+
+                    <!-- Mitigation Bar -->
+                    <td data-sort="{{ p.stats.rate }}">
+                        <div class="d-flex align-items-center gap-2">
+                            <div class="progress flex-grow-1" style="height: 4px; background: var(--line-2);">
+                                <div class="progress-bar" style="width: {{ p.stats.rate }}%; background: {% if p.stats.rate == 100 %}var(--ok){% elif p.stats.rate > 50 %}var(--accent){% else %}var(--sev-high){% endif %};"></div>
+                            </div>
+                            <span class="m" style="font-size: 12px; color: var(--ink-2); width: 36px; text-align: right;">{{ p.stats.rate }}%</span>
+                        </div>
+                    </td>
+
+                    <!-- Last Scan -->
+                    <td data-sort="{{ p.info.last_scan_iso }}">
+                        <div class="d-flex align-items-center gap-2"
+                            title="{% if p.info.last_scan == 'Never' %}{{ _('Last Scan: Never - No scans recorded!') }}{% else %}{{ _('Last Scan: %(when)s', when=(p.info.last_scan_date|utc_to_ist|ldate('yMMMd') if p.info.last_scan_date else _('Never'))) }}{% endif %}">
+                            {% if p.info.last_scan == 'Never' %}
+                            <span style="width: 6px; height: 6px; border-radius: 50%; background: var(--sev-critical);"></span>
+                            <span class="m fw-medium" style="font-size: 12px; color: var(--sev-critical);">{{ _('Never') }}</span>
+                            {% elif p.info.last_scan_iso and p.info.last_scan_iso < (now() - timedelta(days=30)).isoformat() %}
+                            <span style="width: 6px; height: 6px; border-radius: 50%; background: var(--sev-critical);"></span>
+                            <span class="m fw-medium" style="font-size: 12px; color: var(--sev-critical);">{{ p.info.last_scan_date|utc_to_ist|ldate('yMMMd') if p.info.last_scan_date else _('Never') }}</span>
+                            {% elif p.info.last_scan_iso and p.info.last_scan_iso < (now() - timedelta(days=14)).isoformat() %}
+                            <span style="width: 6px; height: 6px; border-radius: 50%; background: var(--sev-high);"></span>
+                            <span class="m fw-medium" style="font-size: 12px; color: var(--sev-high);">{{ p.info.last_scan_date|utc_to_ist|ldate('yMMMd') if p.info.last_scan_date else _('Never') }}</span>
+                            {% else %}
+                            <span style="width: 6px; height: 6px; border-radius: 50%; background: var(--ok);"></span>
+                            <span class="m" style="font-size: 12px; color: var(--ink-2);">{{ p.info.last_scan_date|utc_to_ist|ldate('yMMMd') if p.info.last_scan_date else _('Never') }}</span>
+                            {% endif %}
+                        </div>
+                    </td>
+
+                    <!-- Action -->
+                    <td class="pe-3 text-end">
+                        {% if p.info.scm_url %}
+                        <a href="{{ p.info.scm_url|safe_href }}" target="_blank"
+                           class="btn btn-sm btn-secondary p-0 border" style="width: 26px; height: 26px;"
+                           title="{{ _('View in %(tool)s', tool=p.info.scm_label) }}">
+                            {{ icon('external-link', 12) }}
+                        </a>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="10" class="text-center py-5 text-muted">
+                        {% if installation_empty %}
+                        {% if current_user.role in ('admin', 'sec_admin') %}
+                        {{ ui.empty_state(icon='folder-open', title=_('No Projects yet'), subtitle=_('This installation has no data yet. Add a first Project, then upload a scan report or start a scan.'), action_url=url_for('onboarding.index'), action_label=_('Add the first Project')) }}
+                        {% else %}
+                        {{ ui.empty_state(icon='folder-open', title=_('No Projects yet'), subtitle=_('An administrator adds the first Project. The Projects you are given access to appear here.')) }}
+                        {% endif %}
+                        {% else %}
+                        {{ ui.empty_state(icon='folder-open', title=_('No projects found'), subtitle=_('Try adjusting filters or scope.')) }}
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

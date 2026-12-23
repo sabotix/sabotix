@@ -1,0 +1,23 @@
+{% extends 'errors/_card.html' %}
+{#- Stands alone (routes/errors.py): no base.html, no database, no current_user.
+    It shows the logged reference, never the exception. -#}
+{% block title %}{{ _('Server error') }}{% endblock %}
+{% block eyebrow %}{{ _('Server error') }}{% endblock %}
+{% block heading %}{{ _('Critical finding. Ours, not yours.') }}{% endblock %}
+{% block lead %}{{ _("Something broke on our side. It's logged, and nobody is blaming you.") }}{% endblock %}
+{% block actions %}
+{#- href="" reloads the same address without echoing it into the page. -#}
+<a class="error-btn error-btn-primary" href="">{{ icon('rotate-ccw', size=16) }}<span>{{ _('Try again') }}</span></a>
+<a class="error-btn error-btn-outline" href="{{ url_for('dashboard.index') }}">{{ icon('house', size=16) }}<span>{{ _('Back to overview') }}</span></a>
+{% endblock %}
+{% block sev %}{{ _('Critical') }}{% endblock %}
+{% block card_title %}{{ _('An unexpected error') }}{% endblock %}
+{% block rows %}
+<div class="error-row"><dt>{{ _('Status') }}</dt><dd>{{ _('In triage') }}</dd></div>
+<div class="error-row"><dt>{{ _('Reference') }}</dt><dd class="error-reference">
+    <code data-error-reference="{{ reference }}">{{ reference }}</code>
+    <button type="button" class="error-copy-btn" data-error-copy data-copied-label="{{ _('Copied') }}" hidden>{{ icon('copy', size=14) }}<span>{{ _('Copy') }}</span></button>
+</dd></div>
+<div class="error-row"><dt>{{ _('Remediation') }}</dt><dd>{{ _('Try again in a minute. If it keeps happening, give this reference to your admin.') }}</dd></div>
+{% endblock %}
+{% block foot %}{{ _('Our SLA clock is already ticking.') }}{% endblock %}

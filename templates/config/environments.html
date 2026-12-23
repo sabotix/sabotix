@@ -1,0 +1,311 @@
+{% extends "base.html" %}
+{% import 'partials/components.html' as ui %}
+{% from 'partials/icons.html' import icon %}
+
+{% block title %}{{ _('Environment Management') }} | {{ site_name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column gap-3 mb-4">
+
+  <!-- Header -->
+  <div class="d-flex justify-content-between align-items-start gap-3 flex-wrap">
+    <div>
+      <div class="mb-1">
+        <a href="{{ url_for('config.config_products') }}" class="btn btn-sm btn-light border py-1 px-2.5" style="font-size: 11.5px;">
+          {{ icon('arrow-left', size=11, cls='me-1') }} {{ _('Back to Projects') }}
+        </a>
+      </div>
+      <h1 class="mb-1 text-body" style="font-size: 24px; font-weight: 700; letter-spacing: -0.025em;">{{ _('Environments for %(name)s', name=product.name) }}</h1>
+      <p class="text-muted mb-0 small">{{ _('Deployment environments and assessment scopes under this project.') }}</p>
+    </div>
+    <div class="no-print">
+      <button class="btn btn-sm btn-primary px-3 fw-semibold" data-bs-toggle="modal" data-bs-target="#createEnvModal" style="height: 32px; font-size: 12.5px;">
+        {{ icon('plus', size=13, cls='me-1') }} {{ _('Create Environment') }}
+      </button>
+    </div>
+  </div>
+
+  {% if ai_state and ai_state.shows_as_off %}
+  <p class="small text-muted mb-0 d-flex align-items-center gap-1.5" data-ai-scope-note>
+    {{ icon('info', size=13, cls='flex-shrink-0') }}
+    <span>{{ _('AI review is off for the whole installation, so the per-Project values below have no effect yet.') }}</span>
+  </p>
+  {% endif %}
+
+  <!-- Table Card -->
+  <div class="card border rounded-3 overflow-hidden shadow-none bg-surface">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="bg-sunken">
+          <tr style="font-size: 10.5px;">
+            {{ ui.sortable_th(_('Name'), column_idx=0, extra_class='ps-3') }}
+            {{ ui.sortable_th(_('Type'), column_idx=1) }}
+            {{ ui.sortable_th(_('Status'), column_idx=2) }}
+            {{ ui.sortable_th(_('Repository address'), column_idx=3) }}
+            {{ ui.sortable_th(_('AI Review'), column_idx=4) }}
+            {{ ui.sortable_th(_('Pentest Scope'), column_idx=5) }}
+            {{ ui.sortable_th(_('Description'), column_idx=6) }}
+            <th scope="col" class="text-end pe-3">{{ _('Actions') }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for e in environments %}
+          <tr>
+            <td class="ps-3 fw-semibold text-body" style="font-size: 13px;">{{ e.name }}</td>
+            <td>
+              <span class="chip {% if e.type == 'ci_cd' %}text-info{% else %}text-warning{% endif %}" style="font-size: 11px;">
+                {{ _('CI/CD Ingestion') if e.type == 'ci_cd' else _('Pentest Scope') }}
+              </span>
+            </td>
+            <td>
+              <span class="chip {% if e.status == 'active' %}text-success{% else %}text-muted{% endif %}" style="font-size: 11px;">
+                {{ {'active': _('Active'), 'completed': _('Completed'), 'archived': _('Archived')}.get(e.status, e.status|capitalize) }}
+              </span>
+            </td>
+            <td class="small" style="font-size: 12px;">
+              {% if e.source_code_management_uri %}
+              <span class="d-inline-flex align-items-center gap-1">
+              {% if e.id in scm_locked_ids %}
+              <span class="text-muted d-inline-flex" title="{{ _('Only the Project\'s owner, an admin or a sec_admin can change this address: its host has a connection.') }}">{{ icon('lock', size=11) }}</span>
+              {% endif %}
+              <a href="{{ e.source_code_management_uri|safe_href }}" target="_blank" class="text-truncate d-inline-block text-body text-decoration-none hover-primary" style="max-width: 200px;">
+                {{ e.source_code_management_uri }}
+              </a>
+              </span>
+              {% else %}
+              <span class="text-muted">{{ _('None') }}</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if e.ai_review_enabled is none %}
+              <span class="chip text-muted">{{ _('Global') }}</span>
+              {% elif e.ai_review_enabled %}
+              <span class="chip text-success">{{ _('Enabled') }}</span>
+              {% else %}
+              <span class="chip text-danger">{{ _('Disabled') }}</span>
+              {% endif %}
+            </td>
+            <td class="small text-muted" style="font-size: 12px;">
+              {% if e.type == 'pentest' %}
+              {{ _('%(start)s to %(end)s', start=e.start_date, end=e.end_date or _('Indefinite')) }}
+              {% else %}
+              —
+              {% endif %}
+            </td>
+            <td class="text-muted small" style="max-width: 200px; font-size: 12px;">{{ e.description or '—' }}</td>
+            <td class="text-end pe-3">
+              <div class="d-inline-flex align-items-center gap-1">
+                <a href="/config/environments/{{ e.id }}/findings" class="btn btn-sm btn-light border py-0 px-2" title="{{ _('Findings') }}" style="height: 26px; font-size: 11.5px;">
+                  {{ icon('shield', size=12, cls='text-primary') }}
+                </a>
+                {% if e.source_code_management_uri %}
+                {# Run Scan. The route enforces maintainer+; the link is shown
+                   because a 403 on click is worse than a disabled button. #}
+                <a href="{{ url_for('manual_scans.run_scan_form', environment_id=e.id) }}"
+                   class="btn btn-sm btn-light border py-0 px-2" title="{{ _('Run scan') }}"
+                   style="height: 26px; font-size: 11.5px;">
+                  {{ icon('zap', size=12, cls='text-primary') }}
+                </a>
+                {% endif %}
+                <button class="btn btn-sm btn-light border py-0 px-2" title="{{ _('Edit') }}"
+                        data-bs-toggle="modal" data-bs-target="#editEnvModal"
+                        data-id="{{ e.id }}"
+                        data-name="{{ e.name|escape }}"
+                        data-type="{{ e.type }}"
+                        data-status="{{ e.status }}"
+                        data-desc="{{ (e.description or '')|escape }}"
+                        data-start="{{ e.start_date or '' }}"
+                        data-end="{{ e.end_date or '' }}"
+                        data-scm="{{ (e.source_code_management_uri or '')|escape }}"
+                        data-scm-locked="{{ '1' if e.id in scm_locked_ids else '0' }}"
+                        data-aireview="{% if e.ai_review_enabled is none %}{% elif e.ai_review_enabled %}1{% else %}0{% endif %}" style="height: 26px; font-size: 11.5px;">
+                  {{ icon('edit-3', size=12) }}
+                </button>
+                <form action="{{ form_action }}" method="POST" class="d-inline" data-confirm-message="{{ _('Delete this environment? This will delete associated scans.') }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <input type="hidden" name="action" value="delete">
+                  <input type="hidden" name="id" value="{{ e.id }}">
+                  <button type="submit" class="btn btn-sm btn-light border py-0 px-2 text-danger" title="{{ _('Delete') }}" style="height: 26px; font-size: 11.5px;">
+                    {{ icon('trash', size=12) }}
+                  </button>
+                </form>
+              </div>
+            </td>
+          </tr>
+          {% else %}
+          <tr>
+            <td colspan="8" class="text-center py-5 text-muted small">{{ _('No environments defined.') }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<!-- Create Modal -->
+<div class="modal fade" id="createEnvModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border shadow-none" style="border-color: var(--line) !important; border-radius: var(--radius-lg);">
+      <form action="{{ form_action }}" method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="action" value="create">
+        <div class="modal-header px-4 py-3 bg-sunken border-bottom" style="border-color: var(--line-2) !important;">
+          <h5 class="modal-title fw-bold text-body" style="font-size: 15px;">{{ _('Create New Environment') }}</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ _('Close') }}"></button>
+        </div>
+        <div class="modal-body p-4">
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">{{ _('Environment Name') }} <span class="text-danger">*</span></label>
+            <input type="text" class="form-control" name="name" required placeholder="{{ _('e.g. Staging / Production') }}">
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">{{ _('Type') }}</label>
+            <select class="form-select" name="type" onchange="toggleScope(this.value, 'create_scope_div')">
+              {% for value, label in environment_types %}<option value="{{ value }}">{{ label }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">{{ _('Status') }}</label>
+            <select class="form-select" name="status">
+              {% for value, label in environment_statuses %}<option value="{{ value }}">{{ label }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">{{ _('Repository address') }}</label>
+            <input type="text" class="form-control" name="source_code_management_uri" placeholder="{{ _('e.g. https://gitlab.com/group/project') }}">
+            <div class="form-text">{{ _('The web address of the repository, without a branch or file page. Run scan clones this address.') }}</div>
+            {% if not may_change_address %}
+            <div class="form-text">{{ _('An address on a host with a connection is set by the Project\'s owner, an admin or a sec_admin.') }}</div>
+            {% endif %}
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">{{ _('AI Review') }}</label>
+            <select class="form-select" name="ai_review_enabled">
+              <option value="">{{ _('Global Default') }}</option>
+              <option value="1">{{ _('Enabled') }}</option>
+              <option value="0">{{ _('Disabled') }}</option>
+            </select>
+          </div>
+          <div id="create_scope_div" class="d-none">
+            <div class="row g-2 mb-3">
+              <div class="col-6">
+                <label class="form-label fw-semibold small">{{ _('Target Start Date') }}</label>
+                <input type="date" class="form-control" name="target_start">
+              </div>
+              <div class="col-6">
+                <label class="form-label fw-semibold small">{{ _('Target End Date') }}</label>
+                <input type="date" class="form-control" name="target_end">
+              </div>
+            </div>
+          </div>
+          <div class="mb-1">
+            <label class="form-label fw-semibold small">{{ _('Description') }}</label>
+            <textarea class="form-control" name="description" rows="3" placeholder="{{ _('Optional scope notes...') }}"></textarea>
+          </div>
+        </div>
+        <div class="modal-footer px-4 py-3 bg-sunken border-top" style="border-color: var(--line-2) !important;">
+          <button type="button" class="btn btn-sm btn-light border" data-bs-dismiss="modal">{{ _('Cancel') }}</button>
+          <button type="submit" class="btn btn-sm btn-primary px-3 fw-semibold">{{ _('Create') }}</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Edit Modal -->
+<div class="modal fade" id="editEnvModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border shadow-none" style="border-color: var(--line) !important; border-radius: var(--radius-lg);">
+      <form action="{{ form_action }}" method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="action" value="edit">
+        <input type="hidden" name="id" id="edit_env_id">
+        <div class="modal-header px-4 py-3 bg-sunken border-bottom" style="border-color: var(--line-2) !important;">
+          <h5 class="modal-title fw-bold text-body" style="font-size: 15px;">{{ _('Edit Environment') }}</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ _('Close') }}"></button>
+        </div>
+        <div class="modal-body p-4">
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">{{ _('Environment Name') }} <span class="text-danger">*</span></label>
+            <input type="text" class="form-control" name="name" id="edit_env_name" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">{{ _('Type') }}</label>
+            <select class="form-select" name="type" id="edit_env_type" onchange="toggleScope(this.value, 'edit_scope_div')">
+              {% for value, label in environment_types %}<option value="{{ value }}">{{ label }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">{{ _('Status') }}</label>
+            <select class="form-select" name="status" id="edit_env_status">
+              {% for value, label in environment_statuses %}<option value="{{ value }}">{{ label }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">{{ _('Repository address') }}</label>
+            <input type="text" class="form-control" name="source_code_management_uri" id="edit_env_scm_uri" placeholder="{{ _('e.g. https://gitlab.com/group/project') }}">
+            <div class="form-text">{{ _('The web address of the repository, without a branch or file page. Run scan clones this address.') }}</div>
+            {# SEC-14: shown, and the field made read-only, for a row whose address this person may not change. #}
+            <div id="edit_env_scm_locked_hint" hidden>
+              <div class="form-text d-flex align-items-start gap-1">
+                <span class="d-inline-flex mt-0.5">{{ icon('lock', size=12) }}</span>
+                <span>{{ _('This address is on a host with a connection, so only the Project\'s owner, an admin or a sec_admin can change or clear it. You can still edit everything else.') }}</span>
+              </div>
+            </div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">{{ _('AI Review') }}</label>
+            <select class="form-select" name="ai_review_enabled" id="edit_env_ai_review">
+              <option value="">{{ _('Global Default') }}</option>
+              <option value="1">{{ _('Enabled') }}</option>
+              <option value="0">{{ _('Disabled') }}</option>
+            </select>
+          </div>
+          <div id="edit_scope_div" class="d-none">
+            <div class="row g-2 mb-3">
+              <div class="col-6">
+                <label class="form-label fw-semibold small">{{ _('Target Start Date') }}</label>
+                <input type="date" class="form-control" name="target_start" id="edit_env_start">
+              </div>
+              <div class="col-6">
+                <label class="form-label fw-semibold small">{{ _('Target End Date') }}</label>
+                <input type="date" class="form-control" name="target_end" id="edit_env_end">
+              </div>
+            </div>
+          </div>
+          <div class="mb-1">
+            <label class="form-label fw-semibold small">{{ _('Description') }}</label>
+            <textarea class="form-control" name="description" id="edit_env_desc" rows="3"></textarea>
+          </div>
+        </div>
+        <div class="modal-footer px-4 py-3 bg-sunken border-top" style="border-color: var(--line-2) !important;">
+          <button type="button" class="btn btn-sm btn-light border" data-bs-dismiss="modal">{{ _('Cancel') }}</button>
+          <button type="submit" class="btn btn-sm btn-primary px-3 fw-semibold">{{ _('Save Changes') }}</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function toggleScope(val, divId) {
+  let div = document.getElementById(divId);
+  if (div) {
+    if (val === 'pentest') {
+      div.classList.remove('d-none');
+    } else {
+      div.classList.add('d-none');
+    }
+  }
+}
+
+</script>
+{% endblock %}

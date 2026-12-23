@@ -1,0 +1,13 @@
+INHERIT: mkdocs.base.yml
+docs_dir: content/en
+markdown_extensions:
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: diagram-source
+          format: !!python/name:pymdownx.superfences.fence_code_format
+nav:
+  - Welcome: index.md
+  - Guide:
+      - guide/page.md
+      - guide/only-en.md

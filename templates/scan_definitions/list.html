@@ -1,0 +1,262 @@
+{% extends "base.html" %}
+{% import 'partials/components.html' as ui %}
+{% from 'partials/icons.html' import icon %}
+
+{#- SCANCFG-01 phase 4. A project's saved scan definitions: what a scan of this project runs with. Everyone who may open
+    the project reads the list (and so what it leaves out of a scan, K5); the buttons are the project's maintainers and
+    owners, admins and security admins (`can_manage`). Written through `services/scan_definition_service.py`.
+    SCANCFG-02: the same page lists a Product's templates (`scope.is_template`: the Product's viewers read, its
+    maintainers and owners write), and a Project's page adds the "Inherited from <Product>" section: the templates its
+    Product gives, with Override, Turn off here and Turn on again. -#}
+
+{#- SCANCFG-03: a definition at the centre of its runs. Each row of a Project's page says when it last ran (the status
+    chip links to that scan) and when its schedule runs it next, and, for the people who may run and schedule scans
+    (`can_run`: the Run scan form's own rule), offers Run now (the Run scan form with the definition chosen: only the
+    environment and the branch are asked) and Schedule (the schedule form with the definition chosen; not for a
+    definition bound to one environment, which a schedule does not take). A ZAP (DAST) definition is always bound to
+    one Environment and is scheduled in it, so it shows both buttons to the people `dast_scan_service.can_start` names
+    (maintainer, owner, admin, security admin) while ZAP runs on this installation, and the reason instead of them when
+    it does not; a developer sees neither. -#}
+{% macro activity_cells(activity, status_labels, status_tones) %}
+{% set last = activity.get('last') %}{% set upcoming = activity.get('next') %}
+<td class="small text-nowrap" data-definition-last-run>
+    {% if last %}
+    {{ ui.chip(status_labels.get(last.status, last.status), tone=status_tones.get(last.status, 'default'), href=url_for('manual_scans.job_detail', job_id=last.job_id)) }}
+    <div class="text-muted mt-1">{{ last.at|utc_to_ist|strftime('%Y-%m-%d %H:%M') if last.at else '' }}</div>
+    {% else %}<span class="text-muted">—</span>{% endif %}
+</td>
+<td class="small text-nowrap" data-definition-next-run>
+    {% if upcoming %}{{ upcoming.next_run_at|utc_to_ist|strftime('%Y-%m-%d %H:%M') }}{% else %}<span class="text-muted">—</span>{% endif %}
+</td>
+{% endmacro %}
+{% macro run_buttons(project, definition, can_schedule) %}
+<a class="btn btn-sm btn-primary d-inline-flex align-items-center gap-1" data-definition-run-now
+   href="{{ url_for('manual_scans.run_scan_form', project_id=project.id, definition_id=definition.id, environment_id=definition.environment_id) if definition.environment_id else url_for('manual_scans.run_scan_form', project_id=project.id, definition_id=definition.id) }}">{{ icon('zap', 13) }} {{ _('Run now') }}</a>
+{#- MS-RUN-DEV-01: Run now is for whoever may start a scan; Schedule stays with the maintainers. -#}
+{% if not definition.environment_id and can_schedule %}
+<a class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1" data-definition-schedule-link
+   href="{{ url_for('manual_scans.schedules', project_id=project.id, definition_id=definition.id) }}">{{ icon('calendar', 13) }} {{ pgettext('scan definition action', 'Schedule') }}</a>
+{% endif %}
+{% endmacro %}
+
+{% macro dast_buttons(project, definition, dast) %}
+{% if dast.runs %}
+<a class="btn btn-sm btn-primary d-inline-flex align-items-center gap-1" data-definition-run-now
+   href="{{ url_for('manual_scans.run_dast_form', definition_id=definition.id) }}">{{ icon('zap', 13) }} {{ _('Run now') }}</a>
+<a class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1" data-definition-schedule-link
+   href="{{ url_for('manual_scans.schedules', project_id=project.id, definition_id=definition.id) }}">{{ icon('calendar', 13) }} {{ pgettext('scan definition action', 'Schedule') }}</a>
+{% elif dast.may_start and dast.reason %}
+<span class="small text-muted d-inline-block text-start text-wrap align-middle" data-definition-not-running>{{ dast.reason }}</span>
+{% endif %}
+{% endmacro %}
+
+{% set templates_page = scope.is_template %}
+{% set page_title = _('Scan templates') if templates_page else _('Scan definitions') %}
+{% block title %}{{ page_title }} | {{ scope.owner_name }} | {{ site_name }}{% endblock %}
+
+{% block content %}
+<nav aria-label="{{ _('breadcrumb') }}" class="mb-2">
+    <ol class="breadcrumb mb-0">
+        <li class="breadcrumb-item"><a href="{{ url_for('dashboard.list_products') }}">{{ _('Products') }}</a></li>
+        {% if portfolio %}
+        <li class="breadcrumb-item"><a href="{{ url_for('dashboard.product_detail', product_type_id=portfolio.id) }}">{{ portfolio.name }}</a></li>
+        {% endif %}
+        {% if not templates_page %}
+        <li class="breadcrumb-item"><a href="{{ url_for('projects.project_page', project_id=project.id) }}">{{ project.name }}</a></li>
+        {% endif %}
+        <li class="breadcrumb-item active" aria-current="page">{{ page_title }}</li>
+    </ol>
+</nav>
+
+{% set head_actions %}
+{% if templates_page %}
+<a href="{{ url_for('dashboard.product_detail', product_type_id=portfolio.id) }}" class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-1" data-definitions-back>
+    {{ icon('arrow-left', 14) }} {{ _('Back to product') }}
+</a>
+{% else %}
+<a href="{{ url_for('projects.project_page', project_id=project.id) }}" class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-1" data-definitions-back>
+    {{ icon('arrow-left', 14) }} {{ _('Back to project') }}
+</a>
+{% endif %}
+{% if can_manage %}
+<a href="{{ scope.url('new') }}" class="btn btn-primary btn-sm d-inline-flex align-items-center gap-1" data-definition-new>
+    {{ icon('plus', 14) }} {{ _('New scan template') if templates_page else _('New scan definition') }}
+</a>
+{% endif %}
+{% endset %}
+{% if templates_page %}
+{{ ui.page_head(page_title,
+                subtitle=_('Scan settings written once for this product: every project of it runs them, unless the project overrides a template with its own definition of the same name or turns it off. A change reaches the next scan of each project.')|e,
+                actions=head_actions) }}
+{% else %}
+{{ ui.page_head(page_title,
+                subtitle=_('Saved scan settings of this project: the scanner, what it leaves out and the arguments it runs with. A manual scan, a schedule or a CI scan can run one of them.')|e,
+                actions=head_actions) }}
+{% endif %}
+
+{% if rows %}
+<div class="card" id="scanDefinitions" data-definitions-total="{{ rows|length }}">
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead>
+                <tr>
+                    <th scope="col">{{ _('Name') }}</th>
+                    <th scope="col">{{ _('Scanner') }}</th>
+                    {% if not templates_page %}<th scope="col">{{ _('Environment') }}</th>{% endif %}
+                    <th scope="col">{{ _('Settings') }}</th>
+                    <th scope="col">{{ _('Status') }}</th>
+                    <th scope="col">{{ _('Version') }}</th>
+                    <th scope="col">{{ _('Last changed') }}</th>
+                    {% if not templates_page %}<th scope="col">{{ _('Last run') }}</th><th scope="col">{{ _('Next run') }}</th>{% endif %}
+                    {% if can_manage or can_run %}<th scope="col" class="text-end">{{ _('Actions') }}</th>{% endif %}
+                </tr>
+            </thead>
+            <tbody>
+            {% for row in rows %}
+                {% set definition = row.definition %}
+                <tr data-definition-row data-definition-id="{{ definition.id }}">
+                    <td class="fw-semibold">
+                        {% if can_manage %}<a href="{{ scope.url('edit', definition_id=definition.id) }}" class="text-decoration-none">{{ definition.name }}</a>{% else %}{{ definition.name }}{% endif %}
+                    </td>
+                    <td class="small" lang="en">{{ definition.scanner }}</td>
+                    {% if not templates_page %}
+                    <td class="small">{% if row.environment_name %}{{ row.environment_name }}{% else %}<span class="text-muted">{{ _('All environments') }}</span>{% endif %}</td>
+                    {% endif %}
+                    <td class="small" data-definition-settings>
+                        {% for label, text in row.summary %}
+                        <div><span class="text-muted">{{ label }}</span> <span class="font-monospace">{{ text }}</span></div>
+                        {% else %}
+                        <span class="text-muted">{{ _('Defaults only') }}</span>
+                        {% endfor %}
+                    </td>
+                    <td>{{ ui.chip(_('Enabled') if definition.enabled else _('Disabled'), tone='ok' if definition.enabled else 'neutral') }}</td>
+                    <td class="small"><span class="m">{{ definition.version }}</span></td>
+                    <td class="small text-muted">
+                        {{ (definition.updated_at or definition.created_at)|utc_to_ist|strftime('%Y-%m-%d %H:%M') }}
+                        {% if can_manage %}<div>{{ definition.updated_by_email or definition.created_by_email or '' }}</div>{% endif %}
+                    </td>
+                    {% if not templates_page %}{{ activity_cells(row.activity, status_labels, status_tones) }}{% endif %}
+                    {% if can_manage or can_run %}
+                    <td class="text-end text-nowrap">
+                        {% if row.dast %}
+                        {% if definition.enabled %}{{ dast_buttons(project, definition, row.dast) }}{% endif %}
+                        {% elif can_run and definition.enabled and row.runnable %}{{ run_buttons(project, definition, can_manage) }}{% endif %}
+                        {% if can_manage %}
+                        <a class="btn btn-sm btn-outline-secondary" href="{{ scope.url('edit', definition_id=definition.id) }}">{{ _('Edit') }}</a>
+                        <a class="btn btn-sm btn-outline-secondary" href="{{ scope.url('history', definition_id=definition.id) }}" data-definition-history-link>{{ _('History') }}</a>
+                        <form class="d-inline" method="POST" action="{{ scope.url('disable' if definition.enabled else 'enable', definition_id=definition.id) }}">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <input type="hidden" name="expected_version" value="{{ definition.version }}">
+                            <button class="btn btn-sm btn-outline-secondary" type="submit">{{ _('Disable') if definition.enabled else _('Enable') }}</button>
+                        </form>
+                        <form class="d-inline" method="POST" action="{{ scope.url('delete', definition_id=definition.id) }}">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <input type="hidden" name="expected_version" value="{{ definition.version }}">
+                            <button class="btn btn-sm btn-outline-danger" type="submit" data-confirm-submit="{{ _('Delete this scan template? The projects of this product stop running it, and a schedule that uses it stops running until another one is chosen.') if templates_page else _('Delete this scan definition? A schedule that uses it stops running until another one is chosen.') }}">{{ _('Delete') }}</button>
+                        </form>
+                        {% endif %}
+                    </td>
+                    {% endif %}
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% elif not inherited %}
+<div data-definitions-empty>
+{% if templates_page %}
+{{ ui.empty_state(icon='sliders-horizontal', title=_('No scan templates yet'),
+                  message=_('A template is written once here and every project of this product can run it.'),
+                  action_url=scope.url('new') if can_manage else None,
+                  action_label=_('New scan template') if can_manage else None) }}
+{% else %}
+{{ ui.empty_state(icon='sliders-horizontal', title=_('No scan definitions yet'),
+                  message=_('Without one, every scan of this project runs with the installation settings.'),
+                  action_url=scope.url('new') if can_manage else None,
+                  action_label=_('New scan definition') if can_manage else None) }}
+{% endif %}
+</div>
+{% endif %}
+
+{% if inherited %}
+{#- The templates of this project's Product, one row each: inherited (runs here), overridden (the project has its own
+    turned-on definition of that name, listed above) or turned off here (a turned-off project row of that name). -#}
+<section class="mt-4" data-inherited-templates data-inherited-total="{{ inherited|length }}" aria-labelledby="inheritedTitle">
+    <h2 class="h6 fw-bold mb-1" id="inheritedTitle">{{ _('Inherited from %(product)s', product=portfolio.name) }}</h2>
+    <p class="text-muted small">{{ _('Scan templates of the product. A project runs them as they are, overrides one with its own definition of the same name, or turns one off.') }}</p>
+    <div class="card">
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th scope="col">{{ _('Name') }}</th>
+                        <th scope="col">{{ _('Scanner') }}</th>
+                        <th scope="col">{{ _('Settings') }}</th>
+                        <th scope="col">{{ _('In this project') }}</th>
+                        <th scope="col">{{ _('Version') }}</th>
+                        <th scope="col">{{ _('Last run') }}</th>
+                        <th scope="col">{{ _('Next run') }}</th>
+                        {% if can_manage or can_run %}<th scope="col" class="text-end">{{ _('Actions') }}</th>{% endif %}
+                    </tr>
+                </thead>
+                <tbody>
+                {% for entry in inherited %}
+                    {% set template = entry.template %}
+                    <tr data-inherited-row data-template-id="{{ template.id }}" data-template-state="{{ entry.state }}">
+                        <td class="fw-semibold">{{ template.name }} {{ ui.chip(_('(product template)'), tone='neutral') }}</td>
+                        <td class="small" lang="en">{{ template.scanner }}</td>
+                        <td class="small" data-definition-settings>
+                            {% for label, text in entry.summary %}
+                            <div><span class="text-muted">{{ label }}</span> <span class="font-monospace">{{ text }}</span></div>
+                            {% else %}
+                            <span class="text-muted">{{ _('Defaults only') }}</span>
+                            {% endfor %}
+                        </td>
+                        <td>
+                            {% if entry.state == 'inherited' and not template.enabled %}<span data-template-product-off>{{ ui.chip(_('Turned off in the product'), tone='neutral') }}</span>
+                            {% elif entry.state == 'inherited' %}{{ ui.chip(_('Inherited'), tone='ok') }}
+                            {% elif entry.state == 'overridden' %}{{ ui.chip(_('Overridden here'), tone='neutral') }}
+                            {% elif entry.state == 'overridden_off' %}{{ ui.chip(_('Overridden here (turned off)'), tone='neutral') }}
+                            {% else %}{{ ui.chip(_('Turned off here'), tone='neutral') }}{% endif %}
+                        </td>
+                        <td class="small"><span class="m">{{ template.version }}</span></td>
+                        {{ activity_cells(entry.activity or {}, status_labels, status_tones) }}
+                        {% if can_manage or can_run %}
+                        <td class="text-end text-nowrap">
+                            {% if can_run and entry.state == 'inherited' and template.enabled %}{{ run_buttons(project, template, can_manage) }}{% endif %}
+                            {% if not can_manage %}
+                            {% elif entry.state == 'inherited' %}
+                            <a class="btn btn-sm btn-outline-secondary" data-template-override
+                               href="{{ scope.url('new', scanner=template.scanner, from_template=template.id) }}">{{ _('Override') }}</a>
+                            {% if template.enabled %}
+                            <form class="d-inline" method="POST" action="{{ url_for('scan_definitions.turn_off_template', project_id=project.id, template_id=template.id) }}">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button class="btn btn-sm btn-outline-secondary" type="submit" data-template-turn-off
+                                        data-confirm-submit="{{ _('Turn this template off in this project? Scans of this project stop using it, and a schedule that runs it stops running.') }}">{{ _('Turn off here') }}</button>
+                            </form>
+                            {% endif %}
+                            {% elif entry.state == 'overridden_off' %}
+                            <form class="d-inline" method="POST" action="{{ url_for('scan_definitions.enable_definition', project_id=project.id, definition_id=entry.own.id) }}">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <input type="hidden" name="expected_version" value="{{ entry.own.version }}">
+                                <button class="btn btn-sm btn-outline-secondary" type="submit" data-template-enable-override>{{ _('Enable') }}</button>
+                            </form>
+                            {% elif entry.state == 'off' %}
+                            <form class="d-inline" method="POST" action="{{ url_for('scan_definitions.turn_on_template', project_id=project.id, definition_id=entry.own.id) }}">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <input type="hidden" name="expected_version" value="{{ entry.own.version }}">
+                                <button class="btn btn-sm btn-outline-secondary" type="submit" data-template-turn-on>{{ _('Turn on again') }}</button>
+                            </form>
+                            {% endif %}
+                        </td>
+                        {% endif %}
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</section>
+{% endif %}
+{% endblock %}

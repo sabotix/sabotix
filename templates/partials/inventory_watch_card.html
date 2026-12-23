@@ -1,0 +1,64 @@
+{#- SBOM-01 phase 3: the finding page's Inventory Watch card. `card` is inventory_match_view_service.finding_card():
+    shape `derived` (the finding was opened from a kept component list) or `verified` (a scanner finding Inventory Watch
+    found first). Built like the "Previous decision" and "Automatic issues" cards; read only. -#}
+{% from 'partials/icons.html' import icon %}
+{% import 'partials/components.html' as ui %}
+{% if card.shape == 'derived' %}
+<section id="inventory-watch" class="card border rounded-3 overflow-hidden shadow-none bg-surface" style="border-color: var(--line-2) !important;" data-inventory-watch="derived">
+    <div class="card-header bg-transparent d-flex align-items-center justify-content-between gap-2 px-3 py-2 border-bottom" style="min-height: 44px; border-color: var(--line-2) !important;">
+        <h2 class="mb-0 text-body d-flex align-items-center gap-2" style="font-size: 13.5px; font-weight: 600; letter-spacing: -0.01em;">{{ icon('boxes', size=14, cls='text-muted') }}{{ _('Created by Inventory Watch') }}</h2>
+        <span class="d-flex align-items-center gap-1 flex-wrap">
+            {% if card.in_review %}<span data-inventory-watch-review>{{ ui.chip(_('In review'), tone='accent', href=url_for('dashboard.review_queue', type='inventory_unconfirmed')) }}</span>{% endif %}
+            {% if card.withdrawn %}{{ ui.chip(_('Withdrawn')) }}{% endif %}
+        </span>
+    </div>
+    <div class="card-body p-3 d-flex flex-column gap-2" style="font-size: 12.5px;">
+        <p class="text-muted mb-0" style="font-size: 12px;">{{ _('Inventory Watch opened this finding from a kept component list: the environment\'s own scan does not report it.') }}</p>
+        {#- INV-03 part 2: an internal advisory (the security team's own record) opened it. -#}
+        {% for ia in card.internal or [] %}
+        <p class="mb-0" data-inventory-watch-internal="{{ ia.advisory_id }}">{{ icon('triangle-alert', size=13, cls='text-muted me-1') }}{{ _('Created by Inventory Watch from internal advisory %(id)s', id=ia.advisory_id) }} · <a href="{{ url_for('internal_advisories.detail', internal_id=ia.id) }}" class="text-decoration-none">{{ ia.title }}</a></p>
+        {% endfor %}
+        <dl class="row mb-0 g-2">
+            <dt class="col-sm-4 fw-normal text-muted">{{ _('Package') }}</dt>
+            <dd class="col-sm-8 mb-0" data-inventory-watch-package><span class="m">{{ card.package }} {{ card.version }}</span>{% if card.ecosystem %} <span class="text-muted">· {{ card.ecosystem }}</span>{% endif %}</dd>
+            {% if card.scan_date or card.scanner %}
+            <dt class="col-sm-4 fw-normal text-muted">{{ _('Component list') }}</dt>
+            <dd class="col-sm-8 mb-0" data-inventory-watch-list>{% if card.scanner and card.scan_date %}{{ _('%(scanner)s, %(date)s', scanner=card.scanner, date=card.scan_date) }}{% else %}{{ card.scanner or card.scan_date }}{% endif %}</dd>
+            {% endif %}
+            <dt class="col-sm-4 fw-normal text-muted">{{ _('Advisory') }}</dt>
+            <dd class="col-sm-8 mb-0 d-flex flex-wrap gap-2" data-inventory-watch-advisories>
+                {% for advisory in card.advisory_ids %}{{ ui.cve_link(advisory) }}{% endfor %}
+                {% if card.cve and card.cve not in card.advisory_ids %}{{ ui.cve_link(card.cve) }}{% endif %}
+            </dd>
+            {% if card.ranges %}
+            <dt class="col-sm-4 fw-normal text-muted">{{ _('Affected range') }}</dt>
+            <dd class="col-sm-8 mb-0 m" data-inventory-watch-range>{{ card.ranges|join('; ') }}</dd>
+            {% endif %}
+            {% if card.fixed_versions %}
+            <dt class="col-sm-4 fw-normal text-muted">{{ _('Fixed in') }}</dt>
+            <dd class="col-sm-8 mb-0 m" data-inventory-watch-fixed>{{ card.fixed_versions|join(', ') }}</dd>
+            {% endif %}
+        </dl>
+        {% if card.unconfirmed %}
+        <ul class="mb-0 ps-3" data-inventory-watch-unconfirmed style="color: var(--sev-medium);">
+            {% for run in card.unconfirmed %}<li>{{ _('Not confirmed by %(scanner)s (run %(date)s)', scanner=run.scanner, date=run.date) }}</li>{% endfor %}
+        </ul>
+        {% endif %}
+        {% if card.verified_by %}
+        <p class="mb-0" data-inventory-watch-verified-by>{{ icon('circle-check', size=13, cls='text-muted me-1') }}{{ _('Closed as a duplicate of the finding %(scanner)s reported:', scanner=card.verified_by.scanner) }} <a href="{{ url_for('projects.finding_details', finding_id=card.verified_by.id) }}">#{{ card.verified_by.id }}</a></p>
+        {% endif %}
+    </div>
+</section>
+{% elif card.shape == 'verified' %}
+<section id="inventory-watch" class="card border rounded-3 overflow-hidden shadow-none bg-surface" style="border-color: var(--line-2) !important;" data-inventory-watch="verified">
+    <div class="card-header bg-transparent d-flex align-items-center px-3 py-2 border-bottom" style="min-height: 44px; border-color: var(--line-2) !important;">
+        <h2 class="mb-0 text-body d-flex align-items-center gap-2" style="font-size: 13.5px; font-weight: 600; letter-spacing: -0.01em;">{{ icon('circle-check', size=14, cls='text-muted') }}{{ _('Found first by Inventory Watch') }}</h2>
+    </div>
+    <div class="card-body p-3 d-flex flex-column gap-1" style="font-size: 12.5px;">
+        {% for entry in card.entries %}
+        <p class="mb-0" data-inventory-watch-verified>{{ _('First found by Inventory Watch on %(date)s; verified by %(scanner)s', date=entry.date, scanner=entry.scanner) }}
+            <span class="text-muted">· <a href="{{ url_for('projects.finding_details', finding_id=entry.derived_id) }}">{{ _('Inventory Watch finding #%(id)s', id=entry.derived_id) }}</a> {{ _('(closed as a duplicate of this finding)') }}</span></p>
+        {% endfor %}
+    </div>
+</section>
+{% endif %}

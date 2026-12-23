@@ -1,0 +1,4 @@
+# Macros whose text a later task marks. Format: <template path> <macro name> <task>
+# Skipped by scripts/i18n_lint.py; a listed name that no longer exists is an error.
+# I18N-03 accepts only when every line for it is gone (finding-page macros are
+# deferred there because MR !230 changes them; decided with dd-dashboard-b3, 2026-09-28).

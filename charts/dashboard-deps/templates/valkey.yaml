@@ -1,0 +1,98 @@
+{{- if .Values.valkey.enabled }}
+{{- $labels := dict "root" $ "component" "valkey" }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: valkey
+  labels:
+    {{- include "deps.labels" $labels | nindent 4 }}
+spec:
+  selector:
+    {{- include "deps.selectorLabels" $labels | nindent 4 }}
+  ports:
+    - {name: valkey, port: 6379, targetPort: valkey}
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: valkey
+  labels:
+    {{- include "deps.labels" $labels | nindent 4 }}
+spec:
+  serviceName: valkey
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "deps.selectorLabels" $labels | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "deps.labels" $labels | nindent 8 }}
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        {{- include "deps.podSecurityContext" 999 | nindent 8 }}
+      containers:
+        - name: valkey
+          image: {{ .Values.valkey.image }}
+          # The password goes through a file, so it is on no command line and in no environment. A snapshot a minute keeps
+          # the sign-in sessions over a restart.
+          command:
+            - /bin/sh
+            - -c
+            - |
+              set -eu
+              umask 077
+              password=$(cat /run/dashboard-secrets/password)
+              [ -n "$password" ] || { echo "the Secret's password is empty" >&2; exit 1; }
+              printf 'requirepass %s\ndir /data\nsave 60 1\nappendonly no\n' "$password" > /tmp/valkey.conf
+              exec valkey-server /tmp/valkey.conf
+          ports:
+            - {name: valkey, containerPort: 6379}
+          securityContext:
+            {{- include "deps.containerSecurityContext" . | nindent 12 }}
+          readinessProbe: &ping
+            exec:
+              command: [/bin/sh, -c, 'REDISCLI_AUTH="$(cat /run/dashboard-secrets/password)" valkey-cli ping | grep -q PONG']
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            <<: *ping
+            failureThreshold: 6
+          resources:
+            {{- toYaml .Values.valkey.resources | nindent 12 }}
+          volumeMounts:
+            - {name: data, mountPath: /data}
+            - {name: tmp, mountPath: /tmp}
+            - {name: auth, mountPath: /run/dashboard-secrets, readOnly: true}
+      volumes:
+        - name: tmp
+          emptyDir: {medium: Memory, sizeLimit: 1Mi}
+        - name: auth
+          secret:
+            secretName: {{ .Values.valkey.existingSecret }}
+            defaultMode: 0440
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        {{- include "deps.claimSpec" .Values.valkey.storage | nindent 8 }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: valkey
+  labels:
+    {{- include "deps.labels" $labels | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "deps.selectorLabels" $labels | nindent 6 }}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - {{- include "deps.dashboardPeer" . | nindent 10 }}
+      ports:
+        - port: 6379
+{{- end }}

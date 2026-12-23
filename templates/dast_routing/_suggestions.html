@@ -1,0 +1,406 @@
+{# DAST-04: the Suggestions tab of a Product's DAST routing page (internal plan DAST-04;
+   the approved mock is internal review evidence DAST-04 and mock-sources.html). Included
+   by index.html with its context: `product`, `suggestions` (dast_route_suggestion_service.build_suggestions) and
+   `can_manage`, which the route already required (K4 a).
+
+   The suggestions come from the findings and from the sources a person loads here (parts 2 and 3: an Ingress or
+   HTTPRoute list, an OpenAPI document) or reads from a Project's repository (part 4: `repository_projects`, the
+   Projects with an address). Accept is a link into the rule form, prefilled; nothing on this tab writes a rule.
+   Load, Read, Remove, Dismiss and Restore are POSTs. #}
+{% import 'partials/components.html' as ui %}
+{% from 'partials/icons.html' import icon %}
+{% from 'dast_routing/_suggestion_bits.html' import confidence, evidence, badges %}
+
+{% set s = suggestions %}
+{% set dismiss_url = url_for('dast_routing.dismiss_suggestion', product_type_id=product.id) %}
+{% set current_sources = s.sources|selectattr('status', 'equalto', 'current')|list %}
+{% set closed_sources = s.sources|rejectattr('status', 'equalto', 'current')|list %}
+{% set has_sources = s.source_count > 0 %}
+
+{# The target cell: the Project the rule would send findings to, and how sure the match is. #}
+{% macro target_cell(r) %}
+{% if r.target and r.preselected %}
+<div class="d-flex align-items-center gap-1.5 text-nowrap" style="font-size: 12.5px;">
+  {{ icon('folder-open', size=13, cls='text-primary opacity-75') }}<span class="fw-semibold text-body">{{ r.target.name }}</span>
+</div>
+<div class="mt-0.5">{{ confidence(r.confidence, r.reason) }}</div>
+{% elif r.target %}
+<div class="d-flex align-items-center gap-1.5 text-nowrap text-muted" style="font-size: 12.5px;">
+  {{ icon('folder', size=13, cls='opacity-75') }}<span>{{ _('Candidate:') }} <span class="text-body">{{ r.target.name }}</span></span>
+</div>
+<div class="mt-0.5">{{ confidence(r.confidence, r.reason) }}</div>
+<div class="text-muted" style="font-size: 11.5px;">{{ _('Not preselected; the form opens with the Project empty.') }}</div>
+{% else %}
+<div class="text-muted d-flex align-items-center gap-1.5" style="font-size: 12.5px;">{{ icon('circle-help', size=13) }} {{ _('Choose the Project') }}</div>
+<div class="text-muted" style="font-size: 11.5px;">{{ r.reason }}</div>
+{% endif %}
+{{ badges(r.badges) }}
+{% endmacro %}
+
+{% macro findings_cell(r) %}
+{% if r.findings %}
+<span class="m fw-semibold" style="font-size: 13px;">{{ r.findings }}</span>
+{% if r.below %}<div class="text-muted text-nowrap" style="font-size: 11px;">{{ ngettext('%(num)s under', '%(num)s under', r.below.count) }} {{ r.below.path }}</div>{% endif %}
+{% else %}
+<span class="m text-muted" style="font-size: 13px;">0</span>
+<div class="text-muted" style="font-size: 11px;">{{ _('none yet') }}</div>
+{% endif %}
+{% endmacro %}
+
+{# Accept opens DAST-02's form prefilled (the target only when preselected); Dismiss opens the note modal below. #}
+{% macro actions(g, r, height, font) %}
+<a href="{{ url_for('dast_routing.new_rule', product_type_id=product.id, host=g.host, prefix=r.prefix, target=(r.target.id if r.preselected else None), via=r.via) }}"
+   class="btn btn-sm {{ 'btn-primary' if r.preselected else 'btn-light border' }} py-0 px-2 d-inline-flex align-items-center gap-1 text-nowrap" style="height: {{ height }}px; font-size: {{ font }}px;">
+  {{ icon('check', size=11) }} <span>{{ _('Accept') if r.preselected else _('Create rule') }}</span>
+</a>
+<button type="button" class="btn btn-sm btn-light border py-0 px-2 d-inline-flex align-items-center gap-1 text-nowrap" style="height: {{ height }}px; font-size: {{ font }}px;"
+        data-bs-toggle="modal" data-bs-target="#dast-dismiss-modal" data-dast-dismiss-host="{{ g.host }}" data-dast-dismiss-prefix="{{ r.prefix }}">
+  {{ icon('x', size=11) }} <span>{{ _('Dismiss') }}</span>
+</button>
+{% endmacro %}
+
+{# What the host header says beside the host name. #}
+{% macro host_note(g, unseen) %}
+{% if unseen %}{{ _('no findings yet') }}{% else %}{{ ngettext('%(num)s open', '%(num)s open', g.count) }}{% endif %}
+{% if g.sources %} · {{ ngettext('%(num)s source row', '%(num)s source rows', g.sources) }}{% endif %}
+{% endmacro %}
+
+{# The suggestion rows of a list of host groups: a table on desktop, one card per row on a phone. #}
+{% macro suggestion_rows(groups, unseen=False) %}
+<div class="table-responsive d-none d-md-block">
+  <table class="table table-hover align-middle mb-0">
+    <thead class="bg-sunken">
+      <tr style="font-size: 10.5px;">
+        <th scope="col" class="ps-3">{{ _('Host and path prefix') }}</th>
+        <th scope="col" class="text-center">{{ _('Findings') }}</th>
+        <th scope="col">{{ _('Send to Project') }}</th>
+        <th scope="col">{{ _('Evidence') }}</th>
+        <th scope="col" class="text-end pe-3"><span class="visually-hidden">{{ _('Actions') }}</span></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for g in groups %}
+      <tr class="bg-sunken">
+        <td class="ps-3" colspan="5">
+          <div class="d-flex align-items-center gap-2 flex-wrap" style="font-size: 12.5px;">
+            {{ icon('globe', size=13, cls='text-muted') }}
+            <span class="m fw-semibold text-body text-nowrap">{{ g.host }}</span>
+            <span class="text-muted">{{ host_note(g, unseen) }}</span>
+          </div>
+        </td>
+      </tr>
+      {% for r in g.rows %}
+      <tr>
+        <td class="ps-3 align-top pt-2">
+          <div class="d-flex align-items-center gap-2" style="padding-left: 12px;">
+            {{ icon('folder-open', size=13, cls='text-primary opacity-75') }}
+            <span class="m text-body text-nowrap" style="font-size: 12.5px;">{{ r.prefix or '/' }}</span>
+          </div>
+          {% if r.now_in %}<div class="text-muted" style="font-size: 11px; padding-left: 33px;">{{ _('now in %(where)s', where=r.now_in) }}{% if r.more_places %} {{ ngettext('and %(num)s other place', 'and %(num)s other places', r.more_places) }}{% endif %}</div>{% endif %}
+        </td>
+        <td class="text-center align-top pt-2">{{ findings_cell(r) }}</td>
+        <td class="align-top pt-2" style="min-width: 200px;">{{ target_cell(r) }}</td>
+        <td class="align-top pt-2" style="min-width: 240px;">
+          <div class="d-flex flex-column gap-1">
+            {% for e in r.evidence %}{{ evidence(e) }}{% endfor %}
+          </div>
+        </td>
+        <td class="text-end pe-3 align-top pt-2"><div class="d-flex flex-column align-items-end gap-1">{{ actions(g, r, 26, 11.5) }}</div></td>
+      </tr>
+      {% endfor %}
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{# Phone: one card per row, the actions in reach. #}
+<div class="d-md-none">
+  {% for g in groups %}
+  <div class="px-3 py-2 bg-sunken d-flex align-items-center gap-2 border-bottom flex-wrap" style="font-size: 12.5px; border-color: var(--line-2) !important;">
+    {{ icon('globe', size=13, cls='text-muted') }}<span class="m fw-semibold text-body text-nowrap">{{ g.host }}</span>
+    <span class="text-muted">{{ host_note(g, unseen) }}</span>
+  </div>
+  {% for r in g.rows %}
+  <div class="px-3 py-2 d-flex flex-column gap-2 border-bottom" style="border-color: var(--line-2) !important;">
+    <div class="d-flex align-items-center justify-content-between gap-2">
+      <span class="m text-body text-nowrap" style="font-size: 12.5px;">{{ r.prefix or '/' }}</span>
+      <span class="text-end">{{ findings_cell(r) }}</span>
+    </div>
+    {% if r.now_in %}<div class="text-muted" style="font-size: 11px;">{{ _('now in %(where)s', where=r.now_in) }}</div>{% endif %}
+    <div>{{ target_cell(r) }}</div>
+    <div class="d-flex flex-column gap-1">{% for e in r.evidence %}{{ evidence(e) }}{% endfor %}</div>
+    <div class="d-flex gap-1">{{ actions(g, r, 28, 12) }}</div>
+  </div>
+  {% endfor %}
+  {% endfor %}
+</div>
+{% endmacro %}
+
+{# One source of the Sources card: its status chip. #}
+{% macro source_status(src) %}
+{% if src.status == 'current' %}{{ ui.chip(_('Current'), dot='var(--ok)') }}
+{% elif src.status == 'superseded' %}{{ ui.chip(_('Superseded %(date)s', date=src.closed_at|ldate('yMMMd')), dot='var(--ink-4)') }}
+{% else %}{{ ui.chip(_('Removed %(date)s', date=src.closed_at|ldate('yMMMd')), dot='var(--ink-4)') }}{% endif %}
+{% endmacro %}
+
+{% macro source_remove(src, height, font) %}
+{% if src.status == 'current' %}
+<form method="POST" class="m-0 d-inline" action="{{ url_for('dast_routing.remove_source', product_type_id=product.id, source_id=src.id) }}"
+      data-confirm-message="{{ _('Remove this source? Its suggestions are gone; the rules already created stay. The row keeps its date.') }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <button type="submit" class="btn btn-sm btn-light border py-0 px-2 d-inline-flex align-items-center gap-1 text-nowrap" style="height: {{ height }}px; font-size: {{ font }}px;">{{ icon('trash-2', size=11) }} <span>{{ _('Remove') }}</span></button>
+</form>
+{% endif %}
+{% endmacro %}
+
+{% macro source_warnings(src) %}
+{% for w in src.warnings %}
+<div class="d-flex gap-1 align-items-start text-muted" style="font-size: 11px;">{{ icon('triangle-alert', size=11, cls='flex-shrink-0 mt-0.5') }}<span>{{ w }}</span></div>
+{% endfor %}
+{% endmacro %}
+
+{{ ui.kpi_strip([
+    {'label': _('Suggestions'), 'value': s.count,
+     'trend': ngettext('%(num)s seen in scans', '%(num)s seen in scans', s.seen_count) if has_sources else ''},
+    {'label': _('Target preselected'), 'value': s.preselected,
+     'trend': (ngettext('%(num)s high', '%(num)s high', s.high) ~ ' · ' ~ ngettext('%(num)s medium', '%(num)s medium', s.medium)) if s.preselected else ''},
+    {'label': _('Not seen in scans yet'), 'value': s.count - s.seen_count,
+     'trend': ngettext('%(num)s host', '%(num)s hosts', s.unseen|length) if s.unseen else _('needs a source')},
+    {'label': _('Sources'), 'value': s.source_count,
+     'trend': ((_('latest %(date)s', date=current_sources[0].at|ldate('yMMMd')) if current_sources else _('findings only'))
+               ~ (' · ' ~ ngettext('%(num)s dismissed', '%(num)s dismissed', s.dismissed|length) if s.dismissed else ''))},
+]) }}
+
+<div class="card border rounded-3 overflow-hidden shadow-none bg-surface" style="border-color: var(--line-2) !important;">
+  <div class="card-header bg-transparent d-flex align-items-center justify-content-between px-3 py-2 border-bottom flex-wrap gap-2" style="min-height: 44px; border-color: var(--line-2) !important;">
+    <h2 class="mb-0 text-body d-flex align-items-center gap-2" style="font-size: 13.5px; font-weight: 600;">
+      {{ icon('lightbulb', size=14, cls='text-primary') }} {{ _('Suggested rules, seen in scans') if has_sources else _('Suggested rules') }}
+    </h2>
+    <div class="d-flex align-items-center gap-2 flex-wrap">
+      {% if has_sources %}
+      {{ ui.chip(_('From sources and findings · %(num)s', num=s.seen_count), active=True) }}
+      <a href="{{ url_for('dast_routing.index', product_type_id=product.id, tab='unrouted') }}" class="small text-decoration-none d-inline-flex align-items-center gap-1" style="font-size: 12px;">{{ _('Open unrouted findings') }} {{ icon('arrow-right', size=12) }}</a>
+      {% else %}
+      {{ ui.chip(_('From findings · %(num)s', num=s.seen_count), active=True) }}
+      <span class="text-muted" style="font-size: 12px;">{{ _('No source loaded: hosts and prefixes come from the unrouted findings alone.') }}</span>
+      {% endif %}
+    </div>
+  </div>
+
+  {% if s.groups %}
+  {{ suggestion_rows(s.groups) }}
+  <div class="px-3 py-2 text-muted" style="font-size: 11.5px;">
+    {% if has_sources %}{{ _('Findings count the open unrouted findings under the prefix. One suggestion per host and prefix: when sources and findings agree on the target it says so; when they disagree the target is left to you.') }} {% endif %}
+    {{ _('A suggestion never writes a rule. Accept opens the rule form prefilled; the rule is created there, with its preview and audit. Dismiss hides the host and prefix until it is restored.') }}
+  </div>
+  {% else %}
+  {{ ui.empty_state(icon='lightbulb', title=_('Nothing to suggest'),
+                    message=_('Every open DAST finding of this Product with a URL is routed, dismissed here, or already covered by a rule; or this Product has no DAST findings yet.')) }}
+  {% endif %}
+</div>
+
+{% if s.unseen %}
+{# K7 (a): the hosts the sources name that no scan of this Product has reached, after the hosts with findings. #}
+<div class="card border rounded-3 overflow-hidden shadow-none bg-surface" style="border-color: var(--line-2) !important;">
+  <div class="card-header bg-transparent d-flex align-items-center justify-content-between px-3 py-2 border-bottom flex-wrap gap-2" style="min-height: 44px; border-color: var(--line-2) !important;">
+    <h2 class="mb-0 text-body d-flex align-items-center gap-2" style="font-size: 13.5px; font-weight: 600;">
+      {{ icon('clock', size=14, cls='text-primary') }} {{ _('Not seen in scans yet') }}
+    </h2>
+    {{ ui.chip(_('%(num)s from sources', num=s.count - s.seen_count)) }}
+  </div>
+  <div class="px-3 py-2 text-muted border-bottom" style="font-size: 12px; border-color: var(--line-2) !important;">
+    {{ _('Hosts the sources name that no DAST scan of %(product)s has reached. A rule made now routes the first upload. Listed when a source names a Project of this Product.', product=product.name) }}
+  </div>
+  {{ suggestion_rows(s.unseen, unseen=True) }}
+  <div class="px-3 py-2 text-muted" style="font-size: 11.5px;">{{ _('A row disappears when a rule covers its host and prefix, or when it is dismissed.') }}</div>
+</div>
+{% endif %}
+
+{% set nl = s.not_listed %}
+{% if nl.other_hosts or nl.wildcards or nl.unresolved_servers or nl.unattached_servers %}
+<div class="d-flex gap-2 p-2 rounded-2" style="background: var(--sunken); border: 1px solid var(--line-2); font-size: 12px;">
+  {{ icon('triangle-alert', size=15, cls='flex-shrink-0 mt-0.5') }}
+  <div class="text-muted">
+    <b class="text-body">{{ _('Not listed:') }}</b>
+    {% if nl.other_hosts %}{{ ngettext('%(num)s host in the sources that is in neither the findings nor the rules of %(product)s and names no Project of it (stored; it surfaces when a scan reaches it)', '%(num)s hosts in the sources that are in neither the findings nor the rules of %(product)s and name no Project of it (stored; they surface when a scan reaches them)', nl.other_hosts, product=product.name) }};{% endif %}
+    {% if nl.wildcards %}{{ ngettext('%(num)s wildcard host (a rule cannot take a wildcard host)', '%(num)s wildcard hosts (a rule cannot take a wildcard host)', nl.wildcards) }};{% endif %}
+    {% if nl.unresolved_servers %}{{ ngettext('%(num)s OpenAPI server with a variable without a default', '%(num)s OpenAPI servers with a variable without a default', nl.unresolved_servers) }};{% endif %}
+    {% if nl.unattached_servers %}{{ ngettext('%(num)s relative OpenAPI server with no host to attach to (no finding under its path)', '%(num)s relative OpenAPI servers with no host to attach to (no finding under their path)', nl.unattached_servers) }};{% endif %}
+    {{ _('details on each source in the Sources card.') }}
+  </div>
+</div>
+{% endif %}
+
+<div class="row g-3">
+  <div class="col-12 col-lg-7">
+    {# The Sources card (part 2): load a file, the current and closed sources with their warnings, Remove. #}
+    <div class="card border rounded-3 overflow-hidden shadow-none bg-surface h-100" style="border-color: var(--line-2) !important;">
+      <div class="card-header bg-transparent d-flex align-items-center justify-content-between px-3 py-2 border-bottom flex-wrap gap-2" style="min-height: 44px; border-color: var(--line-2) !important;">
+        <h2 class="mb-0 text-body d-flex align-items-center gap-2" style="font-size: 13.5px; font-weight: 600;">
+          {{ icon('layers', size=14, cls='text-primary') }} {{ _('Sources') }} <span class="chip">{{ s.source_count }}</span>
+        </h2>
+        {% if closed_sources %}{{ ui.chip(_('Closed · %(num)s', num=closed_sources|length)) }}{% endif %}
+      </div>
+      <form method="POST" enctype="multipart/form-data" action="{{ url_for('dast_routing.load_source', product_type_id=product.id) }}" class="px-3 py-2 border-bottom d-flex flex-column gap-1" style="border-color: var(--line-2) !important;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label class="form-label small fw-semibold mb-0" for="dast-source-file">{{ _('Load an Ingress or HTTPRoute list, or an OpenAPI document') }}</label>
+        <div class="d-flex gap-2 align-items-center flex-wrap">
+          <input id="dast-source-file" name="file" type="file" class="form-control form-control-sm" accept=".json,.yaml,.yml" required style="max-width: 360px;">
+          <button type="submit" class="btn btn-sm btn-primary d-inline-flex align-items-center gap-1.5" style="height: 31px; font-size: 12px;">{{ icon('upload', size=13) }} {{ _('Load') }}</button>
+        </div>
+        <div class="form-text mt-0" style="font-size: 11.5px;">
+          {% trans %}JSON or YAML, up to 2 MiB: <span class="m">kubectl get ingress,httproute -A -o yaml</span> as is, or an OpenAPI 3.x / Swagger 2.0 document. A multi-document YAML is fine.{% endtrans %}
+          {% trans %}Only <span class="m">metadata.name</span>, <span class="m">namespace</span>, <span class="m">spec.rules</span>, <span class="m">spec.hostnames</span> and <span class="m">tls[].hosts</span> are read from a manifest; <span class="m">info.title</span>, <span class="m">servers</span> and the <span class="m">paths</span> keys from an OpenAPI document. Secrets, ConfigMaps, annotations and security schemes are skipped unread. The file itself is not kept.{% endtrans %}
+        </div>
+      </form>
+      {# Part 4: the same documents read from a Project's repository, through its own connection, when Read is pressed. #}
+      {% if repository_projects %}
+      <form method="POST" action="{{ url_for('dast_routing.fetch_source', product_type_id=product.id) }}" class="px-3 py-2 border-bottom d-flex flex-column gap-1" style="border-color: var(--line-2) !important;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="d-flex gap-2 align-items-end flex-wrap">
+          {# SELECTOR-STD-01: the Product's Projects with a repository address (the rows the page read), each with its repository and provider; one that cannot be read is drawn disabled, its reason as the title. #}
+          <div style="min-width: 260px; max-width: 440px; flex: 1 1 260px;">
+            {{ ui.scope_select(repository_options, mode='project', kind='action', name='project_id', id='dast-source-project',
+                               label=_("Read from a Project's repository"), option_state=repository_option_state, embed_all=True) }}
+          </div>
+          <label class="visually-hidden" for="dast-source-ref">{{ _('Branch or tag') }}</label>
+          <input id="dast-source-ref" name="ref" class="form-control form-control-sm" value="main" placeholder="{{ _('branch or tag') }}" maxlength="255" required autocomplete="off" style="max-width: 160px;">
+          <button type="submit" class="btn btn-sm btn-primary d-inline-flex align-items-center gap-1.5" style="height: 31px; font-size: 12px;">{{ icon('download', size=13) }} {{ _('Read') }}</button>
+        </div>
+        <div class="form-text mt-0" style="font-size: 11.5px;">
+          {% trans max=repository_max_files %}Reads <span class="m">openapi</span> and <span class="m">swagger</span> <span class="m">.yaml</span>/<span class="m">.yml</span>/<span class="m">.json</span> files and manifests named <span class="m">*ingress*</span> or <span class="m">*httproute*</span>, at the repository root and under <span class="m">docs/</span>, <span class="m">api/</span>, <span class="m">k8s/</span>, <span class="m">deploy/</span> and <span class="m">manifests/</span>, at most {{ max }} files from one commit. Helm templates are skipped unread. The read goes through the repository's connection (Settings &gt; Integrations), only when you press Read; nothing runs on a schedule.{% endtrans %}
+          {% for p in repository_projects if not p.readable %}
+          <div class="d-flex gap-1 align-items-start text-muted">{{ icon('triangle-alert', size=11, cls='flex-shrink-0 mt-0.5') }}<span>{{ p.name }}: {{ p.reason }}</span></div>
+          {% endfor %}
+        </div>
+      </form>
+      {% else %}
+      <div class="px-3 py-2 border-bottom text-muted" style="font-size: 11.5px; border-color: var(--line-2) !important;">
+        {{ _('No Project of this Product has a repository address, so nothing can be read from a repository; set one in an Environment, or load a file above.') }}
+      </div>
+      {% endif %}
+      {% if s.sources %}
+      <div class="table-responsive d-none d-md-block">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="bg-sunken">
+            <tr style="font-size: 10.5px;">
+              <th scope="col" class="ps-3">{{ _('Kind') }}</th>
+              <th scope="col">{{ _('Label') }}</th>
+              <th scope="col" class="text-center">{{ _('Rows') }}</th>
+              <th scope="col">{{ _('Loaded') }}</th>
+              <th scope="col">{{ _('Status') }}</th>
+              <th scope="col" class="text-end pe-3"><span class="visually-hidden">{{ _('Actions') }}</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for src in s.sources %}
+            <tr{% if src.status != 'current' %} class="text-muted"{% endif %}>
+              <td class="ps-3 align-top pt-2">{{ ui.chip(src.kind_label) }}</td>
+              <td class="align-top pt-2">
+                <div class="m" style="font-size: 12.5px; word-break: break-all;">{{ src.label }}</div>
+                <div class="text-muted" style="font-size: 11px;">{{ src.origin_label }}{% if src.project %} · {{ src.project }}{% endif %}</div>
+                {{ source_warnings(src) }}
+              </td>
+              <td class="text-center align-top pt-2 m">{{ src.rows }}</td>
+              <td class="align-top pt-2 text-nowrap" style="font-size: 12px;">{{ src.at|ldate('yMMMd') }}<div class="text-muted" style="font-size: 11px;">{{ src.by or '—' }}</div></td>
+              <td class="align-top pt-2">{{ source_status(src) }}</td>
+              <td class="text-end pe-3 text-nowrap align-top pt-2">{{ source_remove(src, 26, 11.5) }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div class="d-md-none">
+        {% for src in s.sources %}
+        <div class="px-3 py-2 d-flex flex-column gap-1 border-bottom{% if src.status != 'current' %} text-muted{% endif %}" style="border-color: var(--line-2) !important;">
+          <div class="d-flex align-items-center justify-content-between gap-2 flex-wrap">
+            <span class="d-flex align-items-center gap-2">{{ ui.chip(src.kind_label) }}{{ source_status(src) }}</span>
+            <span class="m">{{ ngettext('%(num)s row', '%(num)s rows', src.rows) }}</span>
+          </div>
+          <div class="m" style="font-size: 12.5px; word-break: break-all;">{{ src.label }}</div>
+          <div style="font-size: 11.5px;">{{ src.origin_label }}{% if src.project %} · {{ src.project }}{% endif %} · {{ src.at|ldate('yMMMd') }} · {{ src.by or '—' }}</div>
+          {{ source_warnings(src) }}
+          {% if src.status == 'current' %}<div class="pt-1">{{ source_remove(src, 28, 12) }}</div>{% endif %}
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="px-3 py-2 text-muted" style="font-size: 12.5px;">
+        {{ _('A source tells which service answers a host and path, so a suggestion gets a target Project and evidence. For now the suggestions come from the findings alone.') }}
+      </div>
+      {% endif %}
+      <div class="px-3 py-2 text-muted" style="font-size: 11.5px;">
+        {{ _('A new load of the same kind and name replaces the previous one. A replaced or removed source stays with its date for %(days)s days, so older evidence can be read, and is then deleted. Removing a source drops its suggestions; rules already created stay. Nothing leaves this instance.', days=source_retention_days) }}
+      </div>
+    </div>
+  </div>
+  <div class="col-12 col-lg-5">
+    <div class="card border rounded-3 shadow-none bg-surface h-100" style="border-color: var(--line-2) !important;">
+      <div class="card-header bg-transparent d-flex align-items-center justify-content-between px-3 py-2 border-bottom flex-wrap gap-2" style="min-height: 44px; border-color: var(--line-2) !important;">
+        <h2 class="mb-0 text-body d-flex align-items-center gap-2" style="font-size: 13.5px; font-weight: 600;">
+          {{ icon('eye-off', size=14, cls='text-muted') }} {{ _('Dismissed suggestions') }} <span class="chip">{{ s.dismissed|length }}</span>
+        </h2>
+        <span class="text-muted" style="font-size: 12px;">{{ _('Per host and path prefix, whatever the target.') }}</span>
+      </div>
+      <div class="card-body p-3 d-flex flex-column gap-2">
+        {% for d in s.dismissed %}
+        <div class="d-flex align-items-start justify-content-between gap-2 flex-wrap{% if not loop.last %} pb-2 border-bottom{% endif %}" style="border-color: var(--line-2) !important;">
+          <div style="font-size: 12.5px;">
+            <div class="m text-body">{{ d.host }}<span class="text-muted">{{ d.prefix or '/' }}</span></div>
+            <div class="text-muted" style="font-size: 11.5px;">
+              {{ d.by or '—' }} · {{ d.at|ldate('yMMMd') }}{% if d.note %} · {{ d.note }}{% endif %}
+            </div>
+            <div class="text-muted" style="font-size: 11.5px;">
+              {% if d.hidden %}{{ ngettext('Hides %(num)s unrouted finding.', 'Hides %(num)s unrouted findings.', d.hidden) }}{% else %}{{ _('No finding under it now.') }}{% endif %}
+              {% if d.hidden_sources %}{{ ngettext('Hides %(num)s source row.', 'Hides %(num)s source rows.', d.hidden_sources) }}{% endif %}
+            </div>
+          </div>
+          <form method="POST" class="m-0" action="{{ url_for('dast_routing.restore_suggestion', product_type_id=product.id, dismissal_id=d.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-sm btn-light border d-inline-flex align-items-center gap-1.5" style="height: 28px; font-size: 12px;">{{ icon('rotate-ccw', size=13) }} {{ _('Restore') }}</button>
+          </form>
+        </div>
+        {% else %}
+        <div class="text-muted" style="font-size: 12.5px;">{{ _('Nothing dismissed. Dismiss a suggestion to hide its host and prefix until you restore it.') }}</div>
+        {% endfor %}
+        <div class="text-muted" style="font-size: 11.5px;">{{ _('A dismissed host and prefix stays hidden when a new source names it again. It changes nothing else: the findings stay where they are and are still counted as unrouted. Dismiss and Restore are audited.') }}</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="card border rounded-3 shadow-none bg-surface" style="border-color: var(--line-2) !important;">
+  <div class="card-body p-3 d-flex flex-column gap-2">
+    <h2 class="mb-0 text-body d-flex align-items-center gap-2" style="font-size: 13.5px; font-weight: 600;">
+      {{ icon('info', size=14, cls='text-primary') }} {{ _('How a target is matched') }}
+    </h2>
+    <ul class="mb-0 ps-3 text-muted" style="font-size: 12.5px;">
+      <li>{% trans %}<b class="text-body">high</b>: the document comes from the Project's own repository, or a service name equals the Project name or its repository's last path part. The target is preselected.{% endtrans %}</li>
+      <li>{% trans %}<b class="text-body">medium</b>: the normalized names are equal (<span class="m">billing-svc</span> ≡ <span class="m">billing</span> ≡ <span class="m">portal-billing</span>). Preselected, with a "name match" badge. A path segment of a finding reaches this level at most.{% endtrans %}</li>
+      <li>{% trans %}<b class="text-body">low</b>: the names share a dash-separated word and there is one candidate; the host's first label counts here. Listed as a candidate, not preselected.{% endtrans %}</li>
+      <li>{{ _('No match, or several candidates: the rule shape is shown and the Project is yours to choose.') }}</li>
+      <li>{% trans %}Several sources and the findings naming one host and prefix make one suggestion: <b class="text-body">sources agree</b> when they name the same Project, <b class="text-body">conflict</b> when they do not (the Project is then yours to choose). A service of another Product is noted as outside; rules stay inside one Product.{% endtrans %}</li>
+    </ul>
+  </div>
+</div>
+
+{# The Dismiss modal: one for the tab; secops.js initDastSuggestionDismiss fills the host and prefix from the button. #}
+{% call ui.modal('dast-dismiss-modal', _('Dismiss this suggestion?')) %}
+<form method="POST" action="{{ dismiss_url }}" class="d-flex flex-column gap-3" data-dast-dismiss-form>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="host" value="">
+  <input type="hidden" name="prefix" value="">
+  <p class="mb-0 text-muted" style="font-size: 12.5px;">
+    {% trans %}Hides <span class="m text-body" data-dast-dismiss-where></span> until it is restored.{% endtrans %}
+    {{ _('The findings stay where they are and are still counted as unrouted. You can restore it from the Dismissed card.') }}
+  </p>
+  <div>
+    <label class="form-label small fw-semibold mb-1" for="dast-dismiss-note">{{ _('Note (optional)') }}</label>
+    <input id="dast-dismiss-note" name="note" class="form-control form-control-sm" maxlength="500" autocomplete="off"
+           placeholder="{{ _('Why it is not an application path, for whoever reads the card later') }}">
+  </div>
+  <div class="d-flex justify-content-end gap-2">
+    <button type="button" class="btn btn-sm btn-light border" data-bs-dismiss="modal">{{ _('Cancel') }}</button>
+    <button type="submit" class="btn btn-sm btn-primary d-inline-flex align-items-center gap-1.5">{{ icon('x', size=13) }} {{ _('Dismiss') }}</button>
+  </div>
+</form>
+{% endcall %}

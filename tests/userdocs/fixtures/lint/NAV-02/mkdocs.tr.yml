@@ -1,0 +1,4 @@
+INHERIT: mkdocs.base.yml
+docs_dir: content/tr
+nav:
+  - Hoş geldiniz: index.md

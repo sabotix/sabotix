@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% import 'partials/components.html' as ui %}
+{% from 'partials/icons.html' import icon %}
+
+{#- LIC-01 part 2. The packages one project's scans report a licence for (Trivy licence findings that are still open),
+    each with the organisation's verdict from the open-source licence policy: deny, review, not in the list, allow.
+    A view only: no finding changes its status, severity or SLA. With no policy the page says so and shows no verdict.
+    Nothing here tells "no licence scan ran" from "no package matched", and the empty state says exactly that.
+    Data: `services/oss_licence_policy_service.project_licences`. Not the product licence (PROD-05). -#}
+
+{% block title %}{{ _('Licences') }} | {{ project.name }} | {{ site_name }}{% endblock %}
+
+{% block content %}
+{% set back_url = url_for('projects.project_page', project_id=project.id, environment_id=environment_id) if environment_id else url_for('projects.project_page', project_id=project.id) %}
+<nav aria-label="{{ _('breadcrumb') }}" class="mb-2">
+    <ol class="breadcrumb mb-0">
+        <li class="breadcrumb-item"><a href="{{ url_for('dashboard.list_products') }}">{{ _('Products') }}</a></li>
+        {% if portfolio %}
+        <li class="breadcrumb-item"><a href="{{ url_for('dashboard.product_detail', product_type_id=portfolio.id) }}">{{ portfolio.name }}</a></li>
+        {% endif %}
+        <li class="breadcrumb-item"><a href="{{ url_for('projects.project_page', project_id=project.id) }}">{{ project.name }}</a></li>
+        <li class="breadcrumb-item active" aria-current="page">{{ _('Licences') }}</li>
+    </ol>
+</nav>
+
+{% set head_actions %}
+<a href="{{ back_url }}" class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-1" data-licences-back>
+    {{ icon('arrow-left', 14) }} {{ _('Back to project') }}
+</a>
+<a href="{{ url_for('oss_licence_policy.packages') }}" class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-1" data-licences-overview-link
+   title="{{ _('The packages under a denied or review licence, across the projects you hold a grant on') }}">
+    {{ icon('file-text', 14) }} {{ _('Deny and review, all projects') }}
+</a>
+{% endset %}
+{{ ui.page_head(_('Licences'),
+                subtitle=_('The open-source licences the latest scans report for this project, with the verdict the organisation gave each one. The verdict only labels what a scanner found: no finding changes its status, severity or SLA.')|e,
+                actions=head_actions) }}
+
+{% if environments %}
+{% call ui.filter_bar(id='licencesFilter', method='GET', action=url_for('oss_licence_policy.project_licences', project_id=project.id)) %}
+    {{ ui.scope_select(environment_options, mode='environment', kind='filter', name='environment_id', id='licencesEnvironment',
+                       value=environment_id, label=_('Environment'), hide_label=True, project_id=project.id) }}
+    <button type="submit" class="btn btn-sm btn-primary">{{ icon('funnel', size=13) }} {{ _('Apply') }}</button>
+    {% if environment_id %}
+    <a href="{{ url_for('oss_licence_policy.project_licences', project_id=project.id) }}" class="btn btn-sm btn-light border">{{ _('Clear') }}</a>
+    {% endif %}
+{% endcall %}
+{% endif %}
+
+{% if data is none %}
+{{ ui.status_band(_('This project has more than %(limit)s licence findings, so the list is not shown. Narrow it to one environment.', limit=too_large_limit), tone='danger', kind='oss-licences-too-large') }}
+{% else %}
+
+{% if data.policy_empty %}
+{% call ui.status_band(_('No licence policy is defined, so no verdict is shown.'), tone='info', kind='oss-licence-policy-empty', attrs='data-policy-empty') %}
+{% if can_manage_policy %}<a href="{{ url_for('oss_licence_policy.config') }}" class="status-band-link" data-policy-config-link>{{ _('Define the licence policy') }}</a>{% endif %}
+{% endcall %}
+{% else %}
+<div class="d-flex flex-wrap gap-1 mb-2" data-licence-counts>
+    {{ ui.oss_licence_verdict('deny') }}<span class="small align-self-center me-2" data-count-deny>{{ data.counts.deny }}</span>
+    {{ ui.oss_licence_verdict('review') }}<span class="small align-self-center me-2" data-count-review>{{ data.counts.review }}</span>
+    {{ ui.oss_licence_verdict('unlisted') }}<span class="small align-self-center me-2" data-count-unlisted>{{ data.counts.unlisted }}</span>
+    {{ ui.oss_licence_verdict('allow') }}<span class="small align-self-center" data-count-allow>{{ data.counts.allow }}</span>
+</div>
+{% endif %}
+
+{% if data.rows %}
+<div class="card" id="licencesResults" data-licences-total="{{ data.total }}">
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead>
+                <tr>
+                    <th scope="col">{{ _('Package') }}</th>
+                    <th scope="col">{{ _('Version') }}</th>
+                    <th scope="col">{{ _('Licence') }}</th>
+                    <th scope="col">{{ _('Scanner category') }}</th>
+                    {% if not data.policy_empty %}<th scope="col">{{ _('Policy') }}</th>{% endif %}
+                    {% if not environment_id %}<th scope="col">{{ _('Environment') }}</th>{% endif %}
+                    <th scope="col">{{ _('Last seen') }}</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for row in data.rows %}
+                <tr data-licence-row data-package="{{ row.package }}" data-version="{{ row.version }}" data-licence="{{ row.licence }}" data-verdict="{{ row.verdict or 'unlisted' }}">
+                    <td class="fw-semibold"><a href="{{ url_for('projects.finding_details', finding_id=row.finding_id) }}" class="text-decoration-none text-body">{{ row.package or '-' }}</a></td>
+                    <td><span class="m">{{ row.version }}</span></td>
+                    <td><span class="m">{{ row.licence or '-' }}</span></td>
+                    <td class="small">{{ row.category|enum_label('license_category') }}</td>
+                    {% if not data.policy_empty %}<td data-policy-cell>{{ ui.oss_licence_verdict(row.verdict or 'unlisted', note=row.note) }}</td>{% endif %}
+                    {% if not environment_id %}
+                    <td class="small"><a href="{{ url_for('oss_licence_policy.project_licences', project_id=project.id, environment_id=row.environment_id) }}" class="text-decoration-none">{{ row.environment }}</a></td>
+                    {% endif %}
+                    <td class="small text-muted">{% if row.scan_date %}{{ row.scan_date|ldate('yMMMd') }}{% else %}-{% endif %}</td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% set first = (data.page - 1) * data.page_size + 1 %}
+    {{ ui.pagination(data.page, data.pages, url_for('oss_licence_policy.project_licences', project_id=project.id),
+                     querystring_params={'environment_id': environment_id}, total_count=data.total,
+                     start_index=first, end_index=first + data.rows|length - 1, item_label=_('packages'),
+                     anchor='licencesResults') }}
+</div>
+{% else %}
+<div data-no-licence-findings>
+{{ ui.empty_state(icon='file-text', title=_('No licence findings'),
+                  message=_('No open licence finding for this scope. Licences come only from Trivy runs with --scanners license: where none ran, nothing is listed, and this page cannot tell that from a project whose packages raised none.')) }}
+</div>
+{% endif %}
+{% endif %}
+{% endblock %}

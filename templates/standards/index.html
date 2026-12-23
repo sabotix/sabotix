@@ -1,0 +1,159 @@
+{% extends "base.html" %}
+{% from 'partials/icons.html' import icon %}
+{% import 'partials/components.html' as ui %}
+{% from 'standards/_scope.html' import scope_switch, kind_label %}
+{% from 'standards/_licence.html' import owasp_licence_note %}
+
+{% block title %}{{ _('Security Standards — OWASP Top 10') }} — {{ site_name }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-3 px-lg-4 py-3">
+
+  <!-- Header & Scope Switcher -->
+  <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 pb-3 mb-3 border-bottom" style="border-color: var(--line-2) !important;">
+    <div>
+      <div class="d-flex align-items-center gap-2 mb-1">
+        <span class="badge text-bg-primary bg-opacity-10 text-primary border border-primary-subtle font-monospace px-2 py-1" style="font-size: 11px;">
+          {{ icon('shield-alert', size=12, cls='me-1 text-primary') }} {{ _('Knowledge base')|upper_locale }}
+        </span>
+        <h1 class="h4 mb-0 fw-semibold text-body" style="letter-spacing: -0.02em;">{{ _('OWASP Top 10 Security Standards') }}</h1>
+      </div>
+      <p class="text-muted small mb-0">
+        {{ _('Self-contained, offline-first security documentation, secure coding patterns, and remediation guides for enterprise applications.') }}
+      </p>
+    </div>
+
+    {# OWASP-07: the 2025 edition only; the scope, not the edition, is the choice here. #}
+    {{ scope_switch(scope, 'standards.owasp_index') }}
+  </div>
+
+  <!-- Filter & Search Controls -->
+  <div class="card border rounded-3 p-2.5 mb-3 bg-surface shadow-none" style="border-color: var(--line-2) !important;">
+    <div class="row g-2 align-items-center">
+      <div class="col-12 col-md-6">
+        <div class="input-group input-group-sm">
+          <span class="input-group-text bg-transparent border-end-0 text-muted" style="border-color: var(--line-2) !important;">
+            {{ icon('search', size=14) }}
+          </span>
+          <input type="text" id="standardSearchInput" class="form-control border-start-0"
+                 placeholder="{{ _('Filter categories, CWEs, or keywords (e.g. Access Control, Injection, SSRF)...') }}"
+                 style="border-color: var(--line-2) !important; font-size: 12.5px;">
+        </div>
+      </div>
+      <div class="col-12 col-md-6 d-flex align-items-center justify-content-md-end gap-2 text-muted" style="font-size: 12px;">
+        <span>{% trans version=version %}Showing <strong>10</strong> security categories for <strong>OWASP {{ version }}</strong>{% endtrans %}</span>
+      </div>
+    </div>
+  </div>
+
+  {% if scope == 'dependency' %}
+  <p class="text-muted small mb-3" style="font-size: 12px;">
+    {{ icon('info', size=12, cls='me-1') }}{{ _('Dependency findings are counted under %(code)s Software Supply Chain Failures. The other categories cover weaknesses in code and show — here; the two views are never added together.', code=dependency_category) }}
+  </p>
+  {% endif %}
+
+  <!-- Categories Grid -->
+  <div class="row g-3" id="standardsGrid">
+    {% for cat in categories %}
+    <div class="col-12 col-lg-6 standard-card-item"
+         data-search="{{ cat.code|lower }} {{ cat.name|lower }} {{ cat.summary|lower }} {% for cwe in cat.related_cwes %}{{ cwe.id|lower }} {{ cwe.name|lower }} {% endfor %}">
+      <div class="card h-100 border rounded-3 overflow-hidden shadow-none bg-surface d-flex flex-column"
+           style="border-color: var(--line-2) !important; transition: border-color 0.15s ease, box-shadow 0.15s ease;">
+        
+        <!-- Card Header -->
+        <div class="card-header bg-transparent d-flex align-items-center justify-content-between px-3 py-2.5 border-bottom"
+             style="border-color: var(--line-2) !important; min-height: 46px;">
+          <div class="d-flex align-items-center gap-2">
+            <span class="badge bg-primary text-white font-monospace px-2 py-1" style="font-size: 11px;">
+              {{ cat.code }}:{{ cat.version }}
+            </span>
+            <h2 class="h6 mb-0 fw-semibold text-body" style="font-size: 13.5px; letter-spacing: -0.01em;">
+              {{ cat.name }}
+            </h2>
+          </div>
+          {% if scope == 'dependency' %}
+            {% if cat.code == dependency_category %}
+            <div class="d-flex flex-wrap justify-content-end gap-1">
+              {% for row in dependency_rows %}
+                {% if row is none %}
+                {{ ui.chip(_('Count unavailable')) }}
+                {% else %}
+                {% if row.total %}
+                <a href="{{ url_for('dashboard.all_findings', category=row.category) }}" class="badge text-bg-danger text-decoration-none px-2 py-1" style="font-size: 10.5px;">
+                  {{ kind_label(row.kind) }}: {{ row.total }}
+                </a>
+                {% else %}
+                {{ ui.chip(_('%(kind)s: %(n)s', kind=kind_label(row.kind), n=0), href=url_for('dashboard.all_findings', category=row.category)) }}
+                {% endif %}
+                {% endif %}
+              {% endfor %}
+            </div>
+            {% else %}
+            <span title="{{ _('This category covers weaknesses in code; dependency findings are counted under %(code)s.', code=dependency_category) }}">{{ ui.chip('—') }}</span>
+            {% endif %}
+          {% elif cat.active_findings_count and cat.active_findings_count > 0 %}
+          <a href="{{ url_for('dashboard.all_findings', owasp=cat.code) }}" class="badge text-bg-danger text-decoration-none px-2 py-1"
+             title="{{ _('View %(n)s active findings matching this category', n=cat.active_findings_count) }}" style="font-size: 10.5px;">
+            {{ ngettext('%(num)s finding', '%(num)s findings', cat.active_findings_count) }}
+          </a>
+          {% else %}
+          {{ ui.chip(ngettext('%(num)s finding', '%(num)s findings', 0)) }}
+          {% endif %}
+        </div>
+
+        <!-- Card Body -->
+        <div class="card-body p-3 d-flex flex-column gap-2 flex-grow-1">
+          <p class="text-body small mb-1" style="font-size: 12.5px; line-height: 1.55;">
+            {{ cat.summary }}
+          </p>
+
+          <!-- Common Weaknesses Preview -->
+          <div class="mt-auto pt-2">
+            <span class="text-muted d-block mb-1.5" style="font-size: 11px; font-weight: 500;">
+              {{ _('Key Weaknesses & CWEs') }}
+            </span>
+            <div class="d-flex flex-wrap gap-1">
+              {% for cwe in cat.related_cwes %}
+              {{ ui.chip(cwe.id) }}
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+
+        <!-- Card Footer -->
+        <div class="card-footer bg-sunken px-3 py-2 border-top d-flex align-items-center justify-content-between"
+             style="border-color: var(--line-2) !important;">
+          <span class="text-muted small" style="font-size: 11px;">
+            {{ icon('shield-check', size=12, cls='text-success me-1') }} {{ _('Offline Remediations Included') }}
+          </span>
+          <a href="{{ url_for('standards.owasp_detail', version=cat.version, code=cat.code, **scope_args) }}"
+             class="btn btn-sm btn-primary d-inline-flex align-items-center gap-1"
+             style="height: 28px; font-size: 12px; font-weight: 500;">
+            <span>{{ _('View Guide') }}</span>
+            {{ icon('arrow-right', size=12) }}
+          </a>
+        </div>
+
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <!-- Empty Search State -->
+  <div id="noStandardsMatch" class="card border rounded-3 p-5 text-center d-none bg-surface shadow-none my-4"
+       style="border-color: var(--line-2) !important;">
+    <div class="d-flex flex-column align-items-center gap-2">
+      <div class="p-3 rounded-circle text-muted" style="background: var(--sunken);">
+        {{ icon('search', size=24) }}
+      </div>
+      <h3 class="h6 text-body fw-semibold mb-1">{{ _('No matching security standard') }}</h3>
+      <p class="text-muted small mb-0">{{ _('Try searching for a different vulnerability name, CWE ID, or category.') }}</p>
+    </div>
+  </div>
+
+  {{ owasp_licence_note(version) }}
+
+</div>
+
+{# The category search is initCardFilter in static/js/secops.js (OWASP-08). #}
+{% endblock %}

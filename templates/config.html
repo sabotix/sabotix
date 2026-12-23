@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+{% import 'partials/components.html' as ui %}
+{% from 'partials/icons.html' import icon %}
+
+{% block title %}{{ _('Project mappings (legacy)') }} | {{ _('Configurations') }} | {{ site_name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column gap-3 mb-4">
+
+  <!-- Breadcrumb & Header -->
+  <div>
+    <nav aria-label="{{ _('breadcrumb') }}" class="mb-1">
+      <ol class="breadcrumb small mb-0">
+        <li class="breadcrumb-item"><a href="{{ url_for('config.index') }}" class="text-decoration-none text-muted">{{ _('Configurations') }}</a></li>
+        <li class="breadcrumb-item active text-body" aria-current="page">{{ _('Project mappings (legacy)') }}</li>
+      </ol>
+    </nav>
+    {% set head_actions %}
+    <div class="no-print">
+      <span class="chip fs-11">{% trans n=mappings|length %}<span class="m fw-semibold">{{ n }}</span> Mappings{% endtrans %}</span>
+    </div>
+    {% endset %}
+    {{ ui.page_head(_('Project mappings (legacy)'),
+                    subtitle=_('Override default GitLab URL generation for monorepos or custom-structured projects.'),
+                    actions=head_actions) }}
+  </div>
+
+  {# INTG-05 part A (D2, D20): issue targets are bound per project now; a mapping is converted, never migrated. #}
+  {#- UX-5 M9: what the page is for, that it is legacy, and what replaced it. The Integrations page is admin-only, so the
+      link is only offered to an admin. -#}
+  {{ ui.status_band(_('Mappings are superseded by issue tracker bindings: convert each mapping and stop adding new ones.'),
+                    tone='warning', kind='intg05-mappings',
+                    detail=_('The issue form still offers a mapping as a legacy target until its project has a binding. Convert a mapping to make it the project\'s binding; the mapping row stays.'),
+                    href=(url_for('integration_connections.list_connections') if current_user.role == 'admin' else None),
+                    link_label=_('Open Integrations')) }}
+
+  {% if current_user.role == 'admin' and mapping_candidates.values()|selectattr('reason', 'none')|list %}
+  <form action="{{ url_for('config.convert_all_mappings') }}" method="POST" class="d-flex align-items-center gap-2 flex-wrap">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button type="submit" class="btn btn-sm btn-light border d-inline-flex align-items-center gap-1.5">{{ icon('rotate-ccw', size=13) }} {{ _('Convert all to bindings') }}</button>
+    <span class="text-muted small">{{ _('Converts every mapping that can be converted, each validated with the tracker first.') }}</span>
+  </form>
+  {% endif %}
+
+  {% if current_user.role == 'admin' %}
+  <!-- Add Mapping Form Card -->
+  <div class="card border rounded-3 p-3 shadow-none bg-surface border-line-2">
+    <form action="{{ url_for('config.add_mapping') }}" method="POST" class="row g-2 align-items-end">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="col-md-5">
+        <label class="form-label small text-muted fw-semibold mb-1 fs-11">{{ _('Project Name') }} <span class="text-danger">*</span></label>
+        <div class="search-select">
+          <input type="text" name="product_name" class="form-control form-control-sm search-input"
+                 placeholder="{{ _('Search projects...') }}" required autocomplete="off"
+                 data-options='{{ product_names | tojson }}'>
+        </div>
+      </div>
+      <div class="col-md-5">
+        <label class="form-label small text-muted fw-semibold mb-1 fs-11">{{ _('GitLab Project Path') }} <span class="text-danger">*</span></label>
+        <div class="search-select">
+          <input type="text" name="gitlab_path" class="form-control form-control-sm search-input"
+                 placeholder="{{ _('Search or type path...') }}" required autocomplete="off"
+                 data-options='{{ gitlab_paths | tojson }}'>
+        </div>
+      </div>
+      <div class="col-md-2">
+        <button type="submit" class="btn btn-sm btn-primary w-100 fw-semibold d-inline-flex align-items-center justify-content-center gap-1.5 btn-head-30 fs-12">
+          {{ icon('plus', size=13) }} {{ _('Add Mapping') }}
+        </button>
+      </div>
+    </form>
+  </div>
+  {% endif %}
+
+  <!-- Mappings Grid -->
+  {% if mappings %}
+  <div class="row g-3">
+    {% for m in mappings %}
+    <div class="col-md-6 col-lg-4">
+      <div class="card border rounded-3 p-3 shadow-none bg-surface h-100 d-flex flex-column justify-content-between border-line-2" id="mapping-{{ m.id }}">
+        <div>
+          <div class="d-flex justify-content-between align-items-start mb-2">
+            <div class="d-flex align-items-center gap-2 overflow-hidden me-2">
+              <div class="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0 icon-tile">
+                {{ icon('gitlab', size=16) }}
+              </div>
+              <div class="overflow-hidden">
+                <span class="fw-semibold text-body d-block text-truncate fs-13">{{ m.product_name }}</span>
+              </div>
+            </div>
+            {% if current_user.role == 'admin' %}
+            <form action="{{ url_for('config.delete_mapping', mid=m.id) }}" method="POST" data-confirm-message="{{ _('Delete mapping for %(name)s?', name=m.product_name) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="btn btn-sm btn-light border py-0 px-1.5 text-danger d-inline-flex align-items-center justify-content-center btn-xs-24" title="{{ _('Delete') }}">
+                {{ icon('trash-2', size=12) }}
+              </button>
+            </form>
+            {% endif %}
+          </div>
+
+          <div class="d-flex align-items-center gap-2 mt-2">
+            {{ icon('arrow-right', size=11, cls='text-muted opacity-50') }}
+            <a href="{{ config.get('GITLAB_URL', '#') }}/{{ m.gitlab_path }}" target="_blank" class="chip text-decoration-none d-inline-flex align-items-center gap-1 fs-11-5">
+              <span>{{ m.gitlab_path }}</span>
+              {{ icon('external-link', size=10) }}
+            </a>
+          </div>
+        </div>
+
+        {% set candidate = mapping_candidates.get(m.id) %}
+        {% if candidate %}
+        <div class="mt-3 d-flex flex-column gap-1" data-mapping-convert="{{ candidate.reason or 'ready' }}">
+          {% if candidate.reason == 'already_bound' %}
+          <span class="small text-muted d-flex align-items-center gap-1">{{ icon('circle-check', size=12, cls='text-success') }} {{ _('The project has a binding.') }}</span>
+          {% elif current_user.role == 'admin' %}
+          <form action="{{ url_for('config.convert_mapping', mid=m.id) }}" method="POST">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-sm btn-light border d-inline-flex align-items-center gap-1.5 fs-12"{% if candidate.reason %} disabled aria-disabled="true" aria-describedby="convert-why-{{ m.id }}"{% endif %}>{{ icon('rotate-ccw', size=12) }} {{ _('Convert to binding') }}</button>
+          </form>
+          {% if candidate.reason %}<span class="small text-muted" id="convert-why-{{ m.id }}" data-convert-reason>{{ candidate_text[candidate.reason] }}</span>{% endif %}
+          {% endif %}
+        </div>
+        {% endif %}
+
+        <div class="text-muted mt-3 pt-2 border-top fs-11 border-line-2">
+          {{ _('Added %(date)s', date=m.created_at|utc_to_ist|ldate('yMMMd') if m.created_at else _('Unknown')) }}
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="card border rounded-3 p-4 shadow-none bg-surface text-center">
+    {{ ui.empty_state(icon='git-fork', title=_('No Mappings Defined'), message=_('Projects use default name -> group/project resolution.')) }}
+  </div>
+  {% endif %}
+
+</div>
+{% endblock %}

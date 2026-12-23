@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% import 'partials/components.html' as ui %}
+{% from 'partials/icons.html' import icon %}
+{% from 'reports/_scan_report_status.html' import status_chip, schedule_origin, report_kind, frozen_scope_size, pack_period, is_sealed %}
+
+{#- RPT-01 part 4: the scan report history. Scoped by the route (K1): admin and sec_admin see every report, a project
+    owner their projects' reports, anyone else none. -#}
+
+{% block title %}{{ _('Scan reports') }} · {{ site_name }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    {% set head_actions %}
+    {#- AUD-01 part 6: only a person the pack form has something for (admin, sec_admin, an owner of a project). -#}
+    {% if may_request_pack %}
+    <a href="{{ url_for('reports.scan_evidence_pack_new') }}" class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-1" data-scan-report-new-pack>
+        {{ icon('archive', size=14) }} {{ _('New evidence pack') }}
+    </a>
+    {% endif %}
+    <a href="{{ url_for('reports.scan_report_verify') }}" class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-1">
+        {{ icon('shield-check', size=14) }} {{ _('Verify a report') }}
+    </a>
+    {% endset %}
+    {{ ui.page_head(
+        _('Scan reports'),
+        subtitle=_('Reports for one environment, as a PDF, a Word or a CSV file, requested from a project page. Each report is kept as it was generated; an administrator can set how long its file is kept.'),
+        actions=head_actions
+    ) }}
+
+    {% if reports %}
+    {#- overflow-hidden: without it WebKit sizes the page to the table (751 px at a 390 px viewport) instead of
+        letting .table-responsive scroll inside the card, as audit.html's card does. -#}
+    <div class="card border-0 shadow-sm overflow-hidden">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0" data-scan-report-list>
+                <thead>
+                    <tr class="u" style="font-size: 10px; background: var(--sunken);">
+                        <th scope="col" class="ps-3 py-2">{{ _('Report') }}</th>
+                        <th scope="col" class="py-2">{{ _('Project') }} › {{ _('Environment') }}</th>
+                        <th scope="col" class="py-2">{{ _('Scanner') }}</th>
+                        <th scope="col" class="py-2">{{ _('Requested by') }}</th>
+                        <th scope="col" class="py-2">{{ _('Requested') }}</th>
+                        <th scope="col" class="py-2 text-end">{{ _('Size') }}</th>
+                        <th scope="col" class="py-2">{{ _('Status') }}</th>
+                        <th scope="col" class="pe-3 py-2 text-end"><span class="visually-hidden">{{ _('Actions') }}</span></th>
+                    </tr>
+                </thead>
+                <tbody class="small">
+                    {% for r in reports %}
+                    <tr data-scan-report-row="{{ r.id }}">
+                        <td class="ps-3">
+                            <a href="{{ url_for('reports.scan_report_detail', report_id=r.id) }}" class="m fw-semibold text-nowrap">{{ r.report_no }}</a>
+                            <span class="text-muted d-block" style="font-size: 10.5px;">{{ _('Revision %(n)s', n=r.revision) }}</span>
+                            {#- RPT-02: the file's format; a PDF is the unmarked default. -#}
+                            {% if r.format not in ('pdf', 'zip') %}<span class="d-inline-block mt-1" data-scan-report-format="{{ r.format }}">{{ ui.chip(r.format|enum_label('generated_report_format')) }}</span>{% endif %}
+                            {#- RPT-06 part 4: the report's kind; an environment report is the unmarked default. -#}
+                            {% if r.kind == 'delta' %}<span class="d-inline-block mt-1" data-scan-report-kind="delta">{{ ui.chip(_('Comparison'), icon_name='history') }}</span>{% endif %}
+                        </td>
+                        <td>
+                            {#- RPT-08: a product (portfolio) report has no project (project_id NULL): the Product's name and
+                                the size of the scope its request froze; a project report the project and its environments. -#}
+                            {% if r.project_id %}<a href="{{ url_for('projects.project_page', project_id=r.project_id) }}" class="text-dark">{{ r.project.name if r.project else '#' ~ r.project_id }}</a>{% elif r.portfolio %}<a href="{{ url_for('dashboard.product_detail', product_type_id=r.product_type_id) }}" class="text-dark">{{ r.portfolio.name }}</a>{% else %}<span class="text-dark">—</span>{% endif %}
+                            {% if r.kind in ('project', 'portfolio', 'evidence_pack') %}
+                            <span class="d-block">{{ report_kind(r) }} <span class="text-muted" data-scan-report-scope-size>{{ frozen_scope_size(r) }}</span></span>
+                            {% if r.kind == 'evidence_pack' %}<span class="text-muted d-block m" style="font-size: 10.5px;">{{ pack_period(r) }}</span>{% endif %}
+                            {% else %}
+                            <span class="text-muted d-block">{{ r.environment.name if r.environment else '' }}</span>
+                            {% endif %}
+                        </td>
+                        <td>{% if r.kind == 'evidence_pack' %}—{% else %}{{ r.scan_tool.name if r.scan_tool else _('All scanners') }}{% endif %}</td>
+                        <td>
+                            {%- if r.origin == 'scheduled' -%}
+                            {{ schedule_origin(r, report_schedules or {}) }}
+                            {%- if r.requested_by %}<span class="text-muted d-block">{{ r.requested_by.name or r.requested_by.email }}</span>{% endif -%}
+                            {%- else -%}
+                            {{ (r.requested_by.name or r.requested_by.email) if r.requested_by else _('Unknown') }}
+                            {%- endif -%}
+                        </td>
+                        <td class="m text-muted">{{ r.requested_at|utc_to_ist|ldate('yMMMdHm') if r.requested_at else '' }}</td>
+                        {#- RPT-02 part 3: the size stays on record when the retention job removed the file. -#}
+                        <td class="m text-end">{{ r.size_bytes|filesizeformat if r.size_bytes else '—' }}{% if r.pruned_at %}<span class="text-muted d-block" style="font-size: 10.5px;" data-scan-report-pruned>{{ _('file removed') }}</span>{% endif %}</td>
+                        <td>
+                            {{ status_chip(r.status) }}
+                            {% if is_sealed(r) %}<span class="d-inline-block" title="{{ _('Manifest time stamped') if r.kind == 'evidence_pack' and r.signature_info.tsa == 'ok' else _('Manifest electronically sealed') if r.kind == 'evidence_pack' else _('Time stamped') if r.signature_info.tsa == 'ok' else _('Electronically sealed') }}" data-scan-report-sealed>{{ ui.chip(_('Sealed'), icon_name='shield-check') }}</span>{% endif %}
+                            {% if r.status == 'failed' and r.error %}<span class="d-block text-danger" style="font-size: 10.5px;">{{ r.error|i18n_text(r.error_i18n)|truncate(90) }}</span>{% endif %}
+                        </td>
+                        <td class="pe-3 text-end">
+                            {% if r.status == 'ready' %}
+                            <a href="{{ url_for('reports.scan_report_download', report_id=r.id) }}" class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-1" title="{{ _('Download CSV') if r.format == 'csv' else _('Download Word') if r.format == 'docx' else _('Download evidence pack') if r.format == 'zip' else _('Download PDF') }}" aria-label="{{ _('Download %(report_no)s', report_no=r.report_no) }}">
+                                {{ icon('download', size=13) }}
+                            </a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% if total_pages > 1 %}
+        {{ ui.pagination(page, total_pages, url_for('reports.scan_reports'), querystring_params={'project_id': current_project_id} if current_project_id else {}, total_count=total_count, start_index=start_index, end_index=end_index, item_label=_('reports')) }}
+        {% endif %}
+    </div>
+    {% elif no_scope %}
+    {{ ui.empty_state(icon='file-text', title=_('No scan reports'), message=_("Scan reports are requested and opened by a project's owners, the security team and administrators. You own no project.")) }}
+    {% else %}
+    {{ ui.empty_state(icon='file-text', title=_('No scan reports yet'), message=_('Open a project page and choose Generate report in its Environments card.')) }}
+    {% endif %}
+</div>
+{% endblock %}

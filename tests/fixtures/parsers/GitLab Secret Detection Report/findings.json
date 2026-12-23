@@ -1,0 +1,61 @@
+{
+  "version": "15.0.7",
+  "vulnerabilities": [
+    {
+      "id": "d0d00000-0000-4000-8000-000000000401",
+      "name": "AWS access token",
+      "description": "AWS access token detected; please remove and revoke it if this is a leak.",
+      "severity": "Critical",
+      "raw_source_code_extract": "AKIAIOSFODNN7EXAMPLE",
+      "identifiers": [
+        {"type": "gitleaks_rule_id", "name": "Gitleaks rule ID AWS", "value": "AWS"}
+      ],
+      "location": {
+        "file": "config/settings.py",
+        "start_line": 12,
+        "end_line": 12,
+        "commit": {"sha": "0000000"}
+      }
+    },
+    {
+      "id": "d0d00000-0000-4000-8000-000000000402",
+      "name": "AWS access token",
+      "description": "AWS access token detected; please remove and revoke it if this is a leak.",
+      "severity": "Critical",
+      "raw_source_code_extract": "AKIAI44QH8DHBEXAMPLE",
+      "identifiers": [
+        {"type": "gitleaks_rule_id", "name": "Gitleaks rule ID AWS", "value": "AWS"}
+      ],
+      "location": {
+        "file": "deploy/terraform.tfvars",
+        "start_line": 3,
+        "end_line": 3,
+        "commit": {"sha": "0000000"}
+      }
+    },
+    {
+      "id": "d0d00000-0000-4000-8000-000000000403",
+      "name": "Password in URL",
+      "description": "Password in URL detected; please remove and revoke it if this is a leak.",
+      "severity": "High",
+      "raw_source_code_extract": "postgres://admin:ExamplePassw0rd@db.example.internal:5432/app",
+      "identifiers": [
+        {"type": "gitleaks_rule_id", "name": "Gitleaks rule ID Password in URL", "value": "Password in URL"},
+        {"type": "cwe", "name": "CWE-798", "value": "798"}
+      ],
+      "location": {
+        "file": ".env.example",
+        "start_line": 4,
+        "commit": {"sha": "0000000"}
+      }
+    }
+  ],
+  "scan": {
+    "analyzer": {"id": "secrets", "name": "secrets", "version": "6.0.0", "vendor": {"name": "GitLab"}},
+    "scanner": {"id": "gitleaks", "name": "Gitleaks", "version": "8.18.0", "vendor": {"name": "GitLab"}},
+    "type": "secret_detection",
+    "start_time": "2026-09-29T08:00:00",
+    "end_time": "2026-09-29T08:00:05",
+    "status": "success"
+  }
+}

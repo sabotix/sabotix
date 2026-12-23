@@ -1,0 +1,132 @@
+{
+  "parser": "SARIF",
+  "source": "DefectDojo unittests/scans/sarif/flawfinder.sarif@8b12d80ae30904fed44f5a84ff71f28da14bebaf (BSD-3-Clause)",
+  "checked_by_hand": "54 results: one has kind \"pass\" (the rule ran and found nothing) and is not a finding (D12); the first result has no level and its rule defaults to error -> High (D14). The CWE comes from the rule relationship to the CWE taxonomy (CWE-327 for FF1048); it was not read before PARSE-04.",
+  "format_valid": true,
+  "scan_complete": true,
+  "count": 53,
+  "severities": {
+    "High": 2,
+    "Low": 50,
+    "Medium": 1
+  },
+  "findings": [
+    {
+      "unique_id_from_tool": "FF1048|src/tree/param.cc|29",
+      "title": "Ff1048 (src/tree/param.cc:29)",
+      "severity": "High",
+      "cve": "",
+      "cwe": "327",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "src/tree/param.cc",
+      "line": 29
+    },
+    {
+      "unique_id_from_tool": "FF1048|src/tree/param.cc|75",
+      "title": "Ff1048 (src/tree/param.cc:75)",
+      "severity": "Medium",
+      "cve": "",
+      "cwe": "327",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "src/tree/param.cc",
+      "line": 75
+    },
+    {
+      "unique_id_from_tool": "FF1021|src/metric/rank_metric.cc|242",
+      "title": "Ff1021 (src/metric/rank_metric.cc:242)",
+      "severity": "Low",
+      "cve": "",
+      "cwe": "120",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "src/metric/rank_metric.cc",
+      "line": 242
+    },
+    {
+      "unique_id_from_tool": "FF1022|src/metric/rank_metric.cc|249",
+      "title": "Ff1022 (src/metric/rank_metric.cc:249)",
+      "severity": "Low",
+      "cve": "",
+      "cwe": "126",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "src/metric/rank_metric.cc",
+      "line": 249
+    },
+    {
+      "unique_id_from_tool": "FF1004|src/data/data.cc|899",
+      "title": "Ff1004 (src/data/data.cc:899)",
+      "severity": "Low",
+      "cve": "",
+      "cwe": "120",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "src/data/data.cc",
+      "line": 899
+    },
+    {
+      "unique_id_from_tool": "FF1004|src/data/data.cc|1051",
+      "title": "Ff1004 (src/data/data.cc:1051)",
+      "severity": "Low",
+      "cve": "",
+      "cwe": "120",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "src/data/data.cc",
+      "line": 1051
+    },
+    {
+      "unique_id_from_tool": "FF1004|src/data/data.cc|1059",
+      "title": "Ff1004 (src/data/data.cc:1059)",
+      "severity": "Low",
+      "cve": "",
+      "cwe": "120",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "src/data/data.cc",
+      "line": 1059
+    },
+    {
+      "unique_id_from_tool": "FF1013|src/common/base64.h|197",
+      "title": "Ff1013 (src/common/base64.h:197)",
+      "severity": "Low",
+      "cve": "",
+      "cwe": "119",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "src/common/base64.h",
+      "line": 197
+    },
+    {
+      "unique_id_from_tool": "FF1013|src/common/base64.h|255",
+      "title": "Ff1013 (src/common/base64.h:255)",
+      "severity": "Low",
+      "cve": "",
+      "cwe": "119",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "src/common/base64.h",
+      "line": 255
+    },
+    {
+      "unique_id_from_tool": "FF1013|src/common/timer.h|33",
+      "title": "Ff1013 (src/common/timer.h:33)",
+      "severity": "Low",
+      "cve": "",
+      "cwe": "119",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "src/common/timer.h",
+      "line": 33
+    }
+  ],
+  "defectdojo": {
+    "test": "unittests/tools/test_sarif_parser.py::test_flawfinder",
+    "count": 53,
+    "notes": [
+      "Equal: count 53, and the first finding src/tree/param.cc:29 High with CWE-327, as in DefectDojo."
+    ]
+  }
+}

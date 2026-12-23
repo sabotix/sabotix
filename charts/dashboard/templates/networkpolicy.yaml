@@ -1,0 +1,20 @@
+{{- if .Values.networkPolicy.enabled }}
+{{- /* An empty peer list would mean "everyone". */}}
+{{- if not .Values.networkPolicy.ingressFrom }}{{ fail "networkPolicy.ingressFrom is required when networkPolicy.enabled is true" }}{{ end }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "dashboard.fullname" . }}-web
+  labels:
+    {{- include "dashboard.labels" (dict "root" $ "component" "web") | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "dashboard.selectorLabels" (dict "root" $ "component" "web") | nindent 6 }}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        {{- toYaml .Values.networkPolicy.ingressFrom | nindent 8 }}
+      ports:
+        - port: http
+{{- end }}

@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% import 'partials/components.html' as ui %}
+{% from 'partials/icons.html' import icon %}
+
+{% block title %}{{ _('Team management') }} | {{ site_name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column gap-3 mb-4">
+
+  {% set head_actions %}
+  <div class="no-print">
+    <button class="btn btn-sm btn-primary px-3 fw-semibold d-inline-flex align-items-center gap-1.5 btn-head-32" data-bs-toggle="modal" data-bs-target="#createTeamModal">
+      {{ icon('plus', size=13) }}
+      <span>{{ _('Create Team') }}</span>
+    </button>
+  </div>
+  {% endset %}
+  {{ ui.page_head(_('Team management'),
+                  subtitle=_('Organize members and assign fine-grained product access levels across products.'),
+                  actions=head_actions) }}
+
+  <!-- Teams Table -->
+  <div class="card border rounded-3 overflow-hidden shadow-none bg-surface border-line-2">
+    <div class="card-header bg-transparent d-flex align-items-center justify-content-between px-3 py-2 border-bottom min-h-44 border-line-2">
+      <h2 class="mb-0 text-body d-flex align-items-center gap-2 panel-title">
+        {{ icon('users', size=14, cls='text-primary') }} {{ _('Teams') }}
+      </h2>
+      {{ ui.chip(ngettext('%(num)s Team', '%(num)s Teams', teams|length)) }}
+    </div>
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="bg-sunken">
+          <tr class="fs-10-5">
+            <th scope="col" class="ps-3">{{ _('Team Name') }}</th>
+            <th scope="col">{{ _('Description') }}</th>
+            <th scope="col" class="text-center">{{ _('Members') }}</th>
+            <th scope="col" class="text-end pe-3">{{ _('Actions') }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for t in teams %}
+          <tr>
+            <td class="ps-3">
+              <div class="d-flex align-items-center gap-2">
+                {{ icon('users', size=13, cls='text-primary opacity-75') }}
+                <a href="{{ url_for('teams.team_detail', id=t.id) }}" class="text-body fw-semibold text-decoration-none hover-primary fs-13">
+                  {{ t.name }}
+                </a>
+              </div>
+            </td>
+            <td class="text-muted small fs-12">
+              {{ t.description or _('No description provided.') }}
+            </td>
+            <td class="text-center">
+              <span class="chip d-inline-flex align-items-center gap-1 fs-11">
+                {{ icon('user', size=11, cls='text-muted') }}
+                <span>{{ member_counts.get(t.id, 0) }}</span>
+              </span>
+            </td>
+            <td class="text-end pe-3">
+              <a href="{{ url_for('teams.team_detail', id=t.id) }}" class="btn btn-sm btn-light border py-0 px-2.5 d-inline-flex align-items-center gap-1 btn-xs-26">
+                <span>{{ _('Add members') if not member_counts.get(t.id, 0) else _('Manage') }}</span> {{ icon('arrow-right', size=11) }}
+              </a>
+            </td>
+          </tr>
+          {% else %}
+          <tr>
+            <td colspan="4" class="text-center py-4">
+              {{ ui.empty_state(icon='users', title=_('No teams defined yet'), message=_('Create your first operational team to assign members and access scopes.')) }}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+{#- UX-5 A6: the shared modal (ui.modal), as the Users page does; the form is in the body, the submit button in the footer. -#}
+{% set create_team_footer %}
+<button type="button" class="btn btn-sm btn-light border" data-bs-dismiss="modal">{{ _('Cancel') }}</button>
+<button type="submit" form="createTeamForm" class="btn btn-sm btn-primary px-3 fw-semibold">{{ _('Create Team') }}</button>
+{% endset %}
+{% call ui.modal('createTeamModal', _('Create New Team'), footer=create_team_footer) %}
+<form id="createTeamForm" action="{{ url_for('teams.list_teams') }}" method="POST" class="d-flex flex-column gap-3">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div>
+    <label class="form-label fw-semibold small" for="createTeamName">{{ _('Team Name') }} <span class="text-danger">*</span></label>
+    <input type="text" id="createTeamName" name="name" class="form-control" required placeholder="{{ _('e.g. Core Infrastructure Team') }}">
+  </div>
+  <div>
+    <label class="form-label fw-semibold small" for="createTeamDescription">{{ _('Description') }}</label>
+    <textarea id="createTeamDescription" name="description" class="form-control" rows="3" placeholder="{{ _('Describe the purpose or scope...') }}"></textarea>
+  </div>
+  <p class="form-text mb-0" data-create-team-next>{{ _('You add the members on the team\'s page once it exists.') }}</p>
+</form>
+{% endcall %}
+{% endblock %}

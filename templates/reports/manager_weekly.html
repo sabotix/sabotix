@@ -1,0 +1,1046 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta charset="utf-8">
+    <title>{% trans site=site_name %}Weekly Security Report — {{ site }}{% endtrans %}</title>
+    <style>
+        @font-face {
+            font-family: "DejaVu";
+            src: url("{{ fonts_dir }}/DejaVuSans.ttf");
+        }
+
+        @font-face {
+            font-family: "DejaVu";
+            src: url("{{ fonts_dir }}/DejaVuSans-Bold.ttf");
+            font-weight: bold;
+        }
+
+        @font-face {
+            font-family: "DejaVu";
+            src: url("{{ fonts_dir }}/DejaVuSans-Oblique.ttf");
+            font-style: italic;
+        }
+
+        @font-face {
+            font-family: "DejaVu";
+            src: url("{{ fonts_dir }}/DejaVuSans-BoldOblique.ttf");
+            font-weight: bold;
+            font-style: italic;
+        }
+
+        @page {
+            size: letter portrait;
+            margin: 2cm;
+
+            @frame footer {
+                -pdf-frame-content: footerContent;
+                bottom: 0.8cm;
+                margin-left: 2cm;
+                margin-right: 2cm;
+                height: 1cm;
+            }
+        }
+
+        body {
+            font-family: "DejaVu", Helvetica, Arial, sans-serif;
+            font-size: 10pt;
+            color: #1e293b;
+            line-height: 1.5;
+        }
+
+        .page-break {
+            page-break-before: always;
+        }
+
+        /* ═══ Cover Page ═══ */
+        .cover {
+            text-align: center;
+            padding-top: 180px;
+        }
+
+        .cover .logo-text {
+            font-size: 36pt;
+            font-weight: bold;
+            color: #4338ca;
+            letter-spacing: 4px;
+            text-transform: uppercase;
+        }
+
+        .cover .logo-sub {
+            font-size: 12pt;
+            color: #64748b;
+            margin-top: 5px;
+        }
+
+        .cover .divider {
+            width: 80px;
+            height: 3px;
+            background-color: #4338ca;
+            margin: 30px auto;
+        }
+
+        .cover h1 {
+            font-size: 28pt;
+            color: #0f172a;
+            margin-top: 20px;
+            margin-bottom: 8px;
+        }
+
+        .cover .cover-date {
+            font-size: 12pt;
+            color: #64748b;
+        }
+
+        .cover .confidential {
+            margin-top: 120px;
+            padding: 15px;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            font-size: 9pt;
+            color: #64748b;
+            line-height: 1.6;
+        }
+
+        .cover .confidential strong {
+            color: #334155;
+        }
+
+        /* ═══ Table of Contents ═══ */
+        .toc h2 {
+            color: #4338ca;
+            font-size: 16pt;
+            border-bottom: 2px solid #4338ca;
+            padding-bottom: 8px;
+            margin-bottom: 20px;
+        }
+
+        .toc-item {
+            padding: 10px 0;
+            border-bottom: 1px dotted #cbd5e1;
+            font-size: 11pt;
+        }
+
+        .toc-item .toc-num {
+            color: #4338ca;
+            font-weight: bold;
+            margin-right: 12px;
+            font-size: 12pt;
+        }
+
+        .toc-item .toc-title {
+            color: #1e293b;
+            font-weight: bold;
+        }
+
+        .toc-item .toc-desc {
+            display: block;
+            font-size: 9pt;
+            color: #64748b;
+            margin-top: 3px;
+            padding-left: 28px;
+        }
+
+        /* ═══ Section Headers ═══ */
+        .section-heading {
+            border-bottom: 3px solid #4338ca;
+            padding-bottom: 8px;
+            margin-bottom: 20px;
+        }
+
+        .section-heading h2 {
+            color: #4338ca;
+            margin: 0;
+            padding: 0;
+            border: none;
+            font-size: 15pt;
+        }
+
+        .section-heading.danger h2 {
+            color: #991b1b;
+        }
+
+        .section-heading.danger {
+            border-bottom-color: #991b1b;
+        }
+
+        .section-heading .sub {
+            font-size: 9pt;
+            color: #64748b;
+            margin-top: 3px;
+        }
+
+        h2 {
+            color: #0f172a;
+            font-size: 14pt;
+            margin-top: 22px;
+            margin-bottom: 10px;
+            padding-bottom: 5px;
+            border-bottom: 2px solid #e2e8f0;
+        }
+
+        h3 {
+            color: #4338ca;
+            font-size: 11pt;
+            margin-top: 16px;
+            margin-bottom: 8px;
+        }
+
+        /* ═══ Executive Cards ═══ */
+        .exec-row {
+            width: 100%;
+            margin-bottom: 18px;
+        }
+
+        .exec-row td {
+            vertical-align: top;
+            padding: 0 6px;
+        }
+
+        .exec-row td.first {
+            padding-left: 0;
+        }
+
+        .exec-row td.last {
+            padding-right: 0;
+        }
+
+        .exec-card {
+            color: white;
+            padding: 16px;
+            border-radius: 6px;
+            height: 100px;
+        }
+
+        .exec-label {
+            font-size: 7pt;
+            font-weight: bold;
+            color: rgba(255, 255, 255, 0.7);
+            margin-bottom: 10px;
+        }
+
+        .exec-value {
+            font-size: 24pt;
+            font-weight: bold;
+            line-height: 1;
+            margin-bottom: 3px;
+        }
+
+        .exec-sub {
+            font-size: 8pt;
+            color: rgba(255, 255, 255, 0.85);
+        }
+
+        /* ═══ KPI Strip ═══ */
+        .kpi-row {
+            width: 100%;
+            margin-bottom: 16px;
+        }
+
+        .kpi-row td {
+            padding: 0 5px;
+            vertical-align: top;
+            width: 25%;
+        }
+
+        .kpi-row td:first-child {
+            padding-left: 0;
+        }
+
+        .kpi-row td:last-child {
+            padding-right: 0;
+        }
+
+        .kpi-box {
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            padding: 12px 8px;
+            text-align: center;
+            height: 68px;
+        }
+
+        .kpi-num {
+            font-size: 18pt;
+            font-weight: bold;
+            line-height: 1.1;
+        }
+
+        .kpi-label {
+            font-size: 7pt;
+            color: #64748b;
+            margin-top: 3px;
+        }
+
+        .c-indigo {
+            color: #4338ca;
+        }
+
+        .c-red {
+            color: #dc2626;
+        }
+
+        .c-amber {
+            color: #d97706;
+        }
+
+        .c-green {
+            color: #059669;
+        }
+
+        .c-blue {
+            color: #2563eb;
+        }
+
+        .c-slate {
+            color: #475569;
+        }
+
+        /* ═══ Severity Bar ═══ */
+        .sev-bar {
+            width: 100%;
+            height: 14px;
+            border-radius: 7px;
+            overflow: hidden;
+            margin-bottom: 6px;
+        }
+
+        .sev-bar td {
+            padding: 0;
+            height: 14px;
+        }
+
+        .bar-c {
+            background-color: #dc2626;
+        }
+
+        .bar-h {
+            background-color: #f59e0b;
+        }
+
+        .bar-m {
+            background-color: #3b82f6;
+        }
+
+        .bar-l {
+            background-color: #10b981;
+        }
+
+        .sev-legend {
+            width: 100%;
+            margin-bottom: 16px;
+        }
+
+        .sev-legend td {
+            font-size: 8pt;
+            padding: 3px 6px;
+            color: #475569;
+        }
+
+        .dot {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 4px;
+            margin-right: 4px;
+        }
+
+        /* ═══ Highlight Box ═══ */
+        .hl-box {
+            background-color: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            padding: 14px 16px;
+            margin-bottom: 14px;
+        }
+
+        .hl-box .hl-title {
+            font-size: 8pt;
+            font-weight: bold;
+            color: #4338ca;
+            margin-bottom: 6px;
+        }
+
+        .hl-item {
+            font-size: 9pt;
+            color: #334155;
+            padding: 3px 0;
+        }
+
+        /* ═══ Tables ═══ */
+        table.dt {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 16px;
+        }
+
+        table.dt th {
+            background-color: #f1f5f9;
+            color: #334155;
+            font-weight: bold;
+            text-align: left;
+            padding: 8px 10px;
+            border-bottom: 2px solid #cbd5e1;
+            font-size: 8pt;
+        }
+
+        table.dt td {
+            padding: 8px 10px;
+            border-bottom: 1px solid #e2e8f0;
+            font-size: 9pt;
+        }
+
+        table.dt tr.r-ok td {
+            background-color: #f0fdf4;
+        }
+
+        table.dt tr.r-bad td {
+            background-color: #fef2f2;
+        }
+
+        .tag {
+            font-size: 8pt;
+            font-weight: bold;
+        }
+
+        .tag-red {
+            color: #dc2626;
+        }
+
+        .tag-amber {
+            color: #d97706;
+        }
+
+        .tag-green {
+            color: #059669;
+        }
+
+        .tag-blue {
+            color: #2563eb;
+        }
+
+        /* ═══ Metric Cards (Page 3) ═══ */
+        .mc {
+            padding: 10px 14px;
+            background-color: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-left: 4px solid #4338ca;
+            margin-bottom: 8px;
+            border-radius: 0 4px 4px 0;
+        }
+
+        .mc.mc-crit {
+            border-left-color: #dc2626;
+        }
+
+        .mc.mc-high {
+            border-left-color: #f59e0b;
+        }
+
+        .mc.mc-mit {
+            border-left-color: #059669;
+        }
+
+        .mc-label {
+            font-size: 7pt;
+            color: #64748b;
+            font-weight: bold;
+            margin-bottom: 2px;
+        }
+
+        .mc-val {
+            font-size: 16pt;
+            color: #0f172a;
+            font-weight: bold;
+        }
+
+        .trend {
+            font-size: 9pt;
+            font-weight: bold;
+        }
+
+        .trend.pos {
+            color: #059669;
+        }
+
+        .trend.neg {
+            color: #dc2626;
+        }
+
+        .trend.neu {
+            color: #64748b;
+        }
+
+        .empty {
+            text-align: center;
+            padding: 20px;
+            color: #94a3b8;
+            font-style: italic;
+            background-color: #f8fafc;
+            border: 1px dashed #cbd5e1;
+            border-radius: 6px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- ════════════════════════════════════════════════════ -->
+    <!-- COVER PAGE                                         -->
+    <!-- ════════════════════════════════════════════════════ -->
+    <div class="cover">
+        <div class="logo-text">{{ site_name }}</div>
+        <div class="logo-sub">{{ _('Security Operations Center') }}</div>
+        <div class="divider"></div>
+        <h1>{{ _('Weekly Security Report') }}</h1>
+        <div class="cover-date">{{ date }}</div>
+
+        <div class="confidential">
+            <strong>{{ _('Confidential')|upper_locale }}</strong><br>
+            {% trans site=site_name %}This document is the property of {{ site }} and contains confidential information. It is intended solely for the use of authorized personnel. Unauthorized disclosure, copying, or distribution of this document is strictly prohibited.{% endtrans %}
+        </div>
+    </div>
+
+
+    <!-- ════════════════════════════════════════════════════ -->
+    <!-- TABLE OF CONTENTS                                  -->
+    <!-- ════════════════════════════════════════════════════ -->
+    <div class="page-break"></div>
+    <div class="toc">
+        <h2>{{ _('Table of Contents') }}</h2>
+
+        <div class="toc-item">
+            <span class="toc-num">01</span>
+            <span class="toc-title">{{ _('Executive Summary') }}</span>
+            <span class="toc-desc">{{ _('Open critical findings, net change this week, past-deadline findings, severity breakdown, and weekly highlights.') }}</span>
+        </div>
+        <div class="toc-item">
+            <span class="toc-num">02</span>
+            <span class="toc-title">{{ _('Global Metrics & Weekly Activity') }}</span>
+            <span class="toc-desc">{{ _('Detailed finding counts, weekly new and fixed volumes, and SLA breaches.') }}</span>
+        </div>
+        <div class="toc-item">
+            <span class="toc-num">03</span>
+            <span class="toc-title">{{ _('Top Improvers') }}</span>
+            <span class="toc-desc">{{ _('Projects with the highest mitigation rates — teams leading remediation efforts.') }}</span>
+        </div>
+        <div class="toc-item">
+            <span class="toc-num">04</span>
+            <span class="toc-title">{{ _('Needs Attention') }}</span>
+            <span class="toc-desc">{{ _('Projects with the most active findings requiring prioritized remediation.') }}</span>
+        </div>
+        <div class="toc-item">
+            <span class="toc-num">05</span>
+            <span class="toc-title">{{ _('Dashboard User Activity') }}</span>
+            <span class="toc-desc">{{ _('Who signed in recently and who has gone quiet, by last sign-in.') }}</span>
+        </div>
+    </div>
+
+
+    <!-- ════════════════════════════════════════════════════ -->
+    <!-- 01 · EXECUTIVE SUMMARY                             -->
+    <!-- ════════════════════════════════════════════════════ -->
+    <div class="page-break"></div>
+
+    <div class="section-heading">
+        <h2>{{ _('01 — Executive Summary') }}</h2>
+        <div class="sub">{% trans %}High-level security posture as of {{ date }}.{% endtrans %}</div>
+    </div>
+
+    {# Open critical / net change / past SLA (MCON-05). The posture word,
+       the fixed-vs-total efficiency and the SLA percentage were retired with
+       the metrics pages: the word read "Critical" whenever one critical was
+       open, efficiency divided by every finding ever imported, and the
+       percentage counted findings not yet due as compliant. #}
+    <table class="exec-row">
+        <tr>
+            <td class="first" style="width: 34%;">
+                <div class="exec-card" style="background-color: #4338ca;">
+                    <div class="exec-label">{{ _('Open Critical') }}</div>
+                    <div class="exec-value">{{ metrics.critical_findings }}</div>
+                    <div class="exec-sub">{% trans high=metrics.high_findings, total=metrics.active_findings %}{{ high }} High &middot; {{ total }} open in total{% endtrans %}</div>
+                </div>
+            </td>
+            <td style="width: 33%;">
+                <div class="exec-card" style="background-color: #3b82f6;">
+                    <div class="exec-label">{{ _('Net Change This Week') }}</div>
+                    <div class="exec-value">{{ '{:+,}'.format(metrics.net_this_week) if metrics.net_this_week else '0' }}</div>
+                    <div class="exec-sub">{% trans new=metrics.new_this_week, fixed=metrics.closed_this_week %}{{ new }} new &middot; {{ fixed }} fixed{% endtrans %}</div>
+                </div>
+            </td>
+            <td class="last" style="width: 33%;">
+                <div class="exec-card" style="background-color: #1e293b;">
+                    <div class="exec-label" style="text-align: center;">{{ _('Past SLA Deadline') }}</div>
+                    <div class="exec-value" style="text-align: center; color: {% if metrics.sla_breaches > 0 %}#fca5a5{% else %}#86efac{% endif %};">{{ metrics.sla_breaches }}</div>
+                    <div class="exec-sub" style="text-align: center;">{% if metrics.sla_breaches > 0 %}{{ _('open findings past their deadline') }}{% else %}{{ _('none past deadline') }}{% endif %}</div>
+                </div>
+            </td>
+        </tr>
+    </table>
+    {% if metrics.onboarded_this_week %}
+    <p style="font-size: 9pt; color: #475569; margin: 6px 0 0 0;">
+        {% trans count=metrics.onboarded_this_week %}Not counted as new: {{ count }} findings from scanners connected for the first time this week. They were already there; this week is the first time they were scanned.{% endtrans %}
+    </p>
+    {% endif %}
+
+    <!-- KPI numbers -->
+    <table class="kpi-row">
+        <tr>
+            <td>
+                <div class="kpi-box">
+                    <div class="kpi-num c-indigo">{{ total_projects }}</div>
+                    <div class="kpi-label">{{ _('Projects Monitored') }}</div>
+                </div>
+            </td>
+            <td>
+                <div class="kpi-box">
+                    <div class="kpi-num c-blue">{{ metrics.active_findings }}</div>
+                    <div class="kpi-label">{{ _('Active Findings') }}</div>
+                </div>
+            </td>
+            <td>
+                <div class="kpi-box">
+                    <div class="kpi-num c-amber">{{ metrics.new_this_week }}</div>
+                    <div class="kpi-label">{{ _('New This Week') }}</div>
+                </div>
+            </td>
+            <td>
+                <div class="kpi-box">
+                    <div class="kpi-num c-green">{{ metrics.closed_this_week }}</div>
+                    <div class="kpi-label">{{ _('Fixed This Week') }}</div>
+                </div>
+            </td>
+            <td>
+                <div class="kpi-box">
+                    <div class="kpi-num c-slate">{{ mttr if mttr is not none else _('N/A') }}</div>
+                    <div class="kpi-label">{{ _('Avg MTTR (Days)') }}</div>
+                </div>
+            </td>
+        </tr>
+    </table>
+
+    <!-- Severity bar -->
+    <h3>{{ _('Severity Distribution') }}</h3>
+    {% set sev_total = severity_dist.critical + severity_dist.high + severity_dist.medium + severity_dist.low %}
+    {% if sev_total > 0 %}
+    {% set pc = (severity_dist.critical / sev_total * 100)|round(1) %}
+    {% set ph = (severity_dist.high / sev_total * 100)|round(1) %}
+    {% set pm = (severity_dist.medium / sev_total * 100)|round(1) %}
+    {% set pl = (severity_dist.low / sev_total * 100)|round(1) %}
+    <table class="sev-bar">
+        <tr>
+            {% if pc > 0 %}<td class="bar-c" style="width:{{ pc }}%;"></td>{% endif %}
+            {% if ph > 0 %}<td class="bar-h" style="width:{{ ph }}%;"></td>{% endif %}
+            {% if pm > 0 %}<td class="bar-m" style="width:{{ pm }}%;"></td>{% endif %}
+            {% if pl > 0 %}<td class="bar-l" style="width:{{ pl }}%;"></td>{% endif %}
+        </tr>
+    </table>
+    <table class="sev-legend">
+        <tr>
+            <td><span class="dot" style="background:#dc2626;"></span>{{ _('Critical:') }} <strong>{{ severity_dist.critical
+                    }}</strong> ({{ pc }}%)</td>
+            <td><span class="dot" style="background:#f59e0b;"></span>{{ _('High:') }} <strong>{{ severity_dist.high }}</strong> ({{
+                ph }}%)</td>
+            <td><span class="dot" style="background:#3b82f6;"></span>{{ _('Medium:') }} <strong>{{ severity_dist.medium }}</strong>
+                ({{ pm }}%)</td>
+            <td><span class="dot" style="background:#10b981;"></span>{{ _('Low:') }} <strong>{{ severity_dist.low }}</strong> ({{
+                pl }}%)</td>
+        </tr>
+    </table>
+    {% endif %}
+
+    {# DAST-16: open findings by scanner class; a class with none is not listed, so there is no DAST row without DAST findings #}
+    {% if class_breakdown %}
+    {% set class_names = {'sast': _('SAST'), 'sca': _('SCA'), 'dast': _('DAST'), 'secret': _('Secrets'), 'iac': _('IaC'), 'license': _('Licences'), 'other': _('Other')} %}
+    <h3>{{ _('Open Findings by Scanner Class') }}</h3>
+    <table class="dt">
+        <thead>
+            <tr>
+                <th style="width: 30%;">{{ _('Class') }}</th>
+                <th align="right">{{ _('Open') }}</th>
+                <th align="right">{{ _('Critical') }}</th>
+                <th align="right">{{ _('High') }}</th>
+                <th align="right">{{ _('Medium') }}</th>
+                <th align="right">{{ _('Low') }}</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for row in class_breakdown %}
+            <tr>
+                <td>{% if row.key == 'dast' %}<strong>{{ class_names[row.key] }}</strong>{% else %}{{ class_names[row.key] }}{% endif %}</td>
+                <td align="right"><strong>{{ row.open }}</strong></td>
+                <td align="right"><span class="c-red">{{ row.critical }}</span></td>
+                <td align="right"><span class="c-amber">{{ row.high }}</span></td>
+                <td align="right">{{ row.medium }}</td>
+                <td align="right">{{ row.low }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% endif %}
+
+    <!-- Weekly Highlights -->
+    <h3>{{ _('Weekly Highlights') }}</h3>
+    <table class="dt">
+        <thead>
+            <tr>
+                <th style="width: 50%;">{{ _('Highlight') }}</th>
+                <th align="right">{{ _('Value') }}</th>
+                <th>{{ _('Status') }}</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td>{{ _('Projects Actively Monitored') }}</td>
+                <td align="right"><strong class="c-indigo">{{ total_projects }}</strong></td>
+                <td><span class="tag tag-green">{{ _('Active') }}</span></td>
+            </tr>
+            <tr>
+                <td>{{ _('New Findings Introduced This Week') }}</td>
+                <td align="right"><strong class="c-amber">{{ metrics.new_this_week }}</strong></td>
+                <td>{% if metrics.new_this_week > 0 %}<span class="tag tag-amber">{{ _('Attention') }}</span>{% else %}<span
+                        class="tag tag-green">{{ pgettext('report status', 'Clear') }}</span>{% endif %}</td>
+            </tr>
+            <tr>
+                <td>{{ _('Findings Remediated This Week') }}</td>
+                <td align="right"><strong class="c-green">{{ metrics.closed_this_week }}</strong></td>
+                <td><span class="tag tag-green">{{ _('Resolved') }}</span></td>
+            </tr>
+            <tr>
+                <td>{{ _('Projects with Critical Vulnerabilities') }}</td>
+                <td align="right"><strong class="c-red">{{ projects_with_critical }}</strong></td>
+                <td>{% if projects_with_critical > 0 %}<span class="tag tag-red">{{ _('Critical') }}</span>{% else %}<span
+                        class="tag tag-green">{{ pgettext('report status', 'Clear') }}</span>{% endif %}</td>
+            </tr>
+            <tr>
+                <td>{{ _('Projects with SLA Breaches') }}</td>
+                <td align="right"><strong class="c-amber">{{ projects_with_breaches }}</strong></td>
+                <td>{% if projects_with_breaches > 0 %}<span class="tag tag-red">{{ _('Breached') }}</span>{% else %}<span
+                        class="tag tag-green">{{ _('Compliant') }}</span>{% endif %}</td>
+            </tr>
+            <tr>
+                <td>{{ _('Clean Projects (Zero Active Vulnerabilities)') }}</td>
+                <td align="right"><strong class="c-green">{{ clean_projects }}</strong></td>
+                <td><span class="tag tag-green">{{ _('Clean') }}</span></td>
+            </tr>
+        </tbody>
+    </table>
+
+
+    <!-- ════════════════════════════════════════════════════ -->
+    <!-- 02 · GLOBAL METRICS & WEEKLY ACTIVITY              -->
+    <!-- ════════════════════════════════════════════════════ -->
+    <div class="page-break"></div>
+
+    <div class="section-heading">
+        <h2>{{ _('02 — Global Metrics & Weekly Activity') }}</h2>
+        <div class="sub">{{ _('Detailed finding counts and weekly activity across all projects.') }}</div>
+    </div>
+
+    <div class="mc">
+        <div class="mc-label">{{ _('Total Active Findings') }}</div>
+        <div class="mc-val">{{ metrics.active_findings }} <span class="trend neu">{% trans count=metrics.new_this_week %}({{ count }} new this week){% endtrans %}</span></div>
+    </div>
+    <div class="mc mc-mit">
+        <div class="mc-label">{{ _('Mitigated (Fixed) Findings') }}</div>
+        <div class="mc-val">{{ metrics.mitigated_findings }} <span class="trend pos">{% trans count=metrics.closed_this_week %}({{ count }} fixed this week){% endtrans %}</span></div>
+    </div>
+    <div class="mc mc-crit">
+        <div class="mc-label">{{ _('Critical Findings') }}</div>
+        <div class="mc-val">{{ metrics.critical_findings }}</div>
+    </div>
+    <div class="mc mc-high">
+        <div class="mc-label">{{ _('High Findings') }}</div>
+        <div class="mc-val">{{ metrics.high_findings }}</div>
+    </div>
+
+    <div
+        style="margin: 30px 0; text-align: center; background-color: #f8fafc; padding: 15px; border-radius: 8px; border: 1px solid #e2e8f0;">
+        <h3 style="color: #4338ca; margin-top: 5px;">{{ _('Security Trend (Last 10 Weeks)') }}<br /><span style="font-size: 8pt; font-weight: normal; color: #64748b;">{{ _("New leaves out a scanner's first import; Fixed leaves out closures of retired scan streams.") }}</span></h3>
+        <img src="data:image/png;base64,{{ trend_chart_b64 }}" style="width: 100%; border-radius: 4px;" />
+    </div>
+
+    <h3>{{ _('Weekly Activity Summary') }}</h3>
+    <table class="dt">
+        <thead>
+            <tr>
+                <th>{{ _('Metric') }}</th>
+                <th align="right">{{ _('Value') }}</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td>{{ _('Total Findings (Active + Fixed)') }}</td>
+                <td align="right"><strong>{{ metrics.total_findings }}</strong></td>
+            </tr>
+            <tr>
+                <td>{{ _('Active Findings') }}</td>
+                <td align="right"><strong class="c-blue">{{ metrics.active_findings }}</strong></td>
+            </tr>
+            <tr>
+                <td>{{ _('Mitigated Findings') }}</td>
+                <td align="right"><strong class="c-green">{{ metrics.mitigated_findings }}</strong></td>
+            </tr>
+            <tr>
+                <td>{{ _('New Findings This Week') }}</td>
+                <td align="right"><strong class="c-amber">{{ metrics.new_this_week }}</strong></td>
+            </tr>
+            <tr>
+                <td>{{ _('Fixed This Week') }}</td>
+                <td align="right"><strong class="c-green">{{ metrics.closed_this_week }}</strong></td>
+            </tr>
+            <tr>
+                <td>{{ _('SLA Breaches') }}</td>
+                <td align="right"><strong class="c-red">{{ metrics.sla_breaches }}</strong></td>
+            </tr>
+        </tbody>
+    </table>
+
+
+    <!-- ════════════════════════════════════════════════════ -->
+    <!-- 03 · TOP IMPROVERS                                 -->
+    <!-- ════════════════════════════════════════════════════ -->
+    <div class="page-break"></div>
+
+    <div class="section-heading">
+        <h2>{{ _('03 — Top Improvers') }}</h2>
+        <div class="sub">{{ _('Projects with the highest mitigation rates — teams leading remediation efforts.') }}</div>
+    </div>
+
+    {% if top_improved %}
+    <table class="dt">
+        <thead>
+            <tr>
+                <th style="width:5%;">#</th>
+                <th style="width:30%;">{{ _('Project') }}</th>
+                <th align="center">{{ _('Grade') }}</th>
+                <th align="right">{{ _('Active') }}</th>
+                <th align="right">{{ _('Mitigated') }}</th>
+                <th align="right">{{ _('Rate') }}</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for p in top_improved %}
+            <tr class="r-ok">
+                <td><strong>{{ loop.index }}</strong></td>
+                <td><strong>{{ p.info.name }}</strong></td>
+                <td align="center"><span class="tag tag-{{ p.stats.grade_class }}">{{ p.stats.grade }}</span></td>
+                <td align="right">{{ p.stats.active }}</td>
+                <td align="right"><strong class="c-green">{{ p.stats.mitigated }}</strong></td>
+                <td align="right"><span class="tag tag-green">{{ p.stats.rate }}%</span></td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <div class="empty">{{ _('No significant improvements recorded this period.') }}</div>
+    {% endif %}
+
+    <h3 style="margin-top: 30px;">{{ _('Performance Leaderboard — Top 5 Champions') }}</h3>
+    {% if champs %}
+    <table class="dt">
+        <thead>
+            <tr>
+                <th style="width:5%;">#</th>
+                <th style="width:35%;">{{ _('Name') }}</th>
+                <th align="right">{{ _('Efficiency') }}</th>
+                <th align="right">{{ _('Compliance') }}</th>
+                <th align="right">{{ _('Health Score') }}</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for c in champs %}
+            <tr class="r-ok">
+                <td><strong>{{ loop.index }}</strong></td>
+                <td><strong>{{ c.name }}</strong></td>
+                <td align="right"><span class="tag tag-green">{{ c.avg_efficiency }}%</span></td>
+                <td align="right"><span class="tag tag-green">{{ c.compliance_rate }}%</span></td>
+                <td align="right"><strong class="c-green">{{ c.points }}</strong></td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <div class="empty">{{ _('No leaderboard data available.') }}</div>
+    {% endif %}
+
+
+    <!-- ════════════════════════════════════════════════════ -->
+    <!-- 04 · NEEDS ATTENTION                               -->
+    <!-- ════════════════════════════════════════════════════ -->
+    <div class="page-break"></div>
+
+    <div class="section-heading danger">
+        <h2>{{ _('04 — Needs Attention') }}</h2>
+        <div class="sub">{{ _('Projects with the most active findings requiring prioritized remediation.') }}</div>
+    </div>
+
+    {% if needs_attention %}
+    <table class="dt">
+        <thead>
+            <tr>
+                <th style="width:5%;">#</th>
+                <th style="width:28%;">{{ _('Project') }}</th>
+                <th align="center">{{ _('Grade') }}</th>
+                <th align="right">{{ _('Active') }}</th>
+                <th align="right">{{ _('Critical') }}</th>
+                <th align="right">{{ _('High') }}</th>
+                <th align="right">{{ _('SLA Breaches') }}</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for p in needs_attention %}
+            <tr class="r-bad">
+                <td><strong>{{ loop.index }}</strong></td>
+                <td><strong>{{ p.info.name }}</strong></td>
+                <td align="center"><span class="tag tag-{{ p.stats.grade_class }}">{{ p.stats.grade }}</span></td>
+                <td align="right"><strong class="c-red">{{ p.stats.active }}</strong></td>
+                <td align="right">{% if p.stats.critical > 0 %}<span class="tag tag-red">{{ p.stats.critical }}</span>{%
+                    else %}-{% endif %}</td>
+                <td align="right">{% if p.stats.high > 0 %}<span class="tag tag-amber">{{ p.stats.high }}</span>{% else
+                    %}-{% endif %}</td>
+                <td align="right">{% if p.stats.breaches > 0 %}<span class="tag tag-red">{{ p.stats.breaches }}</span>{%
+                    else %}<span class="c-green">0</span>{% endif %}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <div class="empty">{{ _('All projects are within acceptable thresholds.') }}</div>
+    {% endif %}
+
+    <h3 style="margin-top: 30px;">{{ _('Performance Leaderboard — Needs Improving') }}</h3>
+    {% if needs_improving %}
+    <table class="dt">
+        <thead>
+            <tr>
+                <th style="width:5%;">#</th>
+                <th style="width:35%;">{{ _('Name') }}</th>
+                <th align="right">{{ _('Breaches') }}</th>
+                <th align="right">{{ _('Health Score') }}</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for c in needs_improving %}
+            <tr class="r-bad">
+                <td><strong>{{ loop.index }}</strong></td>
+                <td><strong>{{ c.name }}</strong></td>
+                <td align="right"><span class="tag tag-red">{{ c.breaches }}</span></td>
+                <td align="right"><strong class="c-red">{{ c.points }}</strong></td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <div class="empty">{{ _('No data available.') }}</div>
+    {% endif %}
+
+
+
+    <!-- ════════════════════════════════════════════════════ -->
+    <!-- 05 · DASHBOARD USER ACTIVITY                       -->
+    <!-- ════════════════════════════════════════════════════ -->
+    <div class="page-break"></div>
+
+    <div class="section-heading">
+        <h2>{{ _('05 — Dashboard User Activity') }}</h2>
+        <div class="sub">{% trans days=user_activity.threshold_days %}Accounts by last sign-in. Anyone who signed in within the last {{ days }} days counts as active. Deactivated accounts are not listed.{% endtrans %}</div>
+    </div>
+
+    <table class="kpi-row">
+        <tr>
+            <td>
+                <div class="kpi-box">
+                    <div class="kpi-num c-green">{{ user_activity.active|length }}</div>
+                    <div class="kpi-label">{% trans days=user_activity.threshold_days %}Active (Last {{ days }} Days){% endtrans %}</div>
+                </div>
+            </td>
+            <td>
+                <div class="kpi-box">
+                    <div class="kpi-num c-amber">{{ user_activity.dormant|length }}</div>
+                    <div class="kpi-label">{{ _('Not Seen Since') }}</div>
+                </div>
+            </td>
+            <td>
+                <div class="kpi-box">
+                    <div class="kpi-num c-slate">{{ user_activity.total }}</div>
+                    <div class="kpi-label">{{ _('Accounts Total') }}</div>
+                </div>
+            </td>
+        </tr>
+    </table>
+
+    <h3>{% trans days=user_activity.threshold_days %}Active — signed in within the last {{ days }} days{% endtrans %}</h3>
+    {% if user_activity.active %}
+    <table class="dt">
+        <thead>
+            <tr>
+                <th style="width:5%;">#</th>
+                <th style="width:25%;">{{ _('Name') }}</th>
+                <th style="width:30%;">{{ _('Email') }}</th>
+                <th style="width:18%;">{{ _('Role') }}</th>
+                <th align="right">{{ _('Last Sign-In') }}</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for u in user_activity.active %}
+            <tr class="r-ok">
+                <td><strong>{{ loop.index }}</strong></td>
+                <td><strong>{{ u.name }}</strong></td>
+                <td>{{ u.email }}</td>
+                <td><span class="tag tag-blue">{{ u.role }}</span></td>
+                <td align="right">{{ u.last_login|utc_to_ist|ldate('yMMMdHm') }}
+                    <span class="c-slate">({{ _('today') if u.days_since == 0 else _('%(days)sd ago', days=u.days_since) }})</span>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <div class="empty">{% trans days=user_activity.threshold_days %}No one has signed in over the last {{ days }} days.{% endtrans %}</div>
+    {% endif %}
+
+    <h3 style="margin-top: 30px;">{% trans days=user_activity.threshold_days %}Quiet — no sign-in in the last {{ days }} days{% endtrans %}</h3>
+    {% if user_activity.dormant %}
+    <table class="dt">
+        <thead>
+            <tr>
+                <th style="width:5%;">#</th>
+                <th style="width:25%;">{{ _('Name') }}</th>
+                <th style="width:30%;">{{ _('Email') }}</th>
+                <th style="width:18%;">{{ _('Role') }}</th>
+                <th align="right">{{ _('Last Sign-In') }}</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for u in user_activity.dormant %}
+            <tr>
+                <td><strong>{{ loop.index }}</strong></td>
+                <td><strong>{{ u.name }}</strong></td>
+                <td>{{ u.email }}</td>
+                <td><span class="tag tag-blue">{{ u.role }}</span></td>
+                <td align="right">
+                    {% if u.last_login %}
+                    {{ u.last_login|utc_to_ist|ldate('yMMMdHm') }}
+                    <span class="tag tag-amber">{{ _('%(days)sd ago', days=u.days_since) }}</span>
+                    {% else %}
+                    <span class="tag tag-amber">{{ _('Never signed in') }}</span>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <div class="empty">{% trans days=user_activity.threshold_days %}Every account has been used in the last {{ days }} days.{% endtrans %}</div>
+    {% endif %}
+
+
+    <!-- Footer -->
+    <div id="footerContent"
+        style="text-align: right; color: #94a3b8; font-size: 7pt; border-top: 1px solid #e2e8f0; padding-top: 4px;">
+        {% trans site=site_name %}{{ site }} — Confidential | Page <pdf:pagenumber> of <pdf:pagecount>{% endtrans %}
+    </div>
+
+</body>
+
+</html>

@@ -1,0 +1,19 @@
+{
+ "expand": "names,schema",
+ "startAt": 0,
+ "maxResults": 10,
+ "total": 1,
+ "issues": [
+  {
+   "expand": "",
+   "id": "10001",
+   "self": "https://jira.corp.example/jira/rest/api/2/issue/10001",
+   "key": "SEC-1",
+   "fields": {
+    "summary": "SQLi in login",
+    "description": "h1. SQLi in login\n\n{{secops-finding:41}}",
+    "created": "2026-10-04T09:00:00.000+0300"
+   }
+  }
+ ]
+}

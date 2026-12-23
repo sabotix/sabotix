@@ -1,0 +1,6 @@
+{"maxResults": 50, "startAt": 0, "total": 4, "issueTypes": [
+ {"self": "https://acme.atlassian.net/rest/api/3/issuetype/10002", "id": "10002", "description": "A small, distinct piece of work.", "iconUrl": "https://acme.atlassian.net/images/icons/issuetypes/task.svg", "name": "Task", "untranslatedName": "Task", "subtask": false, "hierarchyLevel": 0},
+ {"self": "https://acme.atlassian.net/rest/api/3/issuetype/10004", "id": "10004", "description": "A problem or error.", "iconUrl": "https://acme.atlassian.net/images/icons/issuetypes/bug.svg", "name": "Bug", "untranslatedName": "Bug", "subtask": false, "hierarchyLevel": 0},
+ {"self": "https://acme.atlassian.net/rest/api/3/issuetype/10003", "id": "10003", "description": "A small piece of work that's part of a larger task.", "iconUrl": "https://acme.atlassian.net/images/icons/issuetypes/subtask.svg", "name": "Sub-task", "untranslatedName": "Sub-task", "subtask": true, "hierarchyLevel": -1},
+ {"self": "https://acme.atlassian.net/rest/api/3/issuetype/10010", "id": "10010", "description": "An unplanned interruption.", "iconUrl": "https://acme.atlassian.net/images/icons/issuetypes/incident.svg", "name": "Incident", "untranslatedName": "Incident", "subtask": false, "hierarchyLevel": 0}
+]}

@@ -1,0 +1,242 @@
+{% extends "base.html" %}
+{% from 'partials/icons.html' import icon %}
+{% import 'partials/components.html' as ui %}
+{% from 'config/_api_token_scope_cell.html' import scope_cell %}
+
+{% block title %}{{ _('API tokens') }} | {{ site_name }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    {% set head_actions %}
+    <button class="btn btn-primary btn-sm shadow-sm" data-bs-toggle="modal" data-bs-target="#createTokenModal">
+        {{ icon('plus', size=13, cls='me-1') }} {{ _('Generate New Token') }}
+    </button>
+    {% endset %}
+    {{ ui.page_head(_('API tokens'),
+                    subtitle=_('Create and manage per-client API tokens for CI/CD gates, automated imports, and external security integrations.'),
+                    actions=head_actions) }}
+
+    <!-- Tokens Table Card -->
+    <div class="card border-0 shadow-sm rounded-3">
+        <div class="card-header bg-white py-3 border-0 d-flex justify-content-between align-items-center">
+            <h6 class="fw-bold mb-0 text-body">{{ _('Active & Historical API Tokens') }}</h6>
+            <span class="badge bg-light text-muted border">{{ _('%(n)s Total', n=tokens|length) }}</span>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="bg-light text-muted small">
+                    <tr>
+                        <th class="ps-4">{{ _('Token Name') }}</th>
+                        <th>{{ _('Prefix') }}</th>
+                        <th>{{ _('Scopes') }}</th>
+                        <th>{{ _('Projects') }}</th>
+                        <th>{{ _('Created By') }}</th>
+                        <th>{{ _('Created At') }}</th>
+                        <th>{{ _('Last Used') }}</th>
+                        <th>{{ _('Expires') }}</th>
+                        <th>{{ _('Status') }}</th>
+                        <th class="text-end pe-4">{{ _('Actions') }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for tok in tokens %}
+                    <tr>
+                        <td class="ps-4 fw-bold text-body">
+                            {{ icon('box', size=13, cls='text-muted me-2') }}{{ tok.name }}
+                        </td>
+                        <td>
+                            <code class="user-select-all bg-light px-2 py-1 border rounded text-dark font-monospace small">{{ tok.token_prefix }}...</code>
+                        </td>
+                        <td>
+                            {% for scope in tok.scopes.split(',') %}
+                            {% set scope_clean = scope.strip() %}
+                            <span class="badge {% if scope_clean == 'import' %}bg-primary{% elif scope_clean == 'gate' %}bg-warning text-dark{% else %}bg-secondary{% endif %} me-1">
+                                {{ scope_clean }}
+                            </span>
+                            {% endfor %}
+                        </td>
+                        <td>{{ scope_cell(token_scopes.get(tok.id, {}), tok.id) }}</td>
+                        <td class="small text-muted">
+                            {{ tok.created_by_email or _('System') }}
+                            {% if tok.self_service %}
+                            <div class="mt-1" data-self-service>{{ ui.chip(_('Self-service'), icon_name='user') }}</div>
+                            {% endif %}
+                            {% if tok.id in creator_deactivated %}
+                            <div class="mt-1" data-creator-deactivated>{{ ui.chip(_('Creator deactivated'), icon_name='triangle-alert', cls='text-danger') }}</div>
+                            {% endif %}
+                        </td>
+                        <td class="small text-muted">{{ tok.created_at.strftime('%Y-%m-%d %H:%M') if tok.created_at else '-' }}</td>
+                        <td class="small text-muted">
+                            {% if tok.last_used_at %}
+                            <span class="text-body font-monospace">{{ tok.last_used_at.strftime('%Y-%m-%d %H:%M') }}</span>
+                            {% else %}
+                            <span class="fst-italic opacity-50">{{ _('Never') }}</span>
+                            {% endif %}
+                        </td>
+                        <td class="small text-muted" data-token-expires>
+                            {% if tok.expires_at %}<span class="font-monospace">{{ tok.expires_at.strftime('%Y-%m-%d %H:%M') }}</span>{% else %}<span class="fst-italic opacity-50">{{ _('No expiry') }}</span>{% endif %}
+                        </td>
+                        <td>
+                            {% if tok.is_active and tok.id in expired_ids %}
+                            <span class="badge bg-secondary-subtle text-secondary border px-2 py-1" data-token-expired>{{ icon('clock', size=12, cls='me-1') }}{{ _('Expired') }}</span>
+                            {% elif tok.is_active %}
+                            <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1">{{ icon('circle-check', size=12, cls='me-1') }}{{ _('Active') }}</span>
+                            {% else %}
+                            <span class="badge bg-danger-subtle text-danger border border-danger-subtle px-2 py-1">{{ icon('ban', size=12, cls='me-1') }}{{ _('Revoked') }}</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end pe-4">
+                            {% if tok.is_active %}
+                            <form action="{{ url_for('config.revoke_api_token_route', token_id=tok.id) }}" method="POST" class="d-inline" data-confirm-message="{{ _("Are you sure you want to revoke token '%(name)s'? Pipelines using this token will fail immediately.", name=tok.name) }}">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() if csrf_token else '' }}">
+                                <button type="submit" class="btn btn-sm btn-outline-danger">
+                                    {{ icon('trash', size=12, cls='me-1') }}{{ _('Revoke') }}
+                                </button>
+                            </form>
+                            {% else %}
+                            <span class="text-muted small fst-italic">{{ _('Revoked') }}</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="10" class="text-center py-5 text-muted">
+                            {{ icon('key', size=32, cls='mb-3 text-secondary opacity-50 d-block mx-auto') }}
+                            <p class="mb-1 fw-semibold">{{ _('No API Tokens Created Yet') }}</p>
+                            <p class="small text-muted">{{ _('Generate per-client API tokens to authenticate CI/CD gates and scanner integrations safely.') }}</p>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    {# TOK-SELF-01: the self-service switch (admin edits it; sec_admin reads it). #}
+    <div class="mt-4">
+    {% for registry_section, registry_title, registry_template in registry_sections %}
+    {% include registry_template %}
+    {% endfor %}
+    </div>
+
+    <!-- v2 import usage (IAV-04) -->
+    <section class="card border rounded-3 shadow-none bg-surface mt-4" aria-labelledby="v2-usage-title" style="border-color: var(--line-2) !important;">
+        <div class="card-header bg-transparent py-3 d-flex justify-content-between align-items-center flex-wrap gap-2 border-bottom" style="border-color: var(--line-2) !important;">
+            <div>
+                <h6 id="v2-usage-title" class="fw-bold mb-0 text-body">{{ _('Imports still using API v2 (last 30 days)') }}</h6>
+                <p class="text-muted small mb-0">{% trans %}API v2 import is deprecated. These clients should move to <code>/api/v3/import-scan/</code>.{% endtrans %}</p>
+            </div>
+            <span class="chip" style="font-size: 11px;">{{ ngettext('%(num)s client', '%(num)s clients', v2_usage|length) }}</span>
+        </div>
+        {% if v2_usage %}
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="bg-sunken small text-muted">
+                    <tr>
+                        <th scope="col" class="ps-4">{{ _('Token') }}</th>
+                        <th scope="col">{{ _('Prefix') }}</th>
+                        <th scope="col" class="text-end">{{ _('Imports') }}</th>
+                        <th scope="col">{{ _('Last import') }}</th>
+                        <th scope="col" class="pe-4">{{ _('Last project / environment') }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for u in v2_usage %}
+                    <tr>
+                        <td class="ps-4 fw-semibold">{{ u.token_name }}</td>
+                        <td><code>{{ u.token_prefix or '—' }}</code></td>
+                        <td class="text-end" style="font-variant-numeric: tabular-nums;">{{ u.imports }}</td>
+                        <td class="small">{{ u.last_import_at.strftime('%Y-%m-%d %H:%M') if u.last_import_at else '—' }}</td>
+                        <td class="pe-4 small">{{ u.last_project or '—' }} / {{ u.last_environment or '—' }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-4 text-muted small">{{ _('No API v2 imports in the last 30 days.') }}</div>
+        {% endif %}
+    </section>
+</div>
+
+<!-- Create Token Modal -->
+<div class="modal fade" id="createTokenModal" tabindex="-1" aria-labelledby="createTokenModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content border-0 shadow">
+            <form action="{{ url_for('config.create_api_token_route') }}" method="POST">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() if csrf_token else '' }}">
+                <div class="modal-header border-0 pb-0">
+                    <h5 class="modal-title fw-bold" id="createTokenModalLabel">{{ icon('key', size=18, cls='text-primary me-2') }}{{ _('Generate API Token') }}</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ _('Close') }}"></button>
+                </div>
+                <div class="modal-body py-3">
+                    <div class="mb-3">
+                        <label for="tokenName" class="form-label fw-bold small text-muted">{{ _('Token Name / Client Label') }}</label>
+                        <input type="text" class="form-control" id="tokenName" name="name" placeholder="{{ _('e.g. gitlab-ci-pipeline, snyk-import-bot') }}" required>
+                        <div class="form-text small">{{ _('Use a descriptive human label identifying the pipeline or service using this token.') }}</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold small text-muted d-block">{{ _('Permitted Scopes') }}</label>
+                        <div class="form-check form-check-inline">
+                            <input class="form-check-input" type="checkbox" id="scopeRead" name="scopes" value="read" checked>
+                            <label class="form-check-label small fw-semibold" for="scopeRead">{{ 'read' }} <span class="text-muted">{{ _('(Query products & findings)') }}</span></label>
+                        </div>
+                        <div class="form-check form-check-inline">
+                            <input class="form-check-input" type="checkbox" id="scopeImport" name="scopes" value="import" checked>
+                            <label class="form-check-label small fw-semibold" for="scopeImport">{{ 'import' }} <span class="text-muted">{{ _('(Upload scan reports)') }}</span></label>
+                        </div>
+                        <div class="form-check form-check-inline">
+                            <input class="form-check-input" type="checkbox" id="scopeGate" name="scopes" value="gate" checked>
+                            <label class="form-check-label small fw-semibold" for="scopeGate">{{ 'gate' }} <span class="text-muted">{{ _('(CI/CD policy gate check)') }}</span></label>
+                        </div>
+                        <div class="form-check form-check-inline">
+                            <input class="form-check-input" type="checkbox" id="scopeScan" name="scopes" value="scan">
+                            <label class="form-check-label small fw-semibold" for="scopeScan">{{ 'scan' }} <span class="text-muted">{{ _('(Start a scan)') }}</span></label>
+                        </div>
+                        <div class="form-check form-check-inline">
+                            <input class="form-check-input" type="checkbox" id="scopeScanLogs" name="scopes" value="scan_logs">
+                            <label class="form-check-label small fw-semibold" for="scopeScanLogs">{{ 'scan_logs' }} <span class="text-muted">{{ _('(Runner terminal output)') }}</span></label>
+                        </div>
+                    </div>
+
+                    <div class="mb-3 border-top pt-3">
+                        <label class="form-label fw-bold small text-muted d-block">{{ _('Projects the token acts on') }}</label>
+                        <div class="form-check mb-2">
+                            <input class="form-check-input" type="checkbox" id="tokenAllProjects" name="all_projects" value="1">
+                            <label class="form-check-label small fw-semibold" for="tokenAllProjects">{{ _('All projects') }}
+                                <span class="text-muted">{{ _('(read, import and gate on every project; scan and scan_logs still need the projects below)') }}</span></label>
+                        </div>
+                        {#- SELECTOR-STD-01 P2: ui.scope_select in scope mode over options_for(user, 'token'). A ticked Product greys its
+                            Projects ("covered via ..."); the other Products' Projects stay as they are. kind='filter': the form needs
+                            no choice here ("All projects" is the other way), so an empty set is not an empty state. -#}
+                        {% if scope_options.products or scope_options.projects %}
+                        {{ ui.scope_select(scope_options, mode='scope', kind='filter', id='tokenScope',
+                                           product_name='portfolio_ids', project_name='project_ids') }}
+                        {% else %}
+                        {{ ui.status_band(_('No %(kind)s is available to you here.', kind=_('Project')), tone='info') }}
+                        {% endif %}
+                        {#- Shown by secops.js initTokenAllProjectsNote while "All projects" is ticked (PROJECT_SCOPED_ONLY). -#}
+                        <div class="form-text small d-none" id="tokenAllProjectsNote" data-all-projects-note>{{ _('With All projects ticked, the Products and Projects you pick only matter for the scan and scan_logs scopes.') }}</div>
+                        <div class="form-text small">{{ _('A product covers every project in it, including projects an import creates later.') }}</div>
+                    </div>
+
+                    <div class="mb-3 border-top pt-3">
+                        <label class="form-label fw-bold small text-muted" for="tokenExpiryDays">{{ _('Expires after (days)') }}</label>
+                        <input type="number" class="form-control form-control-sm" id="tokenExpiryDays" name="expiry_days" min="1" step="1" placeholder="{{ _('Empty: never') }}" style="max-width: 180px;">
+                        <div class="form-text small">{{ _('Optional. The creator gets an e-mail 14 days and 1 day before the token expires.') }}</div>
+                    </div>
+
+                    <div class="alert alert-info small border-0 mb-0">
+                        {{ icon('info', size=13, cls='me-1') }} {% trans %}The full raw token string will be shown <strong>only once</strong> upon creation. Only a SHA-256 hash is stored on the server.{% endtrans %}
+                    </div>
+                </div>
+                <div class="modal-footer border-0 pt-0">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">{{ _('Cancel') }}</button>
+                    <button type="submit" class="btn btn-primary fw-semibold">{{ icon('key', size=13, cls='me-1') }}{{ _('Generate Token') }}</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

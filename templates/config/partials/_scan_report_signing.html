@@ -1,0 +1,71 @@
+{#- RPT-03: the Mail tab's "Electronic seal" card: the scan reports' signing key (a PKCS#12 file and its password,
+    write-only), the certificate it holds, Save / Remove / Test. Expects `signing_status`
+    (`scan_report_signing.certificate_status`) and `is_readonly` (sec_admin sees the card and cannot change it).
+    Nothing of the key is ever here: only the certificate's public fields and where the key comes from. -#}
+{% from 'partials/icons.html' import icon %}
+{% import 'partials/components.html' as ui %}
+{% set st = signing_status or {} %}
+{% set info = st.info or {} %}
+<section class="card border rounded-3 shadow-none bg-surface mb-4" style="border-color: var(--line-2) !important;" id="scan-report-signing" data-signing-state="{{ st.state or 'unknown' }}">
+  <div class="card-body p-3 d-flex flex-column gap-2" style="font-size: 12.5px;">
+    <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+      <div class="fw-semibold text-body">{{ icon('shield-check', size=13, cls='me-1') }}{{ _('Electronic seal') }}</div>
+      {% if st.state == 'ok' %}{{ ui.chip(_('On'), dot='var(--ok)') }}
+      {% elif st.state == 'expiring' %}{{ ui.chip(_('On, expiring soon'), dot='var(--warning)') }}
+      {% elif st.state in ('expired', 'unusable') %}{{ ui.chip(_('Not usable'), dot='var(--danger)') }}
+      {% else %}{{ ui.chip(_('Off'), dot='var(--ink-4)') }}{% endif %}
+    </div>
+    <div class="text-muted">{{ _('When a signing key is installed, every PDF scan report is sealed with it (PAdES): Acrobat shows who issued the file and that it has not changed since. Word and CSV files are not sealed. The seal is not a qualified electronic seal.') }}</div>
+
+    {% if st.state == 'expiring' %}
+    <div style="color: var(--warning);" data-signing-warning="expiring">{{ icon('triangle-alert', size=12, cls='me-1') }}{{ ngettext('The certificate expires in %(num)s day. Install its successor before then: an expired certificate fails every report.', 'The certificate expires in %(num)s days. Install its successor before then: an expired certificate fails every report.', st.days_left|int) }}</div>
+    {% elif st.state == 'expired' %}
+    <div class="text-danger" data-signing-warning="expired">{{ icon('triangle-alert', size=12, cls='me-1') }}{{ _('The certificate has expired: every PDF scan report fails until a new signing key is installed or this one is removed.') }}</div>
+    {% elif st.state == 'unusable' %}
+    <div class="text-danger" data-signing-warning="unusable">{{ icon('triangle-alert', size=12, cls='me-1') }}{{ _('The signing key cannot be used: %(reason)s. Every PDF scan report fails until it is fixed.', reason=st.reason_text) }}</div>
+    {% endif %}
+
+    {% if st.configured and info %}
+    <table class="table table-sm mb-0" style="font-size: 12px;" data-signing-certificate>
+      <tbody>
+        <tr><th scope="row" class="text-muted fw-normal" style="width: 30%;">{{ _('Signer') }}</th><td>{{ info.subject.cn or '–' }}{% if info.subject.o %} · {{ info.subject.o }}{% endif %}{% if info.subject.c %} · {{ info.subject.c }}{% endif %}</td></tr>
+        <tr><th scope="row" class="text-muted fw-normal">{{ _('Issuer') }}</th><td>{% if info.self_signed %}{{ _('Self-signed') }}{% else %}{{ info.issuer.cn or info.issuer.o or '–' }}{% endif %}</td></tr>
+        <tr><th scope="row" class="text-muted fw-normal">{{ _('Serial number') }}</th><td class="m">{{ info.serial }}</td></tr>
+        <tr><th scope="row" class="text-muted fw-normal">{{ _('Valid') }}</th><td>{{ info.not_before[:10] }} – {{ info.not_after[:10] }}</td></tr>
+        <tr><th scope="row" class="text-muted fw-normal">{{ _('Certificate fingerprint (SHA-256)') }}</th><td class="m" style="word-break: break-all;">{{ info.fingerprint_sha256 }}</td></tr>
+        <tr><th scope="row" class="text-muted fw-normal">{{ _('Key') }}</th><td class="m">{{ info.key_type }}</td></tr>
+        <tr><th scope="row" class="text-muted fw-normal">{{ _('Password') }}</th><td data-signing-password="{{ st.password_source or 'unknown' }}">{% if st.password_source == 'typed' %}{{ _('Saved with the key (write-only)') }}{% elif st.password_source == 'environment' %}{{ _('From the environment variable SCAN_REPORT_SIGNING_PASSWORD') }}{% elif st.password_source == 'none' %}{{ _('None (the file has no password)') }}{% else %}–{% endif %}</td></tr>
+        <tr><th scope="row" class="text-muted fw-normal">{{ _('Source') }}</th><td data-signing-source="{{ st.source }}">{% if st.source == 'environment' %}{{ _('Environment variable (saving a key here overrides it)') }}{% else %}{% if info.installed_at %}{{ _('Database, saved %(when)s by %(who)s', when=info.installed_at[:16]|replace('T', ' '), who=info.installed_by or '–') }}{% else %}{{ _('Database') }}{% endif %}{% endif %}</td></tr>
+      </tbody>
+    </table>
+    {% elif not st.configured %}
+    <div class="text-muted" data-signing-off>{{ _('No signing key is installed: scan reports are not sealed.') }}</div>
+    {% endif %}
+
+    <div class="text-muted" style="font-size: 11.5px;">{{ icon('lock', size=11, cls='me-1') }}{{ _('Write-only: the key and its password are never shown again. With the password field empty, the password from the environment is tried, then none.') }}</div>
+    {% if not is_readonly %}
+    <form action="{{ url_for('config.scan_report_signing_key_save') }}" method="POST" enctype="multipart/form-data" class="d-flex flex-wrap gap-2 align-items-center" data-signing-form>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="file" class="form-control form-control-sm" style="max-width: 280px;" name="signing_pkcs12" accept=".p12,.pfx" required aria-label="{{ _('PKCS#12 file (.p12 or .pfx)') }}">
+      <input type="password" class="form-control form-control-sm" style="max-width: 220px;" name="signing_password" value="" autocomplete="new-password" spellcheck="false" placeholder="{{ _('Password') }}" aria-label="{{ _('Password of the PKCS#12 file') }}">
+      <button type="submit" class="btn btn-sm btn-primary text-nowrap">{{ icon('upload', size=13, cls='me-1') }}{{ _('Save') }}</button>
+    </form>
+    <div class="d-flex flex-wrap gap-2">
+      {% if st.configured %}
+      <form action="{{ url_for('config.scan_report_signing_key_test') }}" method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="btn btn-sm btn-outline-primary">{{ icon('shield-check', size=12, cls='me-1') }}{{ _('Test') }}</button>
+      </form>
+      {% endif %}
+      {% if st.configured and st.source == 'database' %}
+      <form action="{{ url_for('config.scan_report_signing_key_remove') }}" method="POST" data-confirm-message="{{ _('Remove the signing key? Scan reports made from now on are not sealed; reports already made keep their seal.') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="btn btn-sm btn-outline-danger">{{ icon('trash-2', size=12, cls='me-1') }}{{ _('Remove') }}</button>
+      </form>
+      {% endif %}
+    </div>
+    {% else %}
+    <div class="text-muted" data-signing-readonly>{{ _('Only an admin can change the signing key.') }}</div>
+    {% endif %}
+  </div>
+</section>

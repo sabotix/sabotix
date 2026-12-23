@@ -1,0 +1,392 @@
+{% extends "base.html" %}
+{% import 'partials/components.html' as ui %}
+{% from 'partials/icons.html' import icon %}
+
+{% block title %}{{ _('SLA overrides') }} | {{ _('Configurations') }} | {{ site_name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column gap-3 mb-4">
+
+  {% set head_actions %}
+  {% if current_user.role == 'admin' %}
+  <div class="no-print">
+    <button class="btn btn-sm btn-primary px-3 fw-semibold" data-bs-toggle="modal" data-bs-target="#addOverrideModal" style="height: 32px; font-size: 12.5px;">
+      {{ icon('plus', size=13, cls='me-1') }} {{ _('Add Override') }}
+    </button>
+  </div>
+  {% endif %}
+  {% endset %}
+  {{ ui.page_head(_('SLA overrides'),
+                  subtitle=_('Global remediation timelines. Product and project overrides take precedence.'),
+                  actions=head_actions) }}
+
+  <!-- Global Defaults Card -->
+  <div class="card border rounded-3 overflow-hidden shadow-none bg-surface" style="border-color: var(--line-2) !important;">
+    <div class="card-header bg-transparent d-flex justify-content-between align-items-center px-3 py-2 border-bottom" style="min-height: 44px; border-color: var(--line-2) !important;">
+      <div class="d-flex align-items-center gap-2">
+        {{ icon('globe', size=14, cls='text-primary') }}
+        <h2 class="mb-0 text-body" style="font-size: 13.5px; font-weight: 600; letter-spacing: -0.01em;">{{ _('Global Defaults') }}</h2>
+        <span class="chip" style="font-size: 10.5px;">{{ _('instance level') }}</span>
+      </div>
+      <span class="small text-muted" style="font-size: 11px;">{{ _('Applied to every finding unless overridden below') }}</span>
+    </div>
+    <div class="card-body p-3">
+      {% if current_user.role == 'admin' %}
+      <form action="{{ url_for('config.add_instance_sla') }}" method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      {% endif %}
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead class="bg-sunken">
+              <tr style="font-size: 10.5px;">
+                <th scope="col" class="ps-3">{{ ui.severity_chip('Critical') }}</th>
+                <th scope="col">{{ ui.severity_chip('High') }}</th>
+                <th scope="col">{{ ui.severity_chip('Medium') }}</th>
+                <th scope="col">{{ ui.severity_chip('Low') }}</th>
+                <th scope="col" class="pe-3">{{ ui.severity_chip('Info') }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                {% set sev_list = ['Critical', 'High', 'Medium', 'Low', 'Info'] %}
+                {% for sev in sev_list %}
+                {% set sla = instance_slas | selectattr('severity', 'equalto', sev) | list | first | default(None) %}
+                <td class="{% if loop.first %}ps-3{% elif loop.last %}pe-3{% endif %}">
+                  {% if current_user.role == 'admin' %}
+                  <div class="input-group input-group-sm" style="max-width: 120px;">
+                    <input type="number" class="form-control form-control-sm text-center fw-semibold" name="sla_{{ sev|lower }}"
+                           value="{{ sla.days if sla else '' }}" min="0" placeholder="—">
+                    <span class="input-group-text bg-sunken small text-muted" style="font-size: 10.5px;">{{ _('days') }}</span>
+                  </div>
+                  {% else %}
+                  <span class="fw-bold text-body" style="font-size: 14px;">{{ sla.days if sla else '—' }}</span>
+                  <span class="small text-muted" style="font-size: 11px;">{{ _('days') }}</span>
+                  {% endif %}
+                </td>
+                {% endfor %}
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        {% if current_user.role == 'admin' %}
+        <div class="text-end mt-3 pt-2 border-top" style="border-color: var(--line-2) !important;">
+          <button type="submit" class="btn btn-sm btn-primary px-3 fw-semibold" style="height: 30px; font-size: 12px;">
+            {{ icon('save', size=13, cls='me-1') }} {{ _('Save Global Defaults') }}
+          </button>
+        </div>
+      </form>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Overrides Card -->
+  <div class="card border rounded-3 overflow-hidden shadow-none bg-surface" style="border-color: var(--line-2) !important;">
+    <div class="card-header bg-transparent d-flex justify-content-between align-items-center px-3 py-2 border-bottom" style="min-height: 44px; border-color: var(--line-2) !important;">
+      <div class="d-flex align-items-center gap-2">
+        {{ icon('layers', size=14, cls='text-warning') }}
+        <h2 class="mb-0 text-body" style="font-size: 13.5px; font-weight: 600; letter-spacing: -0.01em;">{{ _('Overrides') }}</h2>
+        <span class="chip" style="font-size: 10.5px;">{{ ngettext('%(num)s rule', '%(num)s rules', pivoted_overrides|length) }}</span>
+      </div>
+      <span class="small text-muted" style="font-size: 11px;">{{ _('Overrides global defaults for specific targets') }}</span>
+    </div>
+    <div class="card-body p-0">
+      {% if pivoted_overrides %}
+      {% if current_user.role == 'admin' %}
+      <form action="{{ url_for('config.bulk_overrides') }}" method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      {% endif %}
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead class="bg-sunken">
+              <tr style="font-size: 10.5px;">
+                <th scope="col" class="ps-3" style="width: 25%;">{{ _('Target') }}</th>
+                <th scope="col" style="width: 15%;">{{ _('Scope') }}</th>
+                <th scope="col" style="width: 12%;">{{ ui.severity_chip('Critical') }}</th>
+                <th scope="col" style="width: 12%;">{{ ui.severity_chip('High') }}</th>
+                <th scope="col" style="width: 12%;">{{ ui.severity_chip('Medium') }}</th>
+                <th scope="col" style="width: 12%;">{{ ui.severity_chip('Low') }}</th>
+                <th scope="col" class="pe-3 text-muted" style="width: 12%;">{{ 'Info'|enum_label('severity') }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {# The route builds each row as {level, target_id, target_name, <Severity>: days}.
+                 Field names must match what config.bulk_overrides parses:
+                 override_days_<level>_<target_id>_<Severity>, split on '_', so the
+                 level segment carries a hyphen and the severity keeps its capital. #}
+              {% for item in pivoted_overrides %}
+              {% set is_product_level = (item.level == 'Product') %}
+              {% set level_key = 'product-type' if is_product_level else 'product' %}
+              <tr>
+                <td class="ps-3 fw-semibold text-body" style="font-size: 13px;">
+                  {{ item.target_name }}
+                </td>
+                <td>
+                  <span class="chip text-{{ 'primary' if is_product_level else 'info' }}" style="font-size: 11px;">
+                    {{ _('Product') if is_product_level else _('Project') }}
+                  </span>
+                </td>
+                {% for sev in ['Critical', 'High', 'Medium', 'Low', 'Info'] %}
+                <td class="{% if loop.last %}pe-3{% endif %}">
+                  {% if current_user.role == 'admin' %}
+                  <div class="input-group input-group-sm" style="max-width: 100px;">
+                    <input type="number" class="form-control form-control-sm text-center"
+                           name="override_days_{{ level_key }}_{{ item.target_id }}_{{ sev }}"
+                           value="{{ item[sev] if item[sev] is not none else '' }}" min="0" placeholder="—"
+                           aria-label="{{ _('%(severity)s SLA days for %(target)s', severity=sev|enum_label('severity'), target=item.target_name) }}">
+                    <span class="input-group-text bg-sunken small text-muted" style="font-size: 10px;" title="{{ _('days') }}">{{ _('d') }}</span>
+                  </div>
+                  {% else %}
+                  <span class="fw-semibold text-body" style="font-size: 12px;">{{ item[sev] if item[sev] is not none else '—' }}</span>
+                  {% endif %}
+                </td>
+                {% endfor %}
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+
+        {% if current_user.role == 'admin' %}
+        <div class="text-end p-3 border-top" style="border-color: var(--line-2) !important;">
+          <button type="submit" class="btn btn-sm btn-primary px-3 fw-semibold" style="height: 30px; font-size: 12px;">
+            {{ icon('save', size=13, cls='me-1') }} {{ _('Save Overrides') }}
+          </button>
+        </div>
+      </form>
+      {% endif %}
+      {% else %}
+      <div class="text-center py-5 text-muted small">
+        {{ icon('layers', size=32, cls='mb-2 opacity-50 d-block mx-auto') }}
+        {{ _('No overrides defined. Global defaults apply to all projects.') }}
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Risk-Based SLA Overrides Card -->
+  <div class="card border rounded-3 overflow-hidden shadow-none bg-surface" style="border-color: var(--line-2) !important;">
+    <div class="card-header bg-transparent d-flex justify-content-between align-items-center px-3 py-2 border-bottom flex-wrap gap-2" style="min-height: 44px; border-color: var(--line-2) !important;">
+      <div class="d-flex align-items-center gap-2">
+        {{ icon('triangle-alert', size=14, cls='text-danger') }}
+        <h2 class="mb-0 text-body" style="font-size: 13.5px; font-weight: 600; letter-spacing: -0.01em;">{{ _('Risk-Based SLA') }}</h2>
+        <span class="chip" style="font-size: 10.5px;">{{ _('Priority Engine Overrides') }}</span>
+      </div>
+      {% if current_user.role == 'admin' %}
+      <div class="no-print">
+        <button class="btn btn-sm btn-light border py-0 px-2.5 fw-semibold text-primary" data-bs-toggle="modal" data-bs-target="#addRiskSlaModal" style="height: 28px; font-size: 11.5px;">
+          {{ icon('plus', size=13, cls='me-1') }} {{ _('Add Rule') }}
+        </button>
+      </div>
+      {% endif %}
+    </div>
+    <div class="card-body p-0">
+      {% if risk_groups %}
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="bg-sunken">
+            <tr style="font-size: 10.5px;">
+              <th scope="col" class="ps-3">{{ _('Engine') }}</th>
+              <th scope="col">{{ _('Risk Level') }}</th>
+              <th scope="col" style="width: 120px;">{{ _('Days') }}</th>
+              <th scope="col" style="width: 90px;">{{ _('Status') }}</th>
+              {% if current_user.role == 'admin' %}<th scope="col" class="pe-3 text-end" style="width: 80px;">{{ _('Action') }}</th>{% endif %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for engine_id, group in risk_groups.items() %}
+            {% for r in group.rows %}
+            {% set rl_color = {'urgent':'danger','needs_action':'warning','medium':'info','low':'secondary'}.get(r.risk_level,'secondary') %}
+            {% set rl_label = r.risk_level|enum_label('risk_level') %}
+            <tr>
+              <td class="ps-3 fw-semibold text-body small" style="font-size: 12.5px;">{{ group.engine_name }}</td>
+              <td>
+                <span class="chip text-{{ rl_color }}" style="font-size: 11px;">{{ rl_label }}</span>
+              </td>
+              <td>
+                {% trans days=r.days %}<strong class="text-body">{{ days }}</strong> <span class="text-muted small" style="font-size: 11px;">days</span>{% endtrans %}
+              </td>
+              <td>
+                <span class="chip {% if r.enabled %}text-success{% else %}text-muted{% endif %}" style="font-size: 11px;">
+                  {{ _('On') if r.enabled else _('Off') }}
+                </span>
+              </td>
+              {% if current_user.role == 'admin' %}
+              <td class="pe-3 text-end">
+                <form action="{{ url_for('config.delete_risk_sla', cid=r.id) }}" method="POST" data-confirm-message="{{ _('Delete this risk SLA rule?') }}" style="display:inline;">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="btn btn-sm btn-light border py-0 px-2 text-danger" title="{{ _('Delete') }}" style="height: 24px; font-size: 11px;">
+                    {{ icon('trash', size=12) }}
+                  </button>
+                </form>
+              </td>
+              {% endif %}
+            </tr>
+            {% endfor %}
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="text-center py-4 text-muted small">
+        {{ icon('triangle-alert', size=32, cls='mb-2 opacity-50 d-block mx-auto') }}
+        {{ _('No risk-based rules defined. Severity-only SLA applies to all findings.') }}
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+</div>
+
+{% if current_user.role == 'admin' %}
+<!-- Add Risk SLA Modal -->
+<div class="modal fade" id="addRiskSlaModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border shadow-none" style="border-color: var(--line) !important; border-radius: var(--radius-lg);">
+      <div class="modal-header px-4 py-3 bg-sunken border-bottom" style="border-color: var(--line-2) !important;">
+        <h5 class="modal-title fw-bold text-body" style="font-size: 15px;">
+          {{ icon('triangle-alert', size=14, cls='me-1.5 text-danger') }} {{ _('Add Risk-Based SLA Rule') }}
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ _('Close') }}"></button>
+      </div>
+      <form action="{{ url_for('config.add_risk_sla') }}" method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="modal-body p-4">
+          <div class="p-2.5 rounded border bg-sunken small text-muted mb-3" style="font-size: 11.5px; border-color: var(--line-2) !important;">
+            {{ icon('info', size=12, cls='me-1 text-primary') }} {{ _("If a finding's computed risk level implies a shorter deadline than its severity SLA, the shorter one is applied.") }}
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">{{ _('Prioritization Engine') }} <span class="text-danger">*</span></label>
+            <select class="form-select" name="engine_id" required>
+              <option value="">{{ _('Select engine…') }}</option>
+              {% for e in engines %}
+              <option value="{{ e.id }}">{{ e.name }}{% if e.is_default %} {{ _('(default)') }}{% endif %}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">{{ _('Risk Level') }} <span class="text-danger">*</span></label>
+            <select class="form-select" name="risk_level" required>
+              <option value="urgent">{{ 'urgent'|enum_label('risk_level') }}</option>
+              <option value="needs_action">{{ 'needs_action'|enum_label('risk_level') }}</option>
+              <option value="medium">{{ 'medium'|enum_label('risk_level') }}</option>
+              <option value="low">{{ 'low'|enum_label('risk_level') }}</option>
+            </select>
+          </div>
+          <div class="mb-1">
+            <label class="form-label fw-semibold small">{{ _('Max Days to Remediate') }} <span class="text-danger">*</span></label>
+            <input type="number" class="form-control" name="days" min="1" placeholder="{{ _('e.g. 3') }}" required>
+          </div>
+        </div>
+        <div class="modal-footer px-4 py-3 bg-sunken border-top" style="border-color: var(--line-2) !important;">
+          <button type="button" class="btn btn-sm btn-light border" data-bs-dismiss="modal">{{ _('Cancel') }}</button>
+          <button type="submit" class="btn btn-sm btn-primary px-3 fw-semibold">{{ _('Save Rule') }}</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Add Override Modal -->
+<div class="modal fade" id="addOverrideModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border shadow-none" style="border-color: var(--line) !important; border-radius: var(--radius-lg);">
+      <div class="modal-header px-4 py-3 bg-sunken border-bottom" style="border-color: var(--line-2) !important;">
+        <h5 class="modal-title fw-bold text-body" style="font-size: 15px;">{{ _('Add SLA Override') }}</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ _('Close') }}"></button>
+      </div>
+      <form id="overrideForm" method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="modal-body p-4">
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">{{ _('Level') }} <span class="text-danger">*</span></label>
+            <select class="form-select" id="overrideLevel" required>
+              <option value="">{{ _('Select level…') }}</option>
+              <option value="product-type">{{ _('Product') }}</option>
+              <option value="product">{{ _('Project') }}</option>
+            </select>
+          </div>
+          <div class="mb-3" id="targetGroup" hidden>
+            <label class="form-label fw-semibold small" id="targetLabel">{{ _('Target') }}</label>
+            <select class="form-select" name="target_id" id="targetSelectType" aria-labelledby="targetLabel">
+              <option value="">{{ _('Select product…') }}</option>
+              {% for pt in product_types %}
+              <option value="{{ pt.id }}">{{ pt.name }}</option>
+              {% endfor %}
+            </select>
+            <select class="form-select" name="target_id" id="targetSelectProd" aria-labelledby="targetLabel" hidden disabled>
+              <option value="">{{ _('Select project…') }}</option>
+              {% for p in products %}
+              <option value="{{ p.id }}">{{ p.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">{{ _('Severity') }} <span class="text-danger">*</span></label>
+            <select class="form-select" name="severity" required>
+              <option value="Critical">{{ 'Critical'|enum_label('severity') }}</option>
+              <option value="High">{{ 'High'|enum_label('severity') }}</option>
+              <option value="Medium">{{ 'Medium'|enum_label('severity') }}</option>
+              <option value="Low">{{ 'Low'|enum_label('severity') }}</option>
+              <option value="Info">{{ 'Info'|enum_label('severity') }}</option>
+            </select>
+          </div>
+          <div class="mb-1">
+            <label class="form-label fw-semibold small">{{ _('Days to Remediate') }} <span class="text-danger">*</span></label>
+            <input type="number" class="form-control" name="days" min="0" placeholder="{{ _('e.g. 14') }}" required>
+          </div>
+        </div>
+        <div class="modal-footer px-4 py-3 bg-sunken border-top" style="border-color: var(--line-2) !important;">
+          <button type="button" class="btn btn-sm btn-light border" data-bs-dismiss="modal">{{ _('Cancel') }}</button>
+          <button type="submit" class="btn btn-sm btn-primary px-3 fw-semibold">{{ _('Save Override') }}</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var levelSelect = document.getElementById('overrideLevel');
+  if (!levelSelect) return;
+  var SLA_T = {product: {{ _('Product')|tojson }}, project: {{ _('Project')|tojson }}};
+  var ACTIONS = {
+    'product-type': '{{ url_for("config.add_product_type_sla") }}',
+    'product': '{{ url_for("config.add_product_sla") }}'
+  };
+  var form = document.getElementById('overrideForm');
+  var targetGroup = document.getElementById('targetGroup');
+  var typeSelect = document.getElementById('targetSelectType');
+  var prodSelect = document.getElementById('targetSelectProd');
+  var label = document.getElementById('targetLabel');
+
+  // Both selects post `target_id`; only the one for the chosen level is enabled, so only it is sent.
+  function show(select, other) {
+    select.hidden = false;
+    select.disabled = false;
+    select.required = true;
+    other.hidden = true;
+    other.disabled = true;
+    other.required = false;
+  }
+
+  function updateOverrideForm() {
+    var level = levelSelect.value;
+    if (!level) { targetGroup.hidden = true; return; }
+    targetGroup.hidden = false;
+    form.action = ACTIONS[level];
+    if (level === 'product-type') {
+      label.textContent = SLA_T.product;
+      show(typeSelect, prodSelect);
+    } else {
+      label.textContent = SLA_T.project;
+      show(prodSelect, typeSelect);
+    }
+  }
+  levelSelect.addEventListener('change', updateOverrideForm);
+});
+</script>
+{% endblock %}

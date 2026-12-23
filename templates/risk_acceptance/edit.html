@@ -1,0 +1,204 @@
+{% extends "base.html" %}
+{% import 'partials/components.html' as ui %}
+{% from 'partials/icons.html' import icon %}
+
+{% block title %}{{ _('Edit Risk Acceptance') }} | {{ site_name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column gap-3 mb-4">
+
+  <!-- Header & Back Action -->
+  <div class="d-flex justify-content-between align-items-start gap-3 flex-wrap">
+    <div>
+      <div class="mb-1">
+        <a href="{{ url_for('projects.risk_acceptances_list') }}" class="btn btn-sm btn-light border py-1 px-2.5 d-inline-flex align-items-center gap-1.5" style="font-size: 11.5px;">
+          {{ icon('arrow-left', size=13) }} {{ _('Back to List') }}
+        </a>
+      </div>
+      <div class="d-flex align-items-center gap-2">
+        <h1 class="mb-0 text-body" style="font-size: 24px; font-weight: 700; letter-spacing: -0.025em;">{{ _('Edit Risk Acceptance') }}</h1>
+        {% if ra.status == 'pending' %}
+          <span class="chip text-warning">{{ _('Pending Approval') }}</span>
+        {% elif ra.status == 'rejected' %}
+          <span class="chip text-muted">{{ _('Rejected') }}</span>
+        {% else %}
+          <span class="chip text-success">{{ _('Approved') }}</span>
+        {% endif %}
+      </div>
+      <p class="text-muted mb-0 small mt-1">{{ _('Update tracking attributes or append additional finding contexts.') }}</p>
+    </div>
+  </div>
+
+  {% if pending_revision %}
+  <div class="card border rounded-3 p-3 shadow-none bg-sunken d-flex flex-row align-items-start gap-2"
+       style="border-color: var(--line-2) !important;">
+    {{ icon('clock', size=16, cls='text-warning flex-shrink-0 mt-1') }}
+    <div class="small text-body">
+      <span class="fw-semibold">{{ _('Revision %(num)s is awaiting approval.', num=pending_revision.revision_no) }}</span>
+      {% if current_revision %}
+        {% if current_revision.expiration_date %}
+        {{ ngettext('Revision %(rev)s stays in force until then — covering %(num)s finding, expiring %(date)s.', 'Revision %(rev)s stays in force until then — covering %(num)s findings, expiring %(date)s.', current_revision.finding_ids|length, rev=current_revision.revision_no, date=current_revision.expiration_date.strftime('%Y-%m-%d')) }}
+        {% else %}
+        {{ ngettext('Revision %(rev)s stays in force until then — covering %(num)s finding, never expiring.', 'Revision %(rev)s stays in force until then — covering %(num)s findings, never expiring.', current_revision.finding_ids|length, rev=current_revision.revision_no) }}
+        {% endif %}
+      {% endif %}
+    </div>
+  </div>
+  {% elif ra.status == 'approved' %}
+  <div class="card border rounded-3 p-3 shadow-none bg-sunken d-flex flex-row align-items-start gap-2"
+       style="border-color: var(--line-2) !important;">
+    {{ icon('shield', size=16, cls='text-primary flex-shrink-0 mt-1') }}
+    <div class="small text-body">
+      {{ _('This acceptance is approved. Saving a change does not alter it — it submits a new revision for approval, and the current decision keeps applying until that revision is approved.') }}
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="row g-3">
+    <!-- Left Column: Form -->
+    <div class="col-lg-6">
+      <div class="card border rounded-3 p-4 shadow-none bg-surface" style="border-color: var(--line-2) !important;">
+        <h2 class="mb-4 text-body d-flex align-items-center gap-2" style="font-size: 15px; font-weight: 600; letter-spacing: -0.01em;">
+          {{ icon('pen', size=15, cls='text-primary') }} {{ _('Bundle Details') }}
+        </h2>
+
+        <form action="{{ url_for('projects.edit_risk_acceptance', ra_id=ra.id) }}" method="POST" id="raEditForm">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">{{ _('Bundle Name') }} <span class="text-danger">*</span></label>
+            <input type="text" class="form-control" name="name" value="{{ ra.name }}" required>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">{{ _('Bundle Owner') }}</label>
+            <select class="form-select" name="owner_id">
+              {% for u in users %}
+              <option value="{{ u.id }}" {% if u.id == ra.owner_id %}selected{% endif %}>
+                {{ u.name }} ({{ u.username }})
+              </option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">{{ _('Justification / Proof') }} <span class="text-danger">*</span></label>
+            <textarea class="form-control" name="proof" rows="4" required>{{ ra.proof }}</textarea>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">{{ _('Security Recommendations') }}</label>
+            <textarea class="form-control" name="security_recommendation" rows="3">{{ ra.security_recommendation or '' }}</textarea>
+          </div>
+
+          <div class="row g-3 mb-3">
+            <div class="col-md-6">
+              <label class="form-label fw-semibold small">{{ _('Expiration Date') }}</label>
+              <input type="date" class="form-control" name="expiration_date" id="expirationDateInput"
+                     value="{{ ra.expiration_date.strftime('%Y-%m-%d') if ra.expiration_date else '' }}"
+                     {% if not ra.expiration_date %}disabled{% else %}required{% endif %}>
+              <div class="form-check form-switch mt-2">
+                <input class="form-check-input" type="checkbox" id="isPermanentCheck" {% if not ra.expiration_date %}checked{% endif %}>
+                <label class="form-check-label small text-muted" for="isPermanentCheck">
+                  {{ _('Permanent — accept indefinitely') }}
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div class="mb-3 pt-1">
+            <div class="form-check form-switch mb-2">
+              <input class="form-check-input" type="checkbox" id="reactivate_expired" name="reactivate_expired" {% if ra.reactivate_expired %}checked{% endif %}>
+              <label class="form-check-label small text-body" for="reactivate_expired">{{ _('Auto-reactivate findings on expiry') }}</label>
+            </div>
+            <div class="form-check form-switch">
+              <input class="form-check-input" type="checkbox" id="restart_sla_expired" name="restart_sla_expired" {% if ra.restart_sla_expired %}checked{% endif %}>
+              <label class="form-check-label small text-body" for="restart_sla_expired">{{ _('Restart SLA clock on expiry') }}</label>
+            </div>
+          </div>
+
+          <div class="mb-4 pt-3 border-top" style="border-color: var(--line-2) !important;">
+            <span class="u text-primary d-block mb-1">{{ _('Add Findings to Bundle') }}</span>
+            <div class="mb-1">
+              <input type="text" class="form-control" name="finding_ids_csv" placeholder="{{ _('Enter Finding IDs (e.g. 1024, 1025)') }}">
+            </div>
+            <div class="small text-muted" style="font-size: 11px;">
+              {{ _('Comma-separated list of Finding IDs.') }}
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-primary fw-semibold py-2 w-100" style="height: 38px;"
+                  {% if pending_revision and ra.status == 'approved' %}disabled{% endif %}>
+            {% if ra.status == 'approved' %}{{ _('Submit Revision for Approval') }}{% else %}{{ _('Save Bundle Changes') }}{% endif %}
+          </button>
+          {% if pending_revision and ra.status == 'approved' %}
+          <div class="small text-muted mt-2" style="font-size: 11px;">
+            {{ _('Revision %(num)s must be approved or rejected first.', num=pending_revision.revision_no) }}
+          </div>
+          {% endif %}
+        </form>
+      </div>
+    </div>
+
+    <!-- Right Column: Covered Findings -->
+    <div class="col-lg-6">
+      <div class="card border rounded-3 p-4 shadow-none bg-surface h-100" style="border-color: var(--line-2) !important;">
+        <h2 class="mb-3 text-body d-flex align-items-center gap-2" style="font-size: 15px; font-weight: 600; letter-spacing: -0.01em;">
+          {{ icon('shield', size=15, cls='text-warning') }} {{ _('Covered Findings (%(num)s)', num=ra.findings|length) }}
+        </h2>
+
+        <div class="d-flex flex-column gap-2 overflow-y-auto" style="max-height: 520px;">
+          {% for f in ra.findings %}
+          <div class="p-2.5 rounded border bg-sunken d-flex justify-content-between align-items-center" style="border-color: var(--line-2) !important;">
+            <div class="overflow-hidden me-2">
+              <div class="d-flex align-items-center gap-1.5 mb-1">
+                {{ ui.severity_chip(f.severity) }}
+                <span class="text-muted small">#{{ f.id }}</span>
+              </div>
+              <div class="fw-semibold text-body small text-truncate" style="font-size: 12.5px;">{{ f.title }}</div>
+            </div>
+            <div class="d-flex align-items-center gap-1 flex-shrink-0">
+              <a href="{{ url_for('projects.finding_details', finding_id=f.id) }}" target="_blank" class="btn btn-sm btn-light border py-0 px-2 d-inline-flex align-items-center justify-content-center" title="{{ _('View Finding') }}" style="height: 24px; font-size: 11px;">
+                {{ icon('external-link', size=12) }}
+              </a>
+              <form action="{{ url_for('projects.remove_finding_from_ra', ra_id=ra.id, finding_id=f.id) }}" method="POST" data-confirm-message="{{ _('Remove this finding from the Risk Acceptance?') }}" style="display:inline;">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-sm btn-light border py-0 px-2 text-danger d-inline-flex align-items-center justify-content-center" title="{{ _('Remove Finding') }}" style="height: 24px; font-size: 11px;">
+                  {{ icon('x', size=12) }}
+                </button>
+              </form>
+            </div>
+          </div>
+          {% else %}
+          <div class="text-center text-muted py-5 small">
+            {{ _('No findings attached yet.') }}
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  var dateInput = document.getElementById('expirationDateInput');
+  var permanentCheck = document.getElementById('isPermanentCheck');
+  if (permanentCheck && dateInput) {
+    permanentCheck.addEventListener('change', function () {
+      if (this.checked) {
+        dateInput.value = '';
+        dateInput.required = false;
+        dateInput.disabled = true;
+      } else {
+        dateInput.required = true;
+        dateInput.disabled = false;
+      }
+    });
+  }
+})();
+</script>
+{% endblock %}

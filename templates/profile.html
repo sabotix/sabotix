@@ -1,0 +1,200 @@
+{% extends "base.html" %}
+{% import 'partials/components.html' as ui %}
+{% from 'partials/icons.html' import icon %}
+
+{% block title %}{{ _('Profile') }} | {{ site_name }}{% endblock %}
+
+{% block head %}
+{# The Scorecard tab draws its 12-week trend with Chart.js (`initScorecardTrend`, static/js/secops.js). #}
+<script src="{{ asset_url('vendor/chart.js-4.5.1/chart.umd.min.js') }}"></script>
+<script src="{{ asset_url('js/charts.js') }}"></script>
+{% endblock %}
+
+{% block content %}
+{{ ui.page_head(_('Profile'), subtitle=_('Your account, your activity and the settings that apply to you only.')) }}
+
+{# PROFILE-02: an identity card and five tabs. Every panel is drawn by the server in this one request; `initProfileTabs`
+   (static/js/secops.js) shows one and opens the one that holds the URL's fragment, so the old anchors (#account,
+   #language, #report-emails, #hints, #api-tokens, #security) keep landing on their section. The API tokens tab exists
+   only for who may have tokens (`my_tokens`). #}
+{% set tab_items = ['overview', 'scorecard', 'preferences'] + (['api-tokens'] if my_tokens else []) + ['security'] %}
+{% set tab_labels = {'overview': _('Overview'), 'scorecard': _('Scorecard'), 'preferences': _('Preferences'), 'api-tokens': _('API tokens'), 'security': _('Security')} %}
+<div class="profile-page" data-profile-tabs>
+<div class="profile-grid">
+    {% include 'partials/profile_identity.html' %}
+
+    <div class="profile-main">
+        {{ ui.tab_bar(tab_items, id='profile-tabs', label=_('Profile sections'), controls_prefix='profile-panel-', labels=tab_labels) }}
+
+        <section role="tabpanel" id="profile-panel-overview" aria-labelledby="tab-overview" class="profile-panel" data-profile-panel="overview">
+            {% include 'partials/profile_overview.html' %}
+        </section>
+
+        <section role="tabpanel" id="profile-panel-scorecard" aria-labelledby="tab-scorecard" class="profile-panel" data-profile-panel="scorecard" hidden>
+            {% include 'partials/profile_scorecard.html' %}
+        </section>
+
+        <section role="tabpanel" id="profile-panel-preferences" aria-labelledby="tab-preferences" class="profile-panel" data-profile-panel="preferences" hidden>
+{# 3. Language. The sidebar's language menu posts to the same endpoint. #}
+<div class="card mb-3" id="language" data-profile-language>
+    <div class="card-body preferences-body">
+        <h2 class="h6 fw-semibold d-flex align-items-center gap-2 mb-1">{{ icon('globe', size=16) }} {{ _('Language') }}</h2>
+        <p class="small text-muted">{{ _('The language of the dashboard for you. Default follows the installation.') }}</p>
+        <form method="POST" action="{{ url_for('preferences.set_locale') }}" class="d-flex flex-column gap-2">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="next" value="{{ url_for('profile.index') }}#language">
+            <div class="form-check">
+                <input class="form-check-input" type="radio" name="locale" id="profileLocaleDefault" value=""{% if not user_locale %} checked{% endif %}>
+                <label class="form-check-label" for="profileLocaleDefault">{{ _('Default (%(language)s)', language=locale_names[default_locale]) }}</label>
+            </div>
+            {% for code in supported_locales %}
+            <div class="form-check">
+                <input class="form-check-input" type="radio" name="locale" id="profileLocale-{{ code }}" value="{{ code }}"{% if user_locale == code %} checked{% endif %}>
+                <label class="form-check-label" for="profileLocale-{{ code }}" lang="{{ code }}">{{ locale_names[code] }}</label>
+            </div>
+            {% endfor %}
+            <div><button type="submit" class="btn btn-primary btn-sm">{{ _('Save') }}</button></div>
+        </form>
+    </div>
+</div>
+
+<div class="card mb-3" id="report-emails" data-report-emails>
+    <div class="card-body preferences-body">
+        <h2 class="h6 fw-semibold d-flex align-items-center gap-2 mb-1">{{ icon('mail', size=16) }} {{ _('Report e-mails') }}</h2>
+        <p class="small text-muted">{{ _('When a scan report is made on a schedule, the project owners get an e-mail with a link to it. Here you choose whether you are one of them.') }}</p>
+
+        {% if report_emails.global == 'all_off' %}
+        <div class="alert alert-secondary small" role="status" data-report-emails-all-off>
+            {{ _('You turned all notifications off, so you get no scheduled report e-mails either. This switch does not turn the other e-mails back on.') }}
+        </div>
+        {% endif %}
+
+        <form method="POST" action="{{ url_for('preferences.save_report_emails') }}" class="d-flex flex-wrap align-items-center gap-3">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="form-check form-switch">
+                <input class="form-check-input" type="checkbox" role="switch" id="reportEmailsEnabled" name="enabled"{% if report_emails.global == 'on' %} checked{% endif %}{% if report_emails.global == 'all_off' %} disabled{% endif %}>
+                <label class="form-check-label fw-medium" for="reportEmailsEnabled">{{ _('E-mail me scheduled scan reports') }}</label>
+            </div>
+            {% if report_emails.global != 'all_off' %}<button type="submit" class="btn btn-primary btn-sm">{{ _('Save') }}</button>{% endif %}
+        </form>
+
+        {% if report_emails.projects %}
+        <h3 class="h6 fw-semibold mt-4 mb-1">{{ _('Projects with their own setting') }}</h3>
+        <p class="small text-muted mb-2">{{ _('For these projects the setting for the project applies, not the switch above. It is not changed on this page.') }}</p>
+        <ul class="list-unstyled small mb-0" data-report-emails-projects>
+            {% for p in report_emails.projects %}
+            <li class="d-flex align-items-center gap-2 mb-1">
+                <span>{{ p.name }}</span>
+                {% if p.all_off %}{{ ui.chip(_('All notifications off'), dot='var(--ink-4)') }}
+                {% elif p.reports %}{{ ui.chip(_('Report e-mails on'), dot='var(--ok)') }}
+                {% else %}{{ ui.chip(_('Report e-mails off'), dot='var(--ink-4)') }}{% endif %}
+            </li>
+            {% endfor %}
+        </ul>
+        {% endif %}
+    </div>
+</div>
+<div class="card mb-3" id="hints">
+    <div class="card-body preferences-body">
+        <h2 class="h6 fw-semibold d-flex align-items-center gap-2 mb-1">{{ icon('lightbulb', size=16) }} {{ _('Hints') }}</h2>
+        <p class="small text-muted">{{ _('Now and then, a small card about the page you are on: a use case, an edge case or a solution. Never more often than you choose here.') }}</p>
+
+        {% if not hints_on_for_instance %}
+        <div class="alert alert-secondary small" role="status" data-hints-off-for-instance>
+            {{ _('Your administrator has turned hints off for everyone. Your choices below are kept for when they are back.') }}
+        </div>
+        {% endif %}
+
+        <form method="POST" action="{{ url_for('preferences.save_hints') }}" class="d-flex flex-column gap-3">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="form-check form-switch">
+                <input class="form-check-input" type="checkbox" role="switch" id="hintsEnabled" name="enabled"{% if hint_prefs.enabled %} checked{% endif %}>
+                <label class="form-check-label fw-medium" for="hintsEnabled">{{ _('Show hints') }}</label>
+            </div>
+
+            <div role="group" aria-labelledby="hintFreqLabel">
+                <div class="small fw-semibold mb-1" id="hintFreqLabel">{{ _('How often') }}</div>
+                <div class="form-check">
+                    <input class="form-check-input" type="radio" name="frequency" id="hintFreqDefault" value=""{% if hint_prefs.frequency_is_default %} checked{% endif %}>
+                    <label class="form-check-label" for="hintFreqDefault">{{ _('Default (%(frequency)s)', frequency=frequency_labels[default_frequency]) }}</label>
+                </div>
+                {% for f in frequencies %}
+                <div class="form-check">
+                    <input class="form-check-input" type="radio" name="frequency" id="hintFreq-{{ f }}" value="{{ f }}"{% if not hint_prefs.frequency_is_default and hint_prefs.frequency == f %} checked{% endif %}>
+                    <label class="form-check-label" for="hintFreq-{{ f }}">{{ frequency_labels[f] }}</label>
+                </div>
+                {% endfor %}
+            </div>
+
+            <div role="group" aria-labelledby="hintKindLabel">
+                <div class="small fw-semibold mb-1" id="hintKindLabel">{{ _('Kinds') }}</div>
+                {% for k in kinds %}
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" name="kinds" id="hintKind-{{ k }}" value="{{ k }}"{% if k in hint_prefs.kinds %} checked{% endif %}>
+                    <label class="form-check-label" for="hintKind-{{ k }}">{{ kind_labels[k] }}</label>
+                </div>
+                {% endfor %}
+            </div>
+
+            <div><button type="submit" class="btn btn-primary btn-sm">{{ _('Save') }}</button></div>
+        </form>
+
+        <hr class="my-4">
+
+        <form method="POST" action="{{ url_for('preferences.reset_hints') }}" class="d-flex flex-wrap align-items-center gap-3">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-outline-secondary btn-sm">{{ _('Reset hints I have seen') }}</button>
+            <span class="small text-muted" data-hint-counts>{{ _('Seen: %(seen)s · Hidden for good: %(dismissed)s', seen=hints_seen, dismissed=hints_dismissed) }}</span>
+        </form>
+
+        <h3 class="h6 fw-semibold mt-4 mb-2">{{ _('Every switch') }}</h3>
+        <div class="table-responsive">
+            <table class="table table-sm small mb-0">
+                <thead><tr><th scope="col">{{ _('Switch') }}</th><th scope="col">{{ _('Where') }}</th><th scope="col">{{ _('What it does') }}</th></tr></thead>
+                <tbody>
+                    <tr><td>{{ _('Show hints') }}</td><td>{{ _('Here') }}</td><td>{{ _('Off: no hint and no request for one, on any page.') }}</td></tr>
+                    <tr><td>{{ _('How often') }}</td><td>{{ _('Here') }}</td><td>{{ _('At most once a day, once a week, or once per sign-in.') }}</td></tr>
+                    <tr><td>{{ _('Kinds') }}</td><td>{{ _('Here') }}</td><td>{{ _('Use cases, edge cases and solutions, each on or off.') }}</td></tr>
+                    <tr><td>{{ _("Don't show this again") }}</td><td>{{ _('On the hint') }}</td><td>{{ _('Hides that one hint for good, even after a reset.') }}</td></tr>
+                    <tr><td>{{ _('Turn off hints') }}</td><td>{{ _('On the hint') }}</td><td>{{ _('The same as "Show hints" off, in one click.') }}</td></tr>
+                    <tr><td>{{ _('Reset hints I have seen') }}</td><td>{{ _('Here') }}</td><td>{{ _('Hints you have seen can show again.') }}</td></tr>
+                    <tr><td>{{ _('Hints for everyone') }}</td><td>{{ _('Administrator settings') }}</td><td>{{ _('Off wins over every choice above.') }}</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+        </section>
+
+        {% if my_tokens %}
+        <section role="tabpanel" id="profile-panel-api-tokens" aria-labelledby="tab-api-tokens" class="profile-panel" data-profile-panel="api-tokens" hidden>
+{# 4. API tokens (TOK-SELF-01): the partial draws nothing when `my_tokens` is None (switch off and no token of one's own,
+   or a person who may not create tokens). #}
+{% include 'partials/my_tokens.html' %}
+        </section>
+        {% endif %}
+
+        <section role="tabpanel" id="profile-panel-security" aria-labelledby="tab-security" class="profile-panel" data-profile-panel="security" hidden>
+{# 2. Sign-in and security. No password, e-mail or username field on our pages (sign-in is Keycloak's): the button
+   opens Keycloak's own account console. A new tab, because the console has no way back to this page and the person
+   keeps their place here. #}
+<div class="card mb-3" id="security" data-profile-security>
+    <div class="card-body preferences-body">
+        <h2 class="h6 fw-semibold d-flex align-items-center gap-2 mb-1">{{ icon('shield-check', size=16) }} {{ _('Sign-in and security') }}</h2>
+        <p class="small text-muted">{{ _('Your password, two-step verification and signed-in sessions are managed in your account console, not on this page.') }}</p>
+        {% if account_console_url %}
+        <a href="{{ account_console_url }}" class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-2" target="_blank" rel="noopener noreferrer" data-account-console-link>
+            {{ icon('external-link', size=14) }} {{ _('Change password, two-step verification and sessions') }}
+            <span class="visually-hidden">{{ _('(opens in a new tab)') }}</span>
+        </a>
+        {% else %}
+        <p class="small text-muted mb-0" data-account-console-unavailable>{{ _('The account console is not available on this installation.') }}</p>
+        {% endif %}
+        <p class="small text-muted mt-3 mb-0">{{ _("If you sign in through another provider, such as your organisation's directory (LDAP) or a single sign-on service, your password is managed there and cannot be changed in the account console.") }}</p>
+    </div>
+</div>
+        </section>
+    </div>
+</div>
+</div>
+{% endblock %}

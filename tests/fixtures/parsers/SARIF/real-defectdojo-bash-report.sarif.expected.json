@@ -1,0 +1,130 @@
+{
+  "parser": "SARIF",
+  "source": "DefectDojo unittests/scans/sarif/bash-report.sarif@8b12d80ae30904fed44f5a84ff71f28da14bebaf (BSD-3-Clause)",
+  "checked_by_hand": "ShellCheck: 27 results, 12 distinct rule/file/line places; all level note -> Low. file:// URIs kept as reported.",
+  "format_valid": true,
+  "scan_complete": true,
+  "count": 12,
+  "severities": {
+    "Low": 12
+  },
+  "findings": [
+    {
+      "unique_id_from_tool": "2076|file:///home/damien/dd/docker/setEnv.sh|134",
+      "title": "2076 (file:///home/damien/dd/docker/setEnv.sh:134)",
+      "severity": "Low",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "file:///home/damien/dd/docker/setEnv.sh",
+      "line": 134
+    },
+    {
+      "unique_id_from_tool": "2071|file:///home/damien/dd/docker/dojo-data.bash|4",
+      "title": "> is for string comparisons (file:///home/damien/dd/docker/dojo-data.bash:4)",
+      "severity": "Low",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "file:///home/damien/dd/docker/dojo-data.bash",
+      "line": 4
+    },
+    {
+      "unique_id_from_tool": "2072|file:///home/damien/dd/entrypoint_scripts/common/dojo-shared-resources.sh|143",
+      "title": "Decimals are not supported (file:///home/damien/dd/entrypoint_scripts/common/dojo-shared-resources.sh:143)",
+      "severity": "Low",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "file:///home/damien/dd/entrypoint_scripts/common/dojo-shared-resources.sh",
+      "line": 143
+    },
+    {
+      "unique_id_from_tool": "2077|file:///home/damien/dd/entrypoint_scripts/common/dojo-shared-resources.sh|410",
+      "title": "You need spaces around the comparison operator. (file:///home/damien/dd/entrypoint_scripts/common/dojo-shared-resources.sh:410)",
+      "severity": "Low",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "file:///home/damien/dd/entrypoint_scripts/common/dojo-shared-resources.sh",
+      "line": 410
+    },
+    {
+      "unique_id_from_tool": "2077|file:///home/damien/dd/entrypoint_scripts/common/dojo-shared-resources.sh|412",
+      "title": "You need spaces around the comparison operator. (file:///home/damien/dd/entrypoint_scripts/common/dojo-shared-resources.sh:412)",
+      "severity": "Low",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "file:///home/damien/dd/entrypoint_scripts/common/dojo-shared-resources.sh",
+      "line": 412
+    },
+    {
+      "unique_id_from_tool": "1035|file:///home/damien/dd/setup/scripts/common/dojo-shared-resources.sh|142",
+      "title": "You are missing a required space here. (file:///home/damien/dd/setup/scripts/common/dojo-shared-resources.sh:142)",
+      "severity": "Low",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "file:///home/damien/dd/setup/scripts/common/dojo-shared-resources.sh",
+      "line": 142
+    },
+    {
+      "unique_id_from_tool": "2072|file:///home/damien/dd/setup/scripts/common/dojo-shared-resources.sh|142",
+      "title": "Decimals are not supported (file:///home/damien/dd/setup/scripts/common/dojo-shared-resources.sh:142)",
+      "severity": "Low",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "file:///home/damien/dd/setup/scripts/common/dojo-shared-resources.sh",
+      "line": 142
+    },
+    {
+      "unique_id_from_tool": "2077|file:///home/damien/dd/setup/scripts/common/dojo-shared-resources.sh|458",
+      "title": "You need spaces around the comparison operator. (file:///home/damien/dd/setup/scripts/common/dojo-shared-resources.sh:458)",
+      "severity": "Low",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "file:///home/damien/dd/setup/scripts/common/dojo-shared-resources.sh",
+      "line": 458
+    },
+    {
+      "unique_id_from_tool": "2077|file:///home/damien/dd/setup/scripts/common/dojo-shared-resources.sh|460",
+      "title": "You need spaces around the comparison operator. (file:///home/damien/dd/setup/scripts/common/dojo-shared-resources.sh:460)",
+      "severity": "Low",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "file:///home/damien/dd/setup/scripts/common/dojo-shared-resources.sh",
+      "line": 460
+    },
+    {
+      "unique_id_from_tool": "1035|file:///home/damien/dd/entrypoint_scripts/common/dojo-shared-resources.sh|143",
+      "title": "You are missing a required space here. (file:///home/damien/dd/entrypoint_scripts/common/dojo-shared-resources.sh:143)",
+      "severity": "Low",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "file:///home/damien/dd/entrypoint_scripts/common/dojo-shared-resources.sh",
+      "line": 143
+    }
+  ],
+  "defectdojo": {
+    "test": "unittests/tools/test_sarif_parser.py::test_example_report_scanlift_bash",
+    "count": 27,
+    "notes": [
+      "12 vs 27: one rule reported twice on a line at different columns is one finding (organizer decision D9)."
+    ]
+  }
+}

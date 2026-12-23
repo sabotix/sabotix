@@ -1,0 +1,7 @@
+{% if setup_issues %}
+<div class="alert alert-warning" role="alert">
+    <strong>{{ _('Scans need configuration') }}</strong>
+    <ul class="mb-1">{% for issue in setup_issues %}<li>{{ issue }}</li>{% endfor %}</ul>
+    <div class="small">{{ _('These checks cover configuration only. Repository access, cluster permissions and runner connectivity must also be available.') }}</div>
+</div>
+{% endif %}

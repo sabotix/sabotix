@@ -1,0 +1,106 @@
+{# DAST-04: the pieces the Suggestions tab and the rule form's "Prefilled from a suggestion" band share. Imported
+   without context: `_`, `ngettext` and the filters are Jinja globals, so they work here. #}
+{% import 'partials/components.html' as ui %}
+{% from 'partials/icons.html' import icon %}
+
+{# The confidence of a suggestion's target, with its reason. `level` is high, medium or low. #}
+{% macro confidence(level, reason) %}
+{% set dots = {'high': 'var(--ok)', 'medium': 'var(--accent)', 'low': 'var(--ink-4)'} %}
+{# `high`/`low` alone are the severity-mix abbreviations in the catalogue; the confidence words carry a context. #}
+{% set labels = {'high': pgettext('match confidence', 'high'), 'medium': pgettext('match confidence', 'medium'), 'low': pgettext('match confidence', 'low')} %}
+<span class="d-inline-flex align-items-center gap-1.5 flex-wrap">
+  {{ ui.chip(labels[level], dot=dots[level]) }}
+  <span class="text-muted" style="font-size: 11.5px;">{{ reason }}</span>
+</span>
+{% endmacro %}
+
+{# One evidence line from the findings: how many, the most common deeper path, when last seen. #}
+{% macro evidence_findings(e) %}
+<div class="d-flex gap-1.5 align-items-start" style="font-size: 11.5px;">
+  {{ icon('eye', size=12, cls='text-muted flex-shrink-0 mt-0.5') }}
+  <span class="text-muted">
+    <span class="text-body">
+      {{ ngettext('%(num)s unrouted finding under this prefix', '%(num)s unrouted findings under this prefix', e.count) }}{% if e.below %}, {{ ngettext('%(num)s of them under', '%(num)s of them under', e.below.count) }} <span class="m">{{ e.below.path }}</span>{% endif %}
+    </span>
+    {% if e.seen %} <span class="m">{{ _('last seen %(date)s', date=e.seen|ldate('yMMMd')) }}</span>{% endif %}
+  </span>
+</div>
+{% endmacro %}
+
+{# Where a source row was loaded from: the file, the document and the line reference, the date (part 2). #}
+{% macro source_ref(e) %}
+<span class="m">{{ e.label }}{% if e.doc %} · {{ _('doc %(num)s', num=e.doc) }}{% endif %}{% if e.ref %} · {{ e.ref }}{% endif %}{% if e.loaded %} · {{ _('loaded %(date)s', date=e.loaded|ldate('yMMMd')) }}{% endif %}</span>
+{% endmacro %}
+
+{# One evidence line from a Kubernetes Ingress row: resource, namespace, the path and its type, the backend service. #}
+{% macro evidence_ingress(e) %}
+<div class="d-flex gap-1.5 align-items-start" style="font-size: 11.5px;">
+  {{ icon('network', size=12, cls='text-muted flex-shrink-0 mt-0.5') }}
+  <span class="text-muted">
+    <span class="text-body">
+      {% if e.namespace %}{% trans name=e.resource, ns=e.namespace %}Ingress <b>{{ name }}</b> (namespace {{ ns }}):{% endtrans %}{% else %}{% trans name=e.resource %}Ingress <b>{{ name }}</b>:{% endtrans %}{% endif %}
+      {% if e.path_type == 'tls' %}
+      {% trans host=e.host %}host <span class="m">{{ host }}</span> in tls[].hosts, without a rule of its own{% endtrans %}
+      {% else %}
+      <span class="m">{{ e.path or '/' }}</span> {{ e.path_type }}{% if e.cut_from %}, {% trans from=e.cut_from %}cut at the first metacharacter from <span class="m">{{ from }}</span>{% endtrans %}{% endif %}
+      {% if e.backend %}→ {% trans %}service{% endtrans %} <span class="m">{{ e.backend }}</span>{% if e.port %}, {% trans port=e.port %}port {{ port }}{% endtrans %}{% endif %}{% endif %}
+      {% endif %}
+    </span>
+    {{ source_ref(e) }}
+  </span>
+</div>
+{% endmacro %}
+
+{# One evidence line from a Gateway API HTTPRoute row. #}
+{% macro evidence_httproute(e) %}
+<div class="d-flex gap-1.5 align-items-start" style="font-size: 11.5px;">
+  {{ icon('network', size=12, cls='text-muted flex-shrink-0 mt-0.5') }}
+  <span class="text-muted">
+    <span class="text-body">
+      {% if e.namespace %}{% trans name=e.resource, ns=e.namespace %}HTTPRoute <b>{{ name }}</b> (namespace {{ ns }}):{% endtrans %}{% else %}{% trans name=e.resource %}HTTPRoute <b>{{ name }}</b>:{% endtrans %}{% endif %}
+      {{ e.path_type }} <span class="m">{{ e.path or '/' }}</span>{% if e.cut_from %}, {% trans from=e.cut_from %}cut at the first metacharacter from <span class="m">{{ from }}</span>{% endtrans %}{% endif %}
+      {% if e.backend %}{% trans backend=e.backend %}→ backendRefs <span class="m">{{ backend }}</span>{% endtrans %}{% if e.others %} ({{ _('also %(names)s, with a lower weight', names=e.others|join(', ')) }}){% endif %}{% endif %}
+    </span>
+    {{ source_ref(e) }}
+  </span>
+</div>
+{% endmacro %}
+
+{# One evidence line from an OpenAPI or Swagger document: the server, how many paths, their common prefix. #}
+{% macro evidence_openapi(e) %}
+<div class="d-flex gap-1.5 align-items-start" style="font-size: 11.5px;">
+  {{ icon('file-text', size=12, cls='text-muted flex-shrink-0 mt-0.5') }}
+  <span class="text-muted">
+    <span class="text-body">
+      {% if e.version == '2.0' %}{% trans title=e.title %}Swagger 2.0 <b>{{ title }}</b>:{% endtrans %}{% else %}{% trans version=e.version, title=e.title %}OpenAPI {{ version }} <b>{{ title }}</b>:{% endtrans %}{% endif %}
+      {% if e.relative %}
+      {% trans url=e.server_url %}server <span class="m">{{ url }}</span> is relative; attached to this host by the findings under it{% endtrans %};
+      {% else %}
+      <span class="m">{{ e.ref }}</span> = <span class="m">{{ e.server_url }}</span>;
+      {% endif %}
+      {{ ngettext('%(num)s path', '%(num)s paths', e.path_count or 0) }}{% if e.common_prefix %}, {% trans prefix=e.common_prefix %}all under <span class="m">{{ prefix }}</span>{% endtrans %}{% endif %}
+      {% if e.project %}· {% trans project=e.project %}from the repository of {{ project }}{% endtrans %}{% endif %}
+    </span>
+    {{ source_ref(e) }}
+  </span>
+</div>
+{% endmacro %}
+
+{# One evidence line, whatever its kind. #}
+{% macro evidence(e) %}
+{% if e.kind == 'ingress' %}{{ evidence_ingress(e) }}
+{% elif e.kind == 'httproute' %}{{ evidence_httproute(e) }}
+{% elif e.kind == 'openapi' %}{{ evidence_openapi(e) }}
+{% else %}{{ evidence_findings(e) }}{% endif %}
+{% endmacro %}
+
+{# The badges a row carries: dicts with a `code` (the tone) and a `text` (translated by the service). #}
+{% macro badges(items) %}
+{% if items %}
+{% set tones = {'sources agree': 'var(--ok)', 'regex shortened': 'var(--sev-medium)', 'conflict': 'var(--sev-high)',
+                'exact in source': 'var(--ink-4)', 'outside': 'var(--sev-medium)', 'name match': 'var(--accent)'} %}
+<div class="d-flex flex-wrap gap-1 mt-1">
+  {% for b in items %}{{ ui.chip(b.text, dot=tones.get(b.code, 'var(--ink-4)')) }}{% endfor %}
+</div>
+{% endif %}
+{% endmacro %}

@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% from 'partials/icons.html' import icon %}
+{% import 'partials/components.html' as ui %}
+
+{#- RUNNER-01 part 1.2: a runner token just made (create or reset). It is in this one response (`no-store`) and nowhere
+    else: not a flash, not the session, not a URL, not a log. The copy chip is wired by the delegated handler in
+    static/js/secops.js (the same one the API token page uses); the token is also a selectable text. -#}
+
+{% block title %}{{ _('Runner token') }} | {{ site_name }}{% endblock %}
+
+{% block content %}
+{{ ui.page_head(_('Runner token'), subtitle=_('Copy the token now: it is shown only once.')) }}
+<div class="card mb-3" data-token-issued>
+    <div class="card-body">
+        <div class="fw-semibold mb-2">
+            {% if reset %}{{ _('The token of %(name)s was reset. Copy the new one now: it is shown only once.', name=runner.name) }}
+            {% else %}{{ _('%(name)s was created. Copy its token now: it is shown only once.', name=runner.name) }}{% endif %}
+        </div>
+        <div class="d-flex align-items-start gap-2 mb-2">
+            <code class="user-select-all flex-grow-1 text-break" data-runner-token>{{ token }}</code>
+            <button type="button" class="chip copy-id m flex-shrink-0" data-copy="{{ token }}" aria-label="{{ _('Copy the token') }}">{{ icon('copy', size=11) }}<span>{{ _('Copy') }}</span></button>
+        </div>
+        {% if reset %}
+        <p class="small text-muted mb-1">{{ _('The old token stopped working the moment this one was made. Put the new one in the runner\'s configuration.') }}</p>
+        {% else %}
+        <p class="small text-muted mb-1">{{ _('Put it in the runner\'s configuration so the runner can contact this dashboard.') }}</p>
+        {% endif %}
+        <p class="small text-muted">{{ _('The dashboard keeps only a fingerprint of the token, so this page cannot show it again. If it is lost, reset the token.') }}</p>
+        <a class="btn btn-primary btn-sm" href="{{ url_for('scan_runners.list_runners') }}">{{ _('Back to the runners') }}</a>
+    </div>
+</div>
+{% endblock %}

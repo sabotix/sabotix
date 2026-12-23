@@ -1,0 +1,18 @@
+{
+  "name": "lock-universal-xml",
+  "file_format": "xml",
+  "findings_path": ".//issue",
+  "field_mappings": {
+    "title": "name",
+    "severity": "level",
+    "description": "details",
+    "component_name": "component/name",
+    "component_version": "component/version",
+    "file_path": "location/file",
+    "line": "location/line",
+    "cve": "cve",
+    "unique_id": "ref"
+  },
+  "severity_mapping": {"blocker": "Critical"},
+  "dedup_fields": ["title", "cve", "component_name", "component_version"]
+}

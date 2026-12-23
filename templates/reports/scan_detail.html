@@ -1,0 +1,397 @@
+{% extends "base.html" %}
+{% import 'partials/components.html' as ui %}
+{% from 'partials/icons.html' import icon %}
+{% from 'reports/_scan_report_status.html' import status_chip, schedule_origin, report_kind, frozen_scope_size, is_sealed %}
+
+{#- RPT-01 part 4: one scan report's page, the link in the ready/failed e-mail. While the report is queued or being
+    generated, initScanReportStatus (static/js/secops.js) asks the status URL and reloads the page when it changes. -#}
+
+{% block title %}{{ report.report_no }} · {{ _('Scan reports') }} · {{ site_name }}{% endblock %}
+
+{% block content %}
+{% set ready = report.status == 'ready' %}
+{#- RPT-02 part 3: a ready report whose file the retention job removed keeps its row, number and hashes, not the file. -#}
+{% set has_file = ready and not report.pruned_at %}
+{% set run = options.get('run') %}
+{#- RPT-08: a project report (every environment of a project) or a product report (every project of a Product). -#}
+{% set summary = report.kind in ('project', 'portfolio') %}
+{#- AUD-01 part 6: an audit evidence pack is a zip of files for a scope and a period, not one document of one run. -#}
+{% set is_pack = report.kind == 'evidence_pack' %}
+<div class="container-fluid py-4"
+     {% if unfinished %}data-scan-report-status-url="{{ url_for('reports.scan_report_status', report_id=report.id) }}" data-scan-report-status="{{ report.status }}" data-poll-ms="{{ poll_ms }}"{% endif %}>
+    <nav aria-label="{{ _('breadcrumb') }}" class="mb-2">
+        <ol class="breadcrumb mb-0 small">
+            <li class="breadcrumb-item"><a href="{{ url_for('reports.scan_reports') }}">{{ _('Scan reports') }}</a></li>
+            <li class="breadcrumb-item active" aria-current="page">{{ report.report_no }}</li>
+        </ol>
+    </nav>
+
+    {% set head_actions %}
+    {% if has_file %}
+    <a href="{{ url_for('reports.scan_report_download', report_id=report.id) }}" class="btn btn-primary btn-sm d-inline-flex align-items-center gap-1" data-scan-report-download>
+        {{ icon('download', size=14) }} {% if report.format == 'csv' %}{{ _('Download CSV') }}{% elif report.format == 'docx' %}{{ _('Download Word') }}{% elif is_pack %}{{ _('Download evidence pack') }}{% else %}{{ _('Download') }}{% endif %}
+    </a>
+    {#- RPT-02: only a PDF opens in the browser; a Word or a CSV file is downloaded. -#}
+    {% if report.format == 'pdf' %}
+    <a href="{{ url_for('reports.scan_report_preview', report_id=report.id) }}" target="_blank" rel="noopener" class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-1">
+        {{ icon('external-link', size=14) }} {{ _('Open in browser') }}
+    </a>
+    {% endif %}
+    {% endif %}
+    {#- RPT-06 part 4: a ready environment report is the baseline of a comparison (same K1 rule on the form). -#}
+    {% if ready and report.kind == 'environment' and can_regenerate %}
+    <a href="{{ url_for('reports.scan_report_delta_new', project_id=report.project_id, environment_id=report.environment_id, baseline='report:' ~ report.id) }}" class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-1" data-scan-delta-from-report>
+        {{ icon('history', size=14) }} {{ _('Compare with a later run') }}
+    </a>
+    {% endif %}
+    {% endset %}
+    {% set pack_subtitle = _('Audit evidence pack') ~ (' · ' ~ pack_period[0] ~ ' – ' ~ pack_period[1] if pack_period and pack_period[0] and pack_period[1] else '') %}
+    {#- The names in the subtitle come from CI uploads, so they are escaped here (`|e`); page_head keeps Markup as it is and escapes a plain string. -#}
+    {{ ui.page_head(
+        report.report_no,
+        subtitle=(pack_subtitle if is_pack else ((report.portfolio.name if report.portfolio else '—') if report.kind == 'portfolio' else (report.project.name if report.project else '')) ~ (' › ' ~ (report.environment.name if report.environment else '') if not summary else ''))|e,
+        actions=head_actions
+    ) }}
+
+    {% if report.status == 'queued' and report.origin == 'scheduled' %}
+    {{ ui.status_band(_("Queued. The report is made in the background, usually within a few minutes, and the schedule's recipients get an e-mail when it is ready."), tone='info', kind='scan-report') }}
+    {% elif report.status == 'queued' %}
+    {{ ui.status_band(_('Queued. The report is made in the background, usually within a few minutes, and you get an e-mail when it is ready.'), tone='info', kind='scan-report') }}
+    {% elif report.status == 'running' %}
+    {{ ui.status_band(_('The report is being generated. This page refreshes when it is ready.'), tone='info', kind='scan-report') }}
+    {% elif report.status == 'failed' %}
+    {{ ui.status_band(_('The report could not be generated.'), detail=report.error|i18n_text(report.error_i18n) if report.error else None, kind='scan-report') }}
+    {% elif report.status == 'unchanged' %}
+    {#- RPT-04: no PDF of its own; the previous ready report of the same schedule (`scan_report_jobs.previous_ready`,
+        the one its e-mail linked) still holds. -#}
+    {% if previous_report and previous_report.pruned_at %}
+    {#- RPT-02 part 3: the report that held then has lost its file since; the next scheduled run draws a new PDF. -#}
+    {{ ui.status_band(_('Nothing had changed since the last scheduled report, so no new PDF was made. The file of that report has since been removed under the retention policy; the next scheduled run makes a new one.'), tone='info', detail=_('Report then current: %(report_no)s', report_no=previous_report.report_no), href=url_for('reports.scan_report_detail', report_id=previous_report.id), link_label=_('Open that report'), kind='scan-report-unchanged-removed') }}
+    {% elif previous_report %}
+    {{ ui.status_band(_('Nothing has changed since the last scheduled report, so no new PDF was made. That report is still current.'), tone='info', detail=_('Current report: %(report_no)s', report_no=previous_report.report_no), href=url_for('reports.scan_report_detail', report_id=previous_report.id), link_label=_('Open the current report'), kind='scan-report-unchanged') }}
+    {% else %}
+    {{ ui.status_band(_('Nothing has changed since the last scheduled report, so no new PDF was made. That report is still current.'), tone='info', kind='scan-report-unchanged') }}
+    {% endif %}
+    {% endif %}
+    {% if ready and report.pruned_at %}
+    {{ ui.status_band(_('The report file was removed after the retention period.'), tone='info', detail=removed_sentence, href=url_for('reports.scan_report_verify'), link_label=_('Verify a report'), kind='scan-report-removed') }}
+    {% endif %}
+    {% if runs_without_metadata %}
+    {{ ui.status_band(_('Scan details were not recorded for imports made before this version.'), detail=_('The report shows "Not recorded" for the scanner version, rule packs, files scanned and similar details of those runs. The findings themselves are complete.'), tone='info', kind='scan-report-no-metadata') }}
+    {% endif %}
+    {% if unfinished %}
+    <p class="text-muted small" data-scan-report-refresh hidden>{{ _('The status could not be refreshed. Reload the page to see it.') }}</p>
+    {% endif %}
+
+    <div class="row g-3">
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-header bg-white py-3 border-0 d-flex justify-content-between align-items-center">
+                    <h2 class="card-title mb-0" style="font-size: 13.5px; font-weight: 600;">{{ _('Document control') }}</h2>
+                    {{ status_chip(report.status) }}
+                </div>
+                <div class="card-body pt-0">
+                    <dl class="row small mb-0">
+                        <dt class="col-sm-5 text-muted fw-normal">{{ _('Report number') }}</dt>
+                        <dd class="col-sm-7 m">{{ report.report_no }}</dd>
+                        <dt class="col-sm-5 text-muted fw-normal">{{ _('Revision') }}</dt>
+                        <dd class="col-sm-7 m">{{ report.revision }}</dd>
+                        <dt class="col-sm-5 text-muted fw-normal">{{ _('Format') }}</dt>
+                        <dd class="col-sm-7" data-scan-report-format>{{ report.format|enum_label('generated_report_format') }}</dd>
+                        <dt class="col-sm-5 text-muted fw-normal">{{ _('Requested by') }}</dt>
+                        <dd class="col-sm-7">
+                            {%- if report.origin == 'scheduled' -%}
+                            {{ schedule_origin(report, report_schedules or {}) }}
+                            {%- if report.requested_by %}<span class="text-muted d-block">{{ report.requested_by.name or report.requested_by.email }}</span>{% endif -%}
+                            {%- else -%}
+                            {{ (report.requested_by.name or report.requested_by.email) if report.requested_by else _('Unknown') }}
+                            {%- endif -%}
+                        </dd>
+                        <dt class="col-sm-5 text-muted fw-normal">{{ _('Requested') }}</dt>
+                        <dd class="col-sm-7 m">{{ report.requested_at|utc_to_ist|ldate('yMMMdHm') if report.requested_at else '—' }}</dd>
+                        <dt class="col-sm-5 text-muted fw-normal">{{ _('Generated') }}</dt>
+                        <dd class="col-sm-7 m">{{ report.generated_at|utc_to_ist|ldate('yMMMdHm') if report.generated_at else '—' }}</dd>
+                        <dt class="col-sm-5 text-muted fw-normal">{{ _('Language') }}</dt>
+                        <dd class="col-sm-7">{{ languages.get(report.language, report.language) }}</dd>
+                        {% if not is_pack %}
+                        <dt class="col-sm-5 text-muted fw-normal">{{ _('Classification label') }}</dt>
+                        <dd class="col-sm-7">{{ report.classification or _('Confidential') }}</dd>
+                        {% endif %}
+                        {% if report.prepared_for %}
+                        <dt class="col-sm-5 text-muted fw-normal">{{ _('Prepared for') }}</dt>
+                        <dd class="col-sm-7">{{ report.prepared_for }}</dd>
+                        {% endif %}
+                        {% if report.title %}
+                        <dt class="col-sm-5 text-muted fw-normal">{{ _('Title') }}</dt>
+                        <dd class="col-sm-7">{{ report.title }}</dd>
+                        {% endif %}
+                        <dt class="col-sm-5 text-muted fw-normal">{{ _('Size') }}</dt>
+                        <dd class="col-sm-7 m">{{ report.size_bytes|filesizeformat if report.size_bytes else '—' }}{% if report.pruned_at %} <span class="text-muted" data-scan-report-pruned>· {{ _('file removed') }}</span>{% endif %}</dd>
+                        <dt class="col-sm-5 text-muted fw-normal">{{ _('File SHA-256') }}</dt>
+                        <dd class="col-sm-7 m text-break" data-scan-report-sha256>{{ report.pdf_sha256 or '—' }}</dd>
+                        <dt class="col-sm-5 text-muted fw-normal">{{ _('Data snapshot SHA-256') }}</dt>
+                        <dd class="col-sm-7 m text-break">{{ report.snapshot_sha256 or '—' }}</dd>
+                        {#- RPT-03: the electronic seal of the PDF, as written with the file (never the key). -#}
+                        {% set seal = report.signature_info if is_sealed(report) else none %}
+                        {% if seal %}
+                        <dt class="col-sm-5 text-muted fw-normal">{{ _('Electronic seal') }}</dt>
+                        <dd class="col-sm-7" data-scan-report-seal="{{ seal.level }}">{{ ui.chip(_('Sealed'), icon_name='shield-check') }} {{ _('PAdES %(level)s', level=seal.level) }}{% if is_pack %} · <span class="m">{{ seal.file }}</span>{% endif %}</dd>
+                        <dt class="col-sm-5 text-muted fw-normal">{{ _('Signer') }}</dt>
+                        <dd class="col-sm-7">{{ seal.subject_cn }}</dd>
+                        <dt class="col-sm-5 text-muted fw-normal">{{ _('Serial number') }}</dt>
+                        <dd class="col-sm-7 m text-break">{{ seal.serial }}</dd>
+                        <dt class="col-sm-5 text-muted fw-normal">{{ _('Certificate fingerprint (SHA-256)') }}</dt>
+                        <dd class="col-sm-7 m text-break">{{ seal.fingerprint_sha256 }}</dd>
+                        <dt class="col-sm-5 text-muted fw-normal">{{ _('Sealed at') }}</dt>
+                        <dd class="col-sm-7 m">{{ seal.signed_at[:16]|replace('T', ' ') }} UTC</dd>
+                        <dt class="col-sm-5 text-muted fw-normal">{{ _('Time stamp') }}</dt>
+                        <dd class="col-sm-7" data-scan-report-tsa="{{ seal.tsa }}">{% if seal.tsa == 'ok' %}{{ _('From %(host)s', host=seal.tsa_host) }}{% elif seal.tsa and seal.tsa.startswith('failed') %}<span class="text-warning">{{ _('Could not be obtained from %(host)s (%(reason)s): sealed without a time stamp.', host=seal.tsa_host or '—', reason=tsa_reason(seal.tsa)) }}</span>{% else %}{{ _('None') }}{% endif %}</dd>
+                        {% elif is_pack and ready and not report.pruned_at %}
+                        {#- AUD-01 part 6: the zip is never sealed; only its manifest.pdf can be. -#}
+                        <dt class="col-sm-5 text-muted fw-normal">{{ _('Electronic seal') }}</dt>
+                        <dd class="col-sm-7 text-muted" data-scan-report-seal="none">{{ _('The manifest is not sealed (no signing certificate was set when this pack was made). The SHA-256 of the zip is on record and the verification page checks it.') }}</dd>
+                        {% elif report.format == 'pdf' and ready and signing_on %}
+                        <dt class="col-sm-5 text-muted fw-normal">{{ _('Electronic seal') }}</dt>
+                        <dd class="col-sm-7 text-muted" data-scan-report-seal="none">{{ _('Not sealed (sealing was turned on after this report was made). Generate it again for a sealed copy.') }}</dd>
+                        {% endif %}
+                    </dl>
+                    {% if ready %}
+                    <p class="text-muted small mt-3 mb-0">
+                        {{ _('Whoever holds the file can check it on the verification page with the report number and the file.') }}
+                        <a href="{{ url_for('reports.scan_report_verify') }}">{{ _('Verify a report') }}</a>
+                    </p>
+                    {% if is_pack %}
+                    {#- AUD-01 part 6: what the seal covers and what the pack carries about people. -#}
+                    <p class="text-muted small mt-2 mb-0" data-scan-report-pack-note>
+                        {{ _('Only manifest.pdf in the pack is sealed; the zip itself is not, so check a copy by its SHA-256 here. The seal is an electronic seal of your organisation, not a qualified electronic seal. The pack names people with their role (requesters, approvers, deciders, actors in the audit log) and carries no e-mail address, IP address or identity number.') }}
+                    </p>
+                    {% elif report.format == 'csv' %}
+                    {#- RPT-02: a CSV is the findings only; its integrity is the file hash, and a spreadsheet that saves it changes the file. -#}
+                    <p class="text-muted small mt-2 mb-0" data-scan-report-csv-note>
+                        {{ _('A CSV file is checked as it was issued: opening it in a spreadsheet and saving it changes the file, and it no longer matches. With the finding details section on, a CSV file carries the text of every finding, so its data snapshot differs from the one of a PDF made from the same scope.') }}
+                    </p>
+                    {% elif report.format == 'docx' %}
+                    {#- RPT-02 part 2: a Word file is an editable copy; saving it in Word changes the file. -#}
+                    <p class="text-muted small mt-2 mb-0" data-scan-report-docx-note>
+                        {{ _('A Word file is checked as it was issued: opening it in Word and saving it changes the file, and it no longer matches.') }}
+                    </p>
+                    {% endif %}
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-6">
+            {% if report.kind == 'delta' %}
+            {% include 'reports/_scan_delta_scope.html' %}
+            {% else %}
+            <div class="card border-0 shadow-sm mb-3">
+                <div class="card-header bg-white py-3 border-0">
+                    <h2 class="card-title mb-0" style="font-size: 13.5px; font-weight: 600;">{{ _('Scope') }}</h2>
+                </div>
+                <div class="card-body pt-0">
+                    {% if is_pack %}
+                    <dl class="row small mb-0" data-scan-report-pack-scope>
+                        <dt class="col-sm-5 text-muted fw-normal">{{ _('Report type') }}</dt>
+                        <dd class="col-sm-7">{{ report_kind(report) }}</dd>
+                        <dt class="col-sm-5 text-muted fw-normal">{{ _('Period') }}</dt>
+                        <dd class="col-sm-7 m">{% if pack_period and pack_period[0] and pack_period[1] %}{{ pack_period[0] }} – {{ pack_period[1] }} <span class="text-muted">· {{ _('UTC days, both ends included') }}</span>{% else %}—{% endif %}</dd>
+                        {% if report.product_type_id %}
+                        <dt class="col-sm-5 text-muted fw-normal">{{ _('Product') }}</dt>
+                        <dd class="col-sm-7">{% if report.portfolio %}<a href="{{ url_for('dashboard.product_detail', product_type_id=report.product_type_id) }}">{{ report.portfolio.name }}</a>{% else %}—{% endif %}</dd>
+                        {% endif %}
+                        <dt class="col-sm-5 text-muted fw-normal">{{ _('Covers') }}</dt>
+                        <dd class="col-sm-7" data-scan-report-scope-size>{{ frozen_scope_size(report) }}</dd>
+                    </dl>
+                    {% else %}
+                    <dl class="row small mb-0">
+                        {% if summary %}
+                        <dt class="col-sm-5 text-muted fw-normal">{{ _('Report type') }}</dt>
+                        <dd class="col-sm-7">{{ report_kind(report) }}</dd>
+                        {% endif %}
+                        {% if report.kind == 'portfolio' %}
+                        <dt class="col-sm-5 text-muted fw-normal">{{ _('Product') }}</dt>
+                        <dd class="col-sm-7">{% if report.portfolio %}<a href="{{ url_for('dashboard.product_detail', product_type_id=report.product_type_id) }}">{{ report.portfolio.name }}</a>{% else %}—{% endif %}</dd>
+                        {% else %}
+                        <dt class="col-sm-5 text-muted fw-normal">{{ _('Project') }}</dt>
+                        <dd class="col-sm-7">{% if report.project_id %}<a href="{{ url_for('projects.project_page', project_id=report.project_id) }}">{{ report.project.name if report.project else report.project_id }}</a>{% else %}—{% endif %}</dd>
+                        {% endif %}
+                        {% if summary %}
+                        <dt class="col-sm-5 text-muted fw-normal">{{ _('Covers') }}</dt>
+                        <dd class="col-sm-7" data-scan-report-scope-size>{{ frozen_scope_size(report) }}</dd>
+                        <dt class="col-sm-5 text-muted fw-normal">{{ _('Environment type') }}</dt>
+                        <dd class="col-sm-7">{% if options.get('environment_type') == 'ci_cd' %}{{ _('CI/CD') }}{% elif options.get('environment_type') == 'pentest' %}{{ _('Pentest') }}{% else %}{{ _('All environments') }}{% endif %}</dd>
+                        {% else %}
+                        <dt class="col-sm-5 text-muted fw-normal">{{ _('Environment') }}</dt>
+                        <dd class="col-sm-7">{{ report.environment.name if report.environment else '—' }}</dd>
+                        <dt class="col-sm-5 text-muted fw-normal">{{ _('Scanner') }}</dt>
+                        <dd class="col-sm-7">{{ report.scan_tool.name if report.scan_tool else _('All scanners') }}</dd>
+                        {% endif %}
+                        <dt class="col-sm-5 text-muted fw-normal">{{ _('Scan run') }}</dt>
+                        <dd class="col-sm-7">
+                            {% if run == 'import' %}{{ _('Run #%(id)s', id=options.get('test_import_id') or '—') }}
+                            {% elif run == 'current' %}{{ _('Current state of the environment') }}
+                            {% else %}{{ _('Latest run of each scanner') }}{% endif %}
+                        </dd>
+                        <dt class="col-sm-5 text-muted fw-normal">{{ _('Findings to include') }}</dt>
+                        <dd class="col-sm-7">{% for state in options.get('states') or [] %}{{ state|enum_label('finding_state') }}{% if not loop.last %}, {% endif %}{% endfor %}</dd>
+                        <dt class="col-sm-5 text-muted fw-normal">{{ _('Minimum severity') }}</dt>
+                        <dd class="col-sm-7">{{ (options.get('min_severity') or 'Low')|enum_label('severity') }}</dd>
+                        {% if not summary %}
+                        <dt class="col-sm-5 text-muted fw-normal">{{ _('Group findings by') }}</dt>
+                        <dd class="col-sm-7">{{ _('OWASP Top 10 2025 category') if options.get('group_by') == 'owasp2025' else _('Severity') }}</dd>
+                        {% endif %}
+                        <dt class="col-sm-5 text-muted fw-normal">{{ _('Finding details section') }}</dt>
+                        <dd class="col-sm-7">{{ _('Yes') if options.get('detail', True) else _('No') }}</dd>
+                        {% if not summary %}
+                        <dt class="col-sm-5 text-muted fw-normal">{{ _('Appendix: command line and warnings') }}</dt>
+                        <dd class="col-sm-7">{{ _('Yes') if options.get('appendix_b') else _('No') }}</dd>
+                        <dt class="col-sm-5 text-muted fw-normal">{{ _('Appendix: compliance mapping (PCI DSS v4.0.1, ISO/IEC 27001:2022)') }}</dt>
+                        <dd class="col-sm-7">{{ _('Yes') if options.get('compliance') else _('No') }}{% if options.get('compliance') and options.get('regulatory_context') %} · {{ _('with the regulatory context for Türkiye') }}{% endif %}</dd>
+                        {% endif %}
+                    </dl>
+                    {% endif %}
+                    {% if scope_rows %}
+                    {#- RPT-08: what the request froze; the PDF covers exactly these environments. -#}
+                    <div class="u text-muted mt-3 mb-1">{{ _('Covered environments, as requested') }}</div>
+                    <ul class="list-unstyled small mb-0" data-scan-report-scope>
+                        {% for row in scope_rows %}
+                        {% if row.project %}
+                        <li><span class="fw-semibold">{{ row.project }}</span>{% if row.environments %} › {{ row.environments|join(', ') }}{% else %} <span class="text-muted">· {{ _('no environment of this type') }}</span>{% endif %}</li>
+                        {% else %}
+                        <li class="text-muted">{{ ngettext('%(num)d environment was deleted or moved since the request.', '%(num)d environments were deleted or moved since the request.', row.removed) }}</li>
+                        {% endif %}
+                        {% endfor %}
+                    </ul>
+                    {% endif %}
+                </div>
+            </div>
+            {% endif %}
+
+            {% if is_pack and pack_files %}
+            {#- AUD-01 part 6: the zip's files as its manifest lists them (kept when the retention job removes the zip). -#}
+            <div class="card border-0 shadow-sm mb-3" data-scan-report-pack-files>
+                <div class="card-header bg-white py-3 border-0 d-flex justify-content-between align-items-center">
+                    <h2 class="card-title mb-0" style="font-size: 13.5px; font-weight: 600;">{{ _('Files in the pack') }}</h2>
+                    <span class="text-muted small">{{ ngettext('%(num)d file', '%(num)d files', pack_files|length) }}</span>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle mb-0 small">
+                        <thead>
+                            <tr class="u" style="font-size: 10px; background: var(--sunken);">
+                                <th scope="col" class="ps-3 py-2">{{ _('File') }}</th>
+                                <th scope="col" class="py-2 text-end">{{ _('Size') }}</th>
+                                <th scope="col" class="pe-3 py-2">{{ _('SHA-256') }}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for f in pack_files %}
+                            <tr data-scan-report-pack-file="{{ f.name }}">
+                                <td class="ps-3 m text-break">{{ f.name }}{% if f.name == 'manifest.pdf' and is_sealed(report) %} {{ ui.chip(_('Sealed'), icon_name='shield-check') }}{% endif %}</td>
+                                <td class="m text-end text-nowrap">{{ f.size|filesizeformat if f.size else '—' }}</td>
+                                <td class="pe-3 m text-break" style="font-size: 10.5px;">{{ f.sha256 or '—' }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                <div class="card-body pt-2">
+                    <p class="text-muted small mb-0">{{ _('manifest.json lists every other file with its size and SHA-256; manifest.pdf carries the SHA-256 of manifest.json, which is why neither lists its own.') }}</p>
+                </div>
+            </div>
+            {% endif %}
+
+            <div class="card border-0 shadow-sm mb-3">
+                <div class="card-header bg-white py-3 border-0">
+                    <h2 class="card-title mb-0" style="font-size: 13.5px; font-weight: 600;">{{ _('Processing') }}</h2>
+                </div>
+                <div class="card-body pt-0">
+                    <dl class="row small mb-0">
+                        <dt class="col-sm-5 text-muted fw-normal">{{ _('Attempts') }}</dt>
+                        <dd class="col-sm-7 m">{{ report.attempts }} / {{ max_attempts }}</dd>
+                        <dt class="col-sm-5 text-muted fw-normal">{{ _('Finished') }}</dt>
+                        <dd class="col-sm-7 m">{{ report.finished_at|utc_to_ist|ldate('yMMMdHm') if report.finished_at else '—' }}</dd>
+                        <dt class="col-sm-5 text-muted fw-normal">{{ _('E-mail') }}</dt>
+                        <dd class="col-sm-7">
+                            {% if report.notified_at %}{{ _('Sent %(when)s', when=report.notified_at|utc_to_ist|ldate('yMMMdHm')) }}
+                            {% elif report.notify_error %}<span class="text-danger">{{ _('Not sent: the report page has the result.') }}</span>
+                            {% elif unfinished %}{{ _('Sent when the report is finished') }}
+                            {% else %}—{% endif %}
+                        </dd>
+                        {% if report.origin == 'scheduled' %}
+                        {#- RPT-04: the addresses the e-mail went to, kept on the report when it was sent (evidence). -#}
+                        <dt class="col-sm-5 text-muted fw-normal">{{ _('Recipients') }}</dt>
+                        <dd class="col-sm-7" data-scan-report-recipients>
+                            {%- if report.recipients -%}
+                            <ul class="list-unstyled mb-0">{% for address in report.recipients %}<li class="text-break">{{ address }}</li>{% endfor %}</ul>
+                            {%- else -%}—{%- endif -%}
+                        </dd>
+                        {% endif %}
+                    </dl>
+                </div>
+            </div>
+
+            {% if is_pack and not unfinished %}
+            {#- AUD-01 part 6: a pack is not regenerated from its own choices (its scope is frozen and its form lists what
+                you may request now); the form starts from today's period. -#}
+            <div class="card border-0 shadow-sm" data-scan-report-pack-again>
+                <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <span class="text-muted small">{{ _("A new pack is made from today's data for the scope and period you choose.") }}</span>
+                    <a href="{{ url_for('reports.scan_evidence_pack_new') }}" class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-1">
+                        {{ icon('archive', size=14) }} {{ _('New evidence pack') }}
+                    </a>
+                </div>
+            </div>
+            {% elif can_regenerate and summary %}
+            {#- RPT-08: the same choices for the same root; the scope is read again (an environment added since is in). -#}
+            <form method="POST" action="{{ url_for('reports.scan_project_report_create', project_id=report.project_id) if report.kind == 'project' else url_for('reports.scan_portfolio_report_create', product_type_id=report.product_type_id) }}" class="card border-0 shadow-sm" data-scan-report-regenerate="{{ report.kind }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="format" value="{{ report.format or 'pdf' }}">
+                <input type="hidden" name="environment_type" value="{{ options.get('environment_type') or 'all' }}">
+                <input type="hidden" name="run" value="{{ 'current' if run == 'current' else 'latest' }}">
+                {% for state in options.get('states') or [] %}<input type="hidden" name="states" value="{{ state }}">{% endfor %}
+                <input type="hidden" name="min_severity" value="{{ options.get('min_severity') or 'Medium' }}">
+                {% if options.get('detail') %}<input type="hidden" name="detail" value="1">{% endif %}
+                <input type="hidden" name="language" value="{{ report.language }}">
+                <input type="hidden" name="classification" value="{{ report.classification or '' }}">
+                <input type="hidden" name="prepared_for" value="{{ report.prepared_for or '' }}">
+                <input type="hidden" name="title" value="{{ report.title or '' }}">
+                <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <span class="text-muted small">{{ _("The same choices on today's data give a new revision; this one stays as it is.") }}</span>
+                    <button type="submit" class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-1">
+                        {{ icon('refresh-cw', size=14) }} {{ _('Generate again') }}
+                    </button>
+                </div>
+            </form>
+            {% elif can_regenerate and report.kind == 'delta' %}
+            {% include 'reports/_scan_delta_regenerate.html' %}
+            {% elif can_regenerate %}
+            <form method="POST" action="{{ url_for('reports.scan_report_create', project_id=report.project_id) }}" class="card border-0 shadow-sm" data-scan-report-regenerate>
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="environment_id" value="{{ report.environment_id }}">
+                <input type="hidden" name="format" value="{{ report.format or 'pdf' }}">
+                <input type="hidden" name="scan_tool_id" value="{{ report.scan_tool_id or '' }}">
+                <input type="hidden" name="run" value="{{ ('import:' ~ report.test_import_id) if run == 'import' and report.test_import_id else (run or 'latest') }}">
+                {% for state in options.get('states') or [] %}<input type="hidden" name="states" value="{{ state }}">{% endfor %}
+                <input type="hidden" name="min_severity" value="{{ options.get('min_severity') or 'Low' }}">
+                {% if options.get('detail', True) %}<input type="hidden" name="detail" value="1">{% endif %}
+                {% if options.get('appendix_b') %}<input type="hidden" name="appendix_b" value="1">{% endif %}
+                {% if options.get('compliance') %}<input type="hidden" name="compliance" value="1">{% endif %}
+                {% if options.get('compliance') and options.get('regulatory_context') %}<input type="hidden" name="regulatory_context" value="1">{% endif %}
+                <input type="hidden" name="group_by" value="{{ options.get('group_by') or 'severity' }}">
+                <input type="hidden" name="language" value="{{ report.language }}">
+                <input type="hidden" name="classification" value="{{ report.classification or '' }}">
+                <input type="hidden" name="prepared_for" value="{{ report.prepared_for or '' }}">
+                <input type="hidden" name="title" value="{{ report.title or '' }}">
+                <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <span class="text-muted small">{{ _("The same choices on today's data give a new revision; this one stays as it is.") }}</span>
+                    <button type="submit" class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-1">
+                        {{ icon('refresh-cw', size=14) }} {{ _('Generate again') }}
+                    </button>
+                </div>
+            </form>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

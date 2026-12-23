@@ -1,0 +1,12 @@
+# The public demo: the single-node tunnel installation plus the nightly reset (deploy/demo/README.md).
+image:
+  repository: registry.example.com/dashboard
+config:
+  dashboardUrl: https://demo.example.com
+  keycloak:
+    url: https://auth.example.com
+demo:
+  enabled: true
+  database: dashboard
+  sharedAccount: visitor@example.com
+  existingSecret: demo-visitor

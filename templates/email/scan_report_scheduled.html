@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+{#- RPT-04: the e-mail of a scheduled scan report, to the schedule's recipients (ready, unchanged) or its creator
+    (failed). Like RPT-01's notice (K3): a link to a report page only, no PDF, no finding, no count of findings.
+    Outside the design system (e-mail templates are self-contained). -#}
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; color: #333333; line-height: 1.6; margin: 0; padding: 20px; }
+        .container { max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #eeeeee; border-radius: 8px; }
+        .header { padding: 15px; border-radius: 8px 8px 0 0; background: {% if kind == 'failed' %}#f8d7da{% elif kind == 'unchanged' %}#e2e3e5{% else %}#d1e7dd{% endif %}; border-bottom: 3px solid {% if kind == 'failed' %}#b02a37{% elif kind == 'unchanged' %}#6c757d{% else %}#198754{% endif %}; }
+        .header h2 { margin: 0; color: {% if kind == 'failed' %}#842029{% elif kind == 'unchanged' %}#41464b{% else %}#0f5132{% endif %}; }
+        .detail-table { width: 100%; margin: 20px 0; border-collapse: collapse; }
+        .detail-table td { padding: 8px 12px; border-bottom: 1px solid #eeeeee; vertical-align: top; }
+        .detail-table td:first-child { font-weight: bold; color: #666666; width: 160px; }
+        .reason { background: #f8f9fa; border-left: 4px solid #b02a37; padding: 12px 15px; margin: 20px 0; }
+        .btn { display: inline-block; background: #0d6efd; color: #ffffff; padding: 10px 20px; text-decoration: none; border-radius: 4px; font-weight: bold; margin-top: 10px; }
+        .footer { margin-top: 30px; font-size: 0.85em; color: #666666; border-top: 1px solid #eeeeee; padding-top: 15px; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        {% if kind == 'ready' %}
+        <h2>{% trans report_no=report.report_no %}Scheduled scan report {{ report_no }} is ready{% endtrans %}</h2>
+        {% elif kind == 'unchanged' %}
+        <h2>{{ _('No change since the last scheduled scan report') }}</h2>
+        {% else %}
+        <h2>{% trans report_no=report.report_no %}Scheduled scan report {{ report_no }} could not be generated{% endtrans %}</h2>
+        {% endif %}
+    </div>
+
+    {% if kind == 'ready' %}
+    <p>{{ _('A new report of this schedule has been generated. Open its page to download the report file; it is not attached to this e-mail.') }}</p>
+    {% elif kind == 'unchanged' %}
+        {% if previous %}
+    <p>{% trans previous_no=previous.report_no, when=(previous.generated_at or previous.requested_at)|ldate %}Nothing has changed since the last scheduled report, {{ previous_no }} of {{ when }}, so no new PDF was made. That report is still current.{% endtrans %}</p>
+        {% else %}
+    <p>{{ _('Nothing has changed since the last scheduled report, so no new PDF was made. That report is still current.') }}</p>
+        {% endif %}
+    {% else %}
+    <p>{{ _('The report of this schedule could not be generated. Its page shows what happened. Only you, as the person who set up the schedule, receive this e-mail.') }}</p>
+    {% endif %}
+
+    {% set project = report.project %}
+    {% set portfolio = project.product if project else None %}
+    <table class="detail-table">
+        <tr><td>{{ _('Report number') }}</td><td>{{ report.report_no }}</td></tr>
+        {% if kind == 'unchanged' and previous %}
+        <tr><td>{{ _('Current report') }}</td><td>{{ previous.report_no }}</td></tr>
+        {% endif %}
+        <tr><td>{{ _('Scope') }}</td><td>{{ portfolio.name if portfolio else '—' }} › {{ project.name if project else '—' }} › {{ report.environment.name if report.environment else '—' }}</td></tr>
+        <tr><td>{{ _('Scanner') }}</td><td>{{ report.scan_tool.name if report.scan_tool else _('All scanners') }}</td></tr>
+        <tr><td>{{ _('Run') }}</td><td>
+            {%- if (report.options or {}).get('run') == 'current' -%}
+                {{ _("The environment's current state") }}
+            {%- else -%}
+                {{ _('The latest run of each scanner') }}
+            {%- endif -%}
+        </td></tr>
+        {% if schedule_text %}
+        <tr><td>{{ _('Schedule') }}</td><td>{{ schedule_text }}</td></tr>
+        {% endif %}
+    </table>
+
+    {% if kind == 'failed' and report.error %}
+    <div class="reason"><strong>{{ _('Reason') }}:</strong> {{ report.error|i18n_text(report.error_i18n) }}</div>
+    {% endif %}
+
+    {% if kind == 'unchanged' and previous_url %}
+    <a class="btn" href="{{ previous_url }}">{{ _('Open the current report') }}</a>
+    {% else %}
+    <a class="btn" href="{{ report_url }}">{{ _('Open the report page') }}</a>
+    {% endif %}
+
+    <div class="footer">
+        {% if kind == 'failed' %}
+        {% trans site=site_name %}You receive this because you set up this report schedule. This is an automated message from {{ site }}.{% endtrans %}
+        {% else %}
+        {% trans site=site_name %}You receive this because you own this project or set up this report schedule. You can turn report e-mails off in your notification preferences. This is an automated message from {{ site }}.{% endtrans %}
+        {% endif %}
+    </div>
+</div>
+</body>
+</html>

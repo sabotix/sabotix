@@ -1,0 +1,136 @@
+{
+  "source": "https://github.com/DefectDojo/django-DefectDojo/blob/8b12d80ae30904fed44f5a84ff71f28da14bebaf/unittests/scans/nuclei/many_findings.json",
+  "license": "BSD-3-Clause (DefectDojo)",
+  "retrieved": "2026-09-29",
+  "checked": "Count and severity distribution re-derived from the raw report by a separate reader that does not use services/parsers (the tool's own severity field: riskcode, severity attribute, CVSS score, ...), and the values DefectDojo's unit test asserts for this file compared field by field. 2026-09-29, ea.",
+  "defectdojo": {
+    "test": "https://github.com/DefectDojo/django-DefectDojo/blob/8b12d80ae30904fed44f5a84ff71f28da14bebaf/unittests/tools/test_nuclei_parser.py",
+    "count": 16,
+    "notes": [
+      "18 against 16: DefectDojo merges on template + matcher + host, so tech-detect bootstrap and font-awesome on 127.0.0.1 port 8080 (/WebGoat) and port 9090 (/WebWolf) become one finding each. We key on scheme://host:port/path (PARSE-03): two applications, two findings.",
+      "Checked values: OpenSSH 5.3 Detection Low at nuclei-example.com:22; phpMyAdmin setup page Medium at /phpmyadmin/setup/index.php; nginx version detect Info."
+    ]
+  },
+  "parser_key": "Nuclei Scan",
+  "format_valid": true,
+  "scan_complete": null,
+  "count": 18,
+  "severities": {
+    "Medium": 1,
+    "Low": 1,
+    "Info": 16
+  },
+  "uids_sha256": "a1c5ff34ea7f772ba8523fec8c939f8df080728b2140b11126c6f262334f2a46",
+  "first_findings_by_uid": [
+    {
+      "unique_id_from_tool": "mysql-native-password-bruteforce||nuclei-example.com:3306",
+      "title": "MySQL DB with enabled native password",
+      "severity": "Info",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "nuclei-example.com:3306",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "nginx-version||https://nuclei-example.com/",
+      "title": "nginx version detect",
+      "severity": "Info",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "https://nuclei-example.com/",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "openssh5.3-detect||nuclei-example.com:22",
+      "title": "OpenSSH 5.3 Detection",
+      "severity": "Low",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "nuclei-example.com:22",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "phpmyadmin-panel||https://nuclei-example.com/phpmyadmin",
+      "title": "phpMyAdmin Panel",
+      "severity": "Info",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "https://nuclei-example.com/phpmyadmin",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "phpmyadmin-setup||https://nuclei-example.com/phpmyadmin/setup/index.php",
+      "title": "phpMyAdmin setup page",
+      "severity": "Medium",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "https://nuclei-example.com/phpmyadmin/setup/index.php",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "tech-detect|animate.css|http://127.0.0.1:8080/WebGoat",
+      "title": "Wappalyzer Technology Detection",
+      "severity": "Info",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "http://127.0.0.1:8080/WebGoat",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "tech-detect|bootstrap|http://127.0.0.1:8080/WebGoat",
+      "title": "Wappalyzer Technology Detection",
+      "severity": "Info",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "http://127.0.0.1:8080/WebGoat",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "tech-detect|bootstrap|http://127.0.0.1:9090/WebWolf",
+      "title": "Wappalyzer Technology Detection",
+      "severity": "Info",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "http://127.0.0.1:9090/WebWolf",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "tech-detect|bootstrap|https://nuclei-example.com/",
+      "title": "Wappalyzer Technology Detection",
+      "severity": "Info",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "https://nuclei-example.com/",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "tech-detect|font-awesome|http://127.0.0.1:8080/WebGoat",
+      "title": "Wappalyzer Technology Detection",
+      "severity": "Info",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "http://127.0.0.1:8080/WebGoat",
+      "line": null
+    }
+  ]
+}

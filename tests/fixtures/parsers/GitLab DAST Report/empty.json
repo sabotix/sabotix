@@ -1,0 +1,15 @@
+{
+  "version": "15.0.7",
+  "vulnerabilities": [],
+  "scan": {
+    "analyzer": {"id": "gitlab-dast", "name": "GitLab DAST", "version": "5.0.0", "vendor": {"name": "GitLab"}},
+    "scanner": {"id": "zaproxy-browserker", "name": "OWASP Zed Attack Proxy (ZAP) and Browserker", "version": "2.14.0", "vendor": {"name": "GitLab"}},
+    "type": "dast",
+    "start_time": "2026-09-29T08:00:00",
+    "end_time": "2026-09-29T08:30:00",
+    "status": "success",
+    "scanned_resources": [
+      {"method": "GET", "type": "url", "url": "https://app.example.com:8443/"}
+    ]
+  }
+}

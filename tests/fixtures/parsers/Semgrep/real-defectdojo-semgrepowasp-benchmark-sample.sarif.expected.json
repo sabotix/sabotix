@@ -1,0 +1,130 @@
+{
+  "parser": "Semgrep",
+  "source": "DefectDojo unittests/scans/sarif/semgrepowasp-benchmark-sample.sarif@8b12d80ae30904fed44f5a84ff71f28da14bebaf (BSD-3-Clause)",
+  "checked_by_hand": "1768 Semgrep results on the OWASP Benchmark; first 10 checked (rule, path, line). No result carries a level; their rules default to warning -> Medium.",
+  "format_valid": true,
+  "scan_complete": true,
+  "count": 1768,
+  "severities": {
+    "Medium": 1768
+  },
+  "findings": [
+    {
+      "unique_id_from_tool": "java.lang.security.audit.cbc-padding-oracle.cbc-padding-oracle|src/main/java/org/owasp/benchmark/testcode/BenchmarkTest02660.java|59",
+      "title": "Cbc Padding Oracle (src/main/java/org/owasp/benchmark/testcode/BenchmarkTest02660.java:59)",
+      "severity": "Medium",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "src/main/java/org/owasp/benchmark/testcode/BenchmarkTest02660.java",
+      "line": 59
+    },
+    {
+      "unique_id_from_tool": "java.lang.security.audit.cbc-padding-oracle.cbc-padding-oracle|src/main/java/org/owasp/benchmark/testcode/BenchmarkTest02550.java|73",
+      "title": "Cbc Padding Oracle (src/main/java/org/owasp/benchmark/testcode/BenchmarkTest02550.java:73)",
+      "severity": "Medium",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "src/main/java/org/owasp/benchmark/testcode/BenchmarkTest02550.java",
+      "line": 73
+    },
+    {
+      "unique_id_from_tool": "java.lang.security.audit.cbc-padding-oracle.cbc-padding-oracle|src/main/java/org/owasp/benchmark/testcode/BenchmarkTest02194.java|64",
+      "title": "Cbc Padding Oracle (src/main/java/org/owasp/benchmark/testcode/BenchmarkTest02194.java:64)",
+      "severity": "Medium",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "src/main/java/org/owasp/benchmark/testcode/BenchmarkTest02194.java",
+      "line": 64
+    },
+    {
+      "unique_id_from_tool": "java.lang.security.audit.cbc-padding-oracle.cbc-padding-oracle|src/main/java/org/owasp/benchmark/testcode/BenchmarkTest02195.java|64",
+      "title": "Cbc Padding Oracle (src/main/java/org/owasp/benchmark/testcode/BenchmarkTest02195.java:64)",
+      "severity": "Medium",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "src/main/java/org/owasp/benchmark/testcode/BenchmarkTest02195.java",
+      "line": 64
+    },
+    {
+      "unique_id_from_tool": "java.lang.security.audit.cbc-padding-oracle.cbc-padding-oracle|src/main/java/org/owasp/benchmark/testcode/BenchmarkTest01486.java|60",
+      "title": "Cbc Padding Oracle (src/main/java/org/owasp/benchmark/testcode/BenchmarkTest01486.java:60)",
+      "severity": "Medium",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "src/main/java/org/owasp/benchmark/testcode/BenchmarkTest01486.java",
+      "line": 60
+    },
+    {
+      "unique_id_from_tool": "java.lang.security.audit.cbc-padding-oracle.cbc-padding-oracle|src/main/java/org/owasp/benchmark/testcode/BenchmarkTest01228.java|59",
+      "title": "Cbc Padding Oracle (src/main/java/org/owasp/benchmark/testcode/BenchmarkTest01228.java:59)",
+      "severity": "Medium",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "src/main/java/org/owasp/benchmark/testcode/BenchmarkTest01228.java",
+      "line": 59
+    },
+    {
+      "unique_id_from_tool": "java.lang.security.audit.cbc-padding-oracle.cbc-padding-oracle|src/main/java/org/owasp/benchmark/testcode/BenchmarkTest01229.java|59",
+      "title": "Cbc Padding Oracle (src/main/java/org/owasp/benchmark/testcode/BenchmarkTest01229.java:59)",
+      "severity": "Medium",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "src/main/java/org/owasp/benchmark/testcode/BenchmarkTest01229.java",
+      "line": 59
+    },
+    {
+      "unique_id_from_tool": "java.lang.security.audit.cbc-padding-oracle.cbc-padding-oracle|src/main/java/org/owasp/benchmark/testcode/BenchmarkTest01018.java|64",
+      "title": "Cbc Padding Oracle (src/main/java/org/owasp/benchmark/testcode/BenchmarkTest01018.java:64)",
+      "severity": "Medium",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "src/main/java/org/owasp/benchmark/testcode/BenchmarkTest01018.java",
+      "line": 64
+    },
+    {
+      "unique_id_from_tool": "java.lang.security.audit.cbc-padding-oracle.cbc-padding-oracle|src/main/java/org/owasp/benchmark/testcode/BenchmarkTest00781.java|75",
+      "title": "Cbc Padding Oracle (src/main/java/org/owasp/benchmark/testcode/BenchmarkTest00781.java:75)",
+      "severity": "Medium",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "src/main/java/org/owasp/benchmark/testcode/BenchmarkTest00781.java",
+      "line": 75
+    },
+    {
+      "unique_id_from_tool": "java.lang.security.audit.cbc-padding-oracle.cbc-padding-oracle|src/main/java/org/owasp/benchmark/testcode/BenchmarkTest00210.java|78",
+      "title": "Cbc Padding Oracle (src/main/java/org/owasp/benchmark/testcode/BenchmarkTest00210.java:78)",
+      "severity": "Medium",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "src/main/java/org/owasp/benchmark/testcode/BenchmarkTest00210.java",
+      "line": 78
+    }
+  ],
+  "defectdojo": {
+    "test": "unittests/tools/test_sarif_parser.py::test_example_report_semgrep",
+    "count": 1768,
+    "notes": [
+      "Equal."
+    ]
+  }
+}

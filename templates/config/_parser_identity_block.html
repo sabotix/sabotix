@@ -1,0 +1,16 @@
+{# PARSE-14 part 2, decision K5 a: a revision that changes the identity is refused while active findings exist. #}
+{% import 'partials/components.html' as ui %}
+{% call ui.status_band(ngettext('Blocked: this revision changes how findings are identified, and %(n)s active finding was imported with the current identity.',
+                                'Blocked: this revision changes how findings are identified, and %(n)s active findings were imported with the current identity.',
+                                active_findings, n=active_findings),
+                       tone='warning',
+                       detail=_('A custom parser never closes findings, so every one of them would be imported a second time under the new identity and the old ones would stay open until closed by hand. Keep the identity, or create a new definition under a new name and point the scanner catalogue entry at it.'),
+                       kind='parser-identity-block') %}
+  <ul class="mb-2 mt-2 m" style="font-size: 12px; padding-left: 18px;">
+    {% for change in changes %}<li>{{ change }}</li>{% endfor %}
+  </ul>
+  <div class="d-flex flex-wrap gap-2">
+    <button type="button" class="btn btn-sm btn-light border" data-identity-revert>{{ _('Keep identity (revert the identity fields)') }}</button>
+    <button type="button" class="btn btn-sm btn-primary" data-identity-as-new>{{ _('Create as a new definition…') }}</button>
+  </div>
+{% endcall %}

@@ -1,0 +1,135 @@
+{
+  "source": "https://github.com/DefectDojo/django-DefectDojo/blob/8b12d80ae30904fed44f5a84ff71f28da14bebaf/unittests/scans/gitlab_dast/gitlab_dast_many_vul_v15.json",
+  "license": "BSD-3-Clause (DefectDojo)",
+  "retrieved": "2026-09-29",
+  "checked": "Count and severity distribution re-derived from the raw report by a separate reader that does not use services/parsers (the tool's own severity field: riskcode, severity attribute, CVSS score, ...), and the values DefectDojo's unit test asserts for this file compared field by field. 2026-09-29, ea.",
+  "defectdojo": {
+    "test": "https://github.com/DefectDojo/django-DefectDojo/blob/8b12d80ae30904fed44f5a84ff71f28da14bebaf/unittests/tools/test_gitlab_dast_parser.py",
+    "count": 10,
+    "notes": [
+      "Same count. The CSP finding DefectDojo checks is Medium, CWE 16, at http://api-server/v1/tree/10 in ours too."
+    ]
+  },
+  "parser_key": "GitLab DAST Report",
+  "format_valid": true,
+  "scan_complete": true,
+  "count": 10,
+  "severities": {
+    "High": 1,
+    "Medium": 1,
+    "Low": 8
+  },
+  "uids_sha256": "05c1136da22702e5dacc06b22e76113f09500136a337566e7e1a3bf8706baa82",
+  "first_findings_by_uid": [
+    {
+      "unique_id_from_tool": "dast|zaproxy_pluginid:10021|GET|http://api-server/v1/trees|X-Content-Type-Options",
+      "title": "X-Content-Type-Options Header Missing",
+      "severity": "Low",
+      "cve": "",
+      "cwe": "16",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "http://api-server/v1/trees",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "dast|zaproxy_pluginid:10021|POST|http://api-server/v1/trees|X-Content-Type-Options",
+      "title": "X-Content-Type-Options Header Missing",
+      "severity": "Low",
+      "cve": "",
+      "cwe": "16",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "http://api-server/v1/trees",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "dast|zaproxy_pluginid:10036|DELETE|http://api-server/v1/tree/10|",
+      "title": "Server Leaks Version Information via \"Server\" HTTP Response Header Field",
+      "severity": "Low",
+      "cve": "",
+      "cwe": "200",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "http://api-server/v1/tree/10",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "dast|zaproxy_pluginid:10036|GET|http://api-server/v1/tree/10|",
+      "title": "Server Leaks Version Information via \"Server\" HTTP Response Header Field",
+      "severity": "Low",
+      "cve": "",
+      "cwe": "200",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "http://api-server/v1/tree/10",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "dast|zaproxy_pluginid:10036|GET|http://api-server/v1/trees|",
+      "title": "Server Leaks Version Information via \"Server\" HTTP Response Header Field",
+      "severity": "Low",
+      "cve": "",
+      "cwe": "200",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "http://api-server/v1/trees",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "dast|zaproxy_pluginid:10036|GET|http://api-server/v1|",
+      "title": "Server Leaks Version Information via \"Server\" HTTP Response Header Field",
+      "severity": "Low",
+      "cve": "",
+      "cwe": "200",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "http://api-server/v1",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "dast|zaproxy_pluginid:10036|GET|http://api-server/|",
+      "title": "Server Leaks Version Information via \"Server\" HTTP Response Header Field",
+      "severity": "Low",
+      "cve": "",
+      "cwe": "200",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "http://api-server/",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "dast|zaproxy_pluginid:10036|POST|http://api-server/v1/trees|",
+      "title": "Server Leaks Version Information via \"Server\" HTTP Response Header Field",
+      "severity": "Low",
+      "cve": "",
+      "cwe": "200",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "http://api-server/v1/trees",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "dast|zaproxy_pluginid:10038|DELETE|http://api-server/v1/tree/10|",
+      "title": "Content Security Policy (CSP) Header Not Set",
+      "severity": "Medium",
+      "cve": "",
+      "cwe": "16",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "http://api-server/v1/tree/10",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "dast|zaproxy_pluginid:10062|GET|http://api-server/v1/trees|",
+      "title": "PII Disclosure",
+      "severity": "High",
+      "cve": "",
+      "cwe": "359",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "http://api-server/v1/trees",
+      "line": null
+    }
+  ]
+}

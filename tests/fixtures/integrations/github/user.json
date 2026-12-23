@@ -1,0 +1,9 @@
+{
+  "login": "octo-bot",
+  "id": 2002,
+  "node_id": "U_example",
+  "type": "User",
+  "site_admin": false,
+  "name": "Octo Bot",
+  "html_url": "https://github.com/octo-bot"
+}

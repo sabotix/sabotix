@@ -1,0 +1,172 @@
+{# PARSE-14 part 2: the dry run of a definition over a sample, rendered on the server with the design-system macros
+   and injected into the wizard's Dry run step. Everything from the report is data: autoescape prints it. #}
+{% import 'partials/components.html' as ui %}
+{% from 'partials/icons.html' import icon %}
+
+{% if not report.ok %}
+  {{ ui.status_band(_('The dry run could not read the sample with this definition.'), tone='warning',
+                    detail=_('Fix the problems below and run it again.')) }}
+  <div class="card border rounded-3 shadow-none mb-3" style="border-color: var(--line-2) !important;">
+    <div class="card-body p-3">
+      <div class="u text-muted mb-2">{{ _('Problems') }}</div>
+      <ul class="mb-0 m" style="font-size: 12px; padding-left: 18px;">
+        {% for error in report.errors %}<li>{{ error }}</li>{% endfor %}
+      </ul>
+    </div>
+  </div>
+{% else %}
+  {% set unknown_total = report.unrecognised_words.values()|sum %}
+  {% set cells = [
+    {'label': _('Rows read'), 'value': '{:,}'.format(report.total)},
+    {'label': _('Findings stored'), 'value': '{:,}'.format(report.hash.stored_findings)},
+    {'label': _('Title and severity filled'), 'value': ('%d%%' % ([report.field_coverage.title.pct, report.field_coverage.severity.pct]|min)) if report.total else '—'},
+    {'label': _('Unknown severity words'), 'value': '{:,}'.format(unknown_total), 'value_color': 'var(--sev-high)' if unknown_total else None},
+  ] %}
+  {% if comparison and not comparison.errors %}
+    {% set cells = cells + [{'label': _('Second run overlap'), 'value': '{:,}'.format(comparison.common), 'value_color': 'var(--sev-critical)' if comparison.volatile else None}] %}
+  {% endif %}
+  <div class="kpi-strip-responsive mb-3">{{ ui.kpi_strip(cells) }}</div>
+
+  {% if unknown_total %}
+    {% set words = report.unrecognised_words.keys()|map('string')|join(', ') %}
+    {{ ui.status_band(ngettext('%(n)s severity word is not in the table: %(words)s.', '%(n)s severity words are not in the table: %(words)s.', report.unrecognised_words|length, n=report.unrecognised_words|length, words=words),
+                      tone='warning',
+                      detail=_('They were read as the section\'s unknown severity. Add them to the severity table on the Definition step if the scanner means a severity by them; after activation they are counted per import in Parser health.')) }}
+  {% endif %}
+  {% for warning in report.warnings %}
+    {{ ui.status_band(_('Identity warning'), tone='warning', detail=warning) }}
+  {% endfor %}
+  {% if comparison and comparison.volatile %}
+    {{ ui.status_band(_('The identity never repeats between the two runs.'), tone='warning', detail=comparison.summary) }}
+  {% endif %}
+
+  <div class="row g-3">
+    <div class="col-12 col-lg-6">
+      <div class="card border rounded-3 shadow-none h-100" style="border-color: var(--line-2) !important;">
+        <div class="card-header bg-transparent px-3 py-2 border-bottom" style="border-color: var(--line-2) !important; font-size: 13px; font-weight: 600;">{{ _('Field coverage') }}</div>
+        <div class="card-body p-0">
+          <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0" style="font-size: 12px;">
+              <thead class="bg-sunken"><tr style="font-size: 10px;"><th scope="col" class="ps-3">{{ _('Field') }}</th><th scope="col" class="text-end">{{ _('Filled') }}</th><th scope="col" class="pe-3" style="width: 40%;"></th></tr></thead>
+              <tbody>
+                {% for name, cov in report.field_coverage.items() if cov.filled or name in ('title', 'severity', 'description', 'unique_id') %}
+                <tr>
+                  <td class="ps-3 m">{{ name }}</td>
+                  <td class="text-end m">{{ cov.filled }} / {{ cov.total }}</td>
+                  <td class="pe-3"><div style="height: 6px; background: var(--line-2); border-radius: 3px; overflow: hidden; min-width: 60px;"><div style="height: 100%; width: {{ cov.pct }}%; background: {{ 'var(--accent)' if cov.pct >= 60 else 'var(--sev-high)' }};"></div></div></td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          {% if report.notes %}
+          <div class="px-3 py-2 text-muted" style="font-size: 11.5px;">
+            {{ _('Notes from the run:') }}
+            {% for note, count in report.notes.items() %}<span class="m">{{ note }}</span> ×{{ count }}{% if not loop.last %} · {% endif %}{% endfor %}
+          </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <div class="col-12 col-lg-6 d-flex flex-column gap-3">
+      <div class="card border rounded-3 shadow-none" style="border-color: var(--line-2) !important;">
+        <div class="card-header bg-transparent px-3 py-2 border-bottom" style="border-color: var(--line-2) !important; font-size: 13px; font-weight: 600;">{{ _('Severity mix') }}</div>
+        <div class="card-body p-3">
+          {# The builder's own five-slot mix (user decision 5, 2026-10-05): the shared four-slot macro has no Info slot,
+             and unknown words land in Info here. Same markup and tokens as `ui.severity_mix`. #}
+          {% set slots = [
+            ('Critical', _('crit'), 'var(--sev-critical)', true), ('High', _('high'), 'var(--sev-high)', true),
+            ('Medium', _('med'), 'var(--sev-medium)', false), ('Low', _('low'), 'var(--sev-low)', false),
+            ('Info', _('info'), 'var(--ink-3)', false)] %}
+          <div class="severity-mix d-inline-flex align-items-center" style="gap: 6px;" data-severity-mix>
+            {% for key, label, tone, loud in slots %}
+            {% set n = report.severity_counts.get(key, 0) %}
+            <span class="severity-mix-slot d-inline-flex flex-column align-items-center" style="gap: 3px; width: 46px; padding: 4px 0; border-radius: var(--radius-sm, 4px); {% if loud and n > 0 %}background: color-mix(in oklab, {{ tone }} 8%, var(--surface));{% endif %}">
+              <span class="m" style="font-size: 12.5px; font-weight: {{ '600' if loud else '400' }}; color: {{ 'var(--ink-4)' if n == 0 else ('var(--ink)' if loud else 'var(--ink-2)') }};">{{ n }}</span>
+              <span class="u" style="font-size: 8.5px; color: var(--ink-3);">{{ label }}</span>
+            </span>
+            {% endfor %}
+          </div>
+          {% if report.section_counts|length > 1 %}
+          <div class="text-muted mt-2" style="font-size: 11.5px;">{% for name, n in report.section_counts.items() %}<span class="m">{{ name }}</span> {{ n }}{% if not loop.last %} · {% endif %}{% endfor %}</div>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="card border rounded-3 shadow-none" style="border-color: var(--line-2) !important;">
+        <div class="card-header bg-transparent px-3 py-2 border-bottom" style="border-color: var(--line-2) !important; font-size: 13px; font-weight: 600;">{{ _('Identity') }}</div>
+        <div class="card-body p-3" style="font-size: 12.5px;">
+          <dl class="mb-0" style="display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px;">
+            <dt class="u text-muted" style="font-weight: 600;">{{ _('Dedup fields') }}</dt><dd class="mb-0">{% for f in report.hash.fields %}{{ ui.chip(f, tone='accent', cls='m') }} {% endfor %}</dd>
+            <dt class="u text-muted" style="font-weight: 600;">unique_id</dt><dd class="mb-0">{{ _('%(filled)s of %(total)s filled · %(unique)s distinct', filled=report.uid.filled, total=report.total, unique=report.uid.unique) }}</dd>
+            {% for c in report.uid.collisions %}
+            <dt class="u text-muted" style="font-weight: 600;">{{ _('Collision') }}</dt><dd class="mb-0"><span class="m">{{ c.value }}</span> ×{{ c.count }}</dd>
+            {% endfor %}
+            <dt class="u text-muted" style="font-weight: 600;">{{ _('Hash') }}</dt><dd class="mb-0">{{ _('%(unique)s distinct · %(stored)s findings would be stored', unique=report.hash.unique, stored=report.hash.stored_findings) }}{% if report.hash.collisions %} · {{ _('rows that collapse:') }} {% for g in report.hash.collisions %}{{ g.rows|join(', ') }}{% if not loop.last %}; {% endif %}{% endfor %}{% endif %}</dd>
+            <dt class="u text-muted" style="font-weight: 600;">{{ _('Volatile sources') }}</dt><dd class="mb-0">{% if report.warnings %}<span class="text-warning">{{ report.warnings|length }}</span>{% else %}<span class="text-success">{{ _('none') }}</span>{% endif %}</dd>
+          </dl>
+        </div>
+      </div>
+
+      {% if comparison %}
+      <div class="card border rounded-3 shadow-none" style="border-color: var(--line-2) !important;">
+        <div class="card-header bg-transparent px-3 py-2 border-bottom" style="border-color: var(--line-2) !important; font-size: 13px; font-weight: 600;">{{ _('Second run') }} <span class="text-muted fw-normal small">{{ second_name }}</span></div>
+        <div class="card-body p-3" style="font-size: 12.5px;">
+          {% if comparison.errors %}
+            <ul class="mb-0 m" style="font-size: 12px; padding-left: 18px;">{% for e in comparison.errors %}<li>{{ e }}</li>{% endfor %}</ul>
+          {% else %}
+          <dl class="mb-0" style="display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px;">
+            <dt class="u text-muted" style="font-weight: 600;">{{ _('Rows') }}</dt><dd class="mb-0">{{ _('%(read)s read · %(stored)s stored', read=comparison.second_total, stored=comparison.second_stored) }}</dd>
+            <dt class="u text-muted" style="font-weight: 600;">{{ _('Match') }}</dt><dd class="mb-0"><b>{{ comparison.common }}</b> {{ _('identities repeat across the two runs') }}</dd>
+            <dt class="u text-muted" style="font-weight: 600;">{{ _('New') }}</dt><dd class="mb-0"><b>{{ comparison.only_second }}</b> {{ _('would open as new findings') }}</dd>
+            <dt class="u text-muted" style="font-weight: 600;">{{ _('Only in first') }}</dt><dd class="mb-0"><b>{{ comparison.only_first }}</b> {{ _('exist only in the first run and stay open: a custom parser never closes findings') }}</dd>
+          </dl>
+          {% endif %}
+        </div>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="card border rounded-3 shadow-none mt-3" style="border-color: var(--line-2) !important;" data-preview>
+    <div class="card-header bg-transparent px-3 py-2 border-bottom d-flex align-items-center justify-content-between gap-2 flex-wrap" style="border-color: var(--line-2) !important; font-size: 13px; font-weight: 600;">
+      <span>{{ _('Preview') }} <span class="text-muted fw-normal small" data-preview-count>{{ _('%(shown)s of %(total)s rows', shown=report.preview|length, total=report.total) }}</span></span>
+      <div class="d-flex align-items-center gap-2">
+        {% if report.preview|length < report.total %}
+        <button type="button" class="btn btn-sm btn-light border" data-preview-all>{{ _('Show all') }}</button>
+        {% elif report.preview|length > preview_rows %}
+        <button type="button" class="btn btn-sm btn-light border" data-preview-prev>{{ icon('arrow-left', size=12) }}</button>
+        <span class="m small text-muted" data-preview-page></span>
+        <button type="button" class="btn btn-sm btn-light border" data-preview-next>{{ icon('arrow-right', size=12) }}</button>
+        {% endif %}
+      </div>
+    </div>
+    <div class="table-responsive">
+      <table class="table table-sm align-middle mb-0" style="font-size: 12px;">
+        <thead class="bg-sunken"><tr style="font-size: 10px;">
+          <th scope="col" class="ps-3">#</th><th scope="col">{{ _('Severity') }}</th><th scope="col">{{ _('Title') }}</th>
+          <th scope="col">{{ _('Component / file') }}</th><th scope="col">CVE · CWE</th><th scope="col" class="pe-3">{{ _('Identity') }}</th>
+        </tr></thead>
+        <tbody>
+          {% for row in report.preview %}
+          <tr data-preview-row="{{ row.row }}">
+            <td class="ps-3 m text-muted">{{ row.row }}</td>
+            <td>{{ ui.severity_chip(row.severity) }}</td>
+            <td class="text-wrap">{{ row.title }}{% if report.section_counts|length > 1 %} <span class="chip" style="font-size: 10px;">{{ row.section }}</span>{% endif %}</td>
+            <td>{% if row.component %}<span class="m">{{ row.component }}</span>{% endif %}{% if row.file_path %}<div class="text-muted small m">{{ row.file_path }}{% if row.line is not none %}:{{ row.line }}{% endif %}</div>{% endif %}{% if not row.component and not row.file_path %}—{% endif %}</td>
+            <td class="m small">{{ row.cve or '—' }} · {{ row.cwe or '—' }}</td>
+            <td class="pe-3 m small text-break">{{ row.uid or ('#' ~ row.hash[:12]) }}</td>
+          </tr>
+          {% endfor %}
+          {% if not report.preview %}
+          <tr><td colspan="6" class="text-center text-muted py-4">{{ _('No findings were read from the sample.') }}</td></tr>
+          {% endif %}
+        </tbody>
+      </table>
+    </div>
+    {% if report.preview_truncated and report.preview|length >= preview_rows and report.preview|length < report.total and (report.preview|length) != preview_rows %}
+    <div class="px-3 py-2 text-muted small">{{ _('%(n)s more rows are not shown.', n=report.preview_truncated) }}</div>
+    {% endif %}
+  </div>
+{% endif %}

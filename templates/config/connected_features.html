@@ -1,0 +1,159 @@
+{% extends "base.html" %}
+{% from 'partials/icons.html' import icon %}
+{% import 'partials/components.html' as ui %}
+
+{#- AIR-01: services/outbound_registry.py is the list; this page only shows it. Each switch stays on its own page. -#}
+{% set state_labels = {
+    'on': _('On'), 'off': _('Off'), 'not_configured': _('Not configured'),
+    'on_demand': _('When tested'), 'unknown': _('Could not be read')} %}
+{% set state_dots = {
+    'on': 'var(--accent)', 'off': 'var(--ink-4)', 'not_configured': 'var(--ink-4)',
+    'on_demand': 'var(--ink-3)', 'unknown': 'var(--sev-medium)'} %}
+
+{#- INT-09 part 2: how the intel feed relates to a path (services/outbound_registry.py FeedCoverage). Section names and task
+    ids are identifiers, not text. -#}
+{% macro feed_chip(feed) %}
+{% if feed %}
+<div class="small mt-1" data-feed="{{ feed.kind }}">
+    {% if feed.kind == 'covered' %}
+    {{ ui.chip(_('Comes from the intel feed'), dot='var(--accent)') }}
+    <span class="text-muted" lang="en">{{ feed.sections|join(', ') }}</span>
+    {% elif feed.kind == 'planned' and feed.closed %}
+    {{ ui.chip(_('Closed while the intel feed is on'), dot='var(--ink-4)') }}
+    {% if feed.reason %}
+    <span class="text-muted">{{ feed.reason }} <span lang="en">({{ feed.sections|join(', ') }}: {{ feed.follow_up|join(', ') }})</span></span>
+    {% else %}
+    <span class="text-muted">{{ _("This download does not run while the intel feed is on: the checks read the local content index, the feed data and your own registry profiles. The feed's %(sections)s section will carry more of it (%(tasks)s).", sections=feed.sections|join(', '), tasks=feed.follow_up|join(', ')) }}</span>
+    {% endif %}
+    {% elif feed.kind == 'planned' %}
+    {{ ui.chip(_('Planned for the intel feed'), dot='var(--sev-medium)') }}
+    <span class="text-muted">{{ _("The feed does not carry this yet. The feed's %(sections)s section will take its place (%(tasks)s).", sections=feed.sections|join(', '), tasks=feed.follow_up|join(', ')) }}</span>
+    {% elif feed.kind == 'itself' %}
+    {{ ui.chip(_('The intel feed itself'), dot='var(--accent)') }}
+    <span class="text-muted">{{ feed.reason }}</span>
+    {% else %}
+    {{ ui.chip(_('Outside the intel feed'), dot='var(--ink-4)') }}
+    <span class="text-muted">{{ feed.reason }}</span>
+    {% endif %}
+</div>
+{% endif %}
+{% endmacro %}
+
+{% block title %}{{ _('Connected features') }} | {{ site_name }}{% endblock %}
+
+{% block head %}
+<style>
+    /* A destination address or a setting key has no space to break at: without this the widest one stretches its table
+       past the card and the Setting column hides behind the card's own horizontal scroll. */
+    .outbound-table td code { overflow-wrap: anywhere; }
+</style>
+{% endblock %}
+
+{% block content %}
+{{ ui.page_head(_('Connected features'),
+                subtitle=_('Everything that reaches another host, whether it is on now, and where it goes. Nothing is on until someone turns it on; each switch is on the page linked in its row.')) }}
+
+{#- INTG-SCM-TAB-RETIRE-01 part A: the three integration switches (registry sections, saved by config.save_registry_settings).
+    Each wrapper carries the anchor the links to its switch use; the heading is `#integration-switches`. -#}
+<h2 class="h5 fw-semibold mt-4 mb-2" id="integration-switches" data-integration-switches>{{ _('Integration switches') }}</h2>
+<p class="small text-muted mb-2">{{ _('Each switch is saved on its own. A change to a switch with a warning asks for your confirmation first.') }}</p>
+{% for registry_section, registry_title, registry_template, registry_anchor in registry_sections %}
+<div id="{{ registry_anchor }}" data-integration-switch="{{ registry_anchor }}">{% include registry_template %}</div>
+{% endfor %}
+{#- ISSUE-AUTOBIND-01 part C: the installation default issue target (admin, sec_admin). Its fields belong to the hidden
+    #issueBindingForm; initIssueBindingSection sends the buttons. -#}
+{% if installation_default %}
+<form id="issueBindingForm" method="POST" action="{{ installation_default.urls.save }}" data-issue-binding-form hidden>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+</form>
+{% with section=installation_default %}{% include 'issue_target_defaults/_card.html' %}{% endwith %}
+{% endif %}
+{#- ISSUE-AUTOBIND-01 part D: the approved targets (admin, sec_admin). Plain forms of its own, not #issueBindingForm. -#}
+{% if approved_targets %}{% include 'config/partials/issue_target_approvals.html' %}{% endif %}
+
+<h2 class="h5 fw-semibold mt-4 mb-2" id="integration-paths">{{ _('Integration paths') }}</h2>
+<div class="alert alert-info py-2 d-flex align-items-center gap-2" role="status" data-outbound-summary>
+    {{ icon('globe', size=14) }}
+    <span>{{ ngettext('%(num)s of %(total)s paths is on now.', '%(num)s of %(total)s paths are on now.', on_count, total=total) }}</span>
+</div>
+{#- INT-09 part 2 (user decision 2026-10-09): with the intel feed on, every third-party data set comes from it and no other
+    data source is contacted. The line names what is still outside; the chip on each row says why. -#}
+{% if feed_mode %}
+<div class="alert alert-info py-2 d-flex align-items-start gap-2" role="status" data-feed-mode>
+    {{ icon('download', size=14, cls='mt-1 flex-shrink-0') }}
+    <span>
+        <strong>{{ _('The intel feed is on.') }}</strong>
+        {{ ngettext('%(num)s download comes from the feed.', '%(num)s downloads come from the feed.', feed_counts.covered) }}
+        {% if feed_counts.planned %}{{ ngettext('%(num)s more still runs until the feed carries its data.', '%(num)s more still run until the feed carries their data.', feed_counts.planned) }}{% endif %}
+        {% if feed_counts.closed %}{{ ngettext('%(num)s path is closed while the feed is on and reads local data only.', '%(num)s paths are closed while the feed is on and read local data only.', feed_counts.closed) }}{% endif %}
+        {{ ngettext('%(num)s path is outside the feed: your own systems, the AI providers and the ones marked below.', '%(num)s paths are outside the feed: your own systems, the AI providers and the ones marked below.', feed_counts.outside) }}
+    </span>
+</div>
+{% endif %}
+<p class="small text-muted" data-install-note>
+    {{ icon('info', size=13, cls='me-1') }}{% trans path='docs/deployment-network.md' %}How to install without internet access, and what each path needs when it is turned on: <code lang="en">{{ path }}</code> in the application repository.{% endtrans %}
+</p>
+<p class="small text-muted" data-data-sources-link>
+    {{ icon('scroll', size=13, cls='me-1') }}<a href="{{ url_for('data_sources.index') }}">{{ _('Data sources: the licence and the credit of every source these paths bring in') }}</a>
+</p>
+
+{#- INTG-09 part D: the one inbound path (plan §3.6): not an outbound row, its own box. Off until the installation
+    switch and a connection's own switch are both on (K32 a). -#}
+{% if inbound %}
+<div class="card mb-4" data-inbound data-inbound-state="{{ inbound.state }}">
+    <div class="card-header fw-semibold d-flex align-items-center gap-2">{{ icon('radio', size=14) }} {{ _('Inbound: provider webhooks') }}</div>
+    <div class="card-body small d-flex flex-column gap-2">
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+            {% if inbound.state == 'on' %}{{ ui.chip(_('On'), dot='var(--accent)') }}
+            {% elif inbound.enabled %}{{ ui.chip(_('Switch on, no connection accepting'), dot='var(--ink-4)') }}
+            {% else %}{{ ui.chip(_('Off'), dot='var(--ink-4)') }}{% endif %}
+            <span class="text-muted">{{ ngettext('%(num)s connection accepts deliveries.', '%(num)s connections accept deliveries.', inbound.accepting) }}</span>
+        </div>
+        <div>{% trans path=inbound.path %}Providers (GitLab, GitHub, Jira Cloud, Bitbucket, Azure DevOps) call <code lang="en">{{ path }}</code>; each delivery is verified with the connection's secret, counted, and read back from the tracker by the minute job. Nothing in a delivery is trusted.{% endtrans %}</div>
+        <div class="text-muted">{% trans key=inbound.setting %}Turned on with <code lang="en">{{ key }}</code> (the Inbound webhooks switch above, administrators) and each connection's own Webhooks switch. Opening the path to the providers is a deployment decision: their IP ranges on the ingress, HTTPS, and for a self-managed GitLab its local-network rule. Until then polling reads the trackers.{% endtrans %}</div>
+        <div><a href="#inbound-webhooks">{{ icon('external-link', size=12, cls='me-1') }}{{ _('Open the switch') }}</a></div>
+    </div>
+</div>
+{% endif %}
+
+{% for group_key, group_title, rows in groups %}
+<div class="card mb-4" data-outbound-group="{{ group_key }}">
+    <div class="card-header fw-semibold">{{ group_title }}</div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table align-middle mb-0 outbound-table">
+                <thead>
+                    <tr>
+                        <th scope="col">{{ _('Feature') }}</th>
+                        <th scope="col">{{ _('Where it goes') }}</th>
+                        <th scope="col">{{ _('State') }}</th>
+                        <th scope="col">{{ _('Setting') }}</th>
+                        <th scope="col">{{ _('Without a connection') }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in rows %}
+                    <tr data-outbound="{{ row.key }}" data-state="{{ row.state }}" id="outbound-{{ row.key }}">
+                        <td>
+                            <div class="fw-semibold">{{ row.label }}</div>
+                            <div class="small text-muted">{{ row.purpose }}</div>
+                            {{ feed_chip(row.feed) }}
+                            {% if row.runner %}<div class="small text-muted">{{ _('Made by the scan runner, not the application.') }}</div>{% endif %}
+                        </td>
+                        <td class="small"><code lang="en">{{ row.destination or '—' }}</code></td>
+                        <td>{{ ui.chip(state_labels.get(row.state, row.state), dot=state_dots.get(row.state)) }}</td>
+                        <td class="small">
+                            {% if row.linkable %}<a href="{{ row.href }}">{{ icon('external-link', size=12, cls='me-1') }}{{ _('Open the page') }}</a>
+                            {% else %}<span class="text-muted" data-admin-only-page>{{ _('Set on a page only administrators open') }}</span>{% endif %}
+                            {% if row.switches %}<div class="text-muted" lang="en">{% for key in row.switches %}<code>{{ key }}</code>{% if not loop.last %}, {% endif %}{% endfor %}</div>{% endif %}
+                        </td>
+                        <td class="small text-muted">{{ row.offline or '—' }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endfor %}
+{% endblock %}

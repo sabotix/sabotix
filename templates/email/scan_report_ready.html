@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+{#- RPT-01 (K3): the requester's notice that a scan report is ready or could not be made. A link to the report page
+    only: no PDF, no finding, no count of findings. Outside the design system (e-mail templates are self-contained). -#}
+{#- RPT-06 part 4: a comparison report's notice says so and names its two points instead of the run. -#}
+{% from 'reports/_scan_delta_points.html' import point_label %}
+{% set delta = report.kind == 'delta' %}
+{#- AUD-01 part 6: an audit evidence pack has no scanner and no run: its notice names its scope and its period. -#}
+{% set pack = report.kind == 'evidence_pack' %}
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; color: #333333; line-height: 1.6; margin: 0; padding: 20px; }
+        .container { max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #eeeeee; border-radius: 8px; }
+        .header { padding: 15px; border-radius: 8px 8px 0 0; background: {% if ok %}#d1e7dd{% else %}#f8d7da{% endif %}; border-bottom: 3px solid {% if ok %}#198754{% else %}#b02a37{% endif %}; }
+        .header h2 { margin: 0; color: {% if ok %}#0f5132{% else %}#842029{% endif %}; }
+        .detail-table { width: 100%; margin: 20px 0; border-collapse: collapse; }
+        .detail-table td { padding: 8px 12px; border-bottom: 1px solid #eeeeee; vertical-align: top; }
+        .detail-table td:first-child { font-weight: bold; color: #666666; width: 160px; }
+        .reason { background: #f8f9fa; border-left: 4px solid #b02a37; padding: 12px 15px; margin: 20px 0; }
+        .btn { display: inline-block; background: #0d6efd; color: #ffffff; padding: 10px 20px; text-decoration: none; border-radius: 4px; font-weight: bold; margin-top: 10px; }
+        .footer { margin-top: 30px; font-size: 0.85em; color: #666666; border-top: 1px solid #eeeeee; padding-top: 15px; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        {% if pack and ok %}
+        <h2>{% trans report_no=report.report_no %}Audit evidence pack {{ report_no }} is ready{% endtrans %}</h2>
+        {% elif pack %}
+        <h2>{% trans report_no=report.report_no %}Audit evidence pack {{ report_no }} could not be generated{% endtrans %}</h2>
+        {% elif delta and ok %}
+        <h2>{% trans report_no=report.report_no %}Comparison report {{ report_no }} is ready{% endtrans %}</h2>
+        {% elif delta %}
+        <h2>{% trans report_no=report.report_no %}Comparison report {{ report_no }} could not be generated{% endtrans %}</h2>
+        {% elif ok %}
+        <h2>{% trans report_no=report.report_no %}Scan report {{ report_no }} is ready{% endtrans %}</h2>
+        {% else %}
+        <h2>{% trans report_no=report.report_no %}Scan report {{ report_no }} could not be generated{% endtrans %}</h2>
+        {% endif %}
+    </div>
+
+    {% if pack and ok %}
+    <p>{{ _('The audit evidence pack you requested has been generated. Open its page to download the zip file; it is not attached to this e-mail.') }}</p>
+    {% elif pack %}
+    <p>{{ _('The audit evidence pack you requested could not be generated. Its page shows what happened; you can request it again from there.') }}</p>
+    {% elif delta and ok %}
+    <p>{{ _('The comparison report you requested has been generated: it sets the two points below side by side. Open its page to download the report file; it is not attached to this e-mail.') }}</p>
+    {% elif delta %}
+    <p>{{ _('The comparison report you requested could not be generated. Its page shows what happened; you can request it again from there.') }}</p>
+    {% elif ok %}
+    <p>{{ _('The report you requested has been generated. Open its page to download the report file; it is not attached to this e-mail.') }}</p>
+    {% else %}
+    <p>{{ _('The report you requested could not be generated. Its page shows what happened; you can request it again from there.') }}</p>
+    {% endif %}
+
+    {% set project = report.project %}
+    {#- RPT-08: a project report has no environment, a product (portfolio) report neither environment nor project; the
+        scope sentence says which kind it is and how much the request covered, never which findings. -#}
+    {% set portfolio = report.portfolio if report.kind == 'portfolio' else (project.product if project else None) %}
+    {% set frozen = report.scope_json if report.scope_json is mapping else {} %}
+    {% set n_projects = (frozen.get('project_ids') or [])|length %}
+    {% set n_environments = (frozen.get('environment_ids') or [])|length %}
+    <table class="detail-table">
+        <tr><td>{{ _('Report number') }}</td><td>{{ report.report_no }}</td></tr>
+        {% if pack %}
+        <tr><td>{{ _('Scope') }}</td><td data-scan-report-mail-scope="evidence_pack">{% trans projects=n_projects, environments=n_environments %}Projects: {{ projects }}, environments: {{ environments }}.{% endtrans %}</td></tr>
+        <tr><td>{{ _('Period') }}</td><td data-scan-report-mail-period>{{ frozen.get('period_from') or '—' }} – {{ frozen.get('period_to') or '—' }} ({{ _('UTC days, both ends included') }})</td></tr>
+        {% elif report.kind == 'portfolio' %}
+        <tr><td>{{ _('Scope') }}</td><td data-scan-report-mail-scope="portfolio">{% trans product=(portfolio.name if portfolio else '—'), projects=n_projects, environments=n_environments %}Product report: every environment of {{ product }}. Projects: {{ projects }}, environments: {{ environments }}.{% endtrans %}</td></tr>
+        {% elif report.kind == 'project' %}
+        <tr><td>{{ _('Scope') }}</td><td data-scan-report-mail-scope="project">{% trans product=(portfolio.name if portfolio else '—'), project=(project.name if project else '—'), environments=n_environments %}Project report: every environment of {{ product }} › {{ project }}. Environments: {{ environments }}.{% endtrans %}</td></tr>
+        {% else %}
+        <tr><td>{{ _('Scope') }}</td><td>{{ portfolio.name if portfolio else '—' }} › {{ project.name if project else '—' }} › {{ report.environment.name if report.environment else '—' }}</td></tr>
+        {% endif %}
+        {% if report.kind not in ('project', 'portfolio', 'evidence_pack') %}
+        <tr><td>{{ _('Scanner') }}</td><td>{{ report.scan_tool.name if report.scan_tool else _('All scanners') }}</td></tr>
+        {% endif %}
+        {% if pack %}
+        {% elif delta %}
+        {% set points = scan_delta_points(report) or {} %}
+        <tr><td>{{ _('Baseline') }}</td><td>{{ point_label(points.get('baseline')) }}</td></tr>
+        <tr><td>{{ _('Target') }}</td><td>{{ point_label(points.get('target')) }}</td></tr>
+        {% else %}
+        <tr><td>{{ _('Run') }}</td><td>
+            {%- if report.test_import -%}
+                {% trans when=report.test_import.created|ldate %}The run imported on {{ when }}{% endtrans %}
+            {%- elif (report.options or {}).get('run') == 'current' -%}
+                {{ _("The environment's current state") }}
+            {%- else -%}
+                {{ _('The latest run of each scanner') }}
+            {%- endif -%}
+        </td></tr>
+        {% endif %}
+        <tr><td>{{ _('Requested') }}</td><td>{{ report.requested_at|ldate }}</td></tr>
+        <tr><td>{{ _('Status') }}</td><td>{% if ok %}{{ _('Ready') }}{% else %}{{ _('Failed') }}{% endif %}</td></tr>
+    </table>
+
+    {% if not ok and report.error %}
+    <div class="reason"><strong>{{ _('Reason') }}:</strong> {{ report.error|i18n_text(report.error_i18n) }}</div>
+    {% endif %}
+
+    <a class="btn" href="{{ report_url }}">{{ _('Open the report page') }}</a>
+
+    <div class="footer">
+        {% trans site=site_name %}You receive this because you requested this report. This is an automated message from {{ site }}.{% endtrans %}
+    </div>
+</div>
+</body>
+</html>

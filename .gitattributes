@@ -1,0 +1,8 @@
+# The protocol document is pinned by its SHA-256 in both repositories: always LF, never converted.
+docs/ai-gateway-protocol.md text eol=lf
+
+# The Compose installation's scripts run in a Linux container: never CRLF, whatever the checkout's settings.
+deploy/compose/** text eol=lf
+
+# The Helm charts carry scripts that run in Linux containers: never CRLF.
+charts/** text eol=lf

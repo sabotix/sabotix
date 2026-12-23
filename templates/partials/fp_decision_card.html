@@ -1,0 +1,221 @@
+{# FP-DECISION-CARD-01: one decision card on the finding page instead of three "mark false positive" forms
+   (internal plan FP-DECISION-CARD-01). `card` is `fp_decision_service.build_card(...)` plus the route's
+   URLs; the macro runs no query. The three checks' own bodies are drawn, collapsed, in each line's Details; their
+   forms are gone, and a "This check is wrong" button inside the Details posts the card's reason to that check's own
+   route (formaction). Page JS: `initFpDecisionCard` in static/js/secops.js (scope lists, inline confirmation, Reset). #}
+{% import 'partials/components.html' as ui %}
+{% from 'partials/icons.html' import icon as ic %}
+
+{% macro _chip(text, tone) -%}
+<span class="chip fpdc-chip fpdc-chip-{{ tone }}">{{ text }}</span>
+{%- endmacro %}
+
+{% macro _decided_line(check) -%}
+{%- set when = check.get('kept_valid_at') or check.decided_at -%}
+<p class="fpdc-decided mb-0" data-fpdc-decided="{{ check.kind }}">{{ ic('user-check', size=12, cls='me-1') }}
+  {%- if check.disagreed %}{{ _('A person disagreed with this check (%(when)s).', when=(when|utc_to_ist|ldate('yMMMd') if when else '–')) }}
+  {%- else %}{{ _('A person answered this check and kept the finding open (%(when)s).', when=(when|utc_to_ist|ldate('yMMMd') if when else '–')) }}{% endif -%}
+</p>
+{%- endmacro %}
+
+{% macro fp_decision_card(card, finding, advisory_verdict=None, cpe_check=None, cross_ecosystem=None,
+                          completed_review=None, ai_advisory_card=None, ai_machine_verified=False, finding_caps=None,
+                          csrf_token_value=None) %}
+{% if card %}
+{% set form_on = card.can_decide %}
+{% set adv_ids = (advisory_verdict.advisory_ids if advisory_verdict.advisory_ids is defined else (advisory_verdict.get('advisory_ids') or [])) if advisory_verdict else [] %}
+{% set adv_pkgs = (advisory_verdict.advisory_packages if advisory_verdict.advisory_packages is defined else (advisory_verdict.get('advisory_packages') or [])) if advisory_verdict else [] %}
+<section id="fpDecisionCard" class="card fpdc scroll-mt-5 border rounded-3 overflow-hidden shadow-none bg-surface"
+         aria-labelledby="fpDecisionTitle" data-fp-decision-card>
+  <div class="card-header bg-transparent d-flex flex-wrap align-items-center gap-2 px-3 py-2 border-bottom fpdc-head">
+    <h2 id="fpDecisionTitle" class="mb-0 text-body d-flex align-items-center gap-2">{{ ic('shield-check', size=15, cls='text-primary') }}<span>{{ _('Decision') }}</span></h2>
+    {% if card.checks|length == 3 %}<span class="text-muted fpdc-sub">{{ _('Three checks, one decision.') }}</span>{% endif %}
+    {% if card.kev or card.urgent %}
+    <span class="ms-auto d-inline-flex gap-1">
+      {% if card.kev %}<span class="chip fpdc-chip fpdc-chip-kev" lang="en">KEV</span>{% endif %}
+      {% if card.urgent %}<span class="chip fpdc-chip fpdc-chip-kev">{{ _('Urgent')|upper_locale }}</span>{% endif %}
+    </span>
+    {% endif %}
+  </div>
+  {% if form_on %}
+  <form action="{{ card.url }}" method="POST" class="card-body p-3 d-flex flex-column gap-3" id="fpDecisionForm" data-fpdc-form>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token_value if csrf_token_value is not none else csrf_token() }}">
+  {% else %}
+  <div class="card-body p-3 d-flex flex-column gap-3">
+  {% endif %}
+
+    {% if card.kev or card.urgent %}
+    <p class="fpdc-kev mb-0" data-fpdc-kev>{{ ic('triangle-alert', size=14) }}<span>
+      {%- if card.kev and card.urgent %}{{ _('KEV · Urgent — nothing closes this finding automatically; a person decides.') }}
+      {%- elif card.kev %}{{ _('KEV — nothing closes this finding automatically; a person decides.') }}
+      {%- else %}{{ _('Urgent — nothing closes this finding automatically; a person decides.') }}{% endif -%}
+    </span></p>
+    {% endif %}
+
+    <ul class="fpdc-checks" data-fpdc-checks>
+      {% for c in card.checks %}
+      {% set answered = c.disagreed or (c.kind != 'ai' and c.decided) %}
+      <li class="fpdc-check{% if answered %} fpdc-check-decided{% endif %}" data-fpdc-check="{{ c.kind }}" data-fpdc-lean="{{ c.lean }}">
+        <div class="fpdc-row">
+          {% if c.kind == 'identity' %}
+            <span class="fpdc-name">{{ ic('box', size=13) }}{{ _('Package identity') }}</span>
+            {% if c.lean == 'fp' %}{{ _chip(_('False positive'), 'fp') }}{% else %}{{ _chip(_('Valid'), 'valid') }}{% endif %}
+          {% elif c.kind == 'cpe' %}
+            <span class="fpdc-name">{{ ic('shield-check', size=13) }}{{ _('CPE check') }}</span>
+            {% if c.lean == 'fp' and c.result == 'refuted' %}{{ _chip(_('False positive'), 'fp') }}
+            {% elif c.lean == 'fp' %}{{ _chip(_('Likely false positive'), 'fp') }}
+            {% elif c.lean == 'valid' %}{{ _chip(ui.cpe_result_word(c.result), 'valid') }}
+            {% else %}{{ _chip(ui.cpe_result_word(c.result), 'neutral') }}{% endif %}
+          {% else %}
+            <span class="fpdc-name">{{ ic('bot', size=13) }}{{ _('AI review') }}</span>
+            {% set pct = (' · ' ~ _('%(pct)s%% confidence', pct=c.pct)) if c.pct is not none else '' %}
+            {% if c.lean == 'fp' %}{{ _chip(_('False positive') ~ pct, 'fp') }}
+            {% elif c.lean == 'valid' %}{{ _chip(_('Valid') ~ pct, 'valid') }}
+            {% else %}{{ _chip(_('Needs a person'), 'neutral') }}{% endif %}
+          {% endif %}
+        </div>
+
+        <p class="fpdc-sentence mb-0">
+        {%- if c.kind == 'identity' and c.flavour == 'cross_ecosystem' -%}
+          {%- set names %}{% for p in c.packages %}<code>{{ p }}</code>{% if not loop.last %}, {% endif %}{% endfor %}{% endset -%}
+          {%- set own %}<code>{{ c.own_package }}</code>{% endset -%}
+          {{ _("The CVE's advisories name %(packages)s only; nothing in %(ecosystem)s. This finding is on %(package)s.", packages=names, ecosystem=(c.ecosystem|ecosystem_name if c.ecosystem else '–'), package=own) }}
+        {%- elif c.kind == 'identity' and c.flavour == 'mismatch' -%}
+          {%- set names %}{% for p in c.packages %}<code>{{ p }}</code>{% if not loop.last %}, {% endif %}{% endfor %}{% endset -%}
+          {%- set own %}<code>{{ c.own_package }}</code>{% endset -%}
+          {{ _("The CVE's advisories name %(packages)s, not this finding's package %(package)s.", packages=names, package=own) }}
+        {%- elif c.kind == 'identity' -%}
+          {{ _('The advisory names the package this finding is on.') }}
+        {%- elif c.kind == 'cpe' -%}
+          {%- set repo = c.evidence.get('repo') or {} -%}
+          {%- set fix_repo = ((repo.get('cve') or [{}])[0] or {}).get('repo') -%}
+          {%- set pkg_repo = ((repo.get('package') or [{}])[0] or {}).get('repo') -%}
+          {%- if c.lean == 'fp' and repo.get('relation') == 'differs' and fix_repo and pkg_repo -%}
+            {%- set fr %}<code>{{ fix_repo }}</code>{% endset %}{% set pr %}<code>{{ pkg_repo }}</code>{% endset -%}
+            {{ _('Likely a different product: the fix for %(cve)s is in another repository (%(fix_repo)s, not %(package_repo)s).', cve=finding.cve or '', fix_repo=fr, package_repo=pr) }}
+          {%- else -%}
+            {%- set lead = namespace(code=(c.basis[0] if c.basis else none)) -%}
+            {%- for code in ['fix_invariant', 'cna_content_absent', 'reviewed_mapping_disjoint', 'reviewed_mapping_disjoint_unsourced', 'ossindex_claim', 'repo_anchored_differs', 'repo_differs', 'product_tied_elsewhere', 'dc_low_confidence', 'scheme_incomparable']|reverse if code in c.basis %}{% set lead.code = code %}{% endfor -%}
+            {%- if lead.code %}{{ ui.cpe_reason_label(lead.code) }}{% endif -%}
+          {%- endif -%}
+        {%- else -%}
+          {%- set reason = (c.reason_code|enum_label('ai_reason_code', c.reason_code|replace('_', ' ')|capitalize)) if c.reason_code else _('Legacy AI recommendation') -%}
+          {{ _('%(reason)s, reviewed %(when)s.', reason=reason, when=(c.reviewed_at|utc_to_ist|ldate('yMMMd') if c.reviewed_at else '–')) }}
+        {%- endif -%}
+        </p>
+        {% if answered %}{{ _decided_line(c) }}{% endif %}
+
+        {#- The check's own body, collapsed (owner decision Q5). -#}
+        <details class="fpdc-details" data-fpdc-details="{{ c.kind }}">
+          <summary>{{ ic('chevron-right', size=12, cls='fpdc-chev') }}{{ _('Details') }}</summary>
+          <div class="fpdc-details-body">
+            {% if c.kind == 'identity' and c.flavour == 'cross_ecosystem' and cross_ecosystem %}
+              {{ ui.cross_ecosystem_card(cross_ecosystem, finding, adv_pkgs, adv_ids, csrf_token_value, in_card=True) }}
+            {% elif c.kind == 'identity' %}
+              {% if adv_ids %}<div class="d-flex flex-wrap gap-1">{% for aid in adv_ids %}{% if cve_page_id(aid) %}<a href="/cve/{{ cve_page_id(aid) }}" class="chip text-decoration-none m">{{ aid }}</a>{% else %}<span class="chip m">{{ aid }}</span>{% endif %}{% endfor %}</div>{% endif %}
+              <a href="#advisoryIdentityCard" class="text-decoration-none">{{ _('Advisory Package Identity') }} {{ ic('arrow-right', size=11) }}</a>
+            {% elif c.kind == 'cpe' and cpe_check %}
+              {{ ui.cpe_check_card(cpe_check, finding, csrf_token_value, in_card=True) }}
+            {% elif c.kind == 'ai' %}
+              {% set review = c.review %}
+              {% if review.reason_code %}<span>{{ review.reason_code|enum_label('ai_reason_code', review.reason_code|replace('_', ' ')|capitalize) }}{% if ai_machine_verified %} {{ _('· Machine verified') }}{% endif %}</span>{% endif %}
+              {% if review.reasoning %}<div class="text-body ai-reasoning fpdc-reasoning">{{ review.reasoning|markdown }}</div>{% endif %}
+              {% if ai_advisory_card %}{{ ui.ai_advisory_evidence(ai_advisory_card) }}{% endif %}
+              {% if review.human_assessment %}<span>{{ _('Human assessment: %(verdict)s', verdict=(_('Correct') if review.human_assessment == 'correct' else _('Incorrect'))) }}</span>{% endif %}
+              <a href="#ai-assessment" class="text-decoration-none">{{ _('AI Assessment') }} {{ ic('arrow-right', size=11) }}</a>
+            {% endif %}
+            {#- §3.5: disagreeing with one check alone, on that check's own route, with the card's reason. -#}
+            {% if form_on and not answered and c.lean == 'fp' %}
+              {% set wrong_url = (card.cross_ecosystem_url if c.flavour == 'cross_ecosystem' else card.triage_url) if c.kind == 'identity'
+                                 else (card.cpe_url if c.kind == 'cpe' else (card.assess_url if (finding_caps and finding_caps.assess_ai_review) else none)) %}
+              {% if wrong_url %}
+              <button type="submit" formaction="{{ wrong_url }}" class="btn btn-link btn-sm p-0 fpdc-wrong text-start"
+                      {% if c.kind == 'ai' %}name="human_assessment" value="incorrect"{% else %}name="action" value="disagree"{% endif %}
+                      data-fpdc-wrong="{{ c.kind }}">{{ _('This check is wrong — record it without changing the finding') }}</button>
+              {% endif %}
+            {% endif %}
+          </div>
+        </details>
+      </li>
+      {% endfor %}
+    </ul>
+    {% set ai = card.checks|selectattr('kind', 'equalto', 'ai')|first %}
+    {% if form_on and ai and finding_caps and finding_caps.assess_ai_review %}<input type="hidden" name="review_id" value="{{ ai.review.id }}">{% endif %}
+
+    {% if card.summary %}
+    <p class="fpdc-summary fpdc-summary-{{ card.summary.tone }} mb-0" data-fpdc-summary="{{ card.summary.tone }}">{{ ic('triangle-alert' if card.summary.tone == 'warn' else 'circle-x', size=14) }}<span>{{ card.summary.text }}</span></p>
+    {% endif %}
+
+    {% if card.artifact %}
+    {% set a = card.artifact %}
+    <div class="fpdc-artifact" data-fpdc-artifact>
+      <span><span class="fpdc-pkg">{{ _('%(package)s %(version)s (%(ecosystem)s) in this test', package=a.package or '', version=a.version or '', ecosystem=(a.ecosystem|ecosystem_name if a.ecosystem else '–')) }}</span>{% if a.open > 1 %} — {{ _('%(n)s open CVEs on this artifact; %(same)s share this CPE result.', n=a.open, same=a.same) }}{% endif %}</span>
+      {% if a.same_result and a.same_result.count and a.same_result.url %}
+      <a href="{{ a.same_result.url }}" class="text-decoration-none" data-cpe-same-result="{{ a.same_result.count }}">{{ ngettext('%(num)s more open finding with this package in this environment has the same result.', '%(num)s more open findings with this package in this environment have the same result.', a.same_result.count) }} {{ ic('arrow-right', size=11) }}</a>
+      {% endif %}
+    </div>
+    {% endif %}
+
+    {% if form_on %}
+    <div class="fpdc-field">
+      <label for="fpDecisionReason" class="fpdc-label">{{ _('Reason') }}</label>
+      <textarea class="form-control" id="fpDecisionReason" name="reason" rows="5" maxlength="{{ card.max_reason }}" required
+                aria-required="true" aria-describedby="fpDecisionReasonHint" data-fpdc-reason>{{ card.reason_prefill }}</textarea>
+      <div class="fpdc-hint"><span id="fpDecisionReasonHint">{{ _('Prefilled from the checks — edit freely.') }}</span>
+        <button type="button" class="btn btn-link btn-sm p-0 fpdc-link" data-fpdc-reset hidden>{{ _('Reset') }}</button></div>
+    </div>
+
+    {% if card.scope %}
+    {% set included = card.scope.included %}
+    <div class="fpdc-scope">
+      <span class="fpdc-label" id="fpScopeLabel">{{ _('Scope') }}</span>
+      <div role="radiogroup" aria-labelledby="fpScopeLabel" class="fpdc-opts">
+        <label class="fpdc-opt"><input type="radio" name="scope" value="finding" checked data-fpdc-scope>
+          <span><span class="fpdc-opt-t">{{ _('This finding only') }}</span><span class="fpdc-opt-d m">{{ finding.cve }} · {{ finding.component_name }} {{ finding.component_version }}</span></span></label>
+        <label class="fpdc-opt"><input type="radio" name="scope" value="artifact" data-fpdc-scope>
+          <span><span class="fpdc-opt-t">{{ _('This artifact: every open finding of %(package)s %(version)s in this test with the same CPE result (%(n)s CVEs)', package=finding.component_name or '', version=finding.component_version or '', n=included|length) }}</span></span></label>
+      </div>
+      <div class="fpdc-lists" data-fpdc-artifact-list aria-live="polite">
+        <span>{{ _('Included:') }}</span>
+        <span class="fpdc-cves" data-fpdc-included>{% for item in included %}<span>{{ ui.cve_link(item.cve) }}{% if item.this %} ({{ _('this finding') }}){% endif %}</span>{% endfor %}</span>
+        {% if card.scope.excluded %}
+        <span>{{ _('Not included, each needs its own decision:') }}</span>
+        <span class="fpdc-cves" data-fpdc-excluded>{% for item in card.scope.excluded %}<span data-fpdc-excluded-item="{{ item.id }}" data-fpdc-excluded-reason="{{ item.reason }}">{{ ui.cve_link(item.cve) }} ({% if item.reason == 'only_record' %}{{ _("the CVE's only record in this test") }}{% else %}{{ _('own result: %(result)s', result=ui.cpe_result_word(item.result)) }}{% endif %})</span>{% endfor %}</span>
+        {% endif %}
+      </div>
+    </div>
+    {% else %}
+    <input type="hidden" name="scope" value="finding">
+    {% endif %}
+
+    <div class="fpdc-actions" data-fpdc-actions>
+      {% if card.can_mark_fp %}
+      <button type="submit" name="decision" value="false_positive" class="btn btn-sm btn-primary" data-fpdc-mark>{{ ic('circle-x', size=13) }}<span>{{ _('Mark false positive') }}</span>{% if card.scope %}<span class="m" data-fpdc-count hidden>({{ card.scope.included|length }})</span>{% endif %}</button>
+      {% endif %}
+      <button type="submit" name="decision" value="valid" class="btn btn-sm btn-outline-secondary" data-fpdc-valid>{{ ic('circle-check', size=13) }}<span>{{ _('Valid — keep open') }}</span></button>
+    </div>
+    {% if card.can_mark_fp %}
+    <div class="fpdc-confirm" role="group" aria-labelledby="fpDecisionConfirmQ" data-fpdc-confirm hidden>
+      <p class="fpdc-q mb-0" id="fpDecisionConfirmQ"><span data-fpdc-q="finding">{{ _('Mark this finding false positive?') }}</span>{% if card.scope %}<span data-fpdc-q="artifact" hidden>{{ _('Mark %(n)s findings false positive?', n=card.scope.included|length) }}</span>{% endif %}</p>
+      <p class="mb-0">{{ _('Each gets the reason above, the checks are recorded as agreed, and the finding leaves the open risk.') }}</p>
+      <div class="fpdc-actions">
+        <button type="submit" name="decision" value="false_positive" class="btn btn-sm btn-primary" data-fpdc-confirm-yes>{{ ic('circle-check', size=13) }}<span>{{ _('Confirm') }}</span></button>
+        <button type="button" class="btn btn-sm btn-light border" data-fpdc-back>{{ _('Back') }}</button>
+      </div>
+    </div>
+    {% endif %}
+    {% if card.blocker %}
+    <p class="fpdc-blocker mb-0" data-fpdc-blocker>{{ card.blocker }} {{ _('"Valid — keep open" records your agreement with the checks and keeps the finding open.') }}</p>
+    {% endif %}
+  </form>
+  {% else %}
+    {% if card.readonly %}
+    <p class="fpdc-readonly mb-0" data-fpdc-readonly>{{ ic('user-x', size=13, cls='me-1') }}{{ card.readonly }}</p>
+    {% elif card.kept_valid_at and not card.answerable %}
+    <p class="fpdc-done mb-0" data-fpdc-done>{{ ic('circle-check', size=14) }}<span>{{ _('Recorded: the finding stays open and valid.') }}</span></p>
+    {% endif %}
+  </div>
+  {% endif %}
+</section>
+{% endif %}
+{% endmacro %}

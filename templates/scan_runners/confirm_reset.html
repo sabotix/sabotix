@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% from 'partials/icons.html' import icon %}
+{% import 'partials/components.html' as ui %}
+
+{#- RUNNER-01 part 1.2: the confirmation before a token reset. Nothing changes until the form below is posted. -#}
+
+{% block title %}{{ _('Reset token') }} | {{ site_name }}{% endblock %}
+
+{% block content %}
+{{ ui.page_head(_('Reset the token of %(name)s', name=runner.name)) }}
+<div class="card mb-3" style="max-width: 720px;" data-confirm-reset>
+    <form method="POST" action="{{ url_for('scan_runners.reset_runner_token', runner_id=runner.id) }}" class="card-body">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <p class="mb-2">{{ _('A new token is made and shown once. The current token (%(prefix)s) stops working at once, so the runner must be given the new one before it can take another job.', prefix=runner.token_prefix) }}</p>
+        <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-danger btn-sm">{{ _('Reset the token') }}</button>
+            <a href="{{ url_for('scan_runners.list_runners') }}" class="btn btn-light border btn-sm">{{ _('Cancel') }}</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

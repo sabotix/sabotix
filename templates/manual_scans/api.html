@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% import 'partials/components.html' as ui %}
+{% block title %}{{ _('Scans API') }} · {{ site_name }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+{{ ui.page_head(_('Scans API'), subtitle=_('Trigger scans from CI pipelines, automation or your own tools.')) }}
+<div class="card"><div class="card-body">
+<h2 class="h5">{{ _('1. Create an API token') }}</h2>
+<p>{% trans %}Ask an administrator for a token with <code>scan</code> and <code>read</code> scopes on the Projects you want to scan. Existing import tokens do not automatically gain permission to start scans.{% endtrans %}</p>
+<p>{% trans %}For terminal output, request the separate <code>scan_logs</code> scope. It is never implied by <code>read</code> or <code>scan</code>:{% endtrans %}</p>
+<pre class="p-3 bg-body-tertiary"><code>printf 'Authorization: Token %s\n' "${SCANS_API_TOKEN:?Set SCANS_API_TOKEN}" \
+  | curl --fail-with-body -sS -H @- \
+  '{{ url_for("api_v3.scan_logs", job_id=42, _external=True) }}'</code></pre>
+<h2 class="h5">{{ _('2. Start a scan') }}</h2>
+<p>{{ _('Use the Environment ID shown in its configuration. The same scanners, configuration requirements and per-environment concurrency rules apply to UI and API requests.') }}</p>
+<pre class="p-3 bg-body-tertiary"><code>printf 'Authorization: Token %s\n' "${SCANS_API_TOKEN:?Set SCANS_API_TOKEN}" \
+  | curl --fail-with-body -sS -H @- --request POST '{{ url_for("api_v3.scan_start", _external=True) }}' \
+  --header 'Content-Type: application/json' \
+  --data '{"environment_id": 42, "ref": "main", "scanner": "Semgrep", "semgrep_rulesets": ["/opt/scan-runner/rules/bundled"]}'</code></pre>
+<p>{% trans %}Optional fields: <code>scope</code> (comma-separated repository paths), <code>scanner</code>, <code>semgrep_rulesets</code> (an array selected from the rulesets offered by the Run scan page; a Semgrep Registry pack such as <code>p/default</code> is accepted only while an administrator has turned on Semgrep Registry rules), and <code>image_ref</code> (digest-pinned image for Trivy Image).{% endtrans %}</p>
+<p>{% trans %}For Trivy Image, <code>image_registry_id</code> chooses the private registry login: a registry profile id, or <code>"none"</code> for no login. Without it the image's registry decides, and a Project that may use several logins there gets a <code>409</code> that names the field.{% endtrans %}</p>
+<p>{% trans %}Instead of choosing the scanner and its options in the request, send <code>definition</code>: the name of a saved scan definition of the Project: its own, or a template inherited from its Product (the Project's own definition of the same name wins). <code>GET /api/v3/scans/definitions/</code> lists the names your token may use, each with its <code>source</code> (<code>project</code> or <code>product</code>). The definition holds the scanner, scope and options, so it cannot be sent together with <code>scanner</code>, <code>scope</code> or <code>semgrep_rulesets</code> (<code>400</code>); an unknown name is <code>404</code>.{% endtrans %}</p>
+<h2 class="h5">{{ _('3. Track the result') }}</h2>
+<pre class="p-3 bg-body-tertiary"><code>printf 'Authorization: Token %s\n' "${SCANS_API_TOKEN:?Set SCANS_API_TOKEN}" \
+  | curl --fail-with-body -sS -H @- \
+  '{{ url_for("api_v3.scan_status", job_id=42, _external=True) }}'</code></pre>
+<p>{% trans %}Replace <code>42</code> with the returned scan <code>id</code>. HTTP <code>201</code> means the request was recorded; decide success from <code>status</code> and the task reports. An <code>error</code> on a succeeded task is only a note about an incomplete result.{% endtrans %}</p>
+<p>{% trans %}Missing credentials return <code>401</code>, insufficient scopes <code>403</code>, conflicts such as an already active environment <code>409</code>, and too many starts in a minute <code>429</code>.{% endtrans %}</p>
+<p class="text-muted mb-0">{% trans url=url_for('help.api_v3', _anchor='platform-scans') %}Every call and status code is described in <a href="{{ url }}">Platform scans</a> of the API reference. Clients on the legacy <code>/api/v2/manual-scans/</code> paths still get answers.{% endtrans %}</p>
+</div></div>
+</div>
+{% endblock %}

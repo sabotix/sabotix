@@ -1,0 +1,27 @@
+{
+  "check_type": "terraform",
+  "results": {
+    "passed_checks": [
+      {
+        "check_id": "CKV_AWS_18",
+        "check_name": "Ensure the S3 bucket has access logging enabled",
+        "check_result": {"result": "PASSED"},
+        "file_path": "/storage/main.tf",
+        "file_line_range": [1, 12],
+        "resource": "aws_s3_bucket.data",
+        "severity": null
+      }
+    ],
+    "failed_checks": [],
+    "skipped_checks": [],
+    "parsing_errors": []
+  },
+  "summary": {
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "parsing_errors": 0,
+    "resource_count": 1,
+    "checkov_version": "3.2.255"
+  }
+}

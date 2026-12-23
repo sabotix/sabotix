@@ -1,0 +1,337 @@
+{% extends 'reports/_scan_report_base.html' %}
+{#- RPT-08 part 3: the project and portfolio scan report (services/scan_report_service.render_pdf, `data.kind` project or
+    portfolio; the view is services/scan_report_portfolio.view). A summary document (user decision K2): one row per
+    environment, the riskiest environments with their ordering rule, the OWASP Top 10 2025 over all of them, the
+    most important open findings (at most 50) and no finding list; the full list of an environment is that
+    environment's own report. The page, the styles, the macros, the cover frame, the document control, the approval
+    block and the header and footer are in reports/_scan_report_base.html.
+    Same PDF limits as the base: tables, no border-radius, no text-transform, the OWASP 2021 edition is never named.
+    Never write a constant through a filter (`{{ 'open'|enum_label(...) }}`): Jinja folds it when it compiles the
+    template, in whatever language rendered first; labels come from `state_labels` and the view. -#}
+{% set default_title = _('Product Security Status Report') if kind == 'portfolio' else _('Project Security Status Report') %}
+{% block cover_subtitle %}{% if kind == 'project' %}{% if scope.product %}{{ scope.product }} › {% endif %}{{ scope.project }}{% else %}{{ scope.product }}{% endif %}{% endblock %}
+{% block cover_scope_rows %}
+                <tr><td class="k">{{ _('Report type') }}</td><td>{% if kind == 'project' %}{{ _('Project report') }}{% else %}{{ _('Product report') }}{% endif %}</td></tr>
+                <tr><td class="k">{{ _('Scan date') }}</td><td>{% if first_scan_day and last_scan_day and first_scan_day != last_scan_day %}{{ first_scan_day|ldate('yMMMd') }} – {{ last_scan_day|ldate('yMMMd') }}{% else %}{{ nr(last_scan_day|ldate('yMMMd')) }}{% endif %}</td></tr>
+                <tr><td class="k">{{ _('Product') }}</td><td>{{ nr(scope.product) }}</td></tr>
+                {% if kind == 'project' %}<tr><td class="k">{{ _('Project') }}</td><td>{{ scope.project }}</td></tr>{% endif %}
+                <tr><td class="k">{{ _('Covers') }}</td><td>{% trans count=projects|length %}{{ count }} project{% pluralize %}{{ count }} projects{% endtrans %} · {% trans count=scope.environment_count %}{{ count }} environment{% pluralize %}{{ count }} environments{% endtrans %}</td></tr>
+{% endblock %}
+{% block cover_tiles %}
+                    <td><div class="tile-n">{{ counts.by_state.open }}</div><div class="tile-l">{{ state_labels.open }}</div></td>
+                    <td><div class="tile-n">{{ summary.open_critical + summary.open_high }}</div><div class="tile-l">{{ _('Open Critical and High') }}</div></td>
+                    <td><div class="tile-n"><font color="{{ risk_colour }}">{{ risk_label }}</font></div><div class="tile-l">{{ _('Worst risk level') }}</div></td>
+                    <td><div class="tile-n">{{ scope.scanned_count }} / {{ scope.environment_count }}</div><div class="tile-l">{{ _('Environments with a scan run') }}</div></td>
+{% endblock %}
+{% block cover_note %}{% if kind == 'project' %}{{ _('This document summarises the security findings of the named project. It is intended for the party it was prepared for.') }}{% else %}{{ _('This document summarises the security findings of the named product. It is intended for the party it was prepared for.') }}{% endif %}{% endblock %}
+{% block control_scope_rows %}
+        <tr><td class="k">{{ _('Scope') }}</td><td>
+            {% if kind == 'project' %}{% if scope.product %}{{ scope.product }} › {% endif %}{{ scope.project }}{% else %}{{ scope.product }}{% endif %};
+            {% trans count=projects|length %}{{ count }} project{% pluralize %}{{ count }} projects{% endtrans %} · {% trans count=scope.environment_count %}{{ count }} environment{% pluralize %}{{ count }} environments{% endtrans %} ({{ _('as of the request') }})
+        </td></tr>
+        {% if kind == 'portfolio' %}
+        <tr><td class="k">{{ _('Projects') }}</td><td>{% for p in projects %}{{ p.label }}{% if p.removed %} ({{ _('removed since') }}){% endif %}{% if not loop.last %}, {% endif %}{% endfor %}</td></tr>
+        {% endif %}
+        <tr><td class="k">{{ _('Environment types') }}</td><td>{{ environment_type_label }}</td></tr>
+        <tr><td class="k">{{ _('Scan runs') }}</td><td>{% if scope.mode == 'current' %}{{ _('the current state of every environment') }}{% else %}{{ _('the latest scan run of each scanner stream of every environment') }}{% endif %}</td></tr>
+        <tr><td class="k">{{ _('Findings included') }}</td><td>{% for st in options.states %}{{ st|enum_label('finding_state') }}{% if not loop.last %}, {% endif %}{% endfor %}; {{ _('severity %(severity)s and above', severity=options.min_severity|enum_label('severity')) }}</td></tr>
+{% endblock %}
+
+{% block body %}
+    <!-- ═══ 2 · Executive summary ═══ -->
+    <div class="page-break"></div>
+    <h2>2. {{ _('Executive Summary') }}</h2>
+    <table class="risk">
+        <tr>
+            <td class="lvl" bgcolor="{{ risk_colour }}"><div class="risk-l">{{ _('Overall risk level') }}</div><div class="risk-n">{{ risk_label }}</div></td>
+            <td class="why">
+                {% if kind == 'project' %}{% trans project=scope.project %}This report summarises the findings recorded for project {{ project }}.{% endtrans %}{% else %}{% trans product=scope.product %}This report summarises the findings recorded for product {{ product }}.{% endtrans %}{% endif %}
+                {% trans projects=projects|length, environments=scope.environment_count, scanned=scope.scanned_count %}Projects covered: {{ projects }}. Environments covered: {{ environments }}, {{ scanned }} of them with a scan run.{% endtrans %}
+                {% trans total=counts.total, open=counts.by_state.open, fixed=counts.by_state.fixed, accepted=counts.by_state.risk_accepted, dismissed=counts.by_state.false_positive, out=counts.by_state.out_of_scope %}Findings in all: {{ total }}. Of these, {{ open }} are open, {{ fixed }} fixed, {{ accepted }} risk accepted, {{ dismissed }} false positives and {{ out }} out of scope.{% endtrans %}
+                {% if counts.kev_open %}{% trans kev=counts.kev_open %}{{ kev }} open findings are listed in the CISA Known Exploited Vulnerabilities catalogue.{% endtrans %}{% endif %}
+                {% if unscanned %}{% trans n=unscanned %}Environments with no scan run: {{ n }}. Nothing is known about them, and they are not counted as safe.{% endtrans %}{% endif %}
+                {% if last_scan_day %}{% trans day=last_scan_day|ldate('yMMMd') %}The latest scan run covered here is dated {{ day }}.{% endtrans %}{% endif %}
+                <br /><font color="#64748b">{{ _('The overall risk level is that of the worst environment.') }} {{ _('Rule: Critical when an open Critical finding exists; otherwise High when an open High finding or an open finding in the CISA KEV catalogue exists; otherwise Medium when an open Medium finding exists; otherwise Low while any finding is open. Only open findings count.') }}</font>
+            </td>
+        </tr>
+    </table>
+    <table class="kpi">
+        <tr>
+            <td><div class="kpi-n">{{ counts.total }}</div><div class="kpi-l">{{ _('Findings') }}</div></td>
+            <td><div class="kpi-n">{{ counts.by_state.open }}</div><div class="kpi-l">{{ state_labels.open }}</div></td>
+            <td><div class="kpi-n">{{ counts.by_state.fixed }}</div><div class="kpi-l">{{ state_labels.fixed }}</div></td>
+            <td><div class="kpi-n">{{ counts.by_state.risk_accepted }}</div><div class="kpi-l">{{ state_labels.risk_accepted }}</div></td>
+            <td><div class="kpi-n">{{ counts.by_state.false_positive }}</div><div class="kpi-l">{{ state_labels.false_positive }}</div></td>
+        </tr>
+    </table>
+
+    <h3>{{ _('Open findings by severity') }}</h3>
+    {% for b in bars %}
+    <table class="bar">
+        <tr>
+            <td width="16%">{{ sev(b.severity) }}</td>
+            {% if b.fill %}<td width="{{ b.fill }}%" bgcolor="{{ b.colour }}" style="padding: 0; font-size: 9pt; line-height: 1;">&nbsp;</td>{% endif %}
+            <td width="{{ b.rest }}%" style="padding: 0;">&nbsp;</td>
+            <td width="20%" align="right">{{ b.count }} ({{ b.share }}%)</td>
+        </tr>
+    </table>
+    {% endfor %}
+
+    <h3>{{ _('Riskiest environments') }}</h3>
+    {% if riskiest %}
+    <table class="ftab" repeat="1">
+        <thead>
+            <tr>
+                <th width="18">{{ _('No.') }}</th>
+                <th width="150">{{ _('Project › Environment') }}</th>
+                <th width="52">{{ _('Risk') }}</th>
+                {% for name in ('Critical', 'High', 'Medium', 'Low') %}<th align="right" width="30">{{ name|enum_label('severity') }}</th>{% endfor %}
+                <th align="right" width="26">KEV</th>
+                <th align="right" width="30">{{ state_labels.open }}</th>
+                <th width="56">{{ _('Last scan') }}</th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for e in riskiest %}
+        <tr>
+            <td>{{ e.rank }}</td>
+            <td class="brk">{{ e.label }}</td>
+            <td><font color="{{ e.risk_colour }}"><b>{{ e.risk_label }}</b></font></td>
+            <td align="right">{{ e.open_by.Critical }}</td><td align="right">{{ e.open_by.High }}</td><td align="right">{{ e.open_by.Medium }}</td><td align="right">{{ e.open_by.Low }}</td>
+            <td align="right">{{ e.kev }}</td>
+            <td align="right"><b>{{ e.open }}</b></td>
+            <td>{% if e.last_scan_day %}{{ e.last_scan_day|ldate('yMMMd') }}{% else %}&nbsp;{% endif %}</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    <p class="note">{{ _('Environments are ordered by their risk level (Critical first), then by open Critical findings, open High findings, open findings in the CISA KEV catalogue, all open findings and the sum of their priority scores; a tie is decided by the environment name. Only open findings count.') }}</p>
+    {% else %}
+    <p class="note">{{ _('No environment has an open finding.') }}</p>
+    {% endif %}
+
+    <h3>{{ _('Priority recommendations') }}</h3>
+    {% if advice %}
+    <table class="rec">
+        {% for a in advice %}
+        <tr><td class="num">{{ loop.index }}.</td><td>
+            {% if a.kind == 'riskiest' %}{{ _('Start with the riskiest environments:') }} {% for e in a.environments %}{{ e.label }} ({{ e.risk_label }}, {% trans open=e.open %}{{ open }} open{% endtrans %}){% if not loop.last %}; {% endif %}{% endfor %}.
+            {% elif a.kind == 'critical' %}{% trans n=a.n %}Fix the {{ n }} open Critical findings first.{% endtrans %} {% if a.groups %}{{ _('Largest groups:') }} {% for g in a.groups %}{{ g.label }} ({{ g.n }}){% if not loop.last %}, {% endif %}{% endfor %}.{% endif %}
+            {% elif a.kind == 'kev' %}{% trans n=a.n %}{{ n }} open findings concern vulnerabilities in the CISA Known Exploited Vulnerabilities catalogue: they are exploited in the wild and take priority regardless of severity.{% endtrans %}
+            {% elif a.kind == 'no_run' %}{% trans n=a.n %}Environments with no scan run: {{ n }}. Scan them: until then nothing is known about their risk.{% endtrans %}
+            {% elif a.kind == 'owasp' %}{% trans code=a.code, name=a.name or '', open=a.open, critical=a.critical, high=a.high %}{{ code }} {{ name }}: {{ open }} open findings ({{ critical }} Critical, {{ high }} High). Address this category as a whole; the findings share a cause and a fix.{% endtrans %}
+            {% elif a.kind == 'high' %}{% trans n=a.n %}No Critical finding is open; the {{ n }} open High findings come first.{% endtrans %}
+            {% elif a.kind == 'risk_accepted' %}{% trans n=a.n %}{{ n }} findings are under an approved risk acceptance.{% endtrans %}{% if a.first_end_day %} {% trans day=a.first_end_day|ldate('yMMMd') %}The earliest acceptance ends on {{ day }}; review it before then.{% endtrans %}{% else %} {{ _('At least one acceptance has no end date.') }}{% endif %}
+            {% elif a.kind == 'clean' %}{{ _('No finding is open in this scope. Keep the scan in the delivery pipeline so a new finding is caught at the next run.') }}
+            {% endif %}
+        </td></tr>
+        {% endfor %}
+    </table>
+    {% endif %}
+    <p class="note">{{ _('The recommendations are derived from the counts in this report: open findings by severity, the KEV catalogue, the environments with no scan run, the OWASP Top 10 2025 categories with the most open findings, and risk-acceptance end dates.') }}</p>
+
+    <!-- ═══ 3 · Environments ═══ -->
+    <div class="page-break"></div>
+    <h2>3. {{ _('Environments') }}</h2>
+    <p>{{ _('One row for every environment in the scope, in the order of project and environment name. The severity columns count open findings; the OWASP Top 10 2025 categories named under an environment are those with the most open findings.') }}</p>
+    <table class="ftab" repeat="1">
+        <thead>
+            <tr>
+                <th width="112">{{ _('Project › Environment') }}</th>
+                <th width="82">{{ _('Scanner and last scan') }}</th>
+                <th width="48">{{ _('Risk') }}</th>
+                {% for name in ('Critical', 'High', 'Medium', 'Low') %}<th align="right" width="30">{{ name|enum_label('severity') }}</th>{% endfor %}
+                <th align="right" width="24">KEV</th>
+                <th align="right" width="44">{{ _('Accepted / dismissed') }}</th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for e in environments %}
+        <tr>
+            <td class="brk"><b>{{ e.label }}</b><br /><font color="#64748b">{{ e.type_label }}</font></td>
+            {% if e.no_run %}
+            <td colspan="8"><font color="{{ e.risk_colour }}"><b>{{ _('No scan run') }}</b></font> <font color="#64748b">— {{ _('nothing was scanned in this environment, so its risk is not known') }}</font></td>
+            {% else %}
+            <td>{% for s in e.scanners %}{{ s.tool }}{% if s.version %} {{ s.version }}{% endif %}{% if not loop.last %}<br />{% endif %}{% endfor %}{% if e.last_scan_day %}<br /><font color="#64748b">{{ e.last_scan_day|ldate('yMMMd') }}</font>{% endif %}</td>
+            <td><font color="{{ e.risk_colour }}"><b>{{ e.risk_label }}</b></font></td>
+            <td align="right">{{ e.open_by.Critical }}</td><td align="right">{{ e.open_by.High }}</td><td align="right">{{ e.open_by.Medium }}</td><td align="right">{{ e.open_by.Low }}</td>
+            <td align="right">{{ e.kev }}</td>
+            <td align="right">{{ e.ra }} / {{ e.fp }}</td>
+            {% endif %}
+        </tr>
+        {% if not e.no_run and e.owasp_top3 %}
+        <tr><td colspan="9" bgcolor="#f8fafc" style="color: #64748b;">{% for o in e.owasp_top3 %}{{ o.code }} ({{ o.open }}){% if not loop.last %}, {% endif %}{% endfor %}</td></tr>
+        {% endif %}
+        {% endfor %}
+        <tr class="total">
+            <td colspan="3">{{ _('Total') }}</td>
+            <td align="right">{{ summary.open_critical }}</td><td align="right">{{ summary.open_high }}</td><td align="right">{{ counts.matrix.Medium.open }}</td><td align="right">{{ counts.matrix.Low.open }}</td>
+            <td align="right">{{ counts.kev_open }}</td>
+            <td align="right">{{ counts.by_state.risk_accepted }} / {{ counts.by_state.false_positive }}</td>
+        </tr>
+        </tbody>
+    </table>
+    {% if summary.ra_first_end %}<p class="note">{% trans day=ra_first_end_day|ldate('yMMMd') %}The earliest risk acceptance ends on {{ day }}.{% endtrans %}</p>{% endif %}
+    {% if projects_removed or excluded %}
+    <h3>{{ _('Not in this report') }}</h3>
+    <p class="ft">{{ _('The scope was fixed when the report was requested. What has gone since is not read again:') }}</p>
+    <table class="dt">
+        <tbody>
+        {% for p in projects if p.removed %}<tr><td>{{ _('Project') }} {{ p.label }}</td><td>{{ _('removed after the report was requested') }}</td></tr>{% endfor %}
+        {% for x in excluded %}<tr><td>{{ _('Environment') }} #{{ x.environment_id }}</td><td>{% if x.reason == 'removed' %}{{ _('removed after the report was requested') }}{% elif x.reason == 'moved' %}{{ _('moved to another project after the report was requested') }}{% else %}{{ x.reason }}{% endif %}</td></tr>{% endfor %}
+        </tbody>
+    </table>
+    {% endif %}
+
+    <!-- ═══ 4 · OWASP Top 10 2025 ═══ -->
+    <div class="page-break"></div>
+    <h2>4. {{ _('OWASP Top 10 2025') }}</h2>
+    <p>{% trans mapped=owasp.mapped, total=counts.total, letter=appendix.standards %}{{ mapped }} of {{ total }} findings are placed in an OWASP Top 10 2025 category, by what the finding is (a third-party component), by the scanner's tag or by the weakness (CWE) it reports; Appendix {{ letter }} says how many came from each. A finding with several categories is counted under the first. The severity columns count open findings.{% endtrans %}</p>
+    <table class="dt" repeat="1">
+        <thead>
+            <tr>
+                <th width="36">{{ _('Code') }}</th>
+                <th>{{ _('Category') }}</th>
+                {% for name in severities %}<th class="n" width="38">{{ name|enum_label('severity') }}</th>{% endfor %}
+                <th class="n" width="38">{{ state_labels.open }}</th>
+                <th class="n" width="38">{{ _('All') }}</th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for c in owasp.categories %}
+        <tr{% if not c.count %} style="color: #94a3b8;"{% endif %}>
+            <td>{% if c.unmapped %}—{% else %}{{ c.code }}{% endif %}</td>
+            <td>{% if c.unmapped %}{{ _('Not mapped') }}{% else %}{{ c.name }}{% endif %}</td>
+            {% for name in severities %}<td class="n">{{ c.open[name] }}</td>{% endfor %}
+            <td class="n"><b>{{ c.open_count }}</b></td>
+            <td class="n">{{ c.count }}</td>
+        </tr>
+        {% endfor %}
+        <tr class="total">
+            <td>&nbsp;</td><td>{{ _('Total') }}</td>
+            {% for name in severities %}<td class="n">{{ counts.matrix[name].open }}</td>{% endfor %}
+            <td class="n">{{ counts.by_state.open }}</td>
+            <td class="n">{{ counts.total }}</td>
+        </tr>
+        </tbody>
+    </table>
+
+    <h3>{{ _('Most affected environments by category') }}</h3>
+    {% if owasp.worst %}
+    <p class="ft">{{ _('For each category with open findings, the environments with the most open findings in it (open Critical first, then open High, then all open), at most three.') }}</p>
+    <table class="dt" repeat="1">
+        <thead><tr><th style="width: 38%;">{{ _('Category') }}</th><th>{{ _('Environments (open findings)') }}</th></tr></thead>
+        <tbody>
+        {% for w in owasp.worst %}
+        <tr><td>{% if w.unmapped %}{{ _('Not mapped') }}{% else %}<b>{{ w.code }}</b> {{ w.name }}{% endif %}</td><td class="brk">{% for e in w.environments %}{{ e.label }} ({{ e.open }}){% if not loop.last %}<br />{% endif %}{% endfor %}</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p class="note">{{ _('There are no open findings in this scope.') }}</p>
+    {% endif %}
+
+    {% if owasp.api %}
+    <h3>{{ _('OWASP API Security Top 10 2023') }}</h3>
+    <p class="osum">{{ _('The scanner tagged these findings with the OWASP API Security Top 10 2023; a finding may also appear in a Top 10 2025 category above.') }}</p>
+    <table class="dt">
+        <thead><tr><th style="width: 10%;">{{ _('Code') }}</th><th>{{ _('Category') }}</th><th class="n" style="width: 12%;">{{ state_labels.open }}</th><th class="n" style="width: 12%;">{{ _('All') }}</th></tr></thead>
+        <tbody>{% for c in owasp.api %}<tr><td>{{ c.code }}</td><td>{{ nr(c.name) }}</td><td class="n"><b>{{ c.open_count }}</b></td><td class="n">{{ c.count }}</td></tr>{% endfor %}</tbody>
+    </table>
+    {% endif %}
+
+    <!-- ═══ 5 · Highlighted findings ═══ -->
+    <div class="page-break"></div>
+    <h2>5. {{ _('Highlighted Findings') }}</h2>
+    {% if findings %}
+    <p class="note">{% trans shown=findings|length %}The {{ shown }} most important open findings of the scope: those in the CISA KEV catalogue first, then the most severe, at most ten from one environment. The full list of an environment's findings is in that environment's own report.{% endtrans %}</p>
+    <table class="ftab" repeat="1">
+        <thead>
+            <tr>
+                <th width="20">{{ _('No.') }}</th>
+                <th width="40">{{ _('Severity') }}</th>
+                <th width="140">{{ _('Title') }}</th>
+                <th width="30">OWASP</th>
+                <th width="110">{{ _('Project › Environment') }}</th>
+                <th width="100">{{ _('Location') }}</th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for f in findings %}
+        <tr>
+            <td>{{ f.no }}</td>
+            <td>{{ sev(f.severity) }}</td>
+            <td>{{ f.category or f.title }}{% if f.cwe or f.cve %}<br /><font color="#64748b">{% if f.cwe %}{{ f.cwe }}{% endif %}{% if f.cwe and f.cve %} · {% endif %}{% if f.cve %}{{ f.cve }}{% endif %}</font>{% if f.kev %} <font color="#a51c2c"><b>KEV</b></font>{% endif %}{% endif %}</td>
+            <td>{{ owasp_code(f) }}</td>
+            <td class="brk">{{ f.where }}</td>
+            <td class="brk">{{ nr(f.location) }}{% if f.line %}:{{ f.line }}{% elif f.component_version %}@{{ f.component_version }}{% endif %}</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p class="note">{{ _('No open finding matches the chosen scope and severity.') }}</p>
+    {% endif %}
+
+    <!-- ═══ 6 · Finding details (opt-in) ═══ -->
+    {% if detail_findings %}
+    <div class="page-break"></div>
+    <h2>6. {{ _('Finding Details') }}</h2>
+    {% for f in detail_findings %}
+    {% set t = f.text %}
+    <table class="fh"><tr><td class="edge" bgcolor="{{ severity_colours.get(f.severity, '#6b7280') }}"> </td><td>#{{ f.no }} · {{ f.category or f.title }}</td><td class="sv">{{ sev(f.severity) }}</td></tr></table>
+    <table class="fk">
+        <tr><td class="k">{{ _('Project › Environment') }}</td><td class="brk">{{ f.where }}</td></tr>
+        {% if f.location %}<tr><td class="k">{{ _('Location') }}</td><td class="brk">{{ f.location }}{% if f.line %}:{{ f.line }}{% endif %}{% if f.component_version %} @ {{ f.component_version }}{% endif %}</td></tr>{% endif %}
+        {% if f.cwe %}<tr><td class="k">CWE</td><td>{{ f.cwe }}</td></tr>{% endif %}
+        {% if f.cve %}<tr><td class="k">CVE</td><td>{{ f.cve }}{% if f.kev %} · <font color="#a51c2c"><b>KEV</b></font>{% endif %}{% if f.epss is not none %} · EPSS {{ '%.1f'|format(f.epss * 100) }}%{% endif %}{% if f.cvss %} · CVSS {{ f.cvss }}{% endif %}</td></tr>{% endif %}
+        <tr><td class="k">{{ _('OWASP Top 10 2025') }}</td><td>{% if f.owasp %}{% for o in f.owasp %}{{ o.code }} {{ o.name }}{% if not loop.last %}; {% endif %}{% endfor %}{% else %}{{ _('Not mapped') }}{% endif %}</td></tr>
+        <tr><td class="k">{{ _('First seen') }}</td><td>{{ nr(f.first_seen_day|ldate('yMMMd')) }}</td></tr>
+    </table>
+    {% if t.description %}<p class="fl">{{ _('Description') }}</p>{{ segments(t.description) }}{% endif %}
+    {% if t.recommendation %}
+    {{ fix_box(t.recommendation) }}
+    {% endif %}
+    {% if t.references %}<p class="fl">{{ _('References') }}</p>{% for url in t.references %}<p class="ft muted brk">{{ url }}</p>{% endfor %}{% endif %}
+    {% endfor %}
+    {% endif %}
+
+    <!-- ═══ Appendix A · Standards ═══ -->
+    <div class="page-break"></div>
+    <h2>{% trans letter=appendix.standards %}Appendix {{ letter }} — Standards{% endtrans %}</h2>
+    <h3>{{ _('How the OWASP Top 10 2025 category was found') }}</h3>
+    <table class="dt">
+        <thead><tr><th>{{ _('Basis') }}</th><th class="n" style="width: 14%;">{{ _('Findings') }}</th></tr></thead>
+        <tbody>
+            <tr><td>{{ _('A third-party component (library or operating-system package): Software Supply Chain Failures') }}</td><td class="n">{{ owasp.sources.category or 0 }}</td></tr>
+            <tr><td>{{ _('The scanner\'s own OWASP Top 10 2025 tag') }}</td><td class="n">{{ owasp.sources.tag }}</td></tr>
+            <tr><td>{{ _('A tag of an earlier edition, translated to its 2025 category') }}</td><td class="n">{{ owasp.sources.edition }}</td></tr>
+            <tr><td>{{ _('The weakness (CWE) the scanner reports, through the 2025 CWE mapping') }}</td><td class="n">{{ owasp.sources.cwe }}</td></tr>
+            <tr><td>{{ _('Not mapped') }}</td><td class="n">{{ owasp.sources.unmapped }}</td></tr>
+        </tbody>
+    </table>
+    {% if standards.cwe_top25 %}<p>{% trans n=standards.cwe_top25 %}{{ n }} findings belong to a weakness in the MITRE CWE Top 25.{% endtrans %}</p>{% endif %}
+    {% if standards.pci %}
+    <h3>{{ _('PCI DSS') }}</h3>
+    <table class="dt">
+        <thead><tr><th>{{ _('Requirement set') }}</th><th class="n" style="width: 14%;">{{ _('Findings') }}</th></tr></thead>
+        <tbody>{% for p in standards.pci %}<tr><td>{{ p.tag }}</td><td class="n">{{ p.count }}</td></tr>{% endfor %}</tbody>
+    </table>
+    {% endif %}
+    <p class="note">{{ _('The mapping of findings to PCI DSS and ISO/IEC 27001 is part of an environment\'s own report; this summary does not repeat it.') }}</p>
+{% endblock %}
+
+{% block definition_rows %}
+        <tr><td class="k">{{ _('Severity') }}</td><td>{{ _('The rating the scanning tool gave the finding, normalised to Critical, High, Medium, Low and Info. The table is ordered by it.') }}</td></tr>
+        <tr><td class="k">{{ _('Overall risk level') }}</td><td>{{ _('Critical when an open Critical finding exists; otherwise High when an open High finding or an open finding in the CISA KEV catalogue exists; otherwise Medium when an open Medium finding exists; otherwise Low while any finding is open. Only open findings count.') }} {{ _('The level of an environment, a project or a product is worked out in this way from its own open findings; the level of the whole is that of its worst environment.') }}</td></tr>
+        <tr><td class="k">{{ _('Order of the riskiest environments') }}</td><td>{{ _('Environments are ordered by their risk level (Critical first), then by open Critical findings, open High findings, open findings in the CISA KEV catalogue, all open findings and the sum of their priority scores; a tie is decided by the environment name. Only open findings count.') }}</td></tr>
+        <tr><td class="k">{{ _('No scan run') }}</td><td>{{ _('The environment is in the scope but no scan run is recorded for it. It is listed so that a gap in coverage is visible; it is not counted as free of findings.') }}</td></tr>
+        <tr><td class="k">{{ _('Highlighted findings') }}</td><td>{{ _('The open findings in the CISA KEV catalogue first, then the most severe, at most ten from one environment and fifty in all. The rest are in the environments\' own reports.') }}</td></tr>
+        <tr><td class="k">{{ _('OWASP Top 10 2025') }}</td><td>{{ _('The category comes from the scanner\'s 2025 tag; failing that, from a tag of an earlier edition translated to its 2025 category; failing that, from the weakness (CWE) the scanner reports. A finding with several categories is counted under the first; a "+" after the code in a table means it has more, listed in its details. No earlier edition is named in this report.') }}</td></tr>
+        <tr><td class="k">{{ state_labels.open }}</td><td>{{ _('Reported by the scanner, and not closed, accepted or dismissed.') }}</td></tr>
+        <tr><td class="k">{{ state_labels.fixed }}</td><td>{{ _('No longer reported by the scanner, or marked as mitigated. The date it was closed is shown.') }}</td></tr>
+        <tr><td class="k">{{ state_labels.risk_accepted }}</td><td>{{ _('A named approver accepted the risk for a limited period. The approver, their role and the end date are shown.') }}</td></tr>
+        <tr><td class="k">{{ state_labels.false_positive }}</td><td>{{ _('Reviewed and judged not to be a real weakness. The reviewer\'s justification is shown.') }}</td></tr>
+        <tr><td class="k">{{ state_labels.out_of_scope }}</td><td>{{ _('Outside what the scan was meant to cover.') }}</td></tr>
+        <tr><td class="k">KEV</td><td>{{ _('Listed in the CISA Known Exploited Vulnerabilities catalogue, as of the day the report was generated.') }}</td></tr>
+{% endblock %}

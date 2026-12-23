@@ -1,0 +1,100 @@
+{#- INTG-12 part B: the "Automatic issues" section of the Project Settings window (the approved mock, 04a and 04b; K61 a).
+    `section` is routes/issue_rules.section_context(). A Project's owners, administrators and the security team write
+    the Project's rules here; everyone else the window shows sees them read only. The portfolio's rules that cover the
+    Project are named, never changed here. The fields belong to `#ruleForm` (outside the window's own form) through the
+    `form` attribute; initIssueRulesSection (static/js/secops.js) sends the buttons with `fetch` and draws the section
+    the server renders again. Without script the same buttons post the form, and Edit / Add rule open the rule's own page. -#}
+{% import 'partials/components.html' as ui %}
+{% from 'partials/icons.html' import icon %}
+{% import 'issue_rules/_macros.html' as m %}
+{% import 'issue_rules/_fields.html' as f %}
+{% set s = section %}
+<section class="settings-section" id="automatic-issues" data-issue-rules-section data-project="{{ s.project_id }}">
+    <h6 class="settings-section-title justify-content-between flex-wrap">
+        <span class="d-flex align-items-center gap-2">{{ icon('list-checks', size=14) }} {{ _('Automatic issues') }}</span>
+        {{ ui.chip(_('%(own)s here · %(inherited)s inherited', own=s.rows|length, inherited=s.inherited_rows|length)) }}
+    </h6>
+    <p class="settings-help d-flex align-items-start gap-2 mt-0 mb-2">
+        {{ icon('info', size=13, cls='text-primary flex-shrink-0 mt-0.5') }}
+        <span>{{ _("A rule opens an issue for each matching finding of this project, in the target above. A rule starts in dry run and opens nothing until you switch it to live.") }}</span>
+    </p>
+
+    {% if s.notice %}
+    <div class="alert alert-{{ 'success' if s.notice.tone == 'success' else 'danger' }} small py-2 px-3 mb-3" role="status" data-rules-notice style="font-size: 0.78rem;">{{ s.notice.text }}</div>
+    {% endif %}
+    {% if not s.switch_on and (s.rows or s.inherited_rows) %}
+    <div class="mb-3">{{ ui.status_band(_('Automatic issues are switched off for this installation. Rules can be saved and previewed, but none of them runs.'), kind='issue-rules-off') }}</div>
+    {% endif %}
+    {% if not s.bound %}
+    <div class="mb-3">{{ ui.status_band(_('Rules cannot open issues here until the project has an issue tracker target.'), tone='warning', detail=_('Rules you save now are kept. They start working once a target is bound and enabled.'), kind='rules-no-binding') }}</div>
+    {% endif %}
+
+    <div class="mb-3">
+        {% for r in s.rows %}
+        <div class="settings-rule-row{% if not s.bound %} opacity-75{% endif %}" data-rule-row="{{ r.id }}">
+            <span class="settings-rule-main">
+                <span class="rule-name">{{ r.name }}</span>
+                <span class="rule-reason">{{ _('%(mode)s · %(state)s · written by %(who)s', mode=_('Live') if r.mode == 'live' else _('Dry run'), state=_('enabled') if r.enabled else _('disabled'), who=r.author or '—') }}</span>
+            </span>
+            <span class="d-inline-flex align-items-center gap-1">
+                {{ m.mode_chip(r.mode) }}
+                {% if r.access %}<a href="{{ url_for('issue_rules.rule_detail', rule_id=r.id) }}" class="btn btn-sm btn-light border" title="{{ _('Open rule') }}" aria-label="{{ _('Open rule') }}">{{ icon('eye', size=13) }}</a>{% endif %}
+                {% if s.may_write %}<a href="{{ url_for('issue_rules.edit_rule', rule_id=r.id) }}" class="btn btn-sm btn-light border" title="{{ _('Edit') }}" aria-label="{{ _('Edit') }}" data-rules-load="{{ url_for('issue_rules.project_section', project_id=s.project_id, edit=r.id) }}">{{ icon('edit-3', size=13) }}</a>{% endif %}
+            </span>
+        </div>
+        {% endfor %}
+        {% for r in s.inherited_rows %}
+        <div class="settings-rule-row is-portfolio{% if not s.bound %} opacity-75{% endif %}" data-portfolio-rule="{{ r.id }}">
+            <span class="settings-rule-main">
+                <span class="rule-name">{{ r.name }}</span>
+                <span class="rule-reason">{{ icon('lock', size=11) }} {% if r.scope_type == 'installation' %}{{ _('Rule for all projects, written by %(who)s. Only administrators and the security team change it.', who=r.author or '—') }}{% else %}{{ _('Product rule for %(product)s, written by %(who)s. Only administrators and the security team change it.', product=r.scope_name, who=r.author or '—') }}{% endif %}</span>
+            </span>
+            <span class="d-inline-flex align-items-center gap-1">{{ m.mode_chip(r.mode) }}</span>
+        </div>
+        {% endfor %}
+        {% if not s.rows and not s.inherited_rows %}<p class="settings-help m-0" data-no-rules>{{ _('No rule covers this project yet.') }}</p>{% endif %}
+    </div>
+
+    {% if s.form_values is not none %}
+    {#- The form for a new rule or the edit of one. Every field names #ruleForm. -#}
+    <div class="rule-form-box" data-rule-form-box>
+        <div class="d-flex align-items-center justify-content-between gap-2 flex-wrap mb-1">
+            <strong>{{ _('Edit rule') if s.editing else _('New rule') }}</strong>
+            {{ m.mode_chip(s.form_values.mode or 'dry_run') }}
+        </div>
+        {% if s.editing %}<input type="hidden" name="rule_id" value="{{ s.edited.id }}" form="ruleForm">{% endif %}
+        {{ f.rule_fields(s) }}
+        <div class="mt-2">
+            <div class="rule-form-actions">
+                <div class="d-flex flex-wrap gap-2">
+                    <button type="submit" class="btn btn-sm btn-primary fw-semibold px-3" form="ruleForm" data-rule-action="save"
+                            formaction="{{ url_for('issue_rules.edit_rule', rule_id=s.edited.id) if s.editing else url_for('issue_rules.new_rule') }}">{{ _('Save rule') }}</button>
+                    <button type="button" class="btn btn-sm btn-light border" data-rule-preview-button data-preview-url="{{ url_for('issue_rules.preview_rule') }}">{{ icon('eye', size=13, cls='text-muted') }} {{ _('Preview') }}</button>
+                    <a href="{{ url_for('projects.project_page', project_id=s.project_id, _anchor='automatic-issues') }}" class="btn btn-sm btn-light border" data-rules-load="{{ url_for('issue_rules.project_section', project_id=s.project_id) }}">{{ _('Cancel') }}</a>
+                </div>
+            </div>
+            {% if s.editing %}
+            <div class="d-flex flex-wrap gap-2 mt-2" data-rule-manage>
+                {% if s.edited.mode == 'live' %}
+                <button type="submit" class="btn btn-sm btn-light border text-nowrap" form="ruleForm" formaction="{{ url_for('issue_rules.set_mode', rule_id=s.edited.id) }}" name="mode" value="dry_run" data-rule-action="to-dry-run">{{ icon('flask-conical', size=13, cls='text-muted') }} {{ _('Back to dry run') }}</button>
+                {% else %}
+                {{ m.confirm_action('ruleForm', url_for('issue_rules.set_mode', rule_id=s.edited.id), 'mode', _('Go live…'),
+                                    _('Going live starts the rule. Its dry-run decisions are cleared, the rule is evaluated again at the next run, and each finding it matches is opened a single time, up to the daily limit. This is written to the audit log.'),
+                                    _('Go live'), icon_name='circle-check', fields={'mode': 'live'}, tone='primary', inline=True) }}
+                {% endif %}
+                {{ m.confirm_action('ruleForm', url_for('issue_rules.reset_decisions', rule_id=s.edited.id), 'reset', _('Evaluate again…'),
+                                    _('This clears the dry-run and skipped decisions of the rule, so it looks at those findings again at the next run and decides each one afresh. Findings it already queued or opened keep their issue and still count against the daily limit for today. This is written to the audit log.'),
+                                    _('Evaluate again'), icon_name='refresh-cw', inline=True) }}
+                {{ m.confirm_action('ruleForm', url_for('issue_rules.delete_rule', rule_id=s.edited.id), 'delete', _('Delete rule…'),
+                                    _('Delete this rule and its decisions? This is written to the audit log.'),
+                                    _('Delete rule'), icon_name='trash', tone='danger', inline=True) }}
+            </div>
+            {% endif %}
+        </div>
+        <div class="mt-3" data-rule-preview-slot></div>
+    </div>
+    {% elif s.may_write %}
+    <a href="{{ url_for('issue_rules.new_rule', project=s.project_id) }}" class="btn btn-sm btn-light border" data-add-rule data-rules-load="{{ url_for('issue_rules.project_section', project_id=s.project_id, edit='new') }}">{{ icon('plus', size=13) }} {{ _('Add rule') }}</a>
+    {% endif %}
+    <p class="settings-help mt-3 mb-0">{{ _('Owners of the project, administrators and the security team can change rules here. Maintainers and developers see them read only.') }}</p>
+</section>

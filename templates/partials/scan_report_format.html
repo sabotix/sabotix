@@ -1,0 +1,20 @@
+{#- RPT-02 parts 1 and 2: the file format choice of a scan report request form (PDF, Word or a CSV file). Included WITH context by
+    the environment, comparison and project/product forms; the schedule form does not include it (a scheduled report is
+    always a PDF, K5 (a)). It reads `formats` (`scan_report_service.AVAILABLE_FORMATS`), `values.format` and
+    `format_csv_help` (what the CSV file holds for this kind of report). A group, not a <fieldset>: Safari has a layout
+    bug with fieldsets in this layout. The labels are `enum_label(..., 'generated_report_format')`; the posted value is the
+    raw format. Lives inside the form's `.row`. -#}
+<div class="col-12" data-scan-report-format>
+    <div role="group" aria-labelledby="scanReportFormatLabel">
+        <div class="u text-muted mb-1" id="scanReportFormatLabel">{{ _('Format') }}</div>
+        <div class="d-flex flex-wrap gap-3">
+            {% for fmt in formats %}
+            <div class="form-check">
+                <input class="form-check-input" type="radio" name="format" value="{{ fmt }}" id="scanReportFormat-{{ fmt }}" {% if (values.format or 'pdf') == fmt %}checked{% endif %}>
+                <label class="form-check-label small" for="scanReportFormat-{{ fmt }}">{{ fmt|enum_label('generated_report_format') }}</label>
+            </div>
+            {% endfor %}
+        </div>
+        <div class="form-text">{{ _('A PDF is the document to hand over, a Word file its editable copy. A CSV file is the list for a spreadsheet: %(what)s Every format carries the report number, and the report page shows the SHA-256 of the file.', what=format_csv_help) }}</div>
+    </div>
+</div>

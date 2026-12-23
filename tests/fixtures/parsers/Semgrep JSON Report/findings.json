@@ -1,0 +1,176 @@
+{
+  "version": "1.95.0",
+  "errors": [],
+  "interfile_languages_used": [],
+  "skipped_rules": [],
+  "paths": {
+    "scanned": [
+      "src/app/db.py",
+      "src/app/reports.py",
+      "src/app/auth.py",
+      "src/app/settings.py"
+    ]
+  },
+  "results": [
+    {
+      "check_id": "python.lang.security.audit.formatted-sql-query.formatted-sql-query",
+      "path": "src/app/db.py",
+      "start": {
+        "line": 42,
+        "col": 9,
+        "offset": 1689
+      },
+      "end": {
+        "line": 42,
+        "col": 29,
+        "offset": 1709
+      },
+      "extra": {
+        "message": "Detected possible formatted SQL query. Use parameterized queries instead.",
+        "metadata": {
+          "cwe": [
+            "CWE-89: Improper Neutralization of Special Elements used in an SQL Command ('SQL Injection')"
+          ],
+          "owasp": [
+            "A01:2017 - Injection",
+            "A03:2021 - Injection",
+            "A05:2025 - Injection"
+          ],
+          "references": [
+            "https://owasp.org/Top10/A03_2021-Injection"
+          ],
+          "category": "security",
+          "confidence": "HIGH",
+          "likelihood": "HIGH",
+          "impact": "HIGH",
+          "subcategory": [
+            "vuln"
+          ],
+          "technology": [
+            "python"
+          ],
+          "vulnerability_class": [
+            "SQL Injection"
+          ]
+        },
+        "severity": "ERROR",
+        "fingerprint": "requires login",
+        "lines": "requires login",
+        "is_ignored": false,
+        "validation_state": "NO_VALIDATOR",
+        "engine_kind": "OSS"
+      }
+    },
+    {
+      "check_id": "python.lang.security.audit.formatted-sql-query.formatted-sql-query",
+      "path": "src/app/reports.py",
+      "start": {
+        "line": 17,
+        "col": 5,
+        "offset": 685
+      },
+      "end": {
+        "line": 17,
+        "col": 25,
+        "offset": 705
+      },
+      "extra": {
+        "message": "Detected possible formatted SQL query. Use parameterized queries instead.",
+        "metadata": {
+          "cwe": [
+            "CWE-89: Improper Neutralization of Special Elements used in an SQL Command ('SQL Injection')"
+          ],
+          "owasp": [
+            "A01:2017 - Injection",
+            "A03:2021 - Injection",
+            "A05:2025 - Injection"
+          ],
+          "references": [
+            "https://owasp.org/Top10/A03_2021-Injection"
+          ],
+          "category": "security",
+          "confidence": "HIGH",
+          "likelihood": "HIGH",
+          "impact": "HIGH",
+          "subcategory": [
+            "vuln"
+          ],
+          "technology": [
+            "python"
+          ],
+          "vulnerability_class": [
+            "SQL Injection"
+          ]
+        },
+        "severity": "ERROR",
+        "fingerprint": "requires login",
+        "lines": "requires login",
+        "is_ignored": false,
+        "validation_state": "NO_VALIDATOR",
+        "engine_kind": "OSS"
+      }
+    },
+    {
+      "check_id": "python.lang.security.insecure-hash-algorithms.insecure-hash-algorithm-md5",
+      "path": "src/app/auth.py",
+      "start": {
+        "line": 8,
+        "col": 12,
+        "offset": 332
+      },
+      "end": {
+        "line": 8,
+        "col": 32,
+        "offset": 352
+      },
+      "extra": {
+        "message": "Detected MD5 hash algorithm which is considered insecure.",
+        "metadata": {
+          "cwe": "CWE-328: Use of Weak Hash",
+          "owasp": [
+            "A02:2021 - Cryptographic Failures"
+          ],
+          "category": "security",
+          "confidence": "MEDIUM",
+          "references": [
+            "https://docs.python.org/3/library/hashlib.html"
+          ]
+        },
+        "severity": "WARNING",
+        "fingerprint": "requires login",
+        "lines": "requires login",
+        "is_ignored": false,
+        "validation_state": "NO_VALIDATOR",
+        "engine_kind": "OSS",
+        "fix": "hashlib.sha256(data)"
+      }
+    },
+    {
+      "check_id": "python.flask.security.audit.debug-enabled.debug-enabled",
+      "path": "src/app/settings.py",
+      "start": {
+        "line": 3,
+        "col": 1,
+        "offset": 121
+      },
+      "end": {
+        "line": 3,
+        "col": 21,
+        "offset": 141
+      },
+      "extra": {
+        "message": "Detected Flask app with debug=True.",
+        "metadata": {
+          "category": "best-practice",
+          "confidence": "LOW"
+        },
+        "severity": "INFO",
+        "fingerprint": "requires login",
+        "lines": "requires login",
+        "is_ignored": false,
+        "validation_state": "NO_VALIDATOR",
+        "engine_kind": "OSS"
+      }
+    }
+  ]
+}

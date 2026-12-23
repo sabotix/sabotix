@@ -1,0 +1,4 @@
+defaults: {width: 1440, themes: [light, dark], langs: [en, tr], role: user_maintainer}
+shots:
+  - name: guide/existing-shot
+    url: /findings

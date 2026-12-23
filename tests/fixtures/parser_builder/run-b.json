@@ -1,0 +1,6 @@
+{"run": {"id": "run-0002", "started": "2026-10-06T10:00:00Z"},
+ "issues": [
+  {"id": "ISSUE-9", "rule": "sql-injection", "file": "src/db.py:12", "level": "high", "message": "SQL built from input"},
+  {"id": "ISSUE-8", "rule": "xss", "file": "src/views.py:40", "level": "medium", "message": "Unescaped output"},
+  {"id": "ISSUE-7", "rule": "hardcoded-secret", "file": "src/cfg.py:3", "level": "critical", "message": "Secret in code"}
+ ]}

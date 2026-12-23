@@ -1,0 +1,1 @@
+{"self": "https://acme.atlassian.net/rest/api/3/user?accountId=712020:0a1b2c3d-1111-2222-3333-444455556666", "accountId": "712020:0a1b2c3d-1111-2222-3333-444455556666", "accountType": "atlassian", "emailAddress": "dev@example.com", "displayName": "Dev Person", "active": true, "timeZone": "Europe/Istanbul", "locale": "en_US"}

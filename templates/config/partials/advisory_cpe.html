@@ -1,0 +1,101 @@
+{#- CPE-02 part 4: the Advisory tab's CPE check section: its switches, then the NVD records the check reads and the
+    upload of official NVD JSON 2.0 files (the offline way to fill them). Part 10: the readiness card, between the
+    switches and the NVD records (`cpe_check_service.readiness`). -#}
+{% from 'partials/icons.html' import icon %}
+{% import 'partials/components.html' as ui %}
+{% include 'config/partials/registry_section.html' %}
+{% set cpe = (advisory_status or {}).cpe %}
+{% if cpe %}
+<section class="card border rounded-3 shadow-none bg-surface mb-4" style="border-color: var(--line-2) !important;" id="cpe-readiness" data-cpe-readiness="{{ cpe.state }}">
+  <div class="card-body p-3 d-flex flex-column gap-2" style="font-size: 12.5px;">
+    <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+      <div class="fw-semibold text-body">{{ icon('shield-check', size=13, cls='me-1') }}{{ _('CPE check readiness') }}</div>
+      {% if cpe.state == 'ready' %}{{ ui.chip(_('Ready'), dot='var(--ok)') }}{% elif cpe.state == 'blind' %}{{ ui.chip(_('Blind'), dot='var(--danger)') }}{% else %}{{ ui.chip(_('Incomplete'), dot='var(--warning)') }}{% endif %}
+    </div>
+    {% if not cpe.enabled %}<div class="text-muted" data-cpe-gap="check_off">{{ _('The CPE check is off: nothing is evaluated, and the finding pages show no result.') }}</div>{% endif %}
+    {% if cpe.artifacts.blind %}<div class="text-danger" data-cpe-gap="artifacts_blind">{{ icon('triangle-alert', size=12, cls='me-1') }}{{ _('fix_invariant is blind: neither side of a fix boundary can be read. Add a registry profile or allow public downloads.') }}</div>{% endif %}
+    <ul class="list-unstyled mb-0 d-flex flex-column gap-1">
+      <li data-cpe-nvd>{{ _('NVD records: %(scope)s CVEs in scope, %(nvd)s from NVD, %(scanner)s from Dependency-Check reports only, %(missing)s without a record.', scope=cpe.nvd.in_scope, nvd=cpe.nvd.from_nvd, scanner=cpe.nvd.scanner_only, missing=cpe.nvd.missing) }}
+        {% if cpe.nvd.stale %}<span class="text-warning d-block" data-cpe-gap="nvd_stale">{{ ngettext('%(num)s NVD record is older than 7 days.', '%(num)s NVD records are older than 7 days.', cpe.nvd.stale) }}</span>{% endif %}
+      </li>
+      <li data-cpe-advisory>
+        {% if cpe.advisory.last_ingest %}{{ _('Last advisory download: %(when)s UTC.', when=cpe.advisory.last_ingest.strftime('%Y-%m-%d %H:%M')) }}{% else %}{{ _('No advisory download is recorded.') }}{% endif %}
+        {% if cpe.advisory.stale %}<span class="text-warning d-block" data-cpe-gap="advisory_stale">{{ _('The advisory data is older than 7 days: a result resting on "no local advisory" may be out of date, and nothing would be closed on it.') }}</span>{% endif %}
+      </li>
+      <li data-cpe-artifacts>{{ _('Fix releases are read from:') }}
+        {% for eco, route in cpe.artifacts.routes.items() %}<span data-cpe-route="{{ eco }}:{{ route }}">{{ eco }}: {% if route == 'profile' %}{{ _('a registry profile') }}{% elif route == 'public' %}{{ _('the public registry') }}{% else %}{{ _('nowhere') }}{% endif %}</span>{% if not loop.last %} · {% endif %}{% endfor %}.
+        {{ ngettext('%(num)s release stored.', '%(num)s releases stored.', cpe.artifacts.stored) }}
+      </li>
+      <li data-cpe-evidence>{{ _("%(with)s of %(open)s open Dependency-Check findings carry the scanner's match evidence; %(nvd)s say the match came from NVD.", with=cpe.evidence.with_evidence, open=cpe.evidence.open_dc, nvd=cpe.evidence.nvd_source) }}
+        {% if cpe.evidence.without %}<span class="text-warning d-block" data-cpe-gap="evidence_missing">{{ ngettext('%(num)s finding has none yet; it comes with the next Dependency-Check import of its project.', '%(num)s findings have none yet; it comes with the next Dependency-Check import of their project.', cpe.evidence.without) }}</span>{% endif %}
+      </li>
+      <li data-cpe-repos>{{ _("%(known)s of %(checked)s checked findings know their package's source repository.", known=cpe.repos.package_repo, checked=cpe.repos.checked) }}</li>
+      <li data-cpe-results>{{ _('Open results:') }}
+        {% for result, count in cpe.results.items() %}<span data-cpe-count="{{ result }}">{{ ui.cpe_result_word(result) }} <span class="m">{{ count }}</span></span>{% if not loop.last %} · {% endif %}{% endfor %}
+        {% if cpe.blind_reasons %}<span class="d-block text-muted">{{ _('Cannot check, by reason:') }} {% for reason, count in cpe.blind_reasons.items() %}<span data-cpe-blind="{{ reason }}">{{ ui.cpe_reason_label(reason) }} <span class="m">{{ count }}</span></span>{% if not loop.last %}; {% endif %}{% endfor %}</span>{% endif %}
+      </li>
+      {#- CPE-02-F4: the NVD product map behind the product history line and how the open results read it. Context, not a
+          gap: the check is complete without it, so nothing here changes the state. -#}
+      <li data-cpe-product-map="{{ 'present' if cpe.product_map else 'none' }}">
+        {% if cpe.product_map %}{{ _('Product map: %(pairs)s product–CVE pairs for %(products)s products and %(cves)s CVEs, as of %(when)s UTC; %(feed)s from the intel feed, %(upload)s from uploads.', pairs=cpe.product_map.pairs, products=cpe.product_map.products, cves=cpe.product_map.cves, when=cpe.product_map.as_of.strftime('%Y-%m-%d'), feed=cpe.product_map.sources.feed, upload=cpe.product_map.sources.upload) }}
+        {% else %}{{ _("Product map: none. Product history on the finding pages stays unavailable until the intel feed's nvd-cve section is applied or NVD JSON 2.0 files are uploaded.") }}{% endif %}
+        <span class="d-block" data-cpe-history-readings>{{ _('Product history of the open results (context only, never part of a result):') }}
+          {% for reading, count in cpe.history.items() if count %}<span data-cpe-history-count="{{ reading }}">{{ ui.cpe_history_word(reading) }} <span class="m">{{ count }}</span></span>{% if not loop.last %} · {% endif %}{% endfor %}
+        </span>
+      </li>
+      <li data-cpe-brake="{{ 'on' if cpe.brake.engaged else 'off' }}">{% if cpe.brake.engaged %}<span class="text-danger">{{ ngettext('Brake on: a person reopened %(num)s finding the check closed.', 'Brake on: a person reopened %(num)s findings the check closed.', cpe.brake.reopened) }}</span>{% else %}{{ _('Brake off: no person has reopened a finding the check closed.') }}{% endif %}</li>
+    </ul>
+    <div data-cpe-precision>
+      <div class="u text-muted mb-1" style="font-size: 11px;">{{ _('Labels and precision, per basis (one signature: ecosystem, package and CPE product)') }}</div>
+      {% if cpe.precision %}
+      <table class="table table-sm mb-1" style="font-size: 11.5px;">
+        <thead><tr><th scope="col">{{ _('Basis') }}</th><th scope="col">{{ _('Agreed') }}</th><th scope="col">{{ _('Disagreed') }}</th><th scope="col">{{ _('People') }}</th><th scope="col">{{ _('Wilson lower bound') }}</th><th scope="col">{{ _('Gate') }}</th></tr></thead>
+        <tbody>
+        {% for row in cpe.precision %}
+          <tr data-cpe-basis-row="{{ row.basis }}"><td><code>{{ row.basis }}</code></td><td>{{ row.agree }}{% if row.implicit %} <span class="text-muted">({{ _('%(num)s implicit', num=row.implicit) }})</span>{% endif %}</td><td>{{ row.disagree }}</td><td>{{ row.deciders }}</td><td>{{ '%.3f'|format(row.wilson_lower) if row.wilson_lower is not none else '–' }}</td>
+            <td data-cpe-gate="{{ 'met' if row.gate_met else 'not_met' }}">{% if row.gate_met %}{{ _('met') }}{% else %}{{ _('not met:') }} {% for reason in row.gate_reasons %}{% if reason == 'signatures' %}{{ _('fewer than 73 clean signatures') }}{% elif reason == 'disagreements' %}{{ _('a disagreement') }}{% elif reason == 'deciders' %}{{ _('fewer than 2 people') }}{% else %}{{ _('lower bound under 0.95') }}{% endif %}{% if not loop.last %}, {% endif %}{% endfor %}{% endif %}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      {% else %}<div class="text-muted">{{ _('No refuted or likely refuted result yet.') }}</div>{% endif %}
+      <div class="text-muted" style="font-size: 11px;">{{ _('Only people count: a system actor is never a label. The gate also needs the offline backtest, which is measured outside the application.') }}</div>
+    </div>
+    <div class="d-flex flex-wrap align-items-center gap-3" data-cpe-runs>
+      {% set dry = cpe.runs.dry_run %}
+      {% if dry %}<span data-cpe-dry-run>{{ _('Last dry run: %(when)s UTC', when=dry.computed_at.strftime('%Y-%m-%d %H:%M')) }} · {{ _('would mark %(num)s findings false positive', num=(dry.summary or {}).get('would_close', 0)) }}</span>{% else %}<span class="text-muted" data-cpe-dry-run="none">{{ _('No dry run has been computed yet.') }}</span>{% endif %}
+      {% set measure = cpe.runs.measure %}
+      {% if measure %}<span data-cpe-measure>{{ _('Last measurement of closed findings: %(when)s UTC, %(num)s in scope.', when=measure.computed_at.strftime('%Y-%m-%d %H:%M'), num=(measure.summary or {}).get('in_scope', 0)) }}</span>{% endif %}
+      {% if not read_only_role %}
+      <form action="{{ url_for('config.advisory_cpe_check_run') }}" method="POST" class="d-flex gap-2">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" name="kind" value="dry_run" class="btn btn-sm btn-outline-primary">{{ icon('refresh-cw', size=12, cls='me-1') }}{{ _('Compute the dry run') }}</button>
+        <button type="submit" name="kind" value="measure" class="btn btn-sm btn-outline-secondary">{{ icon('calculator', size=12, cls='me-1') }}{{ _('Measure closed findings (365 days)') }}</button>
+      </form>
+      {% endif %}
+    </div>
+  </div>
+</section>
+{% endif %}
+{% set nvd = (advisory_status or {}).nvd_cve %}
+<section class="card border rounded-3 shadow-none bg-surface mb-4" style="border-color: var(--line-2) !important;" id="nvd-cve" data-nvd-cve>
+  <div class="card-body p-3 d-flex flex-wrap gap-4 align-items-start justify-content-between" style="font-size: 12.5px;">
+    <div>
+      <div class="fw-semibold text-body mb-1">{{ icon('server', size=13, cls='me-1') }}{{ _('NVD records') }}</div>
+      {% if nvd %}
+      <div data-nvd-counts>{{ _('From NVD: %(nvd)s CVEs. From Dependency-Check reports only: %(scanner)s CVEs.', nvd=nvd.from_nvd, scanner=nvd.from_scanner) }}</div>
+      {% if nvd.last_upload %}
+      <div data-nvd-last-upload>{{ _('Last file loaded: %(when)s UTC, %(num)s CVEs written.', when=nvd.last_upload.created_at.strftime('%Y-%m-%d %H:%M'), num=nvd.last_upload.record_count) }}</div>
+      {% endif %}
+      {% endif %}
+      <div class="text-muted mt-1">{{ _('Without internet access, load the official NVD JSON 2.0 files (nvdcve-2.0-YYYY.json.gz, and nvdcve-2.0-modified.json.gz for the changes). Only the CVEs the CPE check looks at are kept.') }}</div>
+      <div class="text-muted mt-1" data-nvd-notice>{{ _('This product uses the NVD API but is not endorsed or certified by the NVD.') }}</div>
+    </div>
+    {% if not read_only_role %}
+    <form action="{{ url_for('config.advisory_nvd_cve_upload') }}" method="POST" enctype="multipart/form-data" class="d-flex gap-2" style="min-width: 280px;">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="file" class="form-control form-control-sm" name="nvd_cve_file" accept=".gz,.json" required aria-label="{{ _('NVD JSON 2.0 file') }}">
+      <button type="submit" class="btn btn-sm btn-outline-primary text-nowrap">{{ icon('upload', size=13, cls='me-1') }}{{ _('Upload') }}</button>
+    </form>
+    {% endif %}
+  </div>
+</section>

@@ -1,0 +1,206 @@
+{% extends "base.html" %}
+{% from 'partials/icons.html' import icon %}
+{% import 'partials/components.html' as ui %}
+{% import 'config/_discovery.html' as disc %}
+
+{% block title %}{{ _('Repository discovery') }} | {{ site_name }}{% endblock %}
+
+{% block content %}
+<a href="{{ url_for('config.config_products') }}" class="btn btn-sm btn-outline-secondary rounded-pill px-3 mb-3">
+    {{ icon('arrow-left', size=13, cls='me-1') }} {{ _('Back to Projects') }}
+</a>
+{{ ui.page_head(_('Repository discovery'),
+                subtitle=_('List the repositories a connection can see, review the names each one gets, then import them in one transaction. Nothing is written until you import.')) }}
+
+{% if error %}
+<div class="alert alert-danger py-2" role="alert" data-discovery-error>{{ icon('circle-alert', size=14, cls='me-1') }} {{ error }}</div>
+{% endif %}
+
+{#- UX-1 D5: with no repository source the page still appears, with the way to add one (it used to redirect with a flash). -#}
+{% if no_source %}
+<div class="card mb-4" data-discovery-no-source>
+    <div class="card-body">
+        {{ ui.empty_state(icon='plug', title=_('No repository source yet'),
+                          subtitle=(_('The GitLab connection has no API token. Add a token to it in Integrations › Connections, or connect a GitHub, Azure DevOps or Bitbucket account.') if token_missing else _('Repository discovery lists what a source-code connection can see. Connect a GitLab, GitHub, Azure DevOps or Bitbucket account in Integrations › Connections first.')),
+                          action_url=url_for('integration_connections.list_connections') if current_user.role == 'admin' else None,
+                          action_label=_('Open Integrations') if current_user.role == 'admin' else None) }}
+    </div>
+</div>
+{% else %}
+
+{% if connection_choices %}
+<form method="GET" action="{{ url_for('config.discover_projects') }}" class="d-flex flex-wrap align-items-end gap-2 mb-3" data-discovery-connection>
+    <div style="min-width: 0; max-width: 100%;">
+        <label for="discovery-connection" class="form-label small mb-1">{{ _('Connection') }}</label>
+        <select id="discovery-connection" name="connection" class="form-select form-select-sm">
+            {% for choice in connection_choices %}
+            <option value="{{ choice.key }}" {% if choice.key == connection_key %}selected{% endif %}>{{ provider_labels.get(choice.provider, choice.provider) }} · {{ choice.name }} ({{ choice.host }}){% if choice.legacy %} · {{ _('legacy settings') }}{% endif %}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <button type="submit" class="btn btn-sm btn-outline-secondary">{{ _('Show repositories') }}</button>
+</form>
+{% endif %}
+
+{% if provider == 'github' and not error %}
+{% if auth_kind == 'github_app' %}
+{% set source_message = _('This connection authenticates as a GitHub App; the list is what the installation was granted.') %}
+{% set source_detail = _('The installation covers selected repositories only: add repositories to the installation on GitHub, then reload this page.') if listing.repository_selection == 'selected' else _('The installation covers all repositories of its account.') %}
+{% else %}
+{% set source_message = _('This connection uses a personal access token; the list is what the token can see.') %}
+{% set source_detail = _('A fine-grained token sees only the repositories it was given.') %}
+{% endif %}
+{{ ui.status_band(source_message, tone='info', detail=source_detail ~ ' ' ~ _('A public repository can be imported and scanned; issues are never opened in it.'), kind='discovery-source') }}
+{% endif %}
+
+{% if provider == 'azure_devops' and not error %}
+{#- INTG-07 part B. The list is one request; the project's visibility comes with each repository. -#}
+{% if auth_kind in ('entra_secret', 'entra_certificate') %}
+{% set source_message = _('This connection authenticates as a Microsoft Entra service principal; the list is what it can see in the organization.') %}
+{% else %}
+{% set source_message = _('This connection uses a personal access token; the list is what the token can see.') %}
+{% endif %}
+{{ ui.status_band(source_message, tone='info', detail=_('Projects and their visibility come with the repository list. The visibility is stored on the environment; an issue is never opened in a public project. Public projects are being retired by Microsoft and become private in 2027.'), kind='discovery-source') }}
+{% endif %}
+
+{% if provider == 'bitbucket' and not error %}
+{#- INTG-08 part B. The project and the visibility come with the list; the credential is one token, as Bearer. -#}
+{% if auth_kind == 'bitbucket_http_token' %}
+{% set source_message = _('This connection uses an HTTP access token; the list is what the token can see in this Bitbucket Data Center.') %}
+{% elif auth_kind == 'bitbucket_access_token' %}
+{% set source_message = _('This connection uses an access token; the list is the repositories under the token\'s workspace, project or repository.') %}
+{% else %}
+{% set source_message = _('This connection uses an API token; the list is what the token can see in this workspace.') %}
+{% endif %}
+{{ ui.status_band(source_message, tone='info', detail=_('The project and the visibility come with the list; the visibility is stored on the environment. A public repository can be imported and scanned. Issues are never opened in Bitbucket: bind a Jira connection in Project Settings.'), kind='discovery-source') }}
+{% endif %}
+
+{% if provider == 'gitlab' and not error %}
+{#- DISC-02 part C: what the list contains (membership=true is gone) and where a missing project can be found. -#}
+{{ ui.status_band(_('The list is every project this connection\'s token can see: the account\'s memberships plus the internal and public projects of the instance.'),
+                  tone='info',
+                  detail=_('A project that is missing is one the account cannot see, or the list was cut short: look it up by its path below. Opening issues and similar features depend on the account\'s role in the project (Reporter or higher).'),
+                  kind='discovery-source') }}
+{% if administrator %}
+<div class="small text-muted mb-3" data-discovery-admin-note>{{ icon('info', size=12, cls='me-1') }}{{ _('This connection\'s account is an instance administrator: every feature works in every project of the list.') }}</div>
+{% else %}
+<div class="small text-muted mb-3" data-discovery-role-note>{{ icon('info', size=12, cls='me-1') }}{{ _('The list is read without roles (GitLab\'s short project list has none, and one request per row would be too many): the role shows for a project you look up by path and on the review step.') }}</div>
+{% endif %}
+{% endif %}
+
+{% if truncated %}
+<div class="alert alert-warning py-2" role="status" data-discovery-truncated>
+    {% if provider == 'azure_devops' %}
+    {{ _('The list is cut at the first %(num)s repositories (in order of project and name); Azure DevOps has more.', num=max_repositories) }}
+    {% elif listing.stopped == 'rate_limit_reserve' %}
+    {{ _('The list is cut short: the %(provider)s rate limit is nearly spent. Reload later to see the rest.', provider=provider_label) }}
+    {% else %}
+    {{ _('The list is truncated: %(provider)s has more repositories than the first %(pages)s pages show.', provider=provider_label, pages=max_pages) }}
+    {% endif %}
+</div>
+{% endif %}
+
+{% set show_visibility = projects|selectattr('visibility')|list|length > 0 or roles %}
+{% set imported_rows = projects|selectattr('id', 'in', status)|list %}
+{% set importable_rows = projects|rejectattr('id', 'in', status)|list %}
+{% set initial_tab = 'imported' if (looked_up_id and status.get(looked_up_id)) else 'importable' %}
+
+{% if not error %}
+{#- DISC-02 part D / DISC-02-F1: one repository by path or address, every provider; a GET, so it never touches the import form below. -#}
+<form method="GET" action="{{ url_for('config.discover_projects') }}" class="d-flex flex-wrap align-items-end gap-2 mb-3" data-discovery-lookup>
+    {% if connection_key %}<input type="hidden" name="connection" value="{{ connection_key }}">{% endif %}
+    <div style="min-width: 0; flex: 1 1 320px; max-width: 560px;">
+        <label for="discovery-lookup" class="form-label small mb-1">{% if provider == 'gitlab' %}{{ _('Not in the list? Enter the project\'s path or address') }}{% else %}{{ _('Not in the list? Enter the repository\'s path or address') }}{% endif %}</label>
+        <input type="text" id="discovery-lookup" name="lookup" class="form-control form-control-sm" maxlength="600"
+               value="{{ lookup.value if lookup else '' }}" placeholder="{% if provider == 'gitlab' %}{{ _('group/project') }}{% else %}{{ lookup_placeholder }}{% endif %}" autocomplete="off" spellcheck="false">
+    </div>
+    <button type="submit" class="btn btn-sm btn-outline-secondary">{{ icon('search', size=13, cls='me-1') }} {{ _('Look up') }}</button>
+</form>
+{% if lookup and lookup.error %}
+<div class="alert alert-danger py-2" role="alert" data-discovery-lookup-error>{{ icon('circle-alert', size=14, cls='me-1') }} {{ lookup.error }}</div>
+{% elif lookup and lookup.note %}
+<div class="alert alert-info py-2" role="status" data-discovery-lookup-note>{{ icon('info', size=14, cls='me-1') }} {{ lookup.note }}</div>
+{% endif %}
+{% endif %}
+
+<form method="POST" action="{{ url_for('config.discover_projects') }}" data-discovery-form data-initial-tab="{{ initial_tab }}" data-max-selected="{{ max_selected|default(100)|int }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="step" value="review">
+    {% if connection_key %}<input type="hidden" name="connection" value="{{ connection_key }}">{% endif %}
+    <div class="card mb-4">
+        <div class="card-body p-0">
+            {% if projects %}
+            <div class="p-3 border-bottom d-flex flex-wrap align-items-end gap-3">
+                <div style="min-width: 0; flex: 1 1 280px; max-width: 480px;">
+                    <label for="discovery-filter" class="form-label small mb-1">{{ _('Filter repositories') }}</label>
+                    {#- No name: the box is never posted, and Enter in it does not submit the form (secops.js). -#}
+                    <input type="search" id="discovery-filter" class="form-control form-control-sm" autocomplete="off"
+                           placeholder="{{ _('Path, name or project') }}" data-discovery-filter>
+                </div>
+            </div>
+            <div class="px-3 pt-3">
+                {{ ui.tab_bar(['importable', 'imported'], id='discovery-tabs', label=_('Repositories'),
+                              controls_prefix='discovery-panel-',
+                              labels={'importable': _('Importable (%(num)s)', num=importable_rows|length),
+                                      'imported': _('Already imported (%(num)s)', num=imported_rows|length)}) }}
+            </div>
+            {% for panel, rows in (('importable', importable_rows), ('imported', imported_rows)) %}
+            <div id="discovery-panel-{{ panel }}" role="tabpanel" aria-labelledby="tab-{{ panel }}" data-discovery-panel="{{ panel }}"
+                 {% if panel != initial_tab %}hidden{% endif %}>
+                {% if rows %}
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0" data-discovery-list="{{ provider }}">
+                        {{ disc.table_head(provider, show_visibility, select_all=(panel == 'importable')) }}
+                        <tbody>
+                            {% for p in rows %}
+                            {{ disc.repository_row(p, status.get(p.id), provider, provider_label, show_visibility, looked_up=(p.id == looked_up_id), role=roles.get(p.id)) }}
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                <div class="p-4 text-center text-muted small" hidden data-discovery-nomatch>{{ _('No repository matches the filter.') }}</div>
+                {% elif panel == 'importable' %}
+                <div data-discovery-empty="importable">
+                {{ ui.empty_state(icon='check', title=_('Nothing left to import'),
+                                  subtitle=_('Every repository this connection lists is already imported.')) }}
+                </div>
+                {% else %}
+                <div data-discovery-empty="imported">
+                {{ ui.empty_state(icon='folder-open', title=_('Nothing imported yet'),
+                                  subtitle=_('No repository this connection lists is imported yet.')) }}
+                </div>
+                {% endif %}
+            </div>
+            {% endfor %}
+            <div class="p-3 border-top d-flex flex-wrap align-items-center justify-content-between gap-2">
+                {% if provider == 'bitbucket' %}
+                <div class="small text-muted" style="min-width: 0; flex: 1 1 320px;" data-discovery-note>
+                    {#- UX-5 D8: plain words in the note; the request that lists them is a tooltip for whoever debugs it. -#}
+                    <span {% if auth_kind == 'bitbucket_http_token' %}title="GET /rest/api/latest/repos"{% else %}title="{{ 'GET /2.0' ~ listing.source }}"{% endif %}>{{ icon('info', size=12, cls='me-1') }}{% if auth_kind == 'bitbucket_http_token' %}{{ _('The list comes from this Bitbucket connection. Addresses are built from the connection and its context path. A personal repository (~user) is marked with a chip.') }}{% else %}{{ _('The list comes from this Bitbucket connection. Addresses are built from the connection, without the user@ part Bitbucket\'s clone box shows.') }}{% endif %}</span>
+                    {% if listing.unavailable %}<span data-discovery-unavailable>{{ ngettext('%(num)s repository that Bitbucket does not report as available is not listed.', '%(num)s repositories that Bitbucket does not report as available are not listed.', listing.unavailable, num=listing.unavailable) }}</span>{% endif %}
+                    {% if listing.skipped %}<span data-discovery-skipped>{{ ngettext('%(num)s item in the answer is not a repository this page can read and was skipped.', '%(num)s items in the answer are not repositories this page can read and were skipped.', listing.skipped, num=listing.skipped) }}</span>{% endif %}
+                </div>
+                {% endif %}
+                {% if provider == 'azure_devops' %}
+                <div class="small text-muted" style="min-width: 0; flex: 1 1 320px;" data-discovery-note>
+                    {{ icon('info', size=12, cls='me-1') }}{{ _('Every project\'s repositories are listed with the project\'s visibility. Addresses are built from this connection.') }}
+                    {% if listing.disabled %}<span data-discovery-disabled>{{ ngettext('%(num)s disabled repository is not listed.', '%(num)s disabled repositories are not listed.', listing.disabled, num=listing.disabled) }}</span>{% endif %}
+                    {% if listing.maintenance %}<span data-discovery-maintenance>{{ ngettext('%(num)s listed repository is marked as in maintenance by Azure DevOps.', '%(num)s listed repositories are marked as in maintenance by Azure DevOps.', listing.maintenance, num=listing.maintenance) }}</span>{% endif %}
+                </div>
+                {% endif %}
+                <span class="small text-muted ms-auto" hidden data-discovery-cap-note>{{ _('Selection is capped at %(max)s repositories at a time.', max=max_selected) }}</span>
+                <span class="small text-muted ms-auto" role="status" aria-live="polite" data-discovery-selected
+                      data-selected-template="{{ _('%(num)s selected', num='__N__') }}"
+                      data-hidden-template="{{ _('%(num)s filtered out', num='__N__') }}">{{ _('%(num)s selected', num=0) }}</span>
+                <button type="submit" class="btn btn-primary">{{ icon('list-checks', size=14, cls='me-1') }} {{ _('Review selected repositories') }}</button>
+            </div>
+            {% else %}
+            {{ ui.empty_state(icon='folder-open', title=_('No repositories found'),
+                              subtitle=_('%(provider)s returned no repositories, or the credential cannot list them.', provider=provider_label or _('The host'))) }}
+            {% endif %}
+        </div>
+    </div>
+</form>
+{% endif %}
+{% endblock %}
+

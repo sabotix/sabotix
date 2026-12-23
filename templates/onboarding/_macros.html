@@ -1,0 +1,19 @@
+{#- ONB-01: the wizard's step strip. Imported WITHOUT context: everything arrives as an argument. `current` is a step key
+    (product, repository, definitions, token, ci); finished steps before it are checked chips, later ones are dimmed. -#}
+{% from 'partials/icons.html' import icon %}
+{% macro stepper(current) %}
+{% set steps = [('product', _('Product')), ('repository', _('Project and repository')), ('definitions', _('Scan definitions')), ('token', _('Scan token')), ('ci', _('CI snippet'))] %}
+{% set keys = steps|map(attribute=0)|list %}
+<nav aria-label="{{ _('Steps') }}" class="d-flex align-items-center gap-2 flex-wrap mb-3" data-onboarding-steps>
+  {% for key, label in steps %}
+    {% if key == current %}
+      <span class="chip chip-accent active" aria-current="step">{{ loop.index }} · {{ label }}</span>
+    {% elif keys.index(key) < keys.index(current) %}
+      <span class="chip">{{ icon('circle-check', size=12) }}<span>{{ loop.index }} · {{ label }}</span></span>
+    {% else %}
+      <span class="chip" style="opacity: .6;">{{ loop.index }} · {{ label }}</span>
+    {% endif %}
+    {% if not loop.last %}{{ icon('chevron-right', size=12, cls='text-muted') }}{% endif %}
+  {% endfor %}
+</nav>
+{% endmacro %}

@@ -1,0 +1,5 @@
+# The required values only.
+image: {repository: registry.example.com/dashboard}
+config:
+  dashboardUrl: https://dashboard.example.com
+  keycloak: {url: https://auth.example.com}

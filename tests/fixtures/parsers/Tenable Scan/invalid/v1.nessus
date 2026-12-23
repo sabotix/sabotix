@@ -1,0 +1,4 @@
+<?xml version="1.0" ?>
+<NessusClientData>
+<Report><ReportName>legacy</ReportName><ReportHost><HostName>10.0.0.5</HostName></ReportHost></Report>
+</NessusClientData>

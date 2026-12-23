@@ -1,0 +1,14 @@
+# Two web pods behind an ingress controller, with everything optional switched on.
+image: {repository: registry.example.com/dashboard, digest: "sha256:0000000000000000000000000000000000000000000000000000000000000000"}
+imagePullSecrets: [{name: registry}]
+config:
+  dashboardUrl: https://dashboard.example.com
+  keycloak: {url: https://auth.example.com}
+  extraEnv: {HTTPS_PROXY: "http://proxy.example.com:3128", NO_PROXY: ".svc,.cluster.local"}
+web: {pdb: {enabled: true}}
+ingress: {enabled: true, className: traefik, tls: {secretName: dashboard-tls}}
+httpRoute: {enabled: true, parentRefs: [{name: gateway, namespace: gateway}]}
+networkPolicy:
+  enabled: true
+  ingressFrom:
+    - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: kube-system}}

@@ -1,0 +1,89 @@
+{#- PROD-05 (K18 b): the licence page for an administrator or security administrator: the state in one sentence, what is
+    kept, what the licence allows and how much is used, and the way to install a licence. Values come from
+    routes/licence.py (`headline`, `usage`); dates and numbers are formatted here, text is marked for translation. -#}
+{% extends 'licence/_layout.html' %}
+{% block licence_title %}{{ _('Licence') }}{% endblock %}
+{% block licence_body %}
+{% import 'licence/_ai_usage.html' as ai_usage %}
+<h1 id="licence-title" class="login-title">{{ title }}</h1>
+<p class="login-lead">{{ detail }}</p>
+
+{% if locked %}
+<div class="alert alert-warning login-state" role="status">
+    {{ icon('shield', size=18, cls='login-state-icon') }}
+    <div>
+        <span class="login-state-title">{{ _('Your data is kept') }}</span>
+        {{ _('Everything continues where it stopped as soon as a valid licence is installed.') }}
+    </div>
+</div>
+{% endif %}
+
+{% if licence %}
+<dl class="licence-facts">
+    <dt>{{ _('Customer') }}</dt><dd>{{ licence.customer_name }}</dd>
+    <dt>{{ _('Kind') }}</dt><dd>{% if licence.kind == 'trial' %}{{ _('Trial') }}{% else %}{{ _('Subscription') }}{% endif %}</dd>
+    <dt>{{ _('Valid') }}</dt><dd>{{ licence.not_before|ldate('yMMMd') }} &ndash; {{ licence.not_after|ldate('yMMMd') }}</dd>
+    <dt>{{ _('Includes') }}</dt>
+    <dd>{% for right in licence.rights %}{{ labels.rights.get(right, right) }}{% if not loop.last %}, {% endif %}{% else %}{{ _('Nothing') }}{% endfor %}</dd>
+</dl>
+{% endif %}
+
+{% if usage and (usage.projects or usage.ai_reviews) %}
+<h2 class="licence-h2">{{ _('Use') }}</h2>
+<table class="table licence-usage">
+    <tbody>
+        {% if usage.projects %}
+        <tr>
+            <th scope="row">{{ _('Projects') }}</th>
+            <td>{% if usage.projects.limit is none %}{{ _('%(used)s, no limit', used=usage.projects.used) }}{% else %}{{ usage.projects.used }} / {{ usage.projects.limit }}{% endif %}</td>
+            <td class="licence-note">{% if usage.projects.limit is not none and usage.projects.used > usage.projects.limit %}{{ _('This installation already has more Projects than the licence allows. All of them stay, but no new Project can be created until a licence allows more.') }}{% else %}{{ _('A deleted Project does not free its place.') }}{% endif %}</td>
+        </tr>
+        {% endif %}
+        {% if usage.ai_reviews %}
+        <tr>
+            <th scope="row">{{ _('AI reviews') }}</th>
+            <td>{{ usage.ai_reviews.used }} / {{ usage.ai_reviews.limit }}</td>
+            <td class="licence-note">
+                {{ ai_usage.period_note(usage.ai_reviews) }}
+                {{ ai_usage.retake_note(usage.ai_reviews) }}
+            </td>
+        </tr>
+        {% endif %}
+    </tbody>
+</table>
+{% if usage.history %}
+<p class="licence-note">{{ _('Earlier counts:') }}
+    {% for row in usage.history %}{{ row.key.split(':', 1)[1] }}: {{ row.used }}{% if not loop.last %}; {% endif %}{% endfor %}
+</p>
+{% endif %}
+{% endif %}
+
+<h2 class="licence-h2">{{ _('Get the licence with your key') }}</h2>
+<form method="post" action="{{ url_for('licence.fetch') }}" class="login-form" autocomplete="off">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {% if next_path %}<input type="hidden" name="next" value="{{ next_path }}">{% endif %}
+    <div class="login-field">
+        <label for="licence_key" class="form-label">{{ _('Licence key') }}</label>
+        <input type="password" class="form-control" id="licence_key" name="licence_key" maxlength="{{ key_max }}" autocomplete="off" spellcheck="false"{% if key_saved %} placeholder="{{ _('A key is saved; leave this empty to use it') }}"{% else %} required{% endif %}>
+        <div class="form-text">{{ _('The key you received with your licence. The licence is fetched from the feed service once, and installed if it is newer than the installed one.') }}</div>
+    </div>
+    <div class="login-field">
+        <label for="feed_url" class="form-label">{{ _('Feed service address') }}</label>
+        <input type="url" class="form-control" id="feed_url" name="feed_url" value="{{ feed_address }}" maxlength="500" autocomplete="off" spellcheck="false" placeholder="https://"{% if not feed_address %} required{% endif %}>
+        <div class="form-text">{{ _('The https address you were given for the feed service. The address and the key are saved once a licence has come back.') }}</div>
+    </div>
+    <button type="submit" class="btn btn-primary login-submit">{{ icon('download', size=16) }}<span>{{ _('Get licence') }}</span></button>
+</form>
+
+<h2 class="licence-h2">{{ _('Install a licence') }}</h2>
+<form method="post" action="{{ url_for('licence.upload') }}" enctype="multipart/form-data" class="login-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {% if next_path %}<input type="hidden" name="next" value="{{ next_path }}">{% endif %}
+    <div class="login-field">
+        <label for="licence_file" class="form-label">{{ _('Licence file') }}</label>
+        <input type="file" class="form-control" id="licence_file" name="licence_file" accept=".secops-licence,application/json" required>
+        <div class="form-text">{{ _('The file you received with your licence. A licence issued later replaces the installed one.') }}</div>
+    </div>
+    <button type="submit" class="btn btn-primary login-submit">{{ icon('upload', size=16) }}<span>{{ _('Install licence') }}</span></button>
+</form>
+{% endblock %}

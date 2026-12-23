@@ -1,0 +1,120 @@
+# User guide, English, in-app profile: served by the dashboard under /docs/en/ and packed into /docs/offline.zip.
+# Content task agents add their pages to `nav` below, inside their own section's block, with the same paths as in
+# mkdocs.tr.yml. A page is listed only once it exists (the strict build fails on a missing one).
+INHERIT: mkdocs.base.yml
+
+docs_dir: content/en
+site_dir: site/en
+# No site_url: MkDocs only accepts an absolute http(s) address, and the in-app site is served under /docs/en/ on
+# whatever host the installation has. Every link in the site is relative, so it works there and from the zip.
+
+theme:
+  language: en
+
+plugins:
+  search:
+    lang: [en]
+
+nav:
+  - Welcome: index.md
+  - Start here:
+      - Sign in and first look: start/sign-in-and-first-look.md
+      - First setup: start/first-setup.md
+      - Roles and access: start/roles-and-access.md
+      - Home pages: start/home-pages.md
+  - Findings:
+      - Findings workbench: findings/workbench.md
+      - Triage and My queue: findings/triage-and-my-queue.md
+      - Review queue: findings/review-queue.md
+      - Finding page: findings/finding-page.md
+      - Priority score and risk levels: findings/priority-and-risk-level.md
+      - Changing status and bulk actions: findings/changing-a-status.md
+      - Manual findings and notes: findings/manual-findings-and-notes.md
+      - AI review: findings/ai-review.md
+  # --- Findings (DOCS-12..16): findings/...
+  - Governance:
+      - Risk acceptance: governance/risk-acceptance.md
+      - Automatic risk rules: governance/automatic-risk-rules.md
+      - Security standards and CVE pages: governance/standards-and-cve-pages.md
+      - CWE pages: governance/cwe-page.md
+      - False positives: governance/false-positives.md
+      - Relocated risk: governance/relocated-risk.md
+      - Open-source licence policy: governance/licence-policy.md
+      - Internal advisories: governance/internal-advisories.md
+  # --- Governance (DOCS-21..24): governance/...
+  - Products and projects:
+      - Hierarchy and concepts: projects/concepts.md
+      - Product and project pages: projects/product-and-project-pages.md
+      - Components: projects/components.md
+      - Project management: projects/project-management.md
+      - Add a Project step by step: projects/customer-onboarding.md
+      - Scan coverage: projects/scan-coverage.md
+  # --- Products and projects (DOCS-31..32): projects/...
+  - Scans:
+      - Getting scans in: scans/getting-scans-in.md
+      - CI upload health: scans/ci-upload-health.md
+      - Manual scans: scans/manual-scans.md
+      - DAST scans: scans/dast-scans.md
+      - Following a scan: scans/following-scans.md
+      - Scan definitions: scans/scan-definitions.md
+      - Scanning an API from an OpenAPI document: scans/dast-api-scans.md
+      - Calling a DAST scan from CI: scans/dast-from-ci.md
+      - Dependency updates: scans/dependency-updates.md
+      - Scan streams: scans/scan-streams.md
+      - Universal parsers: scans/parsers.md
+  # --- Scans (DOCS-41..43): scans/...
+  - Integrations:
+      - Overview: integrations/overview.md
+      - GitLab: integrations/gitlab.md
+      - GitHub: integrations/github.md
+      - Azure DevOps: integrations/azure-devops.md
+      - Bitbucket: integrations/bitbucket.md
+      - Jira: integrations/jira.md
+      - Issues and tracker sync: integrations/issues-and-tracker-sync.md
+      - Open issues by rule: integrations/issue-rules.md
+      - DAST routing: integrations/dast-routing.md
+  # --- Integrations (DOCS-51..57): integrations/...
+  - Coding agents:
+      - Instructions for your coding agent: agents/secops-agent.md
+  - Notifications and reports:
+      - Notifications: notifications/notifications.md
+      - Scan reports: notifications/scan-reports.md
+      - Using reports in an audit: notifications/using-reports-in-an-audit.md
+      - Weekly reports: notifications/weekly-reports.md
+      - SLA: notifications/sla.md
+  # --- Notifications and reports (DOCS-60, 61, 63): notifications/...
+  - Analytics:
+      - Metrics: analytics/metrics.md
+      - Teams and leaderboard: analytics/teams-and-leaderboard.md
+  # --- Analytics (DOCS-71): analytics/...
+  - Threat intelligence:
+      - Sources: threat-intel/sources-and-feed.md
+      - Advisory and CPE checks: threat-intel/advisory-and-cpe-checks.md
+      - CPE checks: threat-intel/cpe-checks.md
+  # --- Threat intelligence (DOCS-81): threat-intel/...
+  - Administration:
+      - Settings reference: administration/settings.md
+      - Users and authentication: administration/users-and-authentication.md
+      - Branding and language: administration/branding-and-language.md
+      - API tokens: administration/api-tokens.md
+      - Scan runners: administration/scan-runners.md
+      - Install a scan runner: administration/install-scan-runner.md
+      - Job health and audit: administration/job-health-and-audit.md
+      - Mail, SIEM and mode: administration/mail-siem-and-mode.md
+      - AI review settings: administration/ai-review-settings.md
+  # --- Administration (DOCS-90, 92..96): administration/...
+  # --- Installation (PROD-02-F5): install/... (the pages are public: false until their TODOs are gone)
+  - Installation:
+      - Install: install/index.md
+      - Try with Docker Compose: install/try-with-docker-compose.md
+      - Maintain the Compose installation: install/maintain-docker-compose.md
+      - Install on Kubernetes: install/installation-guide.md
+      - Supported versions: install/supported-versions.md
+  # --- You (DOCS-100): you/...
+  - You:
+      - Profile: you/my-preferences.md
+  # --- Help (DOCS-110..112): help/...
+  - Help:
+      - Troubleshooting and FAQ: help/troubleshooting.md
+      - Glossary: help/glossary.md
+      - Release notes: help/release-notes.md

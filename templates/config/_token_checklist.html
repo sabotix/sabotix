@@ -1,0 +1,105 @@
+{% from 'partials/icons.html' import icon %}
+{% import 'partials/components.html' as ui %}
+
+{#- INTG-14 part B: "What this token needs", one card per provider on the connection form. Everything it says comes from
+    services/integrations/scopes.py (`form_checklists`): this template names no scope, role or permission of its own.
+    Each credential kind has a block (`data-auth-only`, and `data-edition-only` where an edition has its own wording);
+    the form script (initIntegrationConnectionForm) shows the block of the chosen kind, as it does for every other
+    `data-provider-only` block, and the server draws the same state so the page is right before the script runs. The
+    list that depends on the Issues box is drawn twice (`data-issues-only="on"` / `"off"`); the script shows the one the
+    box says. The Copy button is wired by SecOps.initCiSnippets (`data-code-copy` names the <pre>).
+    Imported WITHOUT context: the caller passes what the card needs. -#}
+
+{% macro copy_box(code_id, text) %}
+<div class="cig-code" data-ci-snippet>
+  <div class="cig-code-bar">
+    <span class="text-muted cig-xs">{{ _('Plain text, for a ticket or a request to whoever creates the token.') }}</span>
+    <button type="button" class="btn btn-sm btn-light border d-inline-flex align-items-center gap-1.5" data-code-copy="{{ code_id }}">
+      {{ icon('copy', size=13) }} {{ _('Copy') }}
+    </button>
+  </div>
+  <pre id="{{ code_id }}" class="scan-terminal token-needs-text" tabindex="0">{{ text }}</pre>
+  <div class="cig-xs text-muted px-3 py-1" role="status" aria-live="polite" data-copy-status></div>
+</div>
+{% endmacro %}
+
+{% macro scope_chips(cl) %}
+<div class="d-flex flex-wrap gap-1" data-token-scopes>
+  {% for name, label in cl.scope_items %}
+  <span class="d-inline-flex align-items-center gap-1">{{ ui.chip(name, cls='font-monospace') }}{% if label %}<span class="text-muted">{{ label }}</span>{% endif %}</span>
+  {% endfor %}
+</div>
+{% endmacro %}
+
+{% macro what_it_needs(cl, code_id) %}
+<div class="d-flex flex-column gap-2">
+  {% if cl.scope_items %}
+  <div>
+    <div class="text-muted mb-1">{{ _('Scopes and permissions') }}</div>
+    {{ scope_chips(cl) }}
+  </div>
+  {% endif %}
+  {% if cl.role_rule or cl.role_extra %}
+  <div data-token-role><span class="text-muted">{{ _('Role') }}:</span> {{ cl.role_rule }}{% if cl.role_extra %} {{ cl.role_extra }}{% endif %}</div>
+  {% endif %}
+  {{ copy_box(code_id, cl.text) }}
+</div>
+{% endmacro %}
+
+{# One variant (a credential kind, or GitHub's classic token next to its fine-grained one). `off_cl` / `on_cl` are the
+   checklists with Issues unticked / ticked; equal ones are drawn once. `issues_on` is the server's state of the box. #}
+{% macro variant(provider, key, title, off_cl, on_cl, issues_on) %}
+{% set same = off_cl.scopes == on_cl.scopes and not on_cl.role_extra %}
+<div class="d-flex flex-column gap-2" data-token-variant="{{ key }}">
+  {% if title %}<div class="fw-semibold">{{ title }}</div>{% endif %}
+  {% if on_cl.kind_hint %}<div class="text-muted">{{ on_cl.kind_hint }}</div>{% endif %}
+  <div data-token-where><span class="text-muted">{{ _('Create it at') }}:</span> {{ on_cl.where }}</div>
+  {% if same %}
+  {{ what_it_needs(on_cl, 'token-needs-' ~ provider ~ '-' ~ key) }}
+  {% else %}
+  <div data-issues-only="off"{% if issues_on %} hidden{% endif %}>{{ what_it_needs(off_cl, 'token-needs-' ~ provider ~ '-' ~ key ~ '-off') }}</div>
+  <div data-issues-only="on"{% if not issues_on %} hidden{% endif %}>{{ what_it_needs(on_cl, 'token-needs-' ~ provider ~ '-' ~ key ~ '-on') }}</div>
+  {% endif %}
+  <div class="table-responsive">
+    <table class="table table-sm mb-0 token-needs-table">
+      <thead><tr><th scope="col">{{ _('Feature') }}</th><th scope="col">{{ _('Needs') }}</th><th scope="col">{{ _('Without it') }}</th></tr></thead>
+      <tbody>
+        {% for line in on_cl.lines %}
+        <tr data-token-feature="{{ line.feature }}"{% if line.issues_only %} data-issues-only="on"{% if not issues_on %} hidden{% endif %}{% endif %}>
+          <td>{{ line.label }}</td>
+          <td>
+            {% if line.scopes %}<span lang="en" class="font-monospace">{{ line.scopes|join(', ') }}</span>{% if line.alternatives %} <span class="text-muted">{{ _('or') }}</span> <span lang="en" class="font-monospace">{{ line.alternatives|join(', ') }}</span>{% endif %}{% endif %}
+            {% if line.role %}<div class="text-muted">{{ line.role }}</div>{% endif %}
+            {% if line.note %}<div class="text-muted">{{ line.note }}</div>{% endif %}
+          </td>
+          <td class="text-muted">{{ line.without or '' }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if on_cl.avoid %}
+  <div class="text-muted" data-token-avoid>{{ _('Not needed, leave them out') }}: <span lang="en" class="font-monospace">{{ on_cl.avoid|join(', ') }}</span></div>
+  {% endif %}
+</div>
+{% endmacro %}
+
+{# The card of one provider. `values` is the form's values (provider, edition, auth_kind, issues_enabled). #}
+{% macro token_card(provider, blocks, values) %}
+{% set is_shown = values.provider == provider %}
+{% set issues_on = values.issues_enabled %}
+<div class="card token-needs" data-provider-only="{{ provider }}" data-token-needs{% if not is_shown %} hidden{% endif %}>
+  <div class="card-header"><h2 class="h6 mb-0 d-flex align-items-center gap-2">{{ icon('list-checks', size=14, cls='text-primary') }} {{ _('What this token needs') }}</h2></div>
+  <div class="card-body small d-flex flex-column gap-3">
+    {% for block, variants in blocks %}
+    {% set block_shown = is_shown and values.auth_kind in block.auth_kinds and (not block.editions or values.edition in block.editions) %}
+    <div class="d-flex flex-column gap-3" data-token-block data-auth-only="{{ block.auth_kinds|join(' ') }}"{% if block.editions %} data-edition-only="{{ block.editions|join(' ') }}"{% endif %}{% if not block_shown %} hidden{% endif %}>
+      {% for key, title, off_cl, on_cl in variants %}
+      {{ variant(provider, key ~ ('-' ~ block.editions[0] if block.editions else ''), title, off_cl, on_cl, issues_on) }}
+      {% endfor %}
+    </div>
+    {% endfor %}
+    <div class="pt-2 border-top text-muted d-flex gap-2">{{ icon('eye-off', size=12, cls='flex-shrink-0 mt-1') }}<span>{{ _('A token with more than this works and is accepted; the connection test warns about it. Never paste a token anywhere but the credential field.') }}</span></div>
+  </div>
+</div>
+{% endmacro %}

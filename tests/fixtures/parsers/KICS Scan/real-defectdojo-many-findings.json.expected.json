@@ -1,0 +1,137 @@
+{
+  "source": "https://github.com/DefectDojo/django-DefectDojo/blob/8b12d80ae30904fed44f5a84ff71f28da14bebaf/unittests/scans/kics/many_findings.json",
+  "license": "BSD-3-Clause (DefectDojo)",
+  "retrieved": "2026-09-29",
+  "checked": "Count and severity distribution re-derived from the raw report by a separate reader that does not use services/parsers (the tool's own severity field: riskcode, severity attribute, CVSS score, ...), and the values DefectDojo's unit test asserts for this file compared field by field. 2026-09-29, ea.",
+  "defectdojo": {
+    "test": "https://github.com/DefectDojo/django-DefectDojo/blob/8b12d80ae30904fed44f5a84ff71f28da14bebaf/unittests/tools/test_kics_parser.py",
+    "count": 18,
+    "notes": [
+      "Same count since the PARSE-04 fix. Before it we read 15: four \"RBAC Wildcard In Rule\" results on rbac.yaml line 20 share one similarity_id and differ only in expected/actual value, and the line-based tie-break merged them.",
+      "Titles are the query name; DefectDojo prefixes the category (\"Secret Management: ...\").",
+      "DefectDojo puts the platform in component_name; we leave it empty (IaC has no package)."
+    ]
+  },
+  "parser_key": "KICS Scan",
+  "format_valid": true,
+  "scan_complete": true,
+  "count": 18,
+  "severities": {
+    "High": 5,
+    "Medium": 5,
+    "Low": 8
+  },
+  "uids_sha256": "acca87512211704e2a9a48d1985c1c3a53b44818fee6ef27381aba77cc3b6b05",
+  "first_findings_by_uid": [
+    {
+      "unique_id_from_tool": "1df37f4b-7197-45ce-83f8-9994d2fcf885|test/charts/example/terraform/s3.tf|7910e1c3672e9049846855a58621decd2ee3c215781806fb44a8096079c1d5ca",
+      "title": "S3 Bucket Allows Get Action From All Principals",
+      "severity": "High",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "test/charts/example/terraform/s3.tf",
+      "line": 43
+    },
+    {
+      "unique_id_from_tool": "268ca686-7fb7-4ae9-b129-955a2a89064e|test/charts/example/templates/example.yaml|0115b24f0aa5809c26d3c3a95b4fd42260f9e6ad1781e6fa9ed788ce947aa94a",
+      "title": "No Drop Capabilities for Containers",
+      "severity": "Low",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "test/charts/example/templates/example.yaml",
+      "line": 62
+    },
+    {
+      "unique_id_from_tool": "42bb6b7f-6d54-4428-b707-666f669d94fb|test/charts/example/terraform/s3.tf|202031c49623173b3aa28482af8cc94d01ba167c1474efec44a157f096e1c588",
+      "title": "S3 Static Website Host Enabled",
+      "severity": "High",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "test/charts/example/terraform/s3.tf",
+      "line": 19
+    },
+    {
+      "unique_id_from_tool": "48471392-d4d0-47c0-b135-cdec95eb3eef|test/charts/example/templates/example.yaml|1b914d3920f3c99e85247670be40fc93d3227be27061977e3cd98d3c1b4b23be",
+      "title": "Service Account Token Automount Not Disabled",
+      "severity": "Medium",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "test/charts/example/templates/example.yaml",
+      "line": 22
+    },
+    {
+      "unique_id_from_tool": "4ac0e2b7-d2d2-4af7-8799-e8de6721ccda|test/charts/example/templates/example.yaml|617aa050f1330042e30c448968c0bcbd3b005dcd5844ba0ebdd6392e69b9190f",
+      "title": "CPU Limits Not Set",
+      "severity": "Medium",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "test/charts/example/templates/example.yaml",
+      "line": 62
+    },
+    {
+      "unique_id_from_tool": "568a4d22-3517-44a6-a7ad-6a7eed88722c|test/charts/example/terraform/s3.tf|542169d5d54c096a84aa861f36ce7ac1e10d9c6955de07f4cad11021f3fb1814",
+      "title": "S3 Bucket Without Versioning",
+      "severity": "Medium",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "test/charts/example/terraform/s3.tf",
+      "line": 5
+    },
+    {
+      "unique_id_from_tool": "592ad21d-ad9b-46c6-8d2d-fad09d62a942|test/charts/example/templates/rbac.yaml|23fa1a536877428292013cd7186ddddaa4bca8f0a5fb7440a831d6c5808de3ec",
+      "title": "Permissive Access to Create Pods",
+      "severity": "Low",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "test/charts/example/templates/rbac.yaml",
+      "line": 20
+    },
+    {
+      "unique_id_from_tool": "6726dcc0-5ff5-459d-b473-a780bef7665c|test/charts/example/terraform/s3.tf|72ad8bc1b24185d51ea18399e1849e0b27a989f52e5004871618a799743ddc3a",
+      "title": "S3 Bucket Without Server-side-encryption",
+      "severity": "High",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "test/charts/example/terraform/s3.tf",
+      "line": 5
+    },
+    {
+      "unique_id_from_tool": "6b896afb-ca07-467a-b256-1a0077a1c08e|test/charts/example/templates/rbac.yaml|493c98bdbbe21a2412788a2f73c170d000bb35977156ff5ac15942f402248574|300c5947",
+      "title": "RBAC Wildcard In Rule",
+      "severity": "Low",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "test/charts/example/templates/rbac.yaml",
+      "line": 20
+    },
+    {
+      "unique_id_from_tool": "6b896afb-ca07-467a-b256-1a0077a1c08e|test/charts/example/templates/rbac.yaml|493c98bdbbe21a2412788a2f73c170d000bb35977156ff5ac15942f402248574|a899e214",
+      "title": "RBAC Wildcard In Rule",
+      "severity": "Low",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "test/charts/example/templates/rbac.yaml",
+      "line": 20
+    }
+  ]
+}

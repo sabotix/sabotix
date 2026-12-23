@@ -1,0 +1,53 @@
+{
+  "reportSchema": "1.1",
+  "scanInfo": {
+    "engineVersion": "12.1.0"
+  },
+  "projectInfo": {
+    "name": "demo-app"
+  },
+  "dependencies": [
+    {
+      "fileName": "example-core-3.1.0.jar",
+      "filePath": "/src/lib/example-core-3.1.0.jar",
+      "packages": [
+        {
+          "id": "pkg:maven/org.example/example-core@3.1.0",
+          "confidence": "HIGH"
+        }
+      ],
+      "vulnerabilities": [
+        {
+          "source": "NVD",
+          "name": "CVE-2024-66666",
+          "severity": "MEDIUM",
+          "description": "XXE in example-core.",
+          "cwes": [
+            "CWE-611"
+          ],
+          "cvssv3": {
+            "baseScore": 6.5,
+            "baseSeverity": "MEDIUM"
+          }
+        },
+        {
+          "source": "OSSINDEX",
+          "name": "CVE-2024-77777",
+          "severity": "HIGH",
+          "description": "Deserialization in example-core.",
+          "cwes": [
+            "CWE-502"
+          ],
+          "cvssv3": {
+            "baseScore": 8.8,
+            "baseSeverity": "HIGH"
+          }
+        }
+      ]
+    },
+    {
+      "fileName": "safe-lib-1.0.0.jar",
+      "filePath": "/src/lib/safe-lib-1.0.0.jar"
+    }
+  ]
+}

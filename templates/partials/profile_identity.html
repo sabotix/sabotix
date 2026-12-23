@@ -1,0 +1,45 @@
+{#- PROFILE-02: the identity card on the left of the Profile page. Reads what `routes/profile._overview_context` gives
+    (`subject`, `role_label`, `access`, `product_count`, `project_count`, `first_sign_in`, `today`, `yesterday`).
+    Everything on it is about `subject` alone; the Account lists it counts live in `partials/profile_overview.html`. -#}
+{% import 'partials/components.html' as ui %}
+{% from 'partials/icons.html' import icon %}
+{% from 'partials/profile_when.html' import when %}
+<aside class="card profile-identity" aria-label="{{ _('Identity') }}" data-profile-identity>
+    <div class="card-body">
+        <div class="profile-identity-top">
+            <div class="profile-avatar" aria-hidden="true">{{ subject.name[:2]|upper_locale if subject.name else 'U' }}</div>
+            <div class="profile-identity-who">
+                <div class="profile-identity-name" data-profile-name>{{ subject.name or '-' }}</div>
+                <div class="profile-identity-mail" data-profile-email>{{ subject.email or '-' }}</div>
+                <span class="chip chip-accent profile-identity-role">{{ icon('shield-check', size=12) }}<span data-profile-role>{{ role_label }}</span></span>
+            </div>
+        </div>
+
+        <dl class="profile-facts">
+            <dt>{{ icon('log-in', size=13) }} {{ _('Member since') }}</dt>
+            <dd data-profile-member-since>{% if first_sign_in %}{{ first_sign_in|utc_to_ist|ldate('yMMMd') }}{% else %}{{ _('Unknown') }}{% endif %}</dd>
+            <dt>{{ icon('clock', size=13) }} {{ _('Last sign-in') }}</dt>
+            <dd data-profile-last-sign-in>{% if subject.last_login %}{{ when(subject.last_login, today, yesterday, with_time=True) }}{% else %}-{% endif %}</dd>
+            <dt>{{ icon('users', size=13) }} {{ _('Teams') }}</dt>
+            <dd class="profile-chips" data-profile-identity-teams>
+                {% for t in access.teams %}
+                {{ ui.chip(t.name ~ (' · ' ~ (t.role|enum_label('team_role')) if t.role != 'member' else ''), href=url_for('teams.team_detail', id=t.id)) }}
+                {% else %}
+                <span class="text-muted">-</span>
+                {% endfor %}
+                {% if access.more_teams %}<span class="text-muted">{{ _('and %(count)s more', count=access.more_teams) }}</span>{% endif %}
+            </dd>
+        </dl>
+
+        <div class="profile-counts">
+            <a href="#account" data-profile-product-count><span class="profile-count-n m">{{ product_count }}</span><span class="profile-count-l">{{ _('Products') }}</span></a>
+            <a href="#account" data-profile-project-count><span class="profile-count-n m">{{ project_count }}</span><span class="profile-count-l">{{ _('Projects') }}</span></a>
+        </div>
+
+        <div class="profile-scorecard">
+            {{ icon('list-checks', size=14) }}
+            <a href="#scorecard" data-profile-scorecard-link>{{ _('Security scorecard') }}</a>
+            <span class="text-muted">· {{ _('grade, 12-week trend') }}</span>
+        </div>
+    </div>
+</aside>

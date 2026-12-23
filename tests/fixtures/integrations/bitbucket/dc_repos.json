@@ -1,0 +1,30 @@
+{
+  "size": 1,
+  "limit": 1,
+  "isLastPage": false,
+  "start": 0,
+  "nextPageStart": 1,
+  "values": [
+    {
+      "slug": "payments-api",
+      "id": 11,
+      "name": "payments-api",
+      "hierarchyId": "a1b2c3d4e5f6a7b8c9d0",
+      "scmId": "git",
+      "state": "AVAILABLE",
+      "statusMessage": "Available",
+      "forkable": true,
+      "archived": false,
+      "public": false,
+      "defaultBranch": "refs/heads/main",
+      "project": {"key": "PAY", "id": 1, "name": "Payments", "public": false, "type": "NORMAL"},
+      "links": {
+        "clone": [
+          {"href": "https://git.corp.example/bitbucket/scm/pay/payments-api.git", "name": "http"},
+          {"href": "ssh://git@git.corp.example:7999/pay/payments-api.git", "name": "ssh"}
+        ],
+        "self": [{"href": "https://git.corp.example/bitbucket/projects/PAY/repos/payments-api/browse"}]
+      }
+    }
+  ]
+}

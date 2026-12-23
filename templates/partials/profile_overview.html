@@ -1,0 +1,245 @@
+{#- PROFILE-02: the Overview tab. Open work, contributions, the 12-month calendar, the last actions and the Account
+    lists, all for `subject` (routes/profile._overview_context; the numbers are services/profile_metrics_service.py).
+    Every number that counts a list links to the list behind it. -#}
+{% import 'partials/components.html' as ui %}
+{% from 'partials/icons.html' import icon %}
+{% from 'partials/profile_when.html' import when %}
+{#- `own` is true on the person's own page; false when an administrator looks at someone else (`/profile/<id>`). The
+    text then speaks about the person, and the links that open the viewer's own lists (My queue, approvals, review
+    cases) are not drawn: they would show the viewer's work under the person's name. -#}
+{% set own = own is not defined or own %}
+
+{# 1. Open work. The Projects are the person's own (My queue's rule); pending approvals are the ones they may decide,
+   which an administrator without a Project still has, so they are drawn in both cases. #}
+<section aria-labelledby="profile-open-work-title" data-profile-open-work>
+    <h2 class="visually-hidden" id="profile-open-work-title">{{ _('Open work') }}</h2>
+    {% if work.has_projects %}
+    {% set cells = [
+        {'label': _('Open findings'), 'value': work.open,
+         'href': url_for('dashboard.my_queue', category='vulnerability') if own else None,
+         'aria_label': _('View your open findings')},
+        {'label': 'Critical'|enum_label('severity'), 'value': work.critical, 'tone': 'critical' if work.critical else None,
+         'href': url_for('dashboard.my_queue', category='vulnerability', severity='Critical') if own else None,
+         'aria_label': _('View your Critical findings')},
+        {'label': 'High'|enum_label('severity'), 'value': work.high,
+         'href': url_for('dashboard.my_queue', category='vulnerability', severity='High') if own else None,
+         'aria_label': _('View your High findings')},
+        {'label': _('SLA breached'), 'value': work.sla_breached, 'tone': 'critical' if work.sla_breached else None,
+         'href': url_for('dashboard.my_queue', category='vulnerability', preset='sla_breached') if own else None,
+         'aria_label': _('View your findings past their SLA')},
+        {'label': _('Pending approvals'), 'value': work.pending_approvals,
+         'href': url_for('projects.risk_acceptances_list', status='pending') if own else None,
+         'aria_label': _('View the risk acceptances waiting for your decision')},
+    ] %}
+    {{ ui.kpi_strip(cells) }}
+    <div class="profile-open-work-foot">
+        {{ ui.severity_mix(work.critical, work.high, work.medium, work.low) }}
+        <div class="text-muted" data-profile-open-work-foot>
+            {{ ngettext('Across %(num)s assigned Project', 'Across %(num)s assigned Projects', work.project_ids|length) }}
+            {% if own %}· {{ _('Review cases assigned to me:') }} <a href="{{ url_for('dashboard.review_queue', mine=1) }}">{{ work.review_cases }}</a>
+            {%- else %}· {{ _('Review cases assigned:') }} {{ work.review_cases }}{% endif %}
+        </div>
+    </div>
+    {% else %}
+    <div class="card">
+        <div class="card-body" data-profile-open-work-empty>
+            {% if own %}
+            {{ ui.empty_state(icon='folder', title=_('No Project is assigned to you'), subtitle=_('Access is given through a Project, a Product or a team; ask its owner or an administrator.')) }}
+            {% else %}
+            {{ ui.empty_state(icon='folder', title=_('No Project is assigned to this person'), subtitle=_('Access is given through a Project, a Product or a team.')) }}
+            {% endif %}
+            {% if own and (work.pending_approvals or work.review_cases) %}
+            <div class="text-muted small text-center">
+                {% if work.pending_approvals %}<a href="{{ url_for('projects.risk_acceptances_list', status='pending') }}">{{ ngettext('%(num)s risk acceptance waits for your decision', '%(num)s risk acceptances wait for your decision', work.pending_approvals) }}</a>{% endif %}
+                {% if work.pending_approvals and work.review_cases %}·{% endif %}
+                {% if work.review_cases %}<a href="{{ url_for('dashboard.review_queue', mine=1) }}">{{ ngettext('%(num)s review case is assigned to you', '%(num)s review cases are assigned to you', work.review_cases) }}</a>{% endif %}
+            </div>
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
+</section>
+
+{# 2. Contributions: the last 30 days big, the last 90 small; a zero is drawn muted. #}
+<div class="card" data-profile-contributions>
+    <div class="card-body">
+        <h2 class="h6 fw-semibold d-flex align-items-center gap-2 mb-1">{{ icon('activity', size=16) }} {{ _('My contributions') if own else _('Contributions') }}</h2>
+        <p class="small text-muted">{% if own %}{{ _('What you did in the last 30 days; the small number is the last 90 days.') }}{% else %}{{ _('What this person did in the last 30 days; the small number is the last 90 days.') }}{% endif %}</p>
+        <div class="profile-contrib">
+            {% for tile in contribution_tiles %}
+            {% set key = tile.key %}
+            {% set c = counters[key] %}
+            <div class="profile-contrib-tile" data-contribution="{{ key }}">
+                <div class="profile-contrib-title">{{ icon(tile.icon, size=13) }} {{ tile.title }}</div>
+                <div class="profile-contrib-nums">
+                    <span class="profile-contrib-30 m{% if not c.d30 %} is-zero{% endif %}"><span class="visually-hidden">{{ _('Last 30 days:') }} </span>{{ c.d30 }}</span>
+                    <span class="profile-contrib-90 m{% if not c.d90 %} is-zero{% endif %}"><b>{{ c.d90 }}</b> {{ _('in 90 days') }}</span>
+                </div>
+                <div class="profile-contrib-sub">{{ tile.counts }}{% if key == 'ra_approved' and counters.ra_rejected.d90 %} · {{ _('rejected: %(n30)s in 30 days, %(n90)s in 90', n30=counters.ra_rejected.d30, n90=counters.ra_rejected.d90) }}{% endif %}</div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+{# 3. The 12-month calendar is a real table: the caption says it in a sentence, each cell says its own day, so a screen
+   reader needs no picture. The wrapper scrolls inside the card on a phone (initProfileTabs opens it on today). #}
+<div class="card" data-profile-calendar>
+    <div class="card-body">
+        <h2 class="h6 fw-semibold d-flex align-items-center gap-2 mb-1">{{ icon('calendar-days', size=16) }} {{ _('Activity') }}</h2>
+        <p class="small text-muted">{% if own %}{{ _('Your actions per day over the last 12 months. Sign-ins and changes to your own preferences are not counted.') }}{% else %}{{ _('Actions per day over the last 12 months. Sign-ins and changes to their own preferences are not counted.') }}{% endif %}</p>
+        {% set calendar_summary %}{% if calendar.total %}{{ ngettext('%(num)s action in the last 12 months.', '%(num)s actions in the last 12 months.', calendar.total) }}
+            {{ ngettext('Busiest day: %(date)s, %(num)s action.', 'Busiest day: %(date)s, %(num)s actions.', calendar.busiest.count, date=calendar.busiest.date|ldate('yMMMMd')) }}{% elif own %}{{ _('No actions yet. Your first triage decision shows up here.') }}{% else %}{{ _('No actions yet.') }}{% endif %}{% endset %}
+        {# The sentence is drawn twice on purpose: the table's own caption (the screen reader's name for it, clipped away)
+           and a visible line outside the scrolling wrapper, which would scroll the caption out of view. #}
+        <p class="small text-muted mb-2" aria-hidden="true" data-calendar-summary>{{ calendar_summary }}</p>
+        <div class="profile-calendar-wrap" data-calendar role="region" tabindex="0" aria-label="{{ _('Activity calendar, scrolls sideways') }}">
+            <table class="activity-calendar">
+                <caption data-calendar-caption>{{ calendar_summary }}</caption>
+                {% set months = namespace(last=0) %}
+                <thead>
+                    <tr>
+                        <td aria-hidden="true"></td>
+                        {% for week in calendar.weeks %}
+                        {% set monday = week[0].date %}
+                        {% if monday.month != months.last and monday.day <= 7 %}
+                        {% set months.last = monday.month %}
+                        <th scope="col">{{ monday|ldate('MMM') }}</th>
+                        {% else %}
+                        <td aria-hidden="true"></td>
+                        {% endif %}
+                        {% endfor %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for d in range(7) %}
+                    <tr>
+                        <th scope="row">{% if d % 2 == 0 %}{{ calendar.weeks[0][d].date|ldate('EEE') }}{% else %}<span class="visually-hidden">{{ calendar.weeks[0][d].date|ldate('EEE') }}</span>{% endif %}</th>
+                        {% for week in calendar.weeks %}
+                        {% set cell = week[d] %}
+                        {% if cell.future %}
+                        <td class="is-future" aria-hidden="true"></td>
+                        {% else %}
+                        {% set day_text = ngettext('%(date)s: %(num)s action', '%(date)s: %(num)s actions', cell.count, date=cell.date|ldate('yMMMMd')) if cell.count else _('%(date)s: no actions', date=cell.date|ldate('yMMMMd')) %}
+                        <td class="lvl-{{ cell.level }}{% if cell.date == today %} today{% endif %}" title="{{ day_text }}"><span class="visually-hidden">{{ day_text }}</span></td>
+                        {% endif %}
+                        {% endfor %}
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <div class="profile-calendar-legend" aria-hidden="true">{{ _('Less') }} <i></i><i class="lvl-1"></i><i class="lvl-2"></i><i class="lvl-3"></i><i class="lvl-4"></i> {{ _('More') }}</div>
+    </div>
+</div>
+
+{# 4. The last actions. A sentence per action, then its target: a link only when the target exists and the viewer may
+   open it; otherwise plain words. The audit row's free-text detail is never shown. #}
+<div class="card" data-profile-feed>
+    <div class="card-body">
+        <h2 class="h6 fw-semibold d-flex align-items-center gap-2 mb-1">{{ icon('history', size=16) }} {{ _('Recent actions') }}</h2>
+        {% if actions %}
+        <p class="small text-muted">{% if own %}{{ ngettext('Your last %(num)s action, newest first.', 'Your last %(num)s actions, newest first.', actions|length) }}{% else %}{{ ngettext('The last %(num)s action, newest first.', 'The last %(num)s actions, newest first.', actions|length) }}{% endif %}</p>
+        <ol class="profile-feed">
+            {% for row in actions %}
+            {% set target = row.target %}
+            <li data-feed-action="{{ row.action }}">
+                <span class="profile-feed-ico profile-feed-{{ row.family }}">{{ icon(row.icon, size=14) }}</span>
+                <div>
+                    <div class="profile-feed-what">{{ row.sentence }}</div>
+                    {% if target.state != 'none' %}
+                    <span class="profile-feed-target">
+                        {%- if target.state == 'ok' -%}
+                            {%- if target.kind == 'finding' -%}<a href="{{ url_for('projects.finding_details', finding_id=target.id) }}">{{ target.label }}</a>
+                            {%- elif target.kind == 'risk_acceptance' -%}<a href="{{ url_for('projects.risk_acceptances_list') }}">{{ target.label }}</a>
+                            {%- elif target.kind == 'scan' -%}<a href="{{ url_for('manual_scans.job_detail', job_id=target.id) }}">{{ _('Scan #%(id)s', id=target.id) }}</a>
+                            {%- elif target.kind == 'project' -%}<a href="{{ url_for('projects.project_page', project_id=target.id) }}">{{ target.label }}</a>
+                            {%- endif -%}
+                        {%- elif target.state == 'no_access' -%}
+                            <span class="profile-feed-muted">{% if row.target_type == 'finding' %}{{ _('a finding (you have no access to it)') }}{% else %}{{ _('a record (you have no access to it)') }}{% endif %}</span>
+                        {%- else -%}
+                            <span class="profile-feed-muted">{{ _('(deleted)') }}</span>
+                        {%- endif -%}
+                    </span>
+                    {% endif %}
+                </div>
+                <time datetime="{{ row.at.isoformat() }}" title="{{ row.at|utc_to_ist|ldate('yMMMdHm') }}">{{ when(row.at, today, yesterday) }}</time>
+            </li>
+            {% endfor %}
+        </ol>
+        {% else %}
+        <div data-profile-feed-empty>
+            {{ ui.empty_state(icon='history', title=_('No actions yet'), subtitle=_('When you close a finding, write a note or start a scan, it shows up here.') if own else '') }}
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+{# 5. Account: read-only lists. The identity card counts them; this names them. (Moved here from the old single
+   page; the hooks tests/test_profile_01.py reads are unchanged.) #}
+<div class="card" id="account" data-profile-account>
+    <div class="card-body preferences-body">
+        <h2 class="h6 fw-semibold d-flex align-items-center gap-2 mb-1">{{ icon('user', size=16) }} {{ _('Account') }}</h2>
+        <p class="small text-muted">{% if own %}{{ _('What you can reach. You cannot change it here: your name and e-mail address come from your sign-in, and an administrator sets your role and access.') }}{% else %}{{ _('What this person can reach. Their name and e-mail address come from their sign-in; their role and access are set on the Users page and in the Projects.') }}{% endif %}</p>
+
+        <div class="profile-account-grid">
+            <div>
+                <h3 class="h6 fw-semibold mb-1">{{ _('Products') }}</h3>
+                {% if access.products %}
+                <ul class="list-unstyled small mb-1" data-profile-products>
+                    {% for p in access.products %}
+                    <li class="d-flex align-items-center flex-wrap gap-2 mb-1">
+                        <a href="{{ url_for('dashboard.product_detail', product_type_id=p.id) }}">{{ p.name }}</a>
+                        {{ ui.chip(p.level|enum_label('access_level')) }}
+                    </li>
+                    {% endfor %}
+                </ul>
+                {% if access.more_products %}
+                <p class="small text-muted mb-1" data-profile-products-more>{{ _('and %(count)s more', count=access.more_products) }} · <a href="{{ url_for('dashboard.list_products') }}">{{ _('All Products') }}</a></p>
+                {% endif %}
+                {% else %}
+                <p class="small text-muted mb-1" data-profile-products-none>{{ _('You hold no access on a whole Product.') if own else _('No access on a whole Product.') }}</p>
+                {% endif %}
+            </div>
+
+            <div>
+                <h3 class="h6 fw-semibold mb-1">{{ _('Projects') }}</h3>
+                {% if access.projects %}
+                <ul class="list-unstyled small mb-1" data-profile-projects>
+                    {% for p in access.projects %}
+                    <li class="d-flex align-items-center flex-wrap gap-2 mb-1">
+                        <a href="{{ url_for('projects.project_page', project_id=p.id) }}">{{ p.name }}</a>
+                        {{ ui.chip(p.level|enum_label('access_level')) }}
+                    </li>
+                    {% endfor %}
+                </ul>
+                {% if access.more_projects %}
+                <p class="small text-muted mb-1" data-profile-projects-more>{{ _('and %(count)s more', count=access.more_projects) }} · <a href="{{ url_for('dashboard.index') }}">{{ _('All Projects') }}</a></p>
+                {% endif %}
+                {% else %}
+                <p class="small text-muted mb-1" data-profile-projects-none>{{ _('You hold no access on a single Project.') if own else _('No access on a single Project.') }}</p>
+                {% endif %}
+            </div>
+
+            <div>
+                <h3 class="h6 fw-semibold mb-1">{{ _('Teams') }}</h3>
+                {% if access.teams %}
+                <ul class="list-unstyled small mb-1" data-profile-teams>
+                    {% for t in access.teams %}
+                    <li class="d-flex align-items-center flex-wrap gap-2 mb-1">
+                        <a href="{{ url_for('teams.team_detail', id=t.id) }}">{{ t.name }}</a>
+                        {{ ui.chip(t.role|enum_label('team_role')) }}
+                    </li>
+                    {% endfor %}
+                </ul>
+                {% if access.more_teams %}
+                <p class="small text-muted mb-1" data-profile-teams-more>{{ _('and %(count)s more', count=access.more_teams) }}</p>
+                {% endif %}
+                {% else %}
+                <p class="small text-muted mb-0" data-profile-teams-none>{{ _('You are not in a team.') if own else _('Not in a team.') }}</p>
+                {% endif %}
+            </div>
+        </div>
+        <p class="small text-muted mt-2 mb-0">{{ _('Access on a Product reaches every Project in it, and access through a team counts here too.') }}</p>
+    </div>
+</div>

@@ -1,0 +1,16 @@
+{# PARSE-14 part 3: the outcome of an AI proposal. `message` and `note` are eager gettext strings (the note carries
+   the model's own words as a parameter); every value is escaped, nothing is marked safe. #}
+{% import 'partials/components.html' as ui %}
+{{ ui.status_band(message, tone=('info' if proposal.ok else 'warning'),
+                  detail=(_('Model: %(model)s · %(n)s attempt(s)', model=proposal.model, n=proposal.attempts) if proposal.model else None)) }}
+{% if proposal.refused_code or proposal.not_json %}
+<p class="text-muted small mt-2 mb-0">{{ _('Refused answers: %(code)s with program code, %(json)s without a usable JSON definition. Nothing from them is shown or kept.', code=proposal.refused_code, json=proposal.not_json) }}</p>
+{% endif %}
+{% if proposal.problems %}
+<ul class="small m mt-2 mb-0" data-ai-problems>
+  {% for p in proposal.problems[:10] %}<li>{{ p }}</li>{% endfor %}
+</ul>
+{% endif %}
+{% if note %}
+<p class="small mt-2 mb-0 text-muted" data-ai-note style="white-space: pre-wrap;">{{ note }}</p>
+{% endif %}

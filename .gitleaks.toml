@@ -1,0 +1,355 @@
+# Gitleaks configuration for Sabotix (PROD-04-C).
+#
+# The default rule set, plus allowlists. Nothing here is a secret: every value the default rules flag in this tree was
+# checked and is either an invented test value, or not a credential at all. Where a test can use any opaque string, the
+# value was changed so it no longer looks like a token. What is listed below needs the real shape of a token (tests of
+# detection, masking, redaction and signatures), or is text that only looks like a key.
+#
+# Rules for this file:
+#   - One block per file, named exactly (anchored regular expression), with the rule ids it applies to and a reason.
+#     No directory is allowlisted for a test, and no rule is allowlisted as a whole.
+#   - A block that names a regular expression is matched on the line (regexTarget = "line") and needs the path, the
+#     rule and the line together (condition = "AND").
+#   - Before adding a block, change the value if the test only needs an opaque string.
+# Checked with gitleaks 8.30.1 (`gitleaks dir . --config .gitleaks.toml`): no finding.
+
+[extend]
+useDefault = true
+
+# -- Global: places that hold digests, build artefacts and maintainers' notes, and words that mark a placeholder ---------
+[[allowlists]]
+description = "Third-party and generated directories, the maintainers' review notes, digests, placeholders"
+paths = [
+    '''(^|/)tests/fixtures/''',
+    '''(^|/)third_party/''',
+    '''(^|/)userdocs/assets/vendor/'''
+]
+regexes = [
+    '''lifecycle_test''',
+    '''0000000000000000000000000000000000000000''',
+    '''[a-fA-F0-9]{64}'''
+]
+stopwords = [
+    "example",
+    "placeholder",
+    "REDACTED",
+    "canary"
+]
+
+# -- Tests about token shapes: detection, masking, redaction, signatures ---------------------------------------------
+
+[[allowlists]]
+description = "Test of how a token shape is detected, masked or redacted: it needs the real shape. The CI-generator review test feeds one sample of each token shape to the redaction it checks."
+targetRules = ["aws-access-token", "generic-api-key", "gitlab-pat", "jwt"]
+paths = ['''(^|/)tests/test_cigen_04_review_fixes\.py$''']
+
+[[allowlists]]
+description = "Test of how a token shape is detected, masked or redacted: it needs the real shape. The agent page test: a site file holding an API-token-shaped string (by its prefix) must be caught."
+targetRules = ["generic-api-key"]
+paths = ['''(^|/)tests/test_cigen_04_agent_page\.py$''']
+
+[[allowlists]]
+description = "Test of how a token shape is detected, masked or redacted: it needs the real shape. The DAST request/response test checks that a JWT and an access-key id are masked in stored evidence."
+targetRules = ["aws-access-token", "jwt"]
+paths = ['''(^|/)tests/test_dast_10_req_resp\.py$''']
+
+[[allowlists]]
+description = "Test of how a token shape is detected, masked or redacted: it needs the real shape. The DAST masking test: every published token shape must be masked."
+targetRules = ["aws-access-token", "gitlab-pat", "jwt", "stripe-access-token"]
+paths = ['''(^|/)tests/test_dast_11_masking\.py$''']
+
+[[allowlists]]
+description = "Test of how a token shape is detected, masked or redacted: it needs the real shape. The DAST runner-auth test: bearer tokens of JWT shape must never be printed."
+targetRules = ["generic-api-key", "jwt"]
+paths = ['''(^|/)tests/test_dast_20d_runner_auth\.py$''']
+
+[[allowlists]]
+description = "Test of how a token shape is detected, masked or redacted: it needs the real shape. The AI prompt-field test: a token-shaped value must be redacted before it reaches a prompt."
+targetRules = ["gitlab-pat", "jwt"]
+paths = ['''(^|/)tests/test_int_06_prompt_fields\.py$''']
+
+[[allowlists]]
+description = "Test of how a token shape is detected, masked or redacted: it needs the real shape. The AI cost calibration test: a token inside a code sample must be redacted."
+targetRules = ["generic-api-key", "gitlab-pat"]
+paths = ['''(^|/)tests/test_lifecycle_19_ai_cost_calibration\.py$''']
+
+[[allowlists]]
+description = "Test of how a token shape is detected, masked or redacted: it needs the real shape. The skeleton redaction test: key-name, key-block and token-prefix shapes must be redacted."
+targetRules = ["generic-api-key", "stripe-access-token"]
+paths = ['''(^|/)tests/test_parse_14_skeleton_redaction\.py$''']
+
+[[allowlists]]
+description = "Test of how a token shape is detected, masked or redacted: it needs the real shape. The coded request test: a token= value in text must be redacted."
+targetRules = ["generic-api-key"]
+paths = ['''(^|/)tests/test_parse_14_coded_request\.py$''']
+
+[[allowlists]]
+description = "Test of how a token shape is detected, masked or redacted: it needs the real shape. The runner failure report test: every published token shape must be redacted."
+targetRules = ["generic-api-key", "gitlab-cicd-job-token", "gitlab-deploy-token", "gitlab-pat"]
+paths = ['''(^|/)tests/test_scan_runner_failure_report\.py$''']
+
+[[allowlists]]
+description = "Test of how a token shape is detected, masked or redacted: it needs the real shape. The redaction test: a curl user:password pair must be masked."
+targetRules = ["curl-auth-user"]
+paths = ['''(^|/)tests/test_secrets_01_redaction\.py$''']
+
+[[allowlists]]
+description = "Test of how a token shape is detected, masked or redacted: it needs the real shape. The log viewer test: a GitLab token in a log must be redacted."
+targetRules = ["gitlab-pat"]
+paths = ['''(^|/)tests/test_scan_logs\.py$''']
+
+[[allowlists]]
+description = "Test of how a token shape is detected, masked or redacted: it needs the real shape. The log stream test: a GitLab token and a token= value in a log must be redacted."
+targetRules = ["generic-api-key", "gitlab-pat"]
+paths = ['''(^|/)tests/test_scan_log_stream\.py$''']
+
+[[allowlists]]
+description = "Test of how a token shape is detected, masked or redacted: it needs the real shape. Shares its clone-token value with the two log redaction tests above, which must see the same token."
+targetRules = ["gitlab-pat"]
+paths = ['''(^|/)tests/manual_scan_test_utils\.py$''']
+
+[[allowlists]]
+description = "Test of how a token shape is detected, masked or redacted: it needs the real shape. The live status test: a token in a stored error must come out as a redaction marker."
+targetRules = ["gitlab-pat"]
+paths = ['''(^|/)tests/test_scan_live_status\.py$''']
+
+[[allowlists]]
+description = "Test of how a token shape is detected, masked or redacted: it needs the real shape. The integration transport test: a token and a JWT in an error text must be masked."
+targetRules = ["gitlab-pat", "jwt"]
+paths = ['''(^|/)tests/test_sec_082b_transport\.py$''']
+
+[[allowlists]]
+description = "Test of how a token shape is detected, masked or redacted: it needs the real shape. The sandbox CA test: a file holding a private-key block must be refused and never echoed."
+targetRules = ["private-key"]
+paths = ['''(^|/)tests/test_reg_ca_03_sandbox_ca\.py$''']
+
+[[allowlists]]
+description = "Test of how a token shape is detected, masked or redacted: it needs the real shape. The Dependency-Check reader test: a token= value in a failure reason must be redacted."
+targetRules = ["generic-api-key"]
+paths = ['''(^|/)tests/test_manual_scan_07_depcheck_reader\.py$''']
+
+# -- Tests with Azure DevOps Entra tokens of real JWT shape and length -----------------------------------------------
+
+[[allowlists]]
+description = "The test uses a JWT-shaped Entra access token longer than 512 characters (the header, a repeated body, a signature): its shape and length are the subject."
+targetRules = ["generic-api-key"]
+paths = ['''(^|/)tests/integrations/fake_azure_devops\.py$''']
+
+[[allowlists]]
+description = "The test uses a JWT-shaped Entra access token longer than 512 characters (the header, a repeated body, a signature): its shape and length are the subject."
+targetRules = ["generic-api-key"]
+paths = ['''(^|/)tests/test_intg_03_runner_clone\.py$''']
+
+[[allowlists]]
+description = "The test uses a JWT-shaped Entra access token longer than 512 characters (the header, a repeated body, a signature): its shape and length are the subject."
+targetRules = ["generic-api-key"]
+paths = ['''(^|/)tests/test_intg_07_ado_clone\.py$''']
+
+[[allowlists]]
+description = "The test uses a JWT-shaped Entra access token longer than 512 characters (the header, a repeated body, a signature): its shape and length are the subject."
+targetRules = ["generic-api-key"]
+paths = ['''(^|/)tests/test_intg_07_ado_connection\.py$''']
+
+[[allowlists]]
+description = "The test uses a JWT-shaped Entra access token longer than 512 characters (the header, a repeated body, a signature): its shape and length are the subject."
+targetRules = ["generic-api-key"]
+paths = ['''(^|/)tests/test_intg_07_ado_dependency_prs\.py$''']
+
+[[allowlists]]
+description = "The test uses a JWT-shaped Entra access token longer than 512 characters (the header, a repeated body, a signature): its shape and length are the subject."
+targetRules = ["generic-api-key"]
+paths = ['''(^|/)tests/test_intg_07_ado_discovery\.py$''']
+
+[[allowlists]]
+description = "The test uses a JWT-shaped Entra access token longer than 512 characters (the header, a repeated body, a signature): its shape and length are the subject."
+targetRules = ["generic-api-key"]
+paths = ['''(^|/)tests/test_intg_07_ado_scm\.py$''']
+
+[[allowlists]]
+description = "The test uses a JWT-shaped Entra access token longer than 512 characters (the header, a repeated body, a signature): its shape and length are the subject."
+targetRules = ["generic-api-key"]
+paths = ['''(^|/)tests/test_intg_14_ado_bitbucket_detection\.py$''']
+
+# -- Not credentials: text that only looks like a key ----------------------------------------------------------------
+
+[[allowlists]]
+description = "The signing secret is the public test vector of the Standard Webhooks reference library, which the test checks the code against"
+targetRules = ["generic-api-key"]
+paths = ['''(^|/)tests/test_intg_09_gitlab_signing\.py$''']
+regexes = ['''(?m)^SPEC_TOKEN = 'whsec_''']
+regexTarget = "line"
+condition = "AND"
+
+[[allowlists]]
+description = "A call gitlab_token_headers(secret, idempotency_key='...'): a function name and a short id, no credential"
+targetRules = ["generic-api-key"]
+paths = ['''(^|/)tests/test_intg_09_gitlab_signing\.py$''']
+regexes = ['''gitlab_token_headers\([\w.]+, idempotency_key='''']
+regexTarget = "line"
+condition = "AND"
+
+[[allowlists]]
+description = "Calls gitlab_token_headers(secret, idempotency_key='...'): a function name and a short id, no credential"
+targetRules = ["generic-api-key"]
+paths = ['''(^|/)tests/test_intg_09_signatures\.py$''']
+regexes = ['''gitlab_token_headers\([\w.]+, idempotency_key='''']
+regexTarget = "line"
+condition = "AND"
+
+[[allowlists]]
+description = "A generated notices file: the 40 hex characters are the git commit ids of two rule repositories"
+targetRules = ["sourcegraph-access-token"]
+paths = ['''(^|/)scan\-runner/notices/THIRD_PARTY_NOTICES\.txt$''']
+regexes = ['''(?m)^Commit: [0-9a-f]{40}\s*$''']
+regexTarget = "line"
+condition = "AND"
+
+[[allowlists]]
+description = "A GitHub advisory address in a test record"
+targetRules = ["generic-api-key"]
+paths = ['''(^|/)tests/test_cvp_03_cve_source_record\.py$''']
+regexes = ['''advisory_url="https://github\.com/advisories/GHSA-''']
+regexTarget = "line"
+condition = "AND"
+
+[[allowlists]]
+description = "The name of a setting row in a test, not a value"
+targetRules = ["generic-api-key"]
+paths = ['''(^|/)tests/test_int_09_p8_no_github_lookup\.py$''']
+regexes = ['''key='P8_NEIGHBOUR'''']
+regexTarget = "line"
+condition = "AND"
+
+[[allowlists]]
+description = "The name of a setting row in a test, not a value"
+targetRules = ["generic-api-key"]
+paths = ['''(^|/)tests/test_upload_rejection_isolation\.py$''']
+regexes = ['''key='SCANS10_PROBE'''']
+regexTarget = "line"
+condition = "AND"
+
+[[allowlists]]
+description = "Build-artefact file names with versions"
+targetRules = ["generic-api-key"]
+paths = ['''(^|/)tests/test_stream_02_depcheck_component_identity\.py$''']
+regexes = [''''foo-2-api-1\.0\.jar'''']
+regexTarget = "line"
+condition = "AND"
+
+[[allowlists]]
+description = "Reviewed for the published tree: made-up values, sample reports and checksums"
+targetRules = ["aws-access-token", "generic-api-key"]
+paths = [
+  '''^tests/test_cigen_04_review_fixes\.py$''',
+  '''^tests/test_dast_10_req_resp\.py$''',
+  '''^tests/test_dast_11_masking\.py$''',
+]
+
+[[allowlists]]
+description = "Reviewed for the published tree: made-up values, sample reports and checksums"
+targetRules = ["generic-api-key"]
+paths = [
+  '''^scripts/sandbox_jars_from_syft\.py$''',
+  '''^tests/fixtures/dast_route_sources/ingress\-list\.yaml$''',
+  '''^tests/fixtures/parsers/Anchore\ Grype/real\-defectdojo\-check\-all\-fields\.json$''',
+  '''^tests/fixtures/parsers/Snyk\ Code\ Scan/real\-defectdojo\-single\-project\-many\-vulns\.json$''',
+  '''^tests/fixtures/parsers/Snyk\ Code\ Scan/real\-defectdojo\-snykcode\-issue\-9270\.json$''',
+  '''^tests/fixtures/parsers/SonarQube\ Scan/real\-defectdojo\-sonar\-6\-findings\.json$''',
+  '''^tests/integrations/fake_azure_devops\.py$''',
+  '''^tests/test_cigen_04_agent_page\.py$''',
+  '''^tests/test_cigen_04_review_fixes\.py$''',
+  '''^tests/test_cvp_03_cve_source_record\.py$''',
+  '''^tests/test_int_09_p8_no_github_lookup\.py$''',
+  '''^tests/test_intg_03_runner_clone\.py$''',
+  '''^tests/test_intg_07_ado_clone\.py$''',
+  '''^tests/test_intg_07_ado_connection\.py$''',
+  '''^tests/test_intg_07_ado_dependency_prs\.py$''',
+  '''^tests/test_intg_07_ado_discovery\.py$''',
+  '''^tests/test_intg_07_ado_scm\.py$''',
+  '''^tests/test_intg_09_gitlab_signing\.py$''',
+  '''^tests/test_intg_09_signatures\.py$''',
+  '''^tests/test_intg_14_ado_bitbucket_detection\.py$''',
+  '''^tests/test_job_health\.py$''',
+  '''^tests/test_lifecycle_19_ai_cost_calibration\.py$''',
+  '''^tests/test_manual_scan_07_depcheck_reader\.py$''',
+  '''^tests/test_onb_01_snippet\.py$''',
+  '''^tests/test_parse_14_coded_request\.py$''',
+  '''^tests/test_parse_14_skeleton_redaction\.py$''',
+  '''^tests/test_rpt_03_signing_key\.py$''',
+  '''^tests/test_runner_01_agent_client\.py$''',
+  '''^tests/test_runner_01_in_process\.py$''',
+  '''^tests/test_scan_log_stream\.py$''',
+  '''^tests/test_scan_runner_failure_report\.py$''',
+  '''^tests/test_sec_24_cli\.py$''',
+  '''^tests/test_sec_24_reader_families\.py$''',
+  '''^tests/test_sec_24_secret_seal\.py$''',
+  '''^tests/test_sec_24_settings_read\.py$''',
+  '''^tests/test_stream_02_depcheck_component_identity\.py$''',
+  '''^tests/test_upload_rejection_isolation\.py$''',
+  '''^third_party/sandbox_jars\.json$''',
+]
+
+[[allowlists]]
+description = "Reviewed for the published tree: made-up values, sample reports and checksums"
+targetRules = ["gitlab-cicd-job-token", "generic-api-key"]
+paths = [
+  '''^tests/test_scan_runner_failure_report\.py$''',
+]
+
+[[allowlists]]
+description = "Reviewed for the published tree: made-up values, sample reports and checksums"
+targetRules = ["gitlab-deploy-token", "generic-api-key"]
+paths = [
+  '''^tests/test_scan_runner_failure_report\.py$''',
+]
+
+[[allowlists]]
+description = "Reviewed for the published tree: made-up values, sample reports and checksums"
+targetRules = ["gitlab-pat", "generic-api-key"]
+paths = [
+  '''^tests/manual_scan_test_utils\.py$''',
+  '''^tests/test_cigen_04_review_fixes\.py$''',
+  '''^tests/test_dast_11_masking\.py$''',
+  '''^tests/test_int_06_prompt_fields\.py$''',
+  '''^tests/test_lifecycle_19_ai_cost_calibration\.py$''',
+  '''^tests/test_runner_01_earlier_attempt_error\.py$''',
+  '''^tests/test_scan_live_status\.py$''',
+  '''^tests/test_scan_log_stream\.py$''',
+  '''^tests/test_scan_logs\.py$''',
+  '''^tests/test_scan_runner_failure_report\.py$''',
+  '''^tests/test_sec_082b_transport\.py$''',
+]
+
+[[allowlists]]
+description = "Reviewed for the published tree: made-up values, sample reports and checksums"
+targetRules = ["jwt", "generic-api-key"]
+paths = [
+  '''^tests/test_cigen_04_review_fixes\.py$''',
+  '''^tests/test_dast_10_req_resp\.py$''',
+  '''^tests/test_dast_11_masking\.py$''',
+  '''^tests/test_dast_20d_runner_auth\.py$''',
+  '''^tests/test_int_06_prompt_fields\.py$''',
+  '''^tests/test_sec_082b_transport\.py$''',
+]
+
+[[allowlists]]
+description = "Reviewed for the published tree: made-up values, sample reports and checksums"
+targetRules = ["private-key", "generic-api-key"]
+paths = [
+  '''^tests/test_reg_ca_03_sandbox_ca\.py$''',
+]
+
+[[allowlists]]
+description = "Reviewed for the published tree: made-up values, sample reports and checksums"
+targetRules = ["sourcegraph-access-token", "generic-api-key"]
+paths = [
+  '''^scan\-runner/notices/THIRD_PARTY_NOTICES\.txt$''',
+]
+
+[[allowlists]]
+description = "Reviewed for the published tree: made-up values, sample reports and checksums"
+targetRules = ["stripe-access-token", "generic-api-key"]
+paths = [
+  '''^tests/test_dast_11_masking\.py$''',
+  '''^tests/test_parse_14_skeleton_redaction\.py$''',
+]

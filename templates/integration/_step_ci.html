@@ -1,0 +1,57 @@
+{% import 'partials/components.html' as ui %}
+{% from 'partials/icons.html' import icon %}
+{% from 'integration/_macros.html' import hidden_fields, rail %}
+<div class="row g-3">
+  <div class="col-12 col-xl-8 d-flex flex-column gap-3">
+    <form method="get" action="{{ url_for('integration.wizard') }}" class="card border rounded-3 shadow-none bg-surface cig-card">
+      {{ hidden_fields(carry(('ci', 'go', 'streams_seen', 'step'))) }}
+      <input type="hidden" name="step" value="2">
+      <div class="cig-head"><h2>{{ icon('git-branch', size=14, cls='text-primary') }} {{ _('1. Which CI tool runs your pipeline?') }}</h2></div>
+      <fieldset class="card-body p-3 border-0 m-0">
+        <legend class="visually-hidden">{{ _('CI tool') }}</legend>
+        <div class="row g-3">
+          {% for t in targets %}
+          <div class="col-12 col-md-6 col-xl-4">
+            <label class="cig-choice h-100 p-3 d-flex flex-column gap-2" for="ci-{{ t.key }}">
+              <div class="d-flex align-items-start gap-2">
+                <input class="form-check-input mt-1 flex-shrink-0" type="radio" name="ci" id="ci-{{ t.key }}" value="{{ t.key }}" required {% if t.key == selected_ci %}checked{% endif %}>
+                <div class="flex-grow-1">
+                  <div class="d-flex align-items-center gap-2 flex-wrap">
+                    {{ icon(t.icon, size=16, cls='text-primary') }}
+                    <span class="fw-semibold text-body cig-sm"{% if t.key != 'shell' %} lang="en"{% endif %}>{{ t.label }}</span>
+                    {% if t.status %}{{ ui.chip(t.status|enum_label('ci_status'), tone=('accent' if t.status == 'recommended' else 'default')) }}{% endif %}
+                  </div>
+                  <div class="text-muted mt-1 cig-xs" style="line-height: 1.5;">{{ t.description }}</div>
+                </div>
+              </div>
+              <div class="d-flex flex-column gap-1 ps-4 mt-auto cig-xs">
+                <div class="d-flex gap-1.5 align-items-center text-muted">{{ icon('key-round', size=11) }}<span>{{ _('Token: %(place)s', place=t.token_place) }}</span></div>
+                <div class="d-flex gap-1.5 align-items-center text-muted">{{ icon('file-text', size=11) }}<span>{{ _('You get: %(file)s', file=t.file_hint) }}</span></div>
+                {% if t.needs_docker %}<div class="d-flex gap-1.5 align-items-center text-muted" data-needs-docker>{{ icon('box', size=11) }}<span>{{ _('Needs Docker on the runner') }}</span></div>{% endif %}
+                <a href="{{ url_for('integration.ci_doc', target=t.key) }}" class="text-decoration-none align-self-start d-inline-flex align-items-center gap-1.5" aria-label="{{ _('Documentation: %(name)s', name=t.label) }}">{{ icon('circle-help', size=11) }} {{ _('Documentation') }}</a>
+              </div>
+            </label>
+          </div>
+          {% endfor %}
+        </div>
+      </fieldset>
+      <div class="cig-foot">
+        <span class="text-muted cig-xs">{{ _('Every choice can be changed later from the step bar.') }}</span>
+        <button type="submit" class="btn btn-sm btn-primary d-inline-flex align-items-center gap-1.5" style="height: 32px; font-size: 12px;">{{ _('Continue') }} {{ icon('arrow-right', size=14) }}</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="col-12 col-xl-4 d-flex flex-column gap-3">
+    {{ rail([(_('CI tool'), None, None), (_('Scanner'), None, None), (_('Project'), None, None), (_('Mode'), None, None)],
+            note=_('Four steps: CI tool, scanner, where the findings go, then the code. Picking an existing project is optional: you can type the names instead.')) }}
+    <div class="card border rounded-3 shadow-none bg-surface cig-card">
+      <div class="cig-head"><h2>{{ icon('key-round', size=14, cls='text-primary') }} {{ _('What you will need') }}</h2></div>
+      <div class="card-body p-3 d-flex flex-column gap-2 cig-sm">
+        <div class="d-flex gap-2"><span class="text-muted">1.</span><span>{{ _('An API token with the import scope, stored as the CI secret SECOPS_API_TOKEN. An administrator or a security administrator creates it; the next steps tell you where it goes.') }}</span></div>
+        <div class="d-flex gap-2"><span class="text-muted">2.</span><span>{{ _('The Product the findings belong to; it must already exist. A new Project or Environment is created at the first upload.') }}</span></div>
+        <div class="d-flex gap-2"><span class="text-muted">3.</span><span>{{ _('For GitHub, Azure and Jenkins: Docker on the runner. GitLab and Bitbucket run the scanner in its own image.') }}</span></div>
+      </div>
+    </div>
+  </div>
+</div>

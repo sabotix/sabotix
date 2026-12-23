@@ -1,0 +1,204 @@
+{% extends "base.html" %}
+{% import 'partials/components.html' as ui %}
+{% from 'partials/icons.html' import icon %}
+
+{% block title %}{{ _('Scan schedules') }} · {{ site_name }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    {{ ui.page_head(
+        _('Scan schedules'),
+        subtitle=_('Run recurring scans at Project level. Each run queues every active, SCM-configured Environment in that Project.')
+    ) }}
+
+    <div class="row g-3 mb-4">
+        <div class="col-xl-5">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-header bg-white py-3 border-0">
+                    <h2 class="h6 fw-bold mb-0">{{ _('Edit schedule') if editing_schedule else _('Create schedule') }}</h2>
+                </div>
+                <div class="card-body">
+                    <form method="POST" action="{{ url_for('manual_scans.schedules') }}" class="d-flex flex-column gap-3">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <div>
+                            {#- SELECTOR-STD-01 P5: the Projects of `options_for(user, 'schedule')` (a repository Environment at
+                                maintainer level, or a live ZAP definition); the POST asks `require_offered` over the same set.
+                                An optional control in the macro's sense (a single Project is not picked for the person, the
+                                page reloads on a choice) that still posts a required `project_id`. -#}
+                            {{ ui.scope_select(schedule_options, mode='project', kind='action', name='project_id', id='scheduleProject',
+                                               value=selected_project_id, required=False,
+                                               attrs=('required data-schedule-project data-schedule-url="' ~ url_for('manual_scans.schedules') ~ '"')|safe,
+                                               label=_('Project'), product_label=_('Product'),
+                                               empty_message=_('No Project you maintain has an active Environment with an SCM repository or a ZAP scan definition.')) }}
+                            <div class="form-text">{{ _('All active Environments with an SCM repository under this Project are queued independently.') }}</div>
+                        </div>
+
+                        <div class="row g-2">
+                            <div class="col-sm-5">
+                                <label class="form-label small fw-semibold" for="scheduleCadence">{{ _('Cadence') }}</label>
+                                <select class="form-select" id="scheduleCadence" name="cadence">
+                                    <option value="daily" {% if not editing_schedule or editing_schedule.cadence == 'daily' %}selected{% endif %}>{{ 'daily'|enum_label('scan_cadence') }}</option>
+                                    <option value="weekly" {% if editing_schedule and editing_schedule.cadence == 'weekly' %}selected{% endif %}>{{ 'weekly'|enum_label('scan_cadence') }}</option>
+                                </select>
+                            </div>
+                            <div class="col-sm-4">
+                                <label class="form-label small fw-semibold" for="scheduleWeekday">{{ _('Weekday') }}</label>
+                                <select class="form-select" id="scheduleWeekday" name="weekday">
+                                    {% for name in weekday_names %}
+                                    <option value="{{ loop.index0 }}" {% if editing_schedule and editing_schedule.weekday == loop.index0 %}selected{% endif %}>{{ name }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-sm-3">
+                                <label class="form-label small fw-semibold" for="scheduleTime">{{ _('Time') }}</label>
+                                <input class="form-control" id="scheduleTime" type="time" name="local_time"
+                                       value="{{ editing_schedule.local_time if editing_schedule else '02:00' }}" required>
+                            </div>
+                        </div>
+                        <div class="form-text mt-1">{{ _('Timezone: %(tz)s', tz='Europe/Istanbul') }}</div>
+
+                        <div class="rounded border p-3 small">
+                            <div class="fw-semibold">{{ _('Branch selection') }}</div>
+                            <div class="text-muted">{{ _('Each Environment uses the branch/ref from its latest imported scan. Environments without previous scan provenance are skipped and reported on the schedule.') }}</div>
+                        </div>
+
+                        {#- SCANCFG-03 (owner decision 2026-10-23): every schedule runs a saved definition. Either pick one
+                            (only the ones open to every environment: the schedule runs them all), or save the scanner
+                            and scope typed here as a new definition of the project; the definition and the schedule are
+                            saved together. No <fieldset> (Safari, see manual_scans/run_scan.html): role="radiogroup". -#}
+                        {% set existing_mode = definition_mode == 'existing' and definition_choices %}
+                        <div role="radiogroup" aria-labelledby="scheduleWhatLabel" data-schedule-definition-mode>
+                            <div class="form-label small fw-semibold mb-1" id="scheduleWhatLabel">{{ _('What the schedule runs') }}</div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="definition_mode" value="existing" id="scheduleModeExisting"
+                                       {% if existing_mode %}checked{% endif %} {% if not definition_choices %}disabled{% endif %}>
+                                <label class="form-check-label small" for="scheduleModeExisting">{{ _('A saved scan definition') }}</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="definition_mode" value="new" id="scheduleModeNew"
+                                       {% if not existing_mode %}checked{% endif %}>
+                                <label class="form-check-label small" for="scheduleModeNew">{{ _('These settings, saved as a new scan definition') }}</label>
+                            </div>
+                        </div>
+
+                        {% if definition_choices %}
+                        <div data-definition-picker data-schedule-mode="existing">
+                            <label class="form-label small fw-semibold" for="scheduleDefinition">{{ _('Use saved definition') }}</label>
+                            <select class="form-select" id="scheduleDefinition" name="definition_id" data-definition-select>
+                                {% for choice in definition_choices %}
+                                <option value="{{ choice.id }}" data-scanner="{{ choice.scanner }}" data-summary="{{ choice.summary }}" data-warning="{{ choice.warning or '' }}"
+                                        {% if preselect_definition_id %}{% if preselect_definition_id == choice.id %}selected{% endif %}{% elif editing_schedule and (editing_schedule.definition_id == choice.id or (editing_definition_name and editing_definition_name|lower == choice.name|lower)) %}selected{% endif %}
+                                        {% if not choice.supported %}disabled{% endif %}>{{ choice.label }} ({{ choice.scanner }}){% if not choice.supported %} - {{ choice.disabled_reason }}{% endif %}</option>
+                                {% endfor %}
+                            </select>
+                            <div class="form-text" data-definition-summary hidden></div>
+                            {#- DAST-20-C: the red line of an active scan, as on Run scan's DAST page; the picker's script fills it. -#}
+                            <div class="alert alert-danger small mt-2 mb-0" role="note" data-definition-warning hidden></div>
+                            {% if definition_choices|selectattr('scanner', 'equalto', 'ZAP')|list %}
+                            <div class="form-text" data-schedule-dast-note>{{ _('A DAST (ZAP) definition runs in its own Environment against its saved web address, without a repository or a branch; the time of the schedule is its scan window. The host list and the one-scan-per-host limit are checked at every run.') }}</div>
+                            {% endif %}
+                            <div class="form-text">{{ _('The scanner, the scope and the options come from the definition. Edit them on the Scan definitions page of the project.') }}</div>
+                        </div>
+                        {% endif %}
+
+                        {% set legacy = editing_schedule if editing_schedule and not editing_schedule.definition_id else none %}
+                        <div class="d-flex flex-column gap-3" data-schedule-mode="new" data-schedule-new-definition>
+                            {% if legacy %}
+                            <div class="small text-muted" data-schedule-legacy>{{ _('This schedule ran without a scan definition. Saving it now saves its settings as one.') }}</div>
+                            {% endif %}
+                            <div>
+                                <label class="form-label small fw-semibold" for="scheduleDefinitionName">{{ _('Definition name') }}</label>
+                                <input class="form-control font-monospace" id="scheduleDefinitionName" name="new_definition_name" maxlength="80"
+                                       autocomplete="off" spellcheck="false" value="{{ new_definition.get('name', '') }}"
+                                       placeholder="{{ _('Blank: named from the scanner and the scope') }}">
+                            </div>
+                            <div>
+                                <label class="form-label small fw-semibold" for="scheduleScope">{{ _('Scope') }}</label>
+                                <input class="form-control font-monospace" id="scheduleScope" name="scope"
+                                       value="{{ new_definition.get('scope') or (legacy.scope_paths|join(', ') if legacy else '') }}"
+                                       placeholder="{{ _('blank = whole repository') }}">
+                            </div>
+                            {% set legacy_scanner = legacy.scanners[0] if legacy and legacy.scanners|length == 1 else '' %}
+                            {% set chosen_scanner = new_definition.get('scanner') or legacy_scanner or (definition_scanner_options|selectattr('supported')|map(attribute='name')|first) %}
+                            <div role="radiogroup" aria-labelledby="scheduleScannerLabel">
+                                <div class="form-label small fw-semibold mb-2" id="scheduleScannerLabel">{{ _('Scanner') }}</div>
+                                {% for option in definition_scanner_options %}
+                                <div class="form-check form-check-inline">
+                                    <input class="form-check-input" type="radio" name="scanners" value="{{ option.name }}"
+                                           id="scheduleScanner{{ loop.index }}" {% if option.name == chosen_scanner %}checked{% endif %}
+                                           {% if not option.supported %}disabled{% endif %}>
+                                    <label class="form-check-label small" for="scheduleScanner{{ loop.index }}">
+                                        {{ option.name }}{% if not option.supported %} <span class="text-muted">({{ option.disabled_reason }})</span>{% endif %}
+                                    </label>
+                                </div>
+                                {% endfor %}
+                                <div class="form-text">{{ _('A scan definition holds one scanner. The options and extra arguments can be added later on the Scan definitions page.') }}</div>
+                            </div>
+                            {% if new_definition.get('rulesets') %}
+                            <div class="small" data-schedule-rulesets>
+                                <span class="text-muted">{{ _('Semgrep rulesets') }}:</span> <span class="font-monospace">{{ new_definition.rulesets|join(', ') }}</span>
+                                {% for value in new_definition.rulesets %}<input type="hidden" name="semgrep_rulesets" value="{{ value }}">{% endfor %}
+                            </div>
+                            {% endif %}
+                        </div>
+
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" role="switch" name="enabled" id="scheduleEnabled"
+                                   {% if not editing_schedule or editing_schedule.enabled %}checked{% endif %}>
+                            <label class="form-check-label" for="scheduleEnabled">{{ _('Enabled') }}</label>
+                        </div>
+
+                        <button class="btn btn-primary" type="submit"{% if schedule_options.empty %} disabled{% endif %}>{{ icon('calendar', size=14) }} {{ _('Save schedule') }}</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-7">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-header bg-white py-3 border-0"><h2 class="h6 fw-bold mb-0">{{ _('Configured schedules') }}</h2></div>
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <thead class="text-muted small">
+                            <tr><th>{{ _('Product / Project') }}</th><th>{{ _('Schedule') }}</th><th>{{ _('Target') }}</th><th>{{ _('Next run') }}</th><th class="text-end">{{ _('Actions') }}</th></tr>
+                        </thead>
+                        <tbody>
+                            {% for schedule in schedules %}
+                            <tr>
+                                <td class="small">
+                                    <div>{{ schedule.product.name if schedule.product else '—' }}</div>
+                                    <a href="{{ url_for('projects.project_page', project_id=schedule.project_id) }}" class="fw-semibold">{{ schedule.project.name if schedule.project else schedule.project_id }}</a>
+                                </td>
+                                <td class="small">
+                                    {{ ui.chip(pgettext('scan schedule state', 'enabled') if schedule.enabled else pgettext('scan schedule state', 'paused'), tone='ok' if schedule.enabled else 'neutral') }}
+                                    <div class="mt-1">{% if schedule.cadence == 'weekly' %}{{ _('%(cadence)s · %(day)s at %(time)s', cadence=schedule.cadence|enum_label('scan_cadence'), day=weekday_names[schedule.weekday], time=schedule.local_time) }}{% else %}{{ _('%(cadence)s at %(time)s', cadence=schedule.cadence|enum_label('scan_cadence', default=schedule.cadence|title), time=schedule.local_time) }}{% endif %}</div>
+                                </td>
+                                <td class="small"><span>{% if 'ZAP' in (schedule.scanners or []) %}{{ _("The definition's saved web address (DAST)") }}{% else %}{{ _('Latest imported ref per Environment') }}{% endif %}</span><div class="text-muted">{{ schedule.scanners|join(', ') }}</div>
+                                    {% if schedule.definition_id %}<div data-schedule-definition>{{ _('Definition:') }} <span class="font-monospace">{{ definition_names.get(schedule.definition_id, '?') }}</span></div>
+                                    {% else %}<div class="text-muted" data-schedule-no-definition>{{ _('No scan definition yet: it runs its stored scanners until it is edited and saved.') }}</div>{% endif %}
+                                    {% if schedule_warnings.get(schedule.id) %}<div class="alert alert-danger small mt-1 mb-0" role="note" data-schedule-active>{{ schedule_warnings[schedule.id] }}</div>{% endif %}</td>
+                                <td class="small">
+                                    {{ schedule.next_run_at|utc_to_ist|strftime('%Y-%m-%d %H:%M') if schedule.next_run_at else '—' }}
+                                    {% if schedule.next_run_at %}<span class="text-muted" lang="en">{{ 'Europe/Istanbul' }}</span>{% endif %}{# a time-zone id, not prose #}
+                                    {% if schedule.last_error %}<div class="text-danger" title="{{ schedule.last_error|i18n_text(schedule.last_error_i18n) }}">{{ _('Last run had skipped or failed targets') }}</div>{% endif %}
+                                </td>
+                                <td class="text-end text-nowrap">
+                                    <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('manual_scans.schedules', project_id=schedule.project_id) }}">{{ _('Edit') }}</a>
+                                    <form class="d-inline" method="POST" action="{{ url_for('manual_scans.delete_schedule', schedule_id=schedule.id) }}">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <button class="btn btn-sm btn-outline-danger" type="submit" data-scan-confirm="{{ _('Delete this scan schedule?') }}">{{ _('Delete') }}</button>
+                                    </form>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                    {% if not schedules %}
+                    {{ ui.empty_state(icon='calendar', title=_('No schedules yet'), message=_('Create a recurring scan for a Product and Project.')) }}
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

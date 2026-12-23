@@ -1,0 +1,137 @@
+# User guide, Turkish, in-app profile: served by the dashboard under /docs/tr/ and packed into /docs/offline.zip.
+# Same page paths as mkdocs.en.yml; the titles are Turkish (docs/i18n-glossary.md). Content task agents add their
+# pages inside their own section's block below. A page is listed only once it exists.
+INHERIT: mkdocs.base.yml
+
+site_name: "Kullanıcı rehberi"
+docs_dir: content/tr
+site_dir: site/tr
+# No site_url: MkDocs only accepts an absolute http(s) address, and the in-app site is served under /docs/tr/ on
+# whatever host the installation has. Every link in the site is relative, so it works there and from the zip.
+
+theme:
+  language: tr
+  # Repeated from mkdocs.base.yml only for the Turkish toggle titles (INHERIT replaces lists, it does not merge them).
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/weather-night
+        name: Koyu temaya geç
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/weather-sunny
+        name: Açık temaya geç
+
+plugins:
+  search:
+    lang: [tr]
+
+nav:
+  - Hoş geldiniz: index.md
+  - Başlarken:
+      - Giriş ve ilk bakış: start/sign-in-and-first-look.md
+      - İlk kurulum: start/first-setup.md
+      - Roller ve erişim: start/roles-and-access.md
+      - Ana sayfalar: start/home-pages.md
+  - Bulgular:
+      - Bulgu çalışma alanı: findings/workbench.md
+      - Triyaj kuyruğu ve Kuyruğum: findings/triage-and-my-queue.md
+      - İnceleme kuyruğu: findings/review-queue.md
+      - Bulgu sayfası: findings/finding-page.md
+      - Öncelik puanı ve risk seviyeleri: findings/priority-and-risk-level.md
+      - Durum değiştirme ve toplu işlemler: findings/changing-a-status.md
+      - Manuel bulgular ve notlar: findings/manual-findings-and-notes.md
+      - AI incelemesi: findings/ai-review.md
+  # --- Bulgular (DOCS-12..16): findings/...
+  - Yönetişim:
+      - Risk kabulü: governance/risk-acceptance.md
+      - Otomatik risk kuralları: governance/automatic-risk-rules.md
+      - Güvenlik standartları ve CVE sayfaları: governance/standards-and-cve-pages.md
+      - CWE sayfaları: governance/cwe-page.md
+      - Yanlış pozitifler: governance/false-positives.md
+      - Yer değiştiren risk: governance/relocated-risk.md
+      - Açık kaynak lisans politikası: governance/licence-policy.md
+      - Kurum içi güvenlik duyuruları: governance/internal-advisories.md
+  # --- Yönetişim (DOCS-21..24): governance/...
+  - Ürünler ve projeler:
+      - Hiyerarşi ve kavramlar: projects/concepts.md
+      - Ürün ve proje sayfaları: projects/product-and-project-pages.md
+      - Bileşenler: projects/components.md
+      - Proje yönetimi: projects/project-management.md
+      - Adım adım Proje ekle: projects/customer-onboarding.md
+      - Tarama kapsamı: projects/scan-coverage.md
+  # --- Ürünler ve projeler (DOCS-31..32): projects/...
+  - Taramalar:
+      - Taramaları içeri almak: scans/getting-scans-in.md
+      - CI yükleme sağlığı: scans/ci-upload-health.md
+      - Elle taramalar: scans/manual-scans.md
+      - DAST taramaları: scans/dast-scans.md
+      - Taramayı izleme: scans/following-scans.md
+      - Tarama tanımları: scans/scan-definitions.md
+      - OpenAPI belgesinden API tarama: scans/dast-api-scans.md
+      - DAST taramasını CI'dan çağırma: scans/dast-from-ci.md
+      - Bağımlılık güncellemeleri: scans/dependency-updates.md
+      - Tarama akışları: scans/scan-streams.md
+      - Genel ayrıştırıcılar: scans/parsers.md
+  # --- Taramalar (DOCS-41..43): scans/...
+  - Entegrasyonlar:
+      - Genel bakış: integrations/overview.md
+      - GitLab: integrations/gitlab.md
+      - GitHub: integrations/github.md
+      - Azure DevOps: integrations/azure-devops.md
+      - Bitbucket: integrations/bitbucket.md
+      - Jira: integrations/jira.md
+      - Issue takibi ve eşitleme: integrations/issues-and-tracker-sync.md
+      - Kurala göre issue açma: integrations/issue-rules.md
+      - DAST yönlendirmesi: integrations/dast-routing.md
+  # --- Entegrasyonlar (DOCS-51..57): integrations/...
+  - Kodlama ajanları:
+      - Kodlama ajanınız için talimatlar: agents/secops-agent.md
+  - Bildirimler ve raporlar:
+      - Bildirimler: notifications/notifications.md
+      - Tarama raporları: notifications/scan-reports.md
+      - Raporları denetimde kullanma: notifications/using-reports-in-an-audit.md
+      - Haftalık raporlar: notifications/weekly-reports.md
+      - SLA: notifications/sla.md
+  # --- Bildirimler ve raporlar (DOCS-60, 61, 63): notifications/...
+  - Analitik:
+      - Metrikler: analytics/metrics.md
+      - Ekipler ve sıralama: analytics/teams-and-leaderboard.md
+  # --- Analitik (DOCS-71): analytics/...
+  - Tehdit istihbaratı:
+      - Kaynaklar: threat-intel/sources-and-feed.md
+      - Güvenlik duyurusu ve CPE kontrolleri: threat-intel/advisory-and-cpe-checks.md
+      - CPE kontrolleri: threat-intel/cpe-checks.md
+  # --- Tehdit istihbaratı (DOCS-81): threat-intel/...
+  - Yönetim:
+      - Ayarlar referansı: administration/settings.md
+      - Kullanıcılar ve kimlik doğrulama: administration/users-and-authentication.md
+      - Görünüm ve marka: administration/branding-and-language.md
+      - API token'ları: administration/api-tokens.md
+      - Tarama runner'ları: administration/scan-runners.md
+      - Tarama runner'ı kurun: administration/install-scan-runner.md
+      - İş durumu ve denetim: administration/job-health-and-audit.md
+      - E-posta, SIEM ve mod: administration/mail-siem-and-mode.md
+      - AI incelemesi ayarları: administration/ai-review-settings.md
+  # --- Yönetim (DOCS-90, 92..96): administration/...
+  # --- Kurulum (PROD-02-F5): install/... (sayfalar TODO'lar bitene kadar public: false)
+  - Kurulum:
+      - Kurulum: install/index.md
+      - Docker Compose ile deneme: install/try-with-docker-compose.md
+      - Compose kurulumunu işletmek: install/maintain-docker-compose.md
+      - Kubernetes'e kurulum: install/installation-guide.md
+      - Desteklenen sürümler: install/supported-versions.md
+  # --- Siz (DOCS-100): you/...
+  - Siz:
+      - Profil: you/my-preferences.md
+  # --- Yardım (DOCS-110..112): help/...
+  - Yardım:
+      - Sorun giderme ve SSS: help/troubleshooting.md
+      - Sözlük: help/glossary.md
+      - Sürüm notları: help/release-notes.md

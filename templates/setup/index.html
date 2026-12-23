@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% import 'partials/components.html' as ui %}
+{% from 'partials/icons.html' import icon %}
+
+{#- ONBOARD-01 part A: the setup checklist. Every row is read from the installation when the page is drawn
+    (services/setup_checklist.py); nothing about progress is stored, no connection is tested from here and nothing
+    blocks anything. `groups` is [(group, label, [{item, links, needs_admin}, …])]; a link is (label, href) and only
+    the ones the reader's role may open are passed. An item with status `info` has no state and draws no chip. -#}
+
+{% block title %}{{ _('Setup checklist') }} | {{ site_name }}{% endblock %}
+
+{% block content %}
+{% set status_icons = {'done': 'circle-check', 'todo': 'circle', 'attention': 'triangle-alert',
+                       'not_set': 'circle-dashed', 'unknown': 'circle-help'} %}
+<div class="d-flex flex-column gap-3 mb-4" data-setup-checklist>
+  {{ ui.page_head(_('Setup checklist'),
+                  subtitle=_('What this installation has set up, read from its current state. No step is forced, and no step blocks another.')) }}
+
+  {% for group, label, rows in groups %}
+  <div class="card" data-setup-group="{{ group }}">
+    <div class="card-header fw-semibold">{{ label }}</div>
+    <ul class="list-group list-group-flush">
+      {% for row in rows %}
+      {% set item = row.item %}
+      <li class="list-group-item d-flex flex-column flex-md-row align-items-md-start justify-content-between gap-2"
+          data-setup-item="{{ item.key }}" data-setup-status="{{ item.status }}">
+        <div class="d-flex flex-column gap-1">
+          <div class="fw-semibold">{{ item.title }}</div>
+          {% if item.detail %}<div class="small text-muted" data-setup-detail>{{ item.detail }}</div>{% endif %}
+          {% if row.needs_admin %}<div class="small text-muted" data-setup-needs-admin>{{ _('An administrator sets this up.') }}</div>{% endif %}
+          {% set guide = doc_page_url(item.doc) if item.doc else none %}
+          {% if row.links or guide %}
+          <div class="d-flex flex-wrap align-items-center column-gap-3 row-gap-1 small">
+            {% for link_label, href in row.links %}
+            <a href="{{ href }}" class="d-inline-flex align-items-center gap-1" data-setup-link>{{ link_label }} {{ icon('arrow-right', size=12) }}</a>
+            {% endfor %}
+            {% if guide %}<a href="{{ guide }}" class="text-muted" data-setup-guide>{{ _('Read more in the guide') }}</a>{% endif %}
+          </div>
+          {% endif %}
+        </div>
+        {% if item.status_label %}
+        <div class="flex-shrink-0">
+          {{ ui.chip(item.status_label, tone='accent' if item.status == 'todo' else 'default',
+                     icon_name=status_icons.get(item.status)) }}
+        </div>
+        {% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+  </div>
+  {% endfor %}
+
+  <div class="card">
+    <div class="card-body d-flex flex-column gap-2 small">
+      <div>
+        {{ _('Every connection that leaves this installation, and whether it is on:') }}
+        <a href="{{ url_for('config.connected_features') }}" class="d-inline-flex align-items-center gap-1">{{ _('Connected features') }} {{ icon('arrow-right', size=12) }}</a>
+      </div>
+      <div>
+        {{ _('Scheduled jobs and their last runs:') }}
+        <a href="{{ url_for('config.job_health') }}" class="d-inline-flex align-items-center gap-1">{{ _('Job health') }} {{ icon('arrow-right', size=12) }}</a>
+      </div>
+      {% if card_dismissed %}
+      <form method="post" action="{{ url_for('setup.restore_card') }}" data-setup-card-restore>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="btn btn-sm btn-light border">{{ _('Show the card on the Projects page again') }}</button>
+      </form>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

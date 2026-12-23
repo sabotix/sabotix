@@ -1,0 +1,21 @@
+<?xml version="1.0" ?>
+<NessusClientData_v2>
+<Policy><policyName>Basic Network Scan</policyName>
+<Preferences><ServerPreferences>
+<preference><name>plugin_set</name><value>19506;187201;104743;42873;156014;11219</value></preference>
+<preference><name>TARGET</name><value>10.0.0.5,web02.example.com</value></preference>
+</ServerPreferences></Preferences>
+</Policy>
+<Report name="Weekly infrastructure" xmlns:cm="http://www.nessus.org/cm">
+<ReportHost name="10.0.0.7"><HostProperties>
+<tag name="HOST_START">Mon Sep  1 07:40:00 2026</tag>
+<tag name="HOST_START_TIMESTAMP">1756712400</tag>
+<tag name="host-ip">10.0.0.7</tag>
+<tag name="operating-system">Linux Kernel 6.1</tag>
+<tag name="HOST_END">Mon Sep  1 08:00:00 2026</tag>
+<tag name="HOST_END_TIMESTAMP">1756713600</tag>
+</HostProperties>
+
+</ReportHost>
+</Report>
+</NessusClientData_v2>

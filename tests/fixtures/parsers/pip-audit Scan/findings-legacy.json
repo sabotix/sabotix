@@ -1,0 +1,23 @@
+[
+  {
+    "name": "flask",
+    "version": "0.5",
+    "vulns": [
+      {
+        "id": "PYSEC-2019-179",
+        "fix_versions": ["1.0"],
+        "description": "The Pallets Project flask before 1.0 is affected by unexpected memory usage."
+      },
+      {
+        "id": "PYSEC-2018-66",
+        "fix_versions": ["0.12.3"],
+        "description": "The Pallets Project Flask before 0.12.3 contains a CWE-20: Improper Input Validation vulnerability."
+      }
+    ]
+  },
+  {
+    "name": "jinja2",
+    "version": "3.1.2",
+    "vulns": []
+  }
+]

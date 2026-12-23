@@ -1,0 +1,8 @@
+# The public user guide is open to search engines (DOCS-INFRA-07): it is documentation for sales and support and
+# carries nothing internal (tools/check_public.py checks every build). To close it: replace the Allow line with
+# "Disallow: /" and add an X-Robots-Tag: noindex header in _headers.
+User-agent: *
+Allow: /
+
+Sitemap: @DOCS_PUBLIC_URL@/en/sitemap.xml
+Sitemap: @DOCS_PUBLIC_URL@/tr/sitemap.xml

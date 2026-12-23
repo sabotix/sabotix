@@ -1,0 +1,284 @@
+{% extends "base.html" %}
+{% import 'partials/components.html' as ui %}
+{% from 'partials/icons.html' import icon %}
+
+{% block title %}{{ _('Edit prioritization engine') }} | {{ site_name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column gap-3 mb-4">
+
+  {% set head_actions %}
+  <a href="{{ url_for('config.prioritization_engines') }}" class="btn btn-sm btn-light border py-1 px-2.5" style="font-size: 11.5px;">
+    {{ icon('arrow-left', size=11, cls='me-1') }} {{ _('Back to Engines') }}
+  </a>
+  {% endset %}
+  {{ ui.page_head(_('Edit prioritization engine'),
+                  subtitle=_('Update criteria weights, thresholds, and scope assignments for %(name)s.', name=engine.name)|e,
+                  actions=head_actions) }}
+
+  <div class="row g-3">
+    <!-- Left Column: Form -->
+    <div class="col-lg-8">
+      <div class="card border rounded-3 p-4 shadow-none bg-surface" style="border-color: var(--line-2) !important;">
+        <form action="{{ url_for('config.edit_prioritization_engine', id=engine.id) }}" method="POST">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">{{ _('Engine Name') }} <span class="text-danger">*</span></label>
+            <input type="text" name="name" class="form-control" value="{{ engine.name }}" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">{{ _('Description') }}</label>
+            <textarea name="description" class="form-control" rows="2">{{ engine.description or '' }}</textarea>
+          </div>
+
+          <hr class="my-3" style="border-color: var(--line-2);">
+          <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-1" id="weightSumAlert">
+            <span class="u text-primary">{{ _('Weights (Must sum to 100%%)') }}</span>
+            <span class="small d-inline-flex align-items-center gap-2" role="status">
+              <span>{% trans %}Total weight sum: <strong id="weightTotal" class="text-body">100</strong>%{% endtrans %}</span>
+              <span id="weightStatus" class="chip text-success">{{ _('Valid') }}</span>
+            </span>
+          </div>
+          <div class="form-text mt-0 mb-2">{{ _('How much each factor counts toward a finding\'s priority score. The nine weights must add up to 100.') }}</div>
+          <div class="row g-3 mb-3">
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">{{ _('Severity (scanner base)') }}</label>
+              <div class="input-group input-group-sm">
+                <input type="number" name="w_severity" class="form-control weight-input" value="{{ engine.weights.get('severity', 30) }}" min="0" max="100" required>
+                <span class="input-group-text bg-sunken">%</span>
+              </div>
+              <div class="form-text">{{ _("The scanner's severity rating of the finding, or its CVSS score when there is one.") }}</div>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">{{ _('Exploitability (EPSS + KEV)') }}</label>
+              <div class="input-group input-group-sm">
+                <input type="number" name="w_exploit" class="form-control weight-input" value="{{ engine.weights.get('exploitability', 20) }}" min="0" max="100" required>
+                <span class="input-group-text bg-sunken">%</span>
+              </div>
+              <div class="form-text">{{ _("How likely the flaw is to be exploited: the EPSS probability, raised when the CVE is on the CISA KEV list.") }}</div>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">{{ _('Business Criticality') }}</label>
+              <div class="input-group input-group-sm">
+                <input type="number" name="w_criticality" class="form-control weight-input" value="{{ engine.weights.get('criticality', 15) }}" min="0" max="100" required>
+                <span class="input-group-text bg-sunken">%</span>
+              </div>
+              <div class="form-text">{{ _("The Criticality set on the project, from None to Very High.") }}</div>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">{{ _('Data Classification') }}</label>
+              <div class="input-group input-group-sm">
+                <input type="number" name="w_data_classification" class="form-control weight-input" value="{{ engine.weights.get('data_classification', 10) }}" min="0" max="100" required>
+                <span class="input-group-text bg-sunken">%</span>
+              </div>
+              <div class="form-text">{{ _("The data classification of the project.") }}</div>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">{{ _('Compliance Scope') }}</label>
+              <div class="input-group input-group-sm">
+                <input type="number" name="w_compliance" class="form-control weight-input" value="{{ engine.weights.get('compliance', 10) }}" min="0" max="100" required>
+                <span class="input-group-text bg-sunken">%</span>
+              </div>
+              <div class="form-text">{{ _("The compliance frameworks the project is in scope for.") }}</div>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">{{ _('Environment') }}</label>
+              <div class="input-group input-group-sm">
+                <input type="number" name="w_environment" class="form-control weight-input" value="{{ engine.weights.get('environment', 5) }}" min="0" max="100" required>
+                <span class="input-group-text bg-sunken">%</span>
+              </div>
+              <div class="form-text">{{ _("The tier of the environment where the finding was found.") }}</div>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold">{{ _('Authentication') }}</label>
+              <div class="input-group input-group-sm">
+                <input type="number" name="w_has_auth" class="form-control weight-input" value="{{ engine.weights.get('has_auth', 5) }}" min="0" max="100" required>
+                <span class="input-group-text bg-sunken">%</span>
+              </div>
+              <div class="form-text">{{ _("Whether the project handles authentication.") }}</div>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold">{{ _('External Audience') }}</label>
+              <div class="input-group input-group-sm">
+                <input type="number" name="w_ext" class="form-control weight-input" value="{{ engine.weights.get('external_audience', 3) }}" min="0" max="100" required>
+                <span class="input-group-text bg-sunken">%</span>
+              </div>
+              <div class="form-text">{{ _("Whether people outside the organization use the project.") }}</div>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold">{{ _('Internet Accessible') }}</label>
+              <div class="input-group input-group-sm">
+                <input type="number" name="w_net" class="form-control weight-input" value="{{ engine.weights.get('internet_accessible', 2) }}" min="0" max="100" required>
+                <span class="input-group-text bg-sunken">%</span>
+              </div>
+              <div class="form-text">{{ _("Whether the project can be reached from the internet.") }}</div>
+            </div>
+          </div>
+
+          <hr class="my-3" style="border-color: var(--line-2);">
+          <span class="u text-primary d-block mb-1">{{ _('Risk Cutoff Thresholds (0–1000)') }}</span>
+          <div class="form-text mt-0 mb-2">{{ _('Each finding gets a priority score from 0 to 1000. The cutoffs below set the score where its risk level changes; moving one reclassifies every finding the engine scores.') }}</div>
+          <div class="row g-3 mb-4">
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold text-danger">{{ _('Urgent Cutoff') }} <span class="text-muted fw-normal">{{ _('score 0–1000') }}</span></label>
+              <input type="number" name="t_urgent" class="form-control form-control-sm" value="{{ engine.risk_thresholds.get('urgent', 700) }}" min="0" max="1000" required>
+              <div class="form-text">{{ _("A score at or above this is Urgent.") }}</div>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold text-warning">{{ _('Needs Action Cutoff') }} <span class="text-muted fw-normal">{{ _('score 0–1000') }}</span></label>
+              <input type="number" name="t_needs_action" class="form-control form-control-sm" value="{{ engine.risk_thresholds.get('needs_action', 450) }}" min="0" max="1000" required>
+              <div class="form-text">{{ _("A score at or above this and below the Urgent cutoff is Needs Action.") }}</div>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold text-info">{{ _('Medium Cutoff') }} <span class="text-muted fw-normal">{{ _('score 0–1000') }}</span></label>
+              <input type="number" name="t_medium" class="form-control form-control-sm" value="{{ engine.risk_thresholds.get('medium', 200) }}" min="0" max="1000" required>
+              <div class="form-text">{{ _("A score at or above this and below the Needs Action cutoff is Medium; anything lower is Low.") }}</div>
+            </div>
+          </div>
+
+          <hr class="my-3" style="border-color: var(--line-2);">
+          <span class="u text-primary d-block mb-2">{{ _('Prioritization Assignment') }}</span>
+          
+          <div class="d-flex flex-wrap gap-3 mb-3">
+            <div class="form-check">
+              <input class="form-check-input scope-radio" type="radio" name="assignment_scope" id="scopeAll" value="all" {% if engine.is_default or (not assigned_pids and not assigned_prjids) %}checked{% endif %}>
+              <label class="form-check-label fw-semibold small text-body" for="scopeAll">
+                {{ icon('globe', size=11, cls='me-1 text-muted') }} {{ _('Assign to All') }}
+              </label>
+            </div>
+            <div class="form-check">
+              <input class="form-check-input scope-radio" type="radio" name="assignment_scope" id="scopeProduct" value="product" {% if assigned_pids and not engine.is_default %}checked{% endif %}>
+              <label class="form-check-label fw-semibold small text-body" for="scopeProduct">
+                {{ icon('box', size=11, cls='me-1 text-muted') }} {{ _('Assign to Products') }}
+              </label>
+            </div>
+            <div class="form-check">
+              <input class="form-check-input scope-radio" type="radio" name="assignment_scope" id="scopeProject" value="project" {% if assigned_prjids and not engine.is_default %}checked{% endif %}>
+              <label class="form-check-label fw-semibold small text-body" for="scopeProject">
+                {{ icon('folder-git-2', size=11, cls='me-1 text-muted') }} {{ _('Assign to Projects') }}
+              </label>
+            </div>
+          </div>
+
+          {#- SELECTOR-STD-01 P3: ui.scope_select in scope mode over options_for(user, 'manage'). The radio above still decides which
+              list the server reads (Products or Projects, never both), so each wrapper draws one kind; the server refuses an id
+              the page did not offer. kind='filter': no choice is required while the other radio is chosen. -#}
+          <div id="productsWrapper" class="mb-4 d-none">
+            {{ ui.scope_select(scope_options, mode='scope', kind='filter', id='enginePortfolios', label=_('Select Products:'),
+                               product_name='products', projects_selectable=False, selected_products=assigned_pids) }}
+          </div>
+
+          <div id="projectsWrapper" class="mb-4 d-none">
+            {{ ui.scope_select(scope_options, mode='scope', kind='filter', id='engineProjects', label=_('Select Projects:'),
+                               project_name='projects', products_selectable=False, selected_projects=assigned_prjids) }}
+          </div>
+
+          <div class="text-end pt-2">
+            <button type="submit" class="btn btn-primary fw-semibold px-4" id="submitBtn" style="height: 36px; font-size: 12.5px;">
+              {{ _('Save Changes') }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Right Column: Factor Breakdowns -->
+    <div class="col-lg-4">
+      <div class="card border rounded-3 p-4 shadow-none bg-surface h-100" style="border-color: var(--line-2) !important;">
+        <h2 class="mb-3 text-body d-flex align-items-center gap-2" style="font-size: 14px; font-weight: 600; letter-spacing: -0.01em;">
+          {{ icon('calculator', size=14, cls='text-primary') }} {{ _('Factor Breakdowns') }}
+        </h2>
+        <div class="small text-muted" style="font-size: 12px; line-height: 1.5;">
+          <p class="mb-3">{{ _('The engine computes scores (0–1000 points) by aggregating criteria according to configured factor weights.') }}</p>
+          
+          <span class="u text-primary d-block mb-1">{{ icon('shield-alert', size=12, cls='me-1') }} {{ _('1. Base Severity') }}</span>
+          <ul class="ps-3 mb-3">
+            <li>{{ _('%(severity)s: %(points)s points', severity='Critical'|enum_label('severity'), points=1000) }}</li>
+            <li>{{ _('%(severity)s: %(points)s points', severity='High'|enum_label('severity'), points=600) }}</li>
+            <li>{{ _('%(severity)s: %(points)s points', severity='Medium'|enum_label('severity'), points=300) }}</li>
+            <li>{{ _('%(severity)s: %(points)s points', severity='Low'|enum_label('severity'), points=100) }}</li>
+          </ul>
+
+          <span class="u text-primary d-block mb-1">{{ icon('zap', size=12, cls='me-1') }} {{ _('2. Exploitability') }}</span>
+          <ul class="ps-3 mb-3">
+            <li>{% trans %}<strong>EPSS Score:</strong> Scaled percentage (0–100).{% endtrans %}</li>
+            <li>{% trans %}<strong>KEV Listed:</strong> Flat +50 points boost.{% endtrans %}</li>
+          </ul>
+
+          <span class="u text-primary d-block mb-1">{{ icon('shield-check', size=12, cls='me-1') }} {{ _('3. Business Context') }}</span>
+          <ul class="ps-3 mb-0">
+            <li>{% trans %}<strong>Criticality:</strong> Scaled Very High (100) to None (0).{% endtrans %}</li>
+            <li>{% trans %}<strong>Context Factors:</strong> Data classification, compliance scope, environment tier, auth, and internet exposure.{% endtrans %}</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const ENGINE_T = {valid: {{ _('Valid')|tojson }}, mustEqual: {{ _('Must equal 100%%')|tojson }}};
+document.addEventListener('DOMContentLoaded', function() {
+  const inputs = document.querySelectorAll('.weight-input');
+  const totalSpan = document.getElementById('weightTotal');
+  const statusSpan = document.getElementById('weightStatus');
+  const submitBtn = document.getElementById('submitBtn');
+  
+  function updateSum() {
+    let sum = 0;
+    inputs.forEach(input => {
+      sum += parseInt(input.value || 0);
+    });
+    if (totalSpan) totalSpan.textContent = sum;
+    
+    if (sum === 100) {
+      if (statusSpan) {
+        statusSpan.className = 'chip text-success';
+        statusSpan.textContent = ENGINE_T.valid;
+      }
+      if (submitBtn) submitBtn.removeAttribute('disabled');
+    } else {
+      if (statusSpan) {
+        statusSpan.className = 'chip text-danger';
+        statusSpan.textContent = ENGINE_T.mustEqual;
+      }
+      if (submitBtn) submitBtn.setAttribute('disabled', 'disabled');
+    }
+  }
+  
+  inputs.forEach(input => {
+    input.addEventListener('input', updateSum);
+  });
+
+  updateSum();
+
+  const radios = document.querySelectorAll('.scope-radio');
+  const prodsWrap = document.getElementById('productsWrapper');
+  const projsWrap = document.getElementById('projectsWrapper');
+
+  function updateScopeUI() {
+    if (prodsWrap) prodsWrap.classList.add('d-none');
+    if (projsWrap) projsWrap.classList.add('d-none');
+    
+    const selected = document.querySelector('.scope-radio:checked');
+    if (selected) {
+      if (selected.value === 'product' && prodsWrap) {
+        prodsWrap.classList.remove('d-none');
+      } else if (selected.value === 'project' && projsWrap) {
+        projsWrap.classList.remove('d-none');
+      }
+    }
+  }
+
+  radios.forEach(radio => {
+    radio.addEventListener('change', updateScopeUI);
+  });
+
+  updateScopeUI();
+});
+</script>
+{% endblock %}

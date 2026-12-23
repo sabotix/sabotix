@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% import 'partials/components.html' as ui %}
+{% from 'partials/icons.html' import icon %}
+
+{% block title %}{{ _('Changelog') }} | {{ site_name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column gap-3 mb-4">
+
+  <!-- Header -->
+  <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+    <div class="d-flex align-items-center gap-2">
+      <h1 class="mb-0 text-body" style="font-size: 24px; font-weight: 700; letter-spacing: -0.025em;">{{ _('Changelog') }}</h1>
+      <span class="chip text-primary fw-semibold" style="font-size: 11px;">{{ app_version }}</span>
+    </div>
+    <div class="no-print">
+      <a href="/" class="btn btn-sm btn-light border py-1 px-2.5 d-inline-flex align-items-center gap-1.5" style="font-size: 11.5px;">
+        {{ icon('arrow-left', size=13) }} {{ _('Dashboard') }}
+      </a>
+    </div>
+  </div>
+
+  <!-- Changelog Card -->
+  <div class="card border rounded-3 p-4 p-md-5 shadow-none bg-surface" style="border-color: var(--line-2) !important;">
+    <div class="changelog-content">
+      {{ content | safe }}
+    </div>
+  </div>
+
+</div>
+{% endblock %}

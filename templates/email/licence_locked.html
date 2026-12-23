@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f4f4f4; margin: 0; padding: 20px; }
+        .container { max-width: 640px; margin: 0 auto; background-color: #1a1a1a; border: 1px solid #333; border-radius: 8px; overflow: hidden; color: #ffffff; }
+        .header { padding: 28px; border-bottom: 2px solid #f0ad4e; }
+        .header h2 { margin: 0; color: #f0ad4e; font-size: 22px; }
+        .content { padding: 28px; font-size: 14px; line-height: 1.5; color: #dddddd; }
+        h3 { margin: 24px 0 4px; font-size: 15px; color: #ffffff; }
+        a { color: #f0ad4e; }
+        .muted { color: #999999; }
+        .btn { display: inline-block; margin-top: 20px; padding: 10px 18px; background: #f0ad4e; color: #1a1a1a; text-decoration: none; border-radius: 4px; font-weight: 600; }
+        .footer { padding: 18px 28px; font-size: 12px; color: #888888; border-top: 1px solid #333333; }
+    </style>
+</head>
+<body>
+{# PROD-05-C2. `title` and `detail` are the licence page's fixed sentences (routes/licence.py headline); autoescaped. #}
+<div class="container">
+    <div class="header">
+        <h2>{{ title }}</h2>
+    </div>
+    <div class="content">
+        <p>{{ detail }}</p>
+        <p class="muted">{{ _('Until a valid licence is installed, only sign-in and the licence page are open. Scans and uploads from CI are refused, and notifications, reports and scheduled work are paused.') }}</p>
+        <p><strong>{{ _('Your data is kept') }}.</strong> {{ _('Everything continues where it stopped as soon as a valid licence is installed.') }}</p>
+        <h3>{{ _('How to install a licence') }}</h3>
+        <p>{{ _('Sign in as an administrator and open the licence page. Install the licence file you received, or fetch the licence with your licence key.') }}</p>
+        <a class="btn" href="{{ licence_url|safe_href }}">{{ _('Open the licence page') }}</a>
+    </div>
+    <div class="footer">
+        {% trans site=site_name %}Sent once a day, as long as this installation has no valid licence. This is an automated message from {{ site }}.{% endtrans %}
+    </div>
+</div>
+</body>
+</html>

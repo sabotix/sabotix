@@ -1,0 +1,134 @@
+{
+  "parser": "Snyk Code Scan",
+  "source": "DefectDojo unittests/scans/snyk_code/single_project_many_vulns.json@8b12d80ae30904fed44f5a84ff71f28da14bebaf (BSD-3-Clause)",
+  "checked_by_hand": "Juice Shop, 206 results of 18 rules, JavaScript. First ten checked against the report: rule, level, file, line, the CWE of the rule, fingerprint \"0\" as the identity (fp0:), severity from level. 204 findings: the two pairs of results that carry one fingerprint \"0\" on one line (routes/search.js:13, routes/profileImageUrlUpload.js:27) are one finding each. Five files failed to parse (coverage FAILED_PARSING), so the run is not complete.",
+  "format_valid": true,
+  "scan_complete": null,
+  "count": 204,
+  "severities": {
+    "High": 13,
+    "Low": 174,
+    "Medium": 17
+  },
+  "findings": [
+    {
+      "unique_id_from_tool": "fp0:9557079259256f1d94f16c0e176e81f0693c95a86c3280fb56526d5e98c10b66",
+      "title": "CWE-89: SQL Injection",
+      "severity": "High",
+      "cve": "",
+      "cwe": "89",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "routes/login.js",
+      "line": 29
+    },
+    {
+      "unique_id_from_tool": "fp0:9db4dd8f66687239ad6126bca2ec27284ce0402901bb1c83ae041d09d1f4e2ed",
+      "title": "CWE-918: Server-Side Request Forgery (SSRF)",
+      "severity": "High",
+      "cve": "",
+      "cwe": "918",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "routes/profileImageUrlUpload.js",
+      "line": 19
+    },
+    {
+      "unique_id_from_tool": "fp0:e28eea9e15952eb3d658c5f55f38faf389c17b48c764456dce6d4c5f20210c6d",
+      "title": "CWE-770: Allocation of Resources Without Limits or Throttling",
+      "severity": "Medium",
+      "cve": "",
+      "cwe": "770",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "routes/privacyPolicyProof.js",
+      "line": 11
+    },
+    {
+      "unique_id_from_tool": "fp0:15c011551d1110a2cff6e3fe05f7f03e0c9220b2510dc206b599a934992a1e74",
+      "title": "CWE-770: Allocation of Resources Without Limits or Throttling",
+      "severity": "Medium",
+      "cve": "",
+      "cwe": "770",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "routes/easterEgg.js",
+      "line": 11
+    },
+    {
+      "unique_id_from_tool": "fp0:c0b0db6a1ba26f5bd1124b4d0ccfae0cc18c155324d80fc208aa7994c853eff9",
+      "title": "CWE-770: Allocation of Resources Without Limits or Throttling",
+      "severity": "Medium",
+      "cve": "",
+      "cwe": "770",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "routes/videoHandler.js",
+      "line": 46
+    },
+    {
+      "unique_id_from_tool": "fp0:5720dd79eec4c9a8e8f4db3d3ffb048f06b100935ffccdc54aebdf4c5b7c48e1",
+      "title": "CWE-770: Allocation of Resources Without Limits or Throttling",
+      "severity": "Medium",
+      "cve": "",
+      "cwe": "770",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "routes/premiumReward.js",
+      "line": 11
+    },
+    {
+      "unique_id_from_tool": "fp0:ae9f213a4f8ec39c35cea2954fdc9aaed6b600f759b6d2fd30a2a790de8f1c9f",
+      "title": "CWE-770: Allocation of Resources Without Limits or Throttling",
+      "severity": "Medium",
+      "cve": "",
+      "cwe": "770",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "routes/profileImageFileUpload.js",
+      "line": 14
+    },
+    {
+      "unique_id_from_tool": "fp0:7ae9062a35ab406bae3a52dd59842f82b226ae38e79dcdd1b256fdb0205dbc11",
+      "title": "CWE-770: Allocation of Resources Without Limits or Throttling",
+      "severity": "Medium",
+      "cve": "",
+      "cwe": "770",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "routes/languages.js",
+      "line": 10
+    },
+    {
+      "unique_id_from_tool": "fp0:3b4a26f6732b63d74a9b2e3310e456ea8d990616d7df791573ba522d60e549c0",
+      "title": "CWE-547: Hardcoded Secret",
+      "severity": "Low",
+      "cve": "",
+      "cwe": "547",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "test/api/2faSpec.js",
+      "line": 69
+    },
+    {
+      "unique_id_from_tool": "fp0:f33be4dde0050ad818d390b475a2d0e6b742ce64663022ad94d7b0933218b429",
+      "title": "CWE-547: Hardcoded Secret",
+      "severity": "Low",
+      "cve": "",
+      "cwe": "547",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "test/api/2faSpec.js",
+      "line": 163
+    }
+  ],
+  "defectdojo": {
+    "test": "unittests/tools/test_snyk_code_parser.py::test_snykParser_single_has_many_findings",
+    "count": 206,
+    "notes": [
+      "Known difference: DefectDojo keeps all 206 results; we merge the two pairs with one fingerprint on one line (204).",
+      "Known difference (user decision K2 = a): DefectDojo sets severity from priorityScore (Medium 191, High 12, Low 3 over the 206 results); we use the SARIF level (High 13, Medium 17, Low 174), and write the score into the description.",
+      "Known difference: DefectDojo titles are rule_file; ours are the CWE and the rule name, without the location."
+    ]
+  }
+}

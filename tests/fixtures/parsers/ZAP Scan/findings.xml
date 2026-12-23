@@ -1,0 +1,62 @@
+<?xml version="1.0"?>
+<OWASPZAPReport programName="ZAP" version="2.15.0" generated="Tue, 1 Sep 2026 10:00:00">
+  <site name="https://app.example.test" host="app.example.test" port="443" ssl="true">
+    <alerts>
+      <alertitem>
+        <pluginid>40012</pluginid>
+        <alertRef>40012</alertRef>
+        <alert>Cross Site Scripting (Reflected)</alert>
+        <name>Cross Site Scripting (Reflected)</name>
+        <riskcode>3</riskcode>
+        <confidence>2</confidence>
+        <riskdesc>High (Medium)</riskdesc>
+        <desc>&lt;p&gt;Reflected XSS.&lt;/p&gt;</desc>
+        <instances>
+          <instance>
+            <uri>https://app.example.test/search?q=test</uri>
+            <method>GET</method>
+            <param>q</param>
+            <attack>&lt;script&gt;alert(1)&lt;/script&gt;</attack>
+            <evidence>&lt;script&gt;alert(1)&lt;/script&gt;</evidence>
+          </instance>
+          <instance>
+            <uri>https://app.example.test/profile</uri>
+            <method>POST</method>
+            <param>name</param>
+            <attack>&lt;script&gt;alert(1)&lt;/script&gt;</attack>
+            <evidence>&lt;script&gt;alert(1)&lt;/script&gt;</evidence>
+          </instance>
+        </instances>
+        <count>2</count>
+        <solution>&lt;p&gt;Encode output.&lt;/p&gt;</solution>
+        <reference>&lt;p&gt;https://owasp.org/www-community/attacks/xss/&lt;/p&gt;</reference>
+        <cweid>79</cweid>
+        <wascid>8</wascid>
+        <sourceid>1</sourceid>
+      </alertitem>
+      <alertitem>
+        <pluginid>10021</pluginid>
+        <alertRef>10021</alertRef>
+        <alert>X-Content-Type-Options Header Missing</alert>
+        <name>X-Content-Type-Options Header Missing</name>
+        <riskcode>1</riskcode>
+        <confidence>2</confidence>
+        <riskdesc>Low (Medium)</riskdesc>
+        <desc>&lt;p&gt;The header is missing.&lt;/p&gt;</desc>
+        <instances>
+          <instance>
+            <uri>https://app.example.test/</uri>
+            <method>GET</method>
+            <param>x-content-type-options</param>
+          </instance>
+        </instances>
+        <count>1</count>
+        <solution>&lt;p&gt;Set the header to nosniff.&lt;/p&gt;</solution>
+        <reference></reference>
+        <cweid>693</cweid>
+        <wascid>15</wascid>
+        <sourceid>3</sourceid>
+      </alertitem>
+    </alerts>
+  </site>
+</OWASPZAPReport>

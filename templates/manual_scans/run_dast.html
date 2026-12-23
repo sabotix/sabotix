@@ -1,0 +1,147 @@
+{% extends "base.html" %}
+{% import 'partials/components.html' as ui %}
+{% from 'partials/icons.html' import icon %}
+
+{#- DAST-20-B (plan 1.3): Run scan with a saved DAST scan definition (routes/manual_scans.run_dast_form). The saved
+    target is shown read-only with its stream, mode, spider minutes, last run and import, and the Product's routing
+    rules for its host. "Override for this run" states the effect of another address before anything runs (the Check
+    is this page again, server-rendered: no inline script); "Update the definition" is offered to the people who may
+    change it. Mode and spider minutes are never chosen here: an active scan is the definition's confirmed choice. -#}
+
+{% block title %}{{ _('Run DAST scan') }} · {{ site_name }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    {{ ui.page_head(
+        _('Run DAST scan'),
+        subtitle=_('ZAP scans the saved web address of a DAST scan definition from the scan runner. No branch is asked.')
+    ) }}
+
+    {% include 'manual_scans/_setup.html' %}
+
+    {% if not_running %}
+    <div class="alert alert-warning" role="alert" data-dast-not-running>
+        {{ not_running.user_message() }} {{ _('Until then DAST scan definitions are saved but not run.') }}
+        {% include 'manual_scans/_dast_runner_link.html' %}
+    </div>
+    {% endif %}
+
+    {% if card is none %}
+        {% include 'manual_scans/_dast_choices.html' %}
+        {% if not dast_choices %}
+        <p class="text-muted" data-dast-none>{{ _('There is no DAST scan definition you may start. A maintainer or owner of a project saves one on the project\'s Scan definitions page; starting it is for maintainers, owners and security staff.') }}</p>
+        {% endif %}
+    {% else %}
+    {% set options = card.definition.options or {} %}
+    {% include 'manual_scans/_readiness_card.html' %}
+    {% include 'manual_scans/_recipient_warning.html' %}
+
+    <div class="card border-0 shadow-sm mb-3" data-dast-card>
+        <div class="card-header bg-white py-3 border-0 d-flex justify-content-between align-items-center">
+            <h6 class="fw-bold mb-0">{{ card.definition.name }} <span class="text-muted fw-normal small">v{{ card.definition.version }}</span></h6>
+            {% if card.mode == 'active' %}{{ ui.chip(_('Active scan'), tone='danger') }}{% else %}{{ ui.chip(_('Passive scan'), tone='default') }}{% endif %}
+        </div>
+        <div class="card-body pt-0">
+            {% if card.mode == 'active' %}
+            <div class="alert alert-danger small" role="note" data-dast-active>
+                {{ _('Active scan: ZAP submits forms and sends attack payloads to %(host)s; it may create, change or delete data there. The definition\'s confirmation and the host\'s permission allow it.', host=card.host) }}
+                {% if card.login %}<span data-dast-active-login>{{ _('It signs in with the scan login %(login)s, so it changes data as that login\'s user.', login=card.login) }}</span>{% endif %}
+            </div>
+            {% endif %}
+            {% if card.login %}
+            <p class="small mb-2" data-dast-run-login>{{ _('Signs in with the scan login %(login)s before the scan; the token goes only to %(host)s.', login=card.login, host=card.host) }}</p>
+            {% endif %}
+            <dl class="row small mb-0">
+                <dt class="col-sm-3 text-muted fw-normal">{{ _('Environment') }}</dt>
+                <dd class="col-sm-9 mb-2">{{ card.project.product.name if card.project and card.project.product else '' }} → {{ card.project.name if card.project else '' }} → {{ card.environment.name }}</dd>
+                <dt class="col-sm-3 text-muted fw-normal">{{ _('Target') }}</dt>
+                <dd class="col-sm-9 mb-2 font-monospace user-select-all" lang="en" data-dast-target>{{ card.target }}</dd>
+                <dt class="col-sm-3 text-muted fw-normal">{{ _('Stream') }}</dt>
+                <dd class="col-sm-9 mb-2"><span lang="en">{{ card.stream }}</span> · <span class="font-monospace" lang="en">{{ card.service }}</span></dd>
+                {% if card.api %}
+                {#- DAST-20-E: an API scan reads its OpenAPI document instead of following links. -#}
+                <dt class="col-sm-3 text-muted fw-normal">{{ _('API document') }}</dt>
+                <dd class="col-sm-9 mb-2" data-dast-run-api="{{ card.api.source }}">
+                    {% if card.api.source == 'url' %}{{ _('An address on the target') }}: <span class="font-monospace user-select-all" lang="en">{{ card.api.url }}</span>
+                    {% else %}{{ _("A file in the project's repository") }}: <span class="font-monospace" lang="en">{{ card.api.path }} @ {{ card.api.ref }}</span>{% endif %}
+                    <div class="text-muted">{{ _('ZAP requests every operation of the document once with generated values.') }}{% if card.api.writes %} <span class="text-danger" data-dast-run-api-writes>{{ _('Operations that change data are allowed for this definition.') }}</span>{% else %} <span data-dast-run-api-reads>{{ _('Only the read operations (GET, HEAD, OPTIONS) are sent: the others are removed from the document before ZAP imports it. A document whose operations all change data has nothing to scan, and the scan is not started.') }}</span>{% endif %}</div>
+                </dd>
+                {% else %}
+                <dt class="col-sm-3 text-muted fw-normal">{{ _('Spider') }}</dt>
+                <dd class="col-sm-9 mb-2">{{ ngettext('%(num)d minute', '%(num)d minutes', card.spider_minutes) }}</dd>
+                {% endif %}
+                <dt class="col-sm-3 text-muted fw-normal">{{ _('Last run') }}</dt>
+                <dd class="col-sm-9 mb-2">
+                    {% if card.last %}{{ ui.chip(status_labels.get(card.last.status, card.last.status), tone=status_tones.get(card.last.status, 'default'), href=url_for('manual_scans.job_detail', job_id=card.last.job_id)) }}
+                    <span class="text-muted">{{ card.last.at|utc_to_ist|strftime('%Y-%m-%d %H:%M') if card.last.at else '' }}</span>
+                    {% else %}<span class="text-muted">—</span>{% endif %}
+                </dd>
+                <dt class="col-sm-3 text-muted fw-normal">{{ _('Last import') }}</dt>
+                <dd class="col-sm-9 mb-2">
+                    {% if card.last_import %}<a href="{{ url_for('manual_scans.job_detail', job_id=card.last_import.job_id) }}">{{ _('Scan #%(id)s', id=card.last_import.job_id) }}</a>
+                    <span class="text-muted">{{ card.last_import.imported_at|utc_to_ist|strftime('%Y-%m-%d %H:%M') if card.last_import.imported_at else '' }}</span>
+                    {% else %}<span class="text-muted">—</span>{% endif %}
+                </dd>
+                <dt class="col-sm-3 text-muted fw-normal">{{ _('DAST routing') }}</dt>
+                <dd class="col-sm-9 mb-2" data-dast-routing>
+                    {% if card.routing %}
+                    <ul class="list-unstyled mb-0">
+                        {% for prefix, project_name in card.routing %}
+                        <li>{{ _('Findings under %(prefix)s go to %(project)s.', prefix=prefix, project=project_name) }}</li>
+                        {% endfor %}
+                    </ul>
+                    {% else %}<span class="text-muted">{{ _('No routing rule names this host: findings stay in %(project)s.', project=card.project.name if card.project else '') }}</span>{% endif %}
+                </dd>
+            </dl>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm mb-3">
+        <div class="card-body">
+            <details {% if card.override or card.override_error %}open{% endif %} data-dast-override>
+                <summary class="fw-semibold">{{ _('Override for this run') }}</summary>
+                <p class="small text-muted mt-2 mb-2">{{ _('Scan another address once. The definition keeps its saved target unless you tick "Update the definition". Mode and spider minutes stay the definition\'s.') }}</p>
+                <form method="POST" action="{{ url_for('manual_scans.preview_dast') }}" class="d-flex flex-wrap align-items-end gap-2">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="definition_id" value="{{ card.definition.id }}">
+                    <div class="flex-grow-1" style="min-width: 320px;">
+                        <label class="u text-muted d-block mb-1" for="dastOverride">{{ _('Web address for this run') }}</label>
+                        <input class="form-control form-control-sm font-monospace" id="dastOverride" name="override" type="url" maxlength="2048" value="{{ card.override or card.target }}" lang="en">
+                    </div>
+                    {% if card.can_update %}
+                    <div class="form-check mb-1">
+                        <input class="form-check-input" type="checkbox" id="dastUpdate" name="update_definition" value="1" {% if card.update_requested %}checked{% endif %}>
+                        <label class="form-check-label small" for="dastUpdate">{{ _('Update the definition') }}</label>
+                    </div>
+                    {% endif %}
+                    <button class="btn btn-sm btn-outline-secondary" type="submit">{{ _('Check the effect') }}</button>
+                </form>
+                {% if card.override_error %}
+                <div class="alert alert-danger small mt-2 mb-0" role="alert" data-dast-override-error>{{ card.override_error }}</div>
+                {% elif card.effect %}
+                <div class="alert {{ 'alert-success' if card.effect.closes else 'alert-info' }} small mt-2 mb-0" role="status" data-dast-effect="{{ card.effect.case }}">
+                    {{ card.effect.text }}
+                    {% if card.effect.case != 'saved' and card.update_requested and card.can_update %}
+                    <div class="mt-1">{{ _('The definition is updated first: %(url)s becomes its saved target, and the run then belongs to its stream and closes what it does not see again.', url=card.override_target) }}</div>
+                    {% elif card.effect.case == 'host' and card.can_update %}
+                    <div class="mt-1">{{ _('To make %(url)s the saved target, tick "Update the definition".', url=card.override_target) }}</div>
+                    {% endif %}
+                </div>
+                {% endif %}
+            </details>
+
+            <form method="POST" action="{{ url_for('manual_scans.run_dast_submit') }}" class="mt-3" data-dast-run>
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="definition_id" value="{{ card.definition.id }}">
+                {% if card.override_target %}<input type="hidden" name="override" value="{{ card.override_target }}">{% endif %}
+                {% if card.override_target and card.update_requested and card.can_update %}<input type="hidden" name="update_definition" value="1">{% endif %}
+                <button class="btn btn-primary d-inline-flex align-items-center gap-1" type="submit" {% if not enabled or not_running %}disabled{% endif %}>
+                    {{ icon('zap', 14) }} {% if card.override_target and card.override_target != card.target %}{{ _('Run with the override') }}{% else %}{{ _('Run scan') }}{% endif %}
+                </button>
+                <a class="btn btn-link btn-sm" href="{{ url_for('manual_scans.run_dast_form') }}">{{ _('Back to the DAST definitions') }}</a>
+            </form>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

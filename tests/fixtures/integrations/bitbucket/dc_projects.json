@@ -1,0 +1,18 @@
+{
+  "size": 1,
+  "limit": 1,
+  "isLastPage": false,
+  "start": 0,
+  "nextPageStart": 1,
+  "values": [
+    {
+      "key": "PAY",
+      "id": 1,
+      "name": "Payments",
+      "description": "Payment services",
+      "public": false,
+      "type": "NORMAL",
+      "links": {"self": [{"href": "https://git.corp.example/bitbucket/projects/PAY"}]}
+    }
+  ]
+}

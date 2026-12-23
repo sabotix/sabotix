@@ -1,0 +1,98 @@
+{#- ONB-01 K11, step 3 of the platform-scan mode: where the saved scans run and which definitions the job starts. There is no
+    scanner step: a definition carries its scanner, options and scope. Same form id and field ids as `_step_target.html`,
+    so the script that fills the Project and Environment lists serves both. -#}
+{% import 'partials/components.html' as ui %}
+{% from 'partials/icons.html' import icon %}
+{% from 'integration/_macros.html' import hidden_fields, rail, field_error %}
+{% set ident = result.identity %}
+<div class="row g-3">
+  <div class="col-12 col-xl-7 d-flex flex-column gap-3">
+    <form method="get" action="{{ url_for('integration.wizard') }}" class="d-flex flex-column gap-3" data-integration-target-form data-platform-form>
+      {{ hidden_fields(keep('ci')) }}
+      <input type="hidden" name="mode" value="platform">
+      <input type="hidden" name="go" value="1">
+
+      <div class="card border rounded-3 shadow-none bg-surface cig-card">
+        <div class="cig-head"><h2>{{ icon('folder-open', size=14, cls='text-primary') }} {{ _('3. Where the saved scans run') }}</h2></div>
+        <div class="card-body p-3 d-flex flex-column gap-3">
+          {% include 'integration/_location_fields.html' %}
+          {% for note in result.notes %}<div class="cig-note cig-note-warn" role="status">{{ icon('info', size=14, cls='flex-shrink-0 mt-0.5') }}<span>{{ note }}</span></div>{% endfor %}
+          {% if result.platform_gate == 'project' %}
+          <div class="cig-note" role="status" data-platform-gate="project">{{ icon('info', size=14, cls='flex-shrink-0 mt-0.5') }}
+            <span>{% if can_manage %}<a href="{{ url_for('onboarding.index') }}" class="fw-semibold">{{ _('Add a Project step by step') }}</a>: {{ _('it creates the Project, its repository address, its scan definitions and a scan token.') }}
+              {% else %}{{ _('An administrator or a security administrator creates the Project and its scan definitions in the onboarding wizard.') }}{% endif %}</span></div>
+          {% elif result.platform_gate == 'definitions' and result.project_id %}
+          <div class="cig-note" role="status" data-platform-gate="definitions">{{ icon('info', size=14, cls='flex-shrink-0 mt-0.5') }}
+            <span><a href="{{ url_for('scan_definitions.project_definitions', project_id=result.project_id) }}" class="fw-semibold">{{ _('Open the scan definitions') }}</a>: {{ _('turn one on, or create it, then come back.') }}</span></div>
+          {% endif %}
+        </div>
+      </div>
+
+      {% if result.definition_choices %}
+      <div class="card border rounded-3 shadow-none bg-surface cig-card" data-platform-definitions>
+        <div class="cig-head"><h2>{{ icon('list-checks', size=14, cls='text-primary') }} {{ _('Scan definitions to start') }}</h2>
+          <a href="{{ url_for('scan_definitions.project_definitions', project_id=result.project_id) }}" class="text-decoration-none cig-xs">{{ _('Open the scan definitions') }}</a></div>
+        <fieldset class="card-body p-3 d-flex flex-column gap-2 border-0 m-0">
+          <legend class="visually-hidden">{{ _('Scan definitions to start') }}</legend>
+          <div class="text-muted cig-xs">{{ _('The definitions this Project runs in the Environment: its own, and the ones it inherits from its Product. Each ticked one is started by one call to the platform; its scanner and options stay in the definition.') }}</div>
+          {#- The empty value comes first, so an untick-all form still says "I chose" (the server tells it from the first look). -#}
+          <input type="hidden" name="definition" value="">
+          {% for choice in result.definition_choices %}
+          <div class="form-check">
+            <input class="form-check-input" type="checkbox" name="definition" id="definition-{{ loop.index }}" value="{{ choice.name }}" {% if choice.selected %}checked{% endif %} {% if not choice.runnable %}disabled{% endif %}>
+            <label class="form-check-label small" for="definition-{{ loop.index }}">
+              <span class="fw-semibold m">{{ choice.name }}</span>
+              {{ ui.chip(choice.scanner) }}
+              {% if choice.source == 'product' %}{{ ui.chip(_('Inherited from the Product')) }}{% endif %}
+              {% if choice.reason %}<span class="d-block text-muted cig-xs">{{ choice.reason }}</span>{% endif %}
+            </label>
+          </div>
+          {% endfor %}
+          {{ field_error(errors, 'definition') }}
+        </fieldset>
+      </div>
+      {% elif errors.get('definition') %}
+      <div class="cig-note cig-note-error" role="alert">{{ icon('triangle-alert', size=15, cls='flex-shrink-0 mt-0.5') }}<span id="err-definition">{{ errors.get('definition') }}</span></div>
+      {% endif %}
+
+      <div class="card border rounded-3 shadow-none bg-surface cig-card">
+        <div class="cig-head"><h2>{{ icon('settings', size=14, cls='text-primary') }} {{ _('How the job behaves') }}</h2></div>
+        <div class="card-body p-3 d-flex flex-column gap-3">
+          <div class="form-check form-switch">
+            {#- The same pair as the upload form's switch: a checked box sends 1 first, an unchecked one only the hidden 0. -#}
+            <input class="form-check-input" type="checkbox" role="switch" name="noblock" id="noblock" value="1" {% if result.allow_failure %}checked{% endif %}>
+            <input type="hidden" name="noblock" value="0">
+            <label class="form-check-label small" for="noblock"><span class="fw-semibold">{{ _('Never block the pipeline') }}</span>
+              <span class="d-block text-muted cig-xs">{{ _('When the platform refuses a scan the job ends with exit code 75, shown as a warning (allow_failure with exit_codes: [75]) while the pipeline stays green. A missing token still fails the job. Turn it off to make a refusal stop the pipeline.') }}</span></label>
+          </div>
+          <div>
+            <label class="form-label small fw-semibold mb-1" for="runner_tags">{{ _('Runner tags') }}</label>
+            <input id="runner_tags" name="runner_tags" type="text" class="form-control form-control-sm m" maxlength="1024" autocomplete="off" value="{{ result.runner_tags }}" style="max-width: 420px;" {% if errors.get('runner_tags') %}aria-invalid="true" aria-describedby="err-runner_tags"{% endif %}>
+            {{ field_error(errors, 'runner_tags') }}
+            <div class="form-text cig-xs">{{ _('Optional, separated by commas. Written as tags: into the job. Leave it empty if your runners take untagged jobs.') }}</div>
+          </div>
+        </div>
+        <div class="cig-foot">
+          <a href="{{ links[1] }}" class="btn btn-sm btn-light border d-inline-flex align-items-center gap-1.5" style="height: 32px; font-size: 12px;">{{ icon('arrow-left', size=14) }} {{ _('Back') }}</a>
+          <button type="submit" class="btn btn-sm btn-primary d-inline-flex align-items-center gap-1.5" style="height: 32px; font-size: 12px;">{{ icon('zap', size=14) }} {% if result.definition_choices %}{{ _('Generate the pipeline') }}{% else %}{{ _('Continue') }}{% endif %}</button>
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <div class="col-12 col-xl-5 d-flex flex-column gap-3">
+    {{ rail([(_('CI tool'), result.target.label, links[1]), (_('Scanner'), _('From each saved definition'), None),
+             (_('Project'), (ident.product_name ~ ' › ' ~ ident.project_name ~ ' › ' ~ ident.environment) if (ident.product_name and ident.project_name and ident.environment) else None, None),
+             (_('Mode'), _('Start saved scan definitions'), None)]) }}
+    <div class="card border rounded-3 shadow-none bg-surface cig-card">
+      <div class="cig-head"><h2>{{ icon('circle-help', size=14, cls='text-primary') }} {{ _('What the job does') }}</h2></div>
+      <div class="card-body p-3 d-flex flex-column gap-2 cig-sm">
+        <div class="d-flex gap-2">{{ icon('check', size=14, cls='text-primary flex-shrink-0 mt-0.5') }}<span>{{ _('It asks the platform to scan; the scanners run there, on a copy of your repository, not in your pipeline. Nothing is uploaded.') }}</span></div>
+        <div class="d-flex gap-2">{{ icon('check', size=14, cls='text-primary flex-shrink-0 mt-0.5') }}<span>{{ _('A platform scan writes its own scan stream and closes no finding. It does not continue the stream of an upload pipeline.') }}</span></div>
+        <div class="d-flex gap-2">{{ icon('check', size=14, cls='text-primary flex-shrink-0 mt-0.5') }}<span>{{ _('It runs on your default branch only, like the upload pipelines.') }}</span></div>
+        <div class="d-flex gap-2">{{ icon('key-round', size=14, cls='text-primary flex-shrink-0 mt-0.5') }}<span>{{ _('It needs a token with the scan scope that covers this Project: not the import token of an upload pipeline. The next step creates one.') }}</span></div>
+        <a href="{{ upload_href }}" class="text-decoration-none d-inline-flex align-items-center gap-1.5 cig-xs align-self-start" data-platform-upload-link>{{ icon('file-up', size=12) }} {{ _('Run a scanner in your own pipeline and upload its report instead') }}</a>
+      </div>
+    </div>
+  </div>
+</div>

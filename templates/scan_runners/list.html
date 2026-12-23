@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% from 'partials/icons.html' import icon %}
+{% import 'partials/components.html' as ui %}
+
+{#- RUNNER-01 part 1.2: routes/scan_runners.py. The runners of this installation, admin only. What a runner reported
+    (executor, version, scanners) is text a runner sent: it is printed with the default escaping and never marked safe.
+    A token is never on this page: only its first characters (the prefix the registry keeps). -#}
+
+{% macro ago_text(value) -%}
+{%- if value[0] == 'now' -%}{{ _('Just now') }}
+{%- elif value[0] == 'minute' -%}{{ ngettext('%(num)s minute ago', '%(num)s minutes ago', value[1]) }}
+{%- elif value[0] == 'hour' -%}{{ ngettext('%(num)s hour ago', '%(num)s hours ago', value[1]) }}
+{%- else -%}{{ ngettext('%(num)s day ago', '%(num)s days ago', value[1]) }}
+{%- endif -%}
+{%- endmacro %}
+
+{% block title %}{{ _('Runners') }} | {{ site_name }}{% endblock %}
+
+{% block head %}
+<style>
+    .runners-table th { font-size: 11.5px; color: var(--ink-3); font-weight: 600; white-space: nowrap; }
+    .runners-table td { vertical-align: middle; font-size: 13px; }
+    .runners-note { font-size: 11.5px; }
+    .runners-actions { display: flex; flex-wrap: wrap; gap: 4px; justify-content: flex-end; }
+</style>
+{% endblock %}
+
+{% block content %}
+{% set add_button %}<a href="{{ url_for('scan_runners.new_runner') }}" class="btn btn-sm btn-primary d-inline-flex align-items-center gap-1.5 text-nowrap" data-add-runner>{{ icon('plus', size=14) }} {{ _('Create a runner') }}</a>{% endset %}
+{{ ui.page_head(_('Runners'),
+                subtitle=_('A runner pulls scan jobs from this dashboard and runs the scanners on its own machine. Every runner works for the whole installation.'),
+                actions=add_button) }}
+
+{% if rows %}
+<div class="card mb-3" data-runners>
+    <div class="card-header d-flex align-items-center justify-content-between gap-2 flex-wrap">
+        <h2 class="h6 mb-0 d-flex align-items-center gap-2">{{ icon('cpu', size=14, cls='text-primary') }} {{ _('Runners') }}</h2>
+        {{ ui.chip(ngettext('%(num)s runner', '%(num)s runners', rows|length)) }}
+    </div>
+    <div class="table-responsive">
+        <table class="table align-middle mb-0 runners-table">
+            <caption class="visually-hidden">{{ _('The runners of this installation') }}</caption>
+            <thead>
+                <tr>
+                    <th scope="col">{{ _('Name') }}</th>
+                    <th scope="col">{{ _('Tags') }}</th>
+                    <th scope="col">{{ _('Status') }}</th>
+                    <th scope="col">{{ _('Last contact') }}</th>
+                    <th scope="col">{{ _('Reported by the runner') }}</th>
+                    <th scope="col" class="text-end">{{ _('Jobs in its hands') }}</th>
+                    <th scope="col">{{ _('Created') }}</th>
+                    <th scope="col" class="text-end">{{ _('Actions') }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in rows %}
+                {% set r = row.runner %}
+                <tr data-runner-row="{{ r.id }}" data-status="{{ row.status }}" data-paused="{{ '1' if r.paused else '0' }}">
+                    <td>
+                        <a href="{{ url_for('scan_runners.edit_runner', runner_id=r.id) }}" class="fw-semibold" data-runner-name>{{ r.name }}</a>
+                        <div class="runners-note text-muted">{{ _('Token') }} <code>{{ r.token_prefix }}</code></div>
+                    </td>
+                    <td data-runner-tags>
+                        {% for tag in (r.tag_list or []) %}{{ ui.chip(tag, cls='me-1 mb-1') }}{% endfor %}
+                        {% if row.sandbox_ignored %}<div class="runners-note text-warning d-flex align-items-start gap-1" data-runner-sandbox-warning>{{ icon('triangle-alert', size=12, cls='flex-shrink-0 mt-1') }} <span>{{ _('This runner runs scanners inside its own container, so the build-sandbox tag has no effect.') }}</span></div>{% endif %}
+                        <div class="runners-note text-muted">{% if r.run_untagged %}{{ _('Also runs jobs without a tag') }}{% else %}{{ _('Runs only jobs with its tags') }}{% endif %}</div>
+                    </td>
+                    <td data-runner-status>
+                        <span title="{{ row.status_hint }}">{{ ui.chip(row.status_label, dot=row.status_dot, icon_name=row.status_icon) }}</span>
+                        {% if r.paused %}<div class="mt-1" data-runner-paused>{{ ui.chip(_('Paused'), icon_name='circle-pause') }}</div>{% endif %}
+                    </td>
+                    <td data-runner-contact>
+                        {% if r.last_contact_at %}
+                        <time datetime="{{ r.last_contact_at.isoformat() }}Z" title="{{ r.last_contact_at|utc_to_ist|ldate('yMMMdHm') }}">{{ ago_text(row.ago) }}</time>
+                        {% else %}<span class="text-muted">{{ _('Never') }}</span>{% endif %}
+                    </td>
+                    <td data-runner-reported>
+                        {% if row.reported.any %}
+                        <div>{% if row.reported.executor %}<span>{{ row.reported.executor }}</span>{% endif %}{% if row.reported.version %} <span class="text-muted">{{ row.reported.version }}</span>{% endif %}</div>
+                        {% if row.reported.platform %}<div class="runners-note text-muted">{{ row.reported.platform }}</div>{% endif %}
+                        {% if row.reported.scanners %}<div class="runners-note text-muted">{{ row.reported.scanners|join(', ') }}</div>{% endif %}
+                        {% else %}<span class="text-muted">{{ _('Nothing reported yet') }}</span>{% endif %}
+                    </td>
+                    <td class="text-end" data-runner-held>{{ row.held }}</td>
+                    <td data-runner-created>
+                        <div>{{ r.created_by_email or '-' }}</div>
+                        <div class="runners-note text-muted" title="{{ r.created_at|utc_to_ist|ldate('yMMMdHm') }}">{{ r.created_at|utc_to_ist|ldate('yMMMd') }}</div>
+                    </td>
+                    <td>
+                        <div class="runners-actions">
+                            <a href="{{ url_for('scan_runners.edit_runner', runner_id=r.id) }}" class="btn btn-sm btn-light border d-inline-flex align-items-center gap-1" aria-label="{{ _('Edit %(name)s', name=r.name) }}">{{ icon('square-pen', size=13) }} {{ _('Edit') }}</a>
+                            {% if r.paused %}
+                            <form method="POST" action="{{ url_for('scan_runners.resume_runner', runner_id=r.id) }}" class="m-0">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="submit" class="btn btn-sm btn-light border d-inline-flex align-items-center gap-1" aria-label="{{ _('Resume %(name)s', name=r.name) }}" data-runner-resume>{{ icon('refresh-cw', size=13) }} {{ _('Resume') }}</button>
+                            </form>
+                            {% else %}
+                            <form method="POST" action="{{ url_for('scan_runners.pause_runner', runner_id=r.id) }}" class="m-0">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="submit" class="btn btn-sm btn-light border d-inline-flex align-items-center gap-1" aria-label="{{ _('Pause %(name)s', name=r.name) }}" data-runner-pause>{{ icon('circle-pause', size=13) }} {{ _('Pause') }}</button>
+                            </form>
+                            {% endif %}
+                            <a href="{{ url_for('scan_runners.reset_runner_token', runner_id=r.id) }}" class="btn btn-sm btn-light border d-inline-flex align-items-center gap-1" aria-label="{{ _('Reset the token of %(name)s', name=r.name) }}" data-runner-reset>{{ icon('key-round', size=13) }} {{ _('Reset token') }}</a>
+                            <a href="{{ url_for('scan_runners.delete_runner', runner_id=r.id) }}" class="btn btn-sm btn-light border d-inline-flex align-items-center gap-1" aria-label="{{ _('Delete %(name)s', name=r.name) }}" data-runner-delete>{{ icon('trash-2', size=13) }} {{ _('Delete') }}</a>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% else %}
+{{ ui.empty_state(icon='cpu', title=_('No runner yet'),
+                  subtitle=_('A runner is a process that pulls scan jobs from this dashboard and runs the scanners on its own machine. None exists yet: create one to get its token.'),
+                  action_url=url_for('scan_runners.new_runner'), action_label=_('Create a runner')) }}
+{% endif %}
+{% endblock %}

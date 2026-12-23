@@ -1,0 +1,141 @@
+{#- INTG-12 part B: the finding page's "Automatic issues" card (the approved mock, 05a to 05d; plan 3.7). `card` is
+    issue_rule_view_service.finding_card(); `issue_link` is the finding's link, if any. One state per call. -#}
+{% from 'partials/icons.html' import icon %}
+{% import 'partials/components.html' as ui %}
+{% set state = card.state %}
+{% set rule = card.rule %}
+<section id="automatic-issues" class="card border rounded-3 overflow-hidden shadow-none bg-surface" data-issue-rule-card="{{ state }}">
+    <div class="card-header bg-transparent d-flex align-items-center justify-content-between px-3 py-2" style="min-height: 44px;">
+        <h2 class="mb-0 text-body" style="font-size: 13.5px; font-weight: 600; letter-spacing: -0.01em;">{{ _('Automatic issues') }}</h2>
+        {% if rule and state in ('will_open', 'queued', 'dry_run', 'opened', 'decided', 'waiting', 'failed', 'switch_off', 'grouped') %}<span class="d-inline-flex align-items-center gap-1">{{ ui.chip(_('Rule #%(id)s', id=rule.id), icon_name='list-checks') }}{% if card.scope_label %}{{ ui.chip(card.scope_label) }}{% endif %}</span>{% endif %}
+    </div>
+    <div class="card-body p-3 d-flex flex-column gap-2">
+
+    {% if state == 'none' %}
+        <div class="issue-card-state">
+            <span class="issue-card-icon">{{ icon('list-checks', size=14) }}</span>
+            <div class="issue-card-body">
+                <span class="issue-card-title">{{ _('No rule covers this finding') }}</span>
+                <span>{{ _('No issue rule of this project, its product or all projects matches it, and no issue is linked. You can still open one by hand with Create issue.') if not issue_link else _('No issue rule of this project, its product or all projects matches it.') }}</span>
+            </div>
+        </div>
+        {% if card.may_add_rule %}
+        <div class="issue-card-actions"><a href="{{ url_for('issue_rules.new_rule', project=card.project_id) }}" class="btn btn-sm btn-light border">{{ icon('plus', size=13, cls='text-muted') }} {{ _('Add a rule for this project') }}</a></div>
+        {% endif %}
+
+    {% elif state == 'will_open' %}
+        <div class="issue-card-state">
+            <span class="issue-card-icon is-accent">{{ icon('clock', size=14) }}</span>
+            <div class="issue-card-body">
+                <span class="issue-card-title">{{ _('A rule will open an issue') }}</span>
+                {% if rule %}
+                {% set target = (card.target[0] ~ ' ' ~ card.target[1]) if card.target else '—' %}
+                <span>{% if card.next_run %}{{ _('Rule %(rule)s matches this finding. Its next run is at %(time)s; the issue goes to %(target)s.', rule=rule.name, time=card.next_run.strftime('%H:%M'), target=target) }}{% else %}{{ _('Rule %(rule)s matches this finding. The issue goes to %(target)s at its next run.', rule=rule.name, target=target) }}{% endif %}</span>
+                {% if card.used is not none %}<span class="issue-card-meta">{% if card.rule_readable %}{{ _('%(used)s of %(cap)s issues opened today by this rule.', used=card.used, cap=rule.daily_cap) }}{% else %}{{ _('%(used)s issues opened today by this rule in this project.', used=card.used) }}{% endif %}</span>{% endif %}
+                {% else %}
+                <span>{{ _('A rule matches this finding. The issue is opened at the next run.') }}</span>
+                {% endif %}
+            </div>
+        </div>
+        {% if card.other and rule %}
+        <div class="issue-card-state">
+            <span class="issue-card-icon">{{ icon('flask-conical', size=14) }}</span>
+            <div class="issue-card-body"><span class="issue-card-meta">{{ _('Also matches %(rule)s, which is in dry run and opens nothing.', rule=card.other.name) }}</span></div>
+        </div>
+        {% endif %}
+
+    {% elif state == 'queued' %}
+        <div class="issue-card-state">
+            <span class="issue-card-icon is-accent">{{ icon('clock', size=14) }}</span>
+            <div class="issue-card-body">
+                <span class="issue-card-title">{{ _('An issue is queued') }}</span>
+                <span>{% if rule %}{{ _('Rule %(rule)s decided on %(when)s to open an issue for this finding. It is opened at the next delivery.', rule=rule.name, when=card.at|utc_to_ist|ldate('yMMMdHm')) }}{% else %}{{ _('A rule decided on %(when)s to open an issue for this finding. It is opened at the next delivery.', when=card.at|utc_to_ist|ldate('yMMMdHm')) }}{% endif %}</span>
+            </div>
+        </div>
+
+    {% elif state == 'dry_run' %}
+        <div class="issue-card-state">
+            <span class="issue-card-icon is-accent">{{ icon('flask-conical', size=14) }}</span>
+            <div class="issue-card-body">
+                <span class="issue-card-title">{{ _('A rule in dry run would open an issue') }}</span>
+                <span>{% if rule %}{{ _('Rule %(rule)s is in dry run. It records that it would open an issue for this finding, and opens nothing.', rule=rule.name) }}{% else %}{{ _('A rule in dry run records that it would open an issue for this finding, and opens nothing.') }}{% endif %}</span>
+            </div>
+        </div>
+
+    {% elif state == 'opened' %}
+        <div class="issue-card-state">
+            <span class="issue-card-icon is-ok">{{ icon('circle-check', size=14) }}</span>
+            <div class="issue-card-body">
+                <span class="issue-card-title">{% if rule %}{{ _('Opened by rule %(rule)s', rule=rule.name) }}{% else %}{{ _('Opened by a rule') }}{% endif %}</span>
+                <span>{{ _('Issue %(num)s was opened automatically on %(date)s.', num=('#' ~ issue_link.display_issue_number), date=card.at|utc_to_ist|ldate('yMMMdHm')) }}</span>
+                <div class="d-flex align-items-center gap-2 flex-wrap mt-1">
+                    {{ ui.tracker_chip(issue_link, with_time=True) }}
+                    {{ ui.chip('secops-auto', icon_name='tag') }}
+                </div>
+            </div>
+        </div>
+        {% if issue_link.display_issue_url %}
+        <div class="issue-card-actions"><a href="{{ issue_link.display_issue_url|safe_href }}" target="_blank" rel="noopener" class="btn btn-sm btn-light border">{{ icon('external-link', size=13, cls='text-muted') }} {{ _('Open in %(tracker)s', tracker=issue_link.tracker_label) }}</a></div>
+        {% endif %}
+
+    {% elif state == 'excluded' %}
+        <div class="issue-card-state">
+            <span class="issue-card-icon">{{ icon('ban', size=14) }}</span>
+            <div class="issue-card-body">
+                <span class="issue-card-title">{{ _('Automatic issues are off for this finding') }}</span>
+                <span>{{ issue_rule_sentence('person_excluded', {'who': card.who}) }}</span>
+                <span class="issue-card-meta">{{ _('Since %(date)s', date=card.since|utc_to_ist|ldate('yMMMd')) }}</span>
+            </div>
+        </div>
+
+    {% elif state == 'grouped' %}
+        <div class="issue-card-state">
+            <span class="issue-card-icon is-ok">{{ icon('layers', size=14) }}</span>
+            <div class="issue-card-body">
+                <span class="issue-card-title">{{ _('Tracked by its component issue') }}</span>
+                <span>{{ issue_rule_sentence('covered_by_group', {}) }}</span>
+                {% if rule %}<span class="issue-card-meta">{{ _('Rule %(rule)s put it there.', rule=rule.name) }}</span>{% endif %}
+            </div>
+        </div>
+
+    {% elif state == 'switch_off' %}
+        <div class="issue-card-state">
+            <span class="issue-card-icon is-warn">{{ icon('triangle-alert', size=14) }}</span>
+            <div class="issue-card-body">
+                <span class="issue-card-title">{{ _('Automatic issues are switched off') }}</span>
+                <span>{% if rule %}{{ _('Rule %(rule)s matches this finding, but no rule runs while automatic issues are switched off for the installation.', rule=rule.name) }}{% else %}{{ _('A rule matches this finding, but no rule runs while automatic issues are switched off for the installation.') }}{% endif %}</span>
+            </div>
+        </div>
+
+    {% else %}{# decided, waiting, failed #}
+        <div class="issue-card-state">
+            <span class="issue-card-icon is-warn">{{ icon('hourglass' if state == 'waiting' else 'triangle-alert', size=14) }}</span>
+            <div class="issue-card-body">
+                <span class="issue-card-title">{% if rule %}{{ _('Rule %(rule)s could not open the issue', rule=rule.name) if state == 'failed' else _('Rule %(rule)s skipped this finding', rule=rule.name) }}{% else %}{{ _('A rule could not open the issue') if state == 'failed' else _('A rule skipped this finding') }}{% endif %}</span>
+                <span>{% if state == 'failed' %}{{ _('The tracker did not take the issue and the creation was given up. The reason is in Job Health.') }}{% else %}{{ issue_rule_sentence(card.reason, card.params or {'num': card.num}) }}{% endif %}</span>
+                <span class="issue-card-meta">{% if state == 'decided' and card.at %}{{ _('Decided %(when)s', when=card.at|utc_to_ist|ldate('yMMMdHm')) }}{% elif state == 'waiting' %}{{ _('Checked again at every run.') }}{% endif %}</span>
+            </div>
+        </div>
+    {% endif %}
+
+    {% if rule and card.rule_readable %}
+        <a href="{{ url_for('issue_rules.rule_detail', rule_id=rule.id) }}" class="issue-card-meta text-decoration-none" data-open-rule>{{ icon('arrow-right', size=11, cls='me-1') }}{{ _('Open the rule') }}</a>
+    {% endif %}
+    {% if card.may_exclude and state != 'excluded' %}
+        <div class="issue-card-actions">
+            <form method="post" action="{{ url_for('issue_rules.exclude_finding', finding_id=card.finding_id) }}" class="m-0">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-sm btn-light border" data-exclude-finding>{{ icon('ban', size=13, cls='text-muted') }} {{ _("Don't open issues automatically") }}</button>
+            </form>
+        </div>
+        <span class="issue-card-meta">{{ _('Rules skip this finding from now on. An issue that exists stays as it is. You can turn it back on here.') }}</span>
+    {% elif card.may_exclude and state == 'excluded' %}
+        <div class="issue-card-actions">
+            <form method="post" action="{{ url_for('issue_rules.allow_finding', finding_id=card.finding_id) }}" class="m-0">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-sm btn-light border" data-allow-finding>{{ icon('rotate-ccw', size=13, cls='text-muted') }} {{ _('Allow automatic issues') }}</button>
+            </form>
+        </div>
+    {% endif %}
+    </div>
+</section>

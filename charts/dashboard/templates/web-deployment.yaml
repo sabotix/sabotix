@@ -1,0 +1,49 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "dashboard.fullname" . }}-web
+  labels:
+    {{- include "dashboard.labels" (dict "root" $ "component" "web") | nindent 4 }}
+spec:
+  replicas: {{ .Values.web.replicas }}
+  # The old pod serves until the new one answers /ready; migrations are additive.
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  selector:
+    matchLabels:
+      {{- include "dashboard.selectorLabels" (dict "root" $ "component" "web") | nindent 6 }}
+  template:
+    metadata:
+      {{- include "dashboard.podMeta" (dict "root" $ "component" "web") | nindent 6 }}
+    spec:
+      {{- include "dashboard.podSpec" . | nindent 6 }}
+      containers:
+        - name: web
+          {{- include "dashboard.containerCommon" . | nindent 10 }}
+          {{- if .Values.scheduler.enabled }}
+          env:
+            - name: DISABLE_SCHEDULER
+              value: "1"
+          {{- end }}
+          resources:
+            {{- toYaml .Values.web.resources | nindent 12 }}
+          # The first start on an empty database runs every migration inside a worker; a restart would cut it, so it has ten
+          # minutes. /ready answers 503 until the schema is current.
+          startupProbe:
+            httpGet: {path: /health, port: http}
+            periodSeconds: 5
+            timeoutSeconds: 5
+            failureThreshold: 120
+          readinessProbe:
+            httpGet: {path: /ready, port: http}
+            periodSeconds: 5
+            timeoutSeconds: 5
+            failureThreshold: 3
+          livenessProbe:
+            httpGet: {path: /health, port: http}
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 6

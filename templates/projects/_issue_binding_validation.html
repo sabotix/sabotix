@@ -1,0 +1,57 @@
+{#- The result panel of a Validate / Check / Check workflow, shared by the Project Settings section and the default cards
+    (ISSUE-AUTOBIND-01 part C). `section` as in `_issue_tracker_binding.html`; nothing is drawn without `section.validation`. -#}
+{% import 'partials/components.html' as ui %}
+{% from 'partials/icons.html' import icon %}
+{% set s = section %}
+{% set v = s.validation %}
+{% if v %}
+<div class="p-2 rounded-3 border bg-surface mb-3 small d-flex flex-column gap-2" style="border-color: var(--line-2) !important;" data-binding-validation="{{ 'ok' if v.ok else v.error_class }}">
+  <div class="d-flex align-items-center justify-content-between gap-2 flex-wrap">
+    <div class="d-flex align-items-center gap-2 flex-wrap fw-semibold">{{ icon('zap', size=13, cls='text-primary') }} {% if s.panel_check %}{{ _('Workflow check') }}{% else %}{{ _('Validation') }}{% endif %}
+      {% if v.ok and v.warnings %}{{ ui.chip(ngettext('OK with %(num)s warning', 'OK with %(num)s warnings', v.warnings|length), dot='var(--sev-medium)') }}
+      {% elif v.ok %}{{ ui.chip(_('OK'), dot='var(--ok)') }}
+      {% else %}{{ ui.chip(s.class_label.get(v.error_class, s.class_label['unknown']), dot='var(--sev-high)') }}{% endif %}
+    </div>
+    {% if v.checked_at %}<span class="text-muted" style="font-size: 11.5px;">{{ icon('clock', size=12) }} {{ v.checked_at|utc_to_ist|ldate('yMMMdHm') }}{% if v.latency_ms is not none %} · {{ _('%(ms)s ms', ms=v.latency_ms) }}{% endif %}</span>{% endif %}
+  </div>
+  <dl class="binding-kv mb-0">
+    {% if not v.ok %}
+      <dt>{{ _('Result') }}</dt><dd>{{ s.reason_text.get(v.reason, s.reason_text['unknown']) }}</dd>
+      {% if v.reference %}<dt>{{ _('Reference') }}</dt><dd class="font-monospace">{{ v.reference }}</dd>{% endif %}
+    {% endif %}
+    {#- INTG-05 part C: Jira's facts (the issue type, its priorities and levels, the statuses by category, the fields
+        a refused type requires) are names Jira gave; they are escaped like any text. -#}
+    {% for key, value in v.facts %}
+      {% if key == 'name' %}<dt>{{ _('Target') }}</dt><dd>{{ value }}</dd>
+      {% elif key == 'id' %}<dt>{{ _('Id') }}</dt><dd class="font-monospace">{{ value }}</dd>
+      {% elif key == 'visibility' %}<dt>{{ _('Visibility') }}</dt><dd>{{ value }}</dd>
+      {% elif key == 'issue_type' %}<dt>{{ _('Issue type') }}</dt><dd>{{ value }}</dd>
+      {% elif key == 'priorities' %}<dt>{{ _('Priorities') }}</dt><dd>{{ value }}</dd>
+      {% elif key == 'no_priority' %}<dt>{{ _('No priority for') }}</dt><dd>{{ value }}</dd>
+      {% elif key == 'security_levels' %}<dt>{{ _('Security levels') }}</dt><dd>{{ value }}</dd>
+      {% elif key == 'statuses' %}<dt>{{ _('Statuses') }}</dt><dd>{{ value }}</dd>
+      {% elif key == 'jira_version' %}<dt>{{ _('Jira version') }}</dt><dd>{{ value }}</dd>
+      {% elif key == 'required' %}<dt>{{ _('Required fields') }}</dt><dd class="text-danger-emphasis">{{ value }}</dd>
+      {#- INTG-06 part A: the reference issue's dry run (names Jira gave, escaped like the rest). -#}
+      {% elif key == 'reference' %}<dt>{{ _('Reference issue') }}</dt><dd>{{ value }}</dd>
+      {% elif key == 'close' %}<dt>{{ _('Close') }}</dt><dd>{{ value }}</dd>
+      {% elif key == 'close_fields' %}<dt>{{ _('Fills on close') }}</dt><dd>{{ value }}</dd>
+      {% elif key == 'close_missing' %}<dt>{{ _('Close needs') }}</dt><dd class="text-danger-emphasis">{{ value }}</dd>
+      {% elif key == 'resolutions' %}<dt>{{ _('Resolutions') }}</dt><dd>{% for part in value.split(' · ') %}{% set pair = part.split(': ', 1) %}{% if pair|length == 2 %}{{ s.reason_label.get(pair[0], pair[0]) }}: {{ pair[1] }}{% else %}{{ part }}{% endif %}{% if not loop.last %} · {% endif %}{% endfor %}</dd>
+      {% elif key == 'no_resolution' %}<dt>{{ _('No resolution for') }}</dt><dd class="text-warning-emphasis">{% for reason in value.split(', ') %}{{ s.reason_label.get(reason, reason) }}{% if not loop.last %}, {% endif %}{% endfor %}</dd>
+      {% elif key == 'reopen' %}<dt>{{ _('Reopen') }}</dt><dd>{{ value }}</dd>
+      {% elif key == 'reopen_missing' %}<dt>{{ _('Reopen needs') }}</dt><dd class="text-danger-emphasis">{{ value }}</dd>
+      {#- INTG-05 part D: Azure Boards' facts (the type, the state names, the paths; which field validateOnly refused). -#}
+      {% elif key == 'work_item_type' %}<dt>{{ _('Work item type') }}</dt><dd>{{ value }}</dd>
+      {% elif key == 'ado_states' %}<dt>{{ _('States') }}</dt><dd>{{ value }}</dd>
+      {% elif key == 'area_path' %}<dt>{{ _('Area path') }}</dt><dd class="font-monospace">{{ value }}</dd>
+      {% elif key == 'iteration_path' %}<dt>{{ _('Iteration path') }}</dt><dd class="font-monospace">{{ value }}</dd>
+      {% elif key == 'refused_field' %}<dt>{{ _('Refused') }}</dt><dd class="text-danger-emphasis">{{ value }}</dd>{% endif %}
+    {% endfor %}
+    {% if v.ok %}
+      {% for w in v.warnings %}<dt>{{ _('Warning') }}</dt><dd class="text-warning-emphasis">{{ s.warning_text.get(w, w) }}</dd>{% endfor %}
+    {% endif %}
+  </dl>
+  <div class="text-muted" style="font-size: 11.5px;">{{ _('A definite refusal (a missing project, Issues turned off, access refused) blocks saving. A tracker that could not be asked saves the target with a warning; validate again later.') }}{% if s.selected_provider == 'jira' %} {{ _('With a reference issue set, the close and reopen paths are read from it here; without one they are read from an issue when it closes or reopens.') }}{% endif %}</div>
+</div>
+{% endif %}

@@ -1,0 +1,20 @@
+The dashboard's address: {{ .Values.config.dashboardUrl }}
+
+Wait until it is ready (the first start creates the database tables and takes longer):
+
+  kubectl -n {{ .Release.Namespace }} rollout status deployment/{{ include "dashboard.fullname" . }}-web --timeout=15m
+
+/ready answers 200 after three minutes at the latest, also when the tables are not finished, so on the first
+installation look for the end of the migrations in the web pod's log before you sign in.
+{{- if not (or .Values.ingress.enabled .Values.httpRoute.enabled) }}
+
+No Ingress and no HTTPRoute: something else has to lead to the Service {{ include "dashboard.fullname" . }}-web, port {{ .Values.service.port }}
+(the tunnel of the dashboard-deps chart does).
+{{- end }}
+{{- if and (gt (int .Values.config.proxyHops.for) 0) (not .Values.networkPolicy.enabled) }}
+
+The dashboard trusts {{ .Values.config.proxyHops.for }} proxy in front of it, and networkPolicy.enabled is off: any pod of the cluster that reaches the
+Service directly can choose the client address the dashboard records.
+{{- end }}
+
+Scans need a scan runner, which this chart does not install yet. Create one in Settings > Runners.

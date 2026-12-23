@@ -1,0 +1,13 @@
+{
+  "version": "15.0.7",
+  "vulnerabilities": [],
+  "remediations": [],
+  "scan": {
+    "analyzer": {"id": "gcs", "name": "GitLab Container Scanning", "version": "7.0.0", "vendor": {"name": "GitLab"}},
+    "scanner": {"id": "trivy", "name": "Trivy", "version": "0.50.0", "vendor": {"name": "GitLab"}},
+    "type": "container_scanning",
+    "start_time": "2026-09-29T08:00:00",
+    "end_time": "2026-09-29T08:01:30",
+    "status": "success"
+  }
+}

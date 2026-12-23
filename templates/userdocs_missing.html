@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% import 'partials/components.html' as ui %}
+
+{#- DOCS-INFRA-01: /docs/ when the user guide was not built (a checkout run from source). The image always builds it. -#}
+{% block title %}{{ _('User guide') }} | {{ site_name }}{% endblock %}
+
+{% block content %}
+{{ ui.page_head(_('User guide')) }}
+{{ ui.empty_state(icon='circle-help', title=_('The user guide is not built in this installation'),
+                  message=_('The guide is built together with the application image. A dashboard run from its source code builds it with the commands in userdocs/README.md.')) }}
+{% endblock %}

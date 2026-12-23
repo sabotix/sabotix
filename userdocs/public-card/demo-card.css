@@ -1,0 +1,31 @@
+/* See demo-card.js. The colours are the project site's (site/landing/assets/landing.css: brand, spark, spark-ink), the
+   same in both colour schemes of the theme. */
+.demo-link, .demo-card__link {
+  display: inline-block; border-radius: .2rem; background: #ffd23f; color: #1c1747; font-weight: 700; white-space: nowrap;
+}
+.demo-link { flex: none; margin: 0 .5rem; padding: .3rem .7rem; font-size: .65rem; }
+.demo-card__link { padding: .5rem .9rem; font-size: .75rem; }
+.demo-link:hover, .demo-link:focus, .demo-card__link:hover, .demo-card__link:focus { background: #ffe07a; color: #1c1747; }
+.demo-link:focus-visible { outline: .1rem solid #fff; outline-offset: .1rem; }
+/* no room beside the title on a phone: the card is the way there */
+@media (max-width: 47.9375em) { .demo-link { display: none; } }
+
+.demo-card {
+  position: fixed; right: 1rem; bottom: 1rem; z-index: 3; box-sizing: border-box;
+  width: 16rem; max-width: calc(100vw - 2rem); padding: 1rem 1.1rem 1.1rem;
+  border: .05rem solid rgb(255 255 255 / .25); border-radius: .5rem; background: #3730a3; color: #fff;
+  box-shadow: 0 .6rem 2rem rgb(0 0 0 / .35);
+}
+.demo-card p { margin: 0; }
+.demo-card .demo-card__title { margin-right: 1.6rem; font-size: .95rem; font-weight: 700; line-height: 1.25; }
+.demo-card .demo-card__text { margin: .35rem 0 .8rem; font-size: .7rem; line-height: 1.45; }
+.demo-card__close {
+  position: absolute; top: .3rem; right: .3rem; min-width: 2.2rem; min-height: 2.2rem; padding: 0; border: 0;
+  background: none; color: #fff; font-size: 1.1rem; line-height: 1; cursor: pointer;
+}
+.demo-card__link:focus-visible, .demo-card__close:focus-visible { outline: .1rem solid #fff; outline-offset: .1rem; }
+@media (prefers-reduced-motion: no-preference) {
+  .demo-card { animation: demo-card-in .35s ease-out; }
+  @keyframes demo-card-in { from { opacity: 0; transform: translateY(1rem); } }
+}
+@media print { .demo-card, .demo-link { display: none; } }

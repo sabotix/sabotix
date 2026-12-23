@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f4f4f4; margin: 0; padding: 20px; }
+        .container { max-width: 760px; margin: 0 auto; background-color: #1a1a1a; border: 1px solid #333; border-radius: 8px; overflow: hidden; color: #ffffff; }
+        .header { padding: 28px; border-bottom: 2px solid #f0ad4e; }
+        .header h2 { margin: 0; color: #f0ad4e; font-size: 22px; }
+        .content { padding: 28px; font-size: 14px; line-height: 1.5; color: #dddddd; }
+        table { width: 100%; border-collapse: collapse; margin-top: 16px; font-size: 13px; }
+        th { text-align: left; color: #999999; font-weight: 600; border-bottom: 1px solid #444444; padding: 8px 6px; }
+        td { border-bottom: 1px solid #333333; padding: 8px 6px; vertical-align: top; }
+        code { color: #f0ad4e; }
+        .btn { display: inline-block; margin-top: 20px; padding: 10px 18px; background: #f0ad4e; color: #1a1a1a; text-decoration: none; border-radius: 4px; font-weight: 600; }
+        .footer { padding: 18px 28px; font-size: 12px; color: #888888; border-top: 1px solid #333333; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        {% set waiting_count = streams|selectattr('waiting')|list|length %}
+        {% if waiting_count and waiting_count == streams|length %}
+        <h2>{% trans count=streams|length %}{{ count }} orphaned scan stream is waiting for its successor's runs{% pluralize %}{{ count }} orphaned scan streams are waiting for their successor's runs{% endtrans %}</h2>
+        {% else %}
+        <h2>{% trans count=streams|length %}{{ count }} orphaned scan stream needs a decision{% pluralize %}{{ count }} orphaned scan streams need a decision{% endtrans %}</h2>
+        {% endif %}
+    </div>
+    <div class="content">
+        {% set decision_count = streams|length - waiting_count %}
+        {% if waiting_count and not decision_count %}
+        {% set needed = (streams|selectattr('waiting')|first).waiting.min_rounds %}
+        <p><strong>{{ _('No action is needed.') }}</strong> {% trans findings=total_findings %}These streams hold <strong>{{ findings }}</strong> open finding that no scan can close any more: the pipeline that produced them now imports under a different title or service.{% pluralize %}These streams hold <strong>{{ findings }}</strong> open findings that no scan can close any more: the pipeline that produced them now imports under a different title or service.{% endtrans %} {% trans needed=needed %}They are only waiting for valid runs of a newer stream: the daily job closes their findings by itself after {{ needed }} valid run of it, unless a newer run stops coming.{% pluralize %}They are only waiting for valid runs of a newer stream: the daily job closes their findings by itself after {{ needed }} valid runs of it, unless a newer run stops coming.{% endtrans %}</p>
+        {% elif waiting_count %}
+        {% set needed = (streams|selectattr('waiting')|first).waiting.min_rounds %}
+        <p>{% trans findings=total_findings %}These streams hold <strong>{{ findings }}</strong> open finding that no scan can close any more: the pipeline that produced them now imports under a different title or service.{% pluralize %}These streams hold <strong>{{ findings }}</strong> open findings that no scan can close any more: the pipeline that produced them now imports under a different title or service.{% endtrans %} {% trans count=decision_count %}{{ count }} stream needs a decision: the evidence could not tell which current scan it belongs to, so a person has to choose.{% pluralize %}{{ count }} streams need a decision: the evidence could not tell which current scan each belongs to, so a person has to choose.{% endtrans %} {% trans count=waiting_count, needed=needed %}{{ count }} stream is only waiting and needs no action: the daily job closes its findings by itself once the newer stream has made the required valid runs ({{ needed }}), unless a newer run stops coming.{% pluralize %}{{ count }} streams are only waiting and need no action: the daily job closes their findings by itself once the newer stream has made the required valid runs ({{ needed }}), unless a newer run stops coming.{% endtrans %}</p>
+        {% else %}
+        <p>{% trans findings=total_findings %}These streams hold <strong>{{ findings }}</strong> open findings that no scan can close any more: the pipeline that produced them now imports under a different title or service. The daily job adopts the unambiguous renames by itself; these are the ones where the evidence could not tell which current scan they belong to, so a person has to choose.{% endtrans %}</p>
+        {% endif %}
+        {% if decision_count %}
+        <p>{{ _('Until they are adopted, these findings look open on project pages while Scan Coverage looks clean.') }}</p>
+        {% endif %}
+        {% if waiting_count %}
+        <p>{% trans count=waiting_count %}{{ count }} stream is waiting: the daily job will close its findings by itself once the newer stream has made the runs shown under Auto-close. To keep them open, turn off "Close orphaned streams" in the settings before then.{% pluralize %}{{ count }} streams are waiting: the daily job will close their findings by itself once the newer stream has made the runs shown under Auto-close. To keep them open, turn off "Close orphaned streams" in the settings before then.{% endtrans %}</p>
+        {% endif %}
+        <table>
+            <tr><th>{{ _('Project / Environment') }}</th><th>{{ _('Orphaned stream') }}</th><th>{{ _('Open') }}</th><th>{{ _('Suggested target') }}</th>{% if waiting_count %}<th>{{ _('Auto-close') }}</th>{% endif %}</tr>
+            {% for s in streams %}
+            <tr>
+                <td>{{ s.product_name or '—' }}<br><span style="color:#999999">{{ s.environment_name or '—' }}</span></td>
+                <td><code>{{ s.stream_label|stream_label }}</code></td>
+                <td>{{ s.active_findings }}</td>
+                <td>{{ s.suggested_target|stream_label or '—' }}</td>
+                {% if waiting_count %}
+                <td>
+                    {% if s.waiting %}
+                        {% if s.waiting.successor %}
+                        {% trans rounds=s.waiting.rounds, needed=s.waiting.min_rounds, successor=s.waiting.successor|stream_label %}Waiting: {{ rounds }}/{{ needed }} runs of {{ successor }}{% endtrans %}
+                        {% else %}
+                        {% trans needed=s.waiting.min_rounds %}Waiting: 0/{{ needed }} runs; no newer stream has a valid run yet{% endtrans %}
+                        {% endif %}
+                        {% if s.waiting.estimated_close %}<br><span style="color:#999999">{% trans when=s.waiting.estimated_close.isoformat() %}Expected around {{ when }}{% endtrans %}</span>{% endif %}
+                    {% else %}—{% endif %}
+                </td>
+                {% endif %}
+            </tr>
+            {% endfor %}
+        </table>
+        <a class="btn" href="{{ dashboard_url }}/config/scan-streams">{{ _('Review scan streams') }}</a>
+    </div>
+    <div class="footer">
+        {% trans site=site_name %}Sent only when this list changes. This is an automated digest from {{ site }}.{% endtrans %}
+    </div>
+</div>
+</body>
+</html>

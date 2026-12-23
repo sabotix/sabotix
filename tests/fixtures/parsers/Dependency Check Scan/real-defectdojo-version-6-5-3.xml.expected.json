@@ -1,0 +1,31 @@
+{
+  "parser": "Dependency Check Scan",
+  "source": "DefectDojo unittests/scans/dependency_check/version-6.5.3.xml@8b12d80ae30904fed44f5a84ff71f28da14bebaf (BSD-3-Clause)",
+  "checked_by_hand": "One vulnerability (CVE-2020-9488, LOW) on log4j-api-2.12.4.jar; name and version split from the file name.",
+  "format_valid": true,
+  "scan_complete": true,
+  "count": 1,
+  "severities": {
+    "Low": 1
+  },
+  "findings": [
+    {
+      "unique_id_from_tool": "/home/damien/vulnerabilities/apache-log4j-2.12.4-bin/log4j-api-2.12.4.jar|CVE-2020-9488",
+      "title": "log4j-api 2.12.4 - CVE-2020-9488",
+      "severity": "Low",
+      "cve": "CVE-2020-9488",
+      "cwe": "",
+      "component_name": "log4j-api",
+      "component_version": "2.12.4",
+      "file_path": "/home/damien/vulnerabilities/apache-log4j-2.12.4-bin/log4j-api-2.12.4.jar",
+      "line": null
+    }
+  ],
+  "defectdojo": {
+    "test": "unittests/tools/test_dependency_check_parser.py::test_parse_java_6_5_3",
+    "count": 1,
+    "notes": [
+      "Count and severity equal. DefectDojo names the component by its Maven coordinates (org.apache.logging.log4j:log4j-api); we use the archive name (log4j-api)."
+    ]
+  }
+}

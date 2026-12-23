@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% import 'partials/components.html' as ui %}
+{% from 'partials/icons.html' import icon %}
+
+{#- RPT-04 part 3: scan report schedules. Scoped by the route (K1): admin and sec_admin see every schedule, a project
+    owner their projects' schedules, anyone else none. Every button posts to a route that checks the same rule. The
+    time of day is the timetable's (`send_clock`), the same for every schedule. -#}
+
+{% block title %}{{ _('Report schedules') }} · {{ site_name }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    {% set head_actions %}
+    <a href="{{ url_for('reports.scan_reports') }}" class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-1">
+        {{ icon('file-text', size=14) }} {{ _('Scan reports') }}
+    </a>
+    {% endset %}
+    {{ ui.page_head(
+        _('Report schedules'),
+        subtitle=_("An environment's scan report every week or every month, queued on the chosen day at %(time)s Turkey time and sent by link to the people who may open it. When nothing changed since the last report, no new PDF is made.", time=send_clock),
+        actions=head_actions
+    ) }}
+
+    {% if not project_options.empty %}
+    <form method="GET" action="{{ url_for('reports.scan_report_schedule_start') }}" class="d-flex flex-wrap align-items-end gap-2 mb-3" data-schedule-new>
+        <div style="min-width: 260px;">
+            {{ ui.scope_select(project_options, mode='project', kind='action', name='project_id', id='scheduleProject',
+                               label=_('New schedule for project'), placeholder=_('Select project…')) }}
+        </div>
+        <button type="submit" class="btn btn-primary btn-sm d-inline-flex align-items-center gap-1">
+            {{ icon('plus', size=14) }} {{ _('New schedule') }}
+        </button>
+    </form>
+    {% endif %}
+
+    {% if schedules %}
+    {#- overflow-hidden: WebKit otherwise sizes the page to the table (as on the scan report list). -#}
+    <div class="card border-0 shadow-sm overflow-hidden">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0" data-scan-report-schedule-list>
+                <thead>
+                    <tr class="u" style="font-size: 10px; background: var(--sunken);">
+                        <th scope="col" class="ps-3 py-2">{{ _('Project') }} › {{ _('Environment') }}</th>
+                        <th scope="col" class="py-2">{{ _('Scanner') }}</th>
+                        <th scope="col" class="py-2">{{ _('Schedule') }}</th>
+                        <th scope="col" class="py-2">{{ _('Language') }}</th>
+                        <th scope="col" class="py-2">{{ _('Next run') }}</th>
+                        <th scope="col" class="py-2">{{ _('Last run') }}</th>
+                        <th scope="col" class="py-2">{{ _('Last report') }}</th>
+                        <th scope="col" class="pe-3 py-2 text-end"><span class="visually-hidden">{{ _('Actions') }}</span></th>
+                    </tr>
+                </thead>
+                <tbody class="small">
+                    {% for s in schedules %}
+                    <tr data-scan-report-schedule-row="{{ s.id }}">
+                        <td class="ps-3">
+                            <a href="{{ url_for('projects.project_page', project_id=s.project_id) }}" class="text-dark">{{ s.project.name if s.project else '#' ~ s.project_id }}</a>
+                            <span class="text-muted d-block">{{ s.environment.name if s.environment else '' }}</span>
+                        </td>
+                        <td>{{ s.scan_tool.name if s.scan_tool else _('All scanners') }}</td>
+                        <td>
+                            {% if s.cadence == 'weekly' %}{{ _('Weekly, %(day)s', day=weekday_names[s.weekday] if s.weekday is not none else '?') }}{% else %}{{ _('Monthly, day %(day)s', day=s.day_of_month) }}{% endif %}
+                            <span class="d-block">{% if s.enabled %}{{ ui.chip(_('On'), dot='var(--ok)') }}{% else %}{{ ui.chip(_('Off'), dot='var(--ink-4)') }}{% endif %}</span>
+                        </td>
+                        {% set lang = (s.options or {}).get('language') %}
+                        <td>{{ languages.get(lang, lang) if lang else '—' }}</td>
+                        <td class="m text-muted">{% if s.enabled and s.next_run_at %}{{ _('%(date)s at %(time)s', date=s.next_run_at|utc_to_ist|ldate('yMMMEd'), time=send_clock) }}{% else %}—{% endif %}</td>
+                        <td class="m text-muted">
+                            {{ s.last_run_at|utc_to_ist|ldate('yMMMdHm') if s.last_run_at else '—' }}
+                            {% if s.last_error %}<span class="d-block text-danger" style="font-size: 10.5px;" data-schedule-last-error>{{ s.last_error|i18n_text(s.last_error_i18n)|truncate(90) }}</span>{% endif %}
+                        </td>
+                        <td>
+                            {% if s.last_report %}<a href="{{ url_for('reports.scan_report_detail', report_id=s.last_report.id) }}" class="m">{{ s.last_report.report_no }}</a>{% else %}—{% endif %}
+                        </td>
+                        <td class="pe-3 text-end">
+                            <div class="d-inline-flex gap-1">
+                                {#- Run now: a report of this schedule queued at once, for its recipients; the next run stays. -#}
+                                <form method="POST" action="{{ url_for('reports.scan_report_schedule_run_now', schedule_id=s.id) }}" class="m-0" data-schedule-run-now="{{ s.id }}">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button type="submit" class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center" title="{{ _('Run now') }}" aria-label="{{ _('Run now') }}">{{ icon('zap', size=13) }}</button>
+                                </form>
+                                <a href="{{ url_for('reports.scan_report_schedule_edit', schedule_id=s.id) }}" class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center" title="{{ _('Edit') }}" aria-label="{{ _('Edit') }}">{{ icon('pen', size=13) }}</a>
+                                {% if s.enabled %}
+                                <form method="POST" action="{{ url_for('reports.scan_report_schedule_disable', schedule_id=s.id) }}" class="m-0">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button type="submit" class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center" title="{{ _('Turn off') }}" aria-label="{{ _('Turn off') }}">{{ icon('circle-pause', size=13) }}</button>
+                                </form>
+                                {% else %}
+                                <form method="POST" action="{{ url_for('reports.scan_report_schedule_enable', schedule_id=s.id) }}" class="m-0">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button type="submit" class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center" title="{{ _('Turn on') }}" aria-label="{{ _('Turn on') }}">{{ icon('circle-check', size=13) }}</button>
+                                </form>
+                                {% endif %}
+                                <form method="POST" action="{{ url_for('reports.scan_report_schedule_delete', schedule_id=s.id) }}" class="m-0" data-confirm-message="{{ _('Delete this schedule? Its reports stay in the history.') }}">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button type="submit" class="btn btn-outline-danger btn-sm d-inline-flex align-items-center" title="{{ _('Delete') }}" aria-label="{{ _('Delete') }}">{{ icon('trash-2', size=13) }}</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% if total_pages > 1 %}
+        {{ ui.pagination(page, total_pages, url_for('reports.scan_report_schedules'), total_count=total_count, start_index=start_index, end_index=end_index, item_label=_('schedules')) }}
+        {% endif %}
+    </div>
+    {% elif no_scope %}
+    {{ ui.empty_state(icon='calendar-days', title=_('No report schedules'), message=_("Report schedules are set up by a project's owners, the security team and administrators. You own no project.")) }}
+    {% else %}
+    {{ ui.empty_state(icon='calendar-days', title=_('No report schedules yet'), message=_('Choose a project above, or open a project page and choose Schedule in its Environments card.')) }}
+    {% endif %}
+</div>
+{% endblock %}

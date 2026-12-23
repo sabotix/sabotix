@@ -1,0 +1,134 @@
+{
+  "parser": "OSV Scan",
+  "source": "DefectDojo unittests/scans/osv_scanner/many_findings.json@8b12d80ae30904fed44f5a84ff71f28da14bebaf (BSD-3-Clause)",
+  "checked_by_hand": "Six sources, 66 advisories; first 10 checked (id, package, version, CVE alias -> cve, HIGH/MODERATE -> High/Medium, source path -> file_path). Source 4 is a git source (package name empty, commit set): it used to reject the whole report (422); now one finding with the commit in the description only.",
+  "format_valid": true,
+  "scan_complete": true,
+  "count": 66,
+  "severities": {
+    "Critical": 5,
+    "High": 16,
+    "Medium": 45
+  },
+  "findings": [
+    {
+      "unique_id_from_tool": "GHSA-25mq-v84q-4j7r:guzzlehttp/guzzle:6.3.3:/tmpcardmarket-api/composer.lock",
+      "title": "CURLOPT_HTTPAUTH option not cleared on change of origin",
+      "severity": "High",
+      "cve": "CVE-2022-31090",
+      "cwe": "",
+      "component_name": "guzzlehttp/guzzle",
+      "component_version": "6.3.3",
+      "file_path": "/tmpcardmarket-api/composer.lock",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "GHSA-cwmx-hcrq-mhc3:guzzlehttp/guzzle:6.3.3:/tmpcardmarket-api/composer.lock",
+      "title": "Cross-domain cookie leakage in Guzzle",
+      "severity": "High",
+      "cve": "CVE-2022-29248",
+      "cwe": "",
+      "component_name": "guzzlehttp/guzzle",
+      "component_version": "6.3.3",
+      "file_path": "/tmpcardmarket-api/composer.lock",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "GHSA-f2wf-25xc-69c9:guzzlehttp/guzzle:6.3.3:/tmpcardmarket-api/composer.lock",
+      "title": "Failure to strip the Cookie header on change in host or HTTP downgrade",
+      "severity": "High",
+      "cve": "CVE-2022-31042",
+      "cwe": "",
+      "component_name": "guzzlehttp/guzzle",
+      "component_version": "6.3.3",
+      "file_path": "/tmpcardmarket-api/composer.lock",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "GHSA-q559-8m2m-g699:guzzlehttp/guzzle:6.3.3:/tmpcardmarket-api/composer.lock",
+      "title": "Change in port should be considered a change in origin",
+      "severity": "High",
+      "cve": "CVE-2022-31091",
+      "cwe": "",
+      "component_name": "guzzlehttp/guzzle",
+      "component_version": "6.3.3",
+      "file_path": "/tmpcardmarket-api/composer.lock",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "GHSA-w248-ffj2-4v5q:guzzlehttp/guzzle:6.3.3:/tmpcardmarket-api/composer.lock",
+      "title": "Fix failure to strip Authorization header on HTTP downgrade",
+      "severity": "High",
+      "cve": "CVE-2022-31043",
+      "cwe": "",
+      "component_name": "guzzlehttp/guzzle",
+      "component_version": "6.3.3",
+      "file_path": "/tmpcardmarket-api/composer.lock",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "GHSA-q7rv-6hp3-vh96:guzzlehttp/psr7:1.6.1:/tmpcardmarket-api/composer.lock",
+      "title": "Improper Input Validation in guzzlehttp/psr7",
+      "severity": "Medium",
+      "cve": "CVE-2022-24775",
+      "cwe": "",
+      "component_name": "guzzlehttp/psr7",
+      "component_version": "1.6.1",
+      "file_path": "/tmpcardmarket-api/composer.lock",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "GHSA-wxmh-65f7-jcvw:guzzlehttp/psr7:1.6.1:/tmpcardmarket-api/composer.lock",
+      "title": "Improper header name validation in guzzlehttp/psr7",
+      "severity": "Medium",
+      "cve": "CVE-2022-24775",
+      "cwe": "",
+      "component_name": "guzzlehttp/psr7",
+      "component_version": "1.6.1",
+      "file_path": "/tmpcardmarket-api/composer.lock",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "GHSA-h5c8-rqwp-cp95:jinja2:3.0.3:/tmpgapps/requirements.txt",
+      "title": "Jinja vulnerable to HTML attribute injection when passing user input as keys to xmlattr filter",
+      "severity": "Medium",
+      "cve": "CVE-2024-22195",
+      "cwe": "",
+      "component_name": "jinja2",
+      "component_version": "3.0.3",
+      "file_path": "/tmpgapps/requirements.txt",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "GHSA-g4mx-q9vg-27p4:urllib3:1.26.17:/tmpgapps/requirements.txt",
+      "title": "urllib3's request body not stripped after redirect from 303 status changes request method to GET",
+      "severity": "Medium",
+      "cve": "CVE-2023-45803",
+      "cwe": "",
+      "component_name": "urllib3",
+      "component_version": "1.26.17",
+      "file_path": "/tmpgapps/requirements.txt",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "PYSEC-2023-212:urllib3:1.26.17:/tmpgapps/requirements.txt",
+      "title": "PYSEC-2023-212",
+      "severity": "Medium",
+      "cve": "CVE-2023-45803",
+      "cwe": "",
+      "component_name": "urllib3",
+      "component_version": "1.26.17",
+      "file_path": "/tmpgapps/requirements.txt",
+      "line": null
+    }
+  ],
+  "defectdojo": {
+    "test": "unittests/tools/test_osv_scanner_parser.py::test_many_findings",
+    "count": 66,
+    "notes": [
+      "Count equal.",
+      "PYSEC-2023-212 and GHSA-g4mx-q9vg-27p4 are aliases of one flaw on urllib3 and give two findings, as in DefectDojo.",
+      "DefectDojo titles \"<id>_<package>\"; ours use the advisory summary."
+    ]
+  }
+}

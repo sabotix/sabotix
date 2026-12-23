@@ -1,0 +1,161 @@
+# The guard set (TEST-TIERS, the test-consolidation plan, section 2).
+#
+# A guard is a test that fails on a change anywhere: it reads the source tree, the catalogue, the docs or tests/
+# itself, or it holds a page to a ceiling on SQL statements. A targeted run of the files a change touched never
+# includes one, so the failure would only show in the next full suite. Every agent run appends [lite]; the
+# organizer's run appends [lite] and [full].
+#
+#   [lite]    cheap (about 10 s each or less, a few over 30 s): tree scans, inventories, i18n marking checks.
+#   [full]    page statement budgets and the heavier registration / catalogue / inventory guards.
+#   [exempt]  matches the patterns tests/test_guard_set.py looks for, but only reads its own fixtures, its own
+#             build output, or one operation's own statements. Not run as a guard. Give the reason.
+#
+# One test file per line, `file.py  # why it is a guard`. tests/test_guard_set.py keeps this list complete: a new
+# test that walks the source tree or asserts a statement ceiling goes in here in the same change.
+
+[lite]
+test_guard_set.py  # this check: a test that walks the tree or asserts a statement ceiling is listed here
+test_selector_standard_lint.py  # no template writes a Product / Project / Environment <select> by hand or draws a second scope macro outside its commented allowlist (SELECTOR-STD-01 P11)
+test_registry_section_save.py  # every registry section a settings page renders has its group in routes/config.py _REGISTRY_PAGES (else its Save answers 400)
+test_i18n_09_localized_errors.py  # scan and admin refusals carry a msgid and its values (utils/errors.LocalizedError)
+test_i18n_06_config_flash_marking.py  # every message routes/config.py shows a person goes through gettext
+test_i18n_06_flash_marking.py  # every flash() in the covered route files goes through gettext
+test_i18n_06_config_service_messages.py  # service messages of the configuration pages are marked where written
+test_i18n_06_service_messages.py  # service messages on the project and finding pages are marked, none branch on text
+test_i18n_06_part3_messages.py  # manual scan, team, note, branding and preference messages go through the catalogue
+test_i18n_06_part4_labels.py  # the remaining label dictionaries are marked
+test_i18n_lint.py  # scripts/i18n_lint.py finds unmarked template text
+test_i18n_catalog.py  # the Turkish catalogue keeps up with the source
+test_i18n_lazy_params.py  # no parameters in a lazy string
+test_i18n_09_stored_errors.py  # stored scan errors keep English text and a {msgid, params} for the page
+test_i18n_09_raw_codes_in_messages.py  # no raw code inside a translated sentence on the project page
+test_i18n_09_api_english.py  # with a Turkish default the manual-scan API still answers in English
+test_sql_counter.py  # the statement counter follows one thread; nothing in tests/ listens on the engine by hand
+test_no_dialect_branching.py  # no SQL-dialect branching anywhere in the source
+test_set_02_registry.py  # the setting registry: types, bounds, defaults, readers' defaults
+test_oss_01_no_fixed_admin.py  # no migration makes a fixed person an administrator (reads services/migration_service.py and migrations_archive/)
+test_oss_01_r09_install_pages.py  # walks userdocs/content/en/install: every page there is listed in userdocs/tools/operator_pages.txt
+test_csrf_tokens_present.py  # every POST form in templates/ carries a csrf_token()
+test_env_isolation.py  # the suite does not read the developer's .env
+test_prod_02_f2_4_own_url.py  # an organisation's own rules URL keeps working with the registry switch off
+test_prod_02_f2_third_party_notices.py  # the third-party notices in the images name the running version
+test_markdown_loose_lists.py  # a list split by blank lines is one list; the SAST-06 What's new entry is for every role
+test_no_uppercase_on_translated_labels.py  # no stylesheet or template upper-cases a translated label (Turkish i becomes I)
+test_wn_03_release_train.py  # the release train rule: CHANGELOG, version and What's new agree
+test_login_01_keycloak_theme.py  # the Keycloak theme builds into one JAR and loads nothing external
+test_ai_review_audit_action.py  # the audit action of an AI review says what the AI concluded
+test_sec_07e_registry_error_text.py  # a failed registry check never shows the exception's own text
+test_sec_07_changelog_error_text.py  # /changelog names what failed, never the exception's own text
+test_no_company_names_in_ui.py  # no screen, catalogue entry or API reference names the company or its projects
+test_userdocs_inventory.py  # userdocs/inventory.json describes the application as it is
+test_air_01_outbound_drift.py  # a new way out of the app must appear on Settings > Connected features
+test_compose_01_static.py  # the Compose installation names only what the code reads, pins images, publishes on 127.0.0.1
+test_bug_03_missing_endpoints.py  # every literal endpoint named in the source exists
+test_retro_02_breach_definition.py  # one definition of an SLA breach, everywhere
+test_flake_214_catalog_reads.py  # tests read an index through pg_support.index_details, never pg_indexes
+test_set_05_dashboard_url.py  # DASHBOARD_URL has one reader
+test_set_05_fp_gate.py  # the settings page says why automatic FP application is or is not acting
+test_prod_02_f2_3_unused_fonts.py  # the image drops the reportlab fonts the application never loads
+test_cigen_01_openapi.py  # the OpenAPI document, its route and the API document agree
+test_asset_cache_busting.py  # static assets are cache-busted by content, never by the release version
+test_set_05_bool_settings.py  # one reading of an on/off setting
+test_air_02_local_ui_assets.py  # the UI loads nothing from another host
+test_db_02_schema_model_drift.py  # every migrated table has a model and every model has a table
+test_ops_02_timetable.py  # every trigger is written in services/schedule.py TIMETABLE, and only there
+test_set_04_settings_key_guard.py  # every key the application reads is in a settings registry or has a reason
+test_int_09_p8_no_github_lookup.py  # the AI review's live GitHub Advisory lookup stays gone
+test_cpe_02_invariants.py  # what the CPE check never does
+test_intg_02_drift_query.py  # the issue sync sweep finds differences and never writes
+test_sprite_icon_names.py  # every icon name the app asks for exists in the Lucide sprite
+test_air_08_bundled_rules.py  # inventory of the Semgrep rules the scan-runner image carries (walks scan-runner/rules)
+test_branding_report_titles.py  # report and e-mail templates take their title from SITE_NAME (reads templates/reports, email)
+test_cigen_03_api_doc_tr.py  # every anchor the templates, routes, services and JS link into the API help page exists
+test_feed_enrich_01_safety.py  # enrichment only makes automation more cautious (walks the services that consume it)
+test_parser_contract.py  # no parser module imports stdlib XML, network or eval (lists services/parsers)
+test_review_train088_integration.py  # the 0.8.8 train's merged parts agree (globs tests/test_*.py)
+test_inv_03_internal_rows_excluded.py  # walks services, routes, utils: only Inventory Watch and the CVE page read source='internal' advisory rows
+test_ms_public_01_checkout.py  # the Kubernetes executor's folder names nothing of the tokenless guard; the runner protocol module adds no field and `checkout` reads one new flag, `--anonymous`, and no abbreviation (globs scan-runner/runner_agent/executors/kubernetes)
+test_sec_24_secret_seal.py  # walks every Python root but tests/: the AES-GCM primitive is used only in services/secret_seal.py, and no secret setting is read with a default that is not None or '' (SEC-24)
+test_oss_01_r01_image_build.py  # reads the Dockerfiles, the Poetry lock and the build Compose file of the tree; static, a few seconds
+
+[full]
+test_mcon07_metrics_sql_reduction.py  # statement ceiling: the metrics pages' SELECT reductions
+test_issue_autobind_b_preview.py  # statement ceiling: the issue targets preview reads a fixed number of statements however many projects there are
+test_issue_autobind_d_approved.py  # statement ceiling: the owner's picker, the approved targets card and the preview's off-list mark read a fixed number of statements
+test_perf_03_workbench_sql.py  # statement ceiling: the findings workbench's SELECT reductions
+test_perf_review_finding_nplus.py  # statement ceiling: the review queue and finding page repeat no statements
+test_metrics_sql_budget.py  # SQL budget of the three consolidated metrics pages
+test_inv_01_component_budget.py  # statement ceiling: the Components pages (INV-01) issue no query per row
+test_profile_02_budget.py  # statement ceiling: the Profile page's Overview and the whole page (PROFILE-02), the same for a person with ten times the rows
+test_gsearch_pkg_01.py  # statement ceiling: the top search box's package lookup (GSEARCH-PKG-01) is three selects
+test_aud_01_report_sections.py  # statement ceiling: the scope statement of a report adds at most two SELECTs to collect (AUD-01)
+test_inv_02_export_budget.py  # statement ceiling: the SBOM / VEX download (INV-02) issues no query per component or finding
+test_upg_01_budget.py  # statement ceiling: the upgrade plan page and CSV (UPG-01) issue no query per package (ceiling is the plan's expectation until measured)
+test_cih_01_budget.py  # statement ceiling: the CI upload health page, its project page and its CSV (CIH-01) issue no query per project, scanner, refusal or warning
+test_scancfg_04_budget.py  # statement ceiling: the scan definitions pages, the Product's scan template pages (SCANCFG-02) and the run / schedule pickers issue no query per definition or template
+test_onb_01_budget.py  # statement ceiling: the onboarding wizard's pages (ONB-01) issue no query per definition, token, Environment or unfinished Project
+test_workbench_sql_budget.py  # SQL budget of /findings, /triage and /my-queue
+test_job_health.py  # every job_run() name is registered in KNOWN_DAILY_JOBS and one cadence list
+test_manual_scan_07_f1_stub_shadowing.py  # a sibling stub must not shadow a real artifact coordinate in the build sandbox
+test_review_intg12b_guards.py  # INTG-12 part B review guarantees that a later page change could lose
+test_set_02_threat_intel_switches.py  # the Threat Intel page's switches are registry settings
+test_sec_082_low_fixes.py  # the 0.8.2 security review's small findings stay fixed
+test_userdocs_lint.py  # the user guide's gate, as CI's docs-check job runs it
+test_wn_01_whats_new.py  # What's new: every entry of the release has its text and its Turkish
+test_wn_06_hints.py  # contextual hints: registry, catalogue and switches
+test_i18n_05_settings_audit.py  # the settings pages, the registry and the audit page are marked for translation
+test_i18n_06_config_messages.py  # routes/config.py messages reach the person in the person's language
+test_i18n_06_js_messages.py  # JavaScript text comes from the server's catalogue through SecOps.t
+test_i18n_09_stored_error_writes.py  # where a scan error is written, its msgid and params are written beside it
+test_i18n_07_chat.py  # chat notifications and the AI review e-mail are translated
+test_i18n_05_config_pages.py  # the configuration pages render in English and Turkish
+test_i18n_05_config_pages_part3.py  # the remaining configuration pages render in English and Turkish
+test_i18n_09_scan_page_messages.py  # two scan-page texts the WebKit acceptance found in English
+test_i18n_08_settings_labels.py  # settings fields show a translated label with the key under it
+test_i18n_06_trend_cache.py  # the trend chart's cache holds dates, not labels
+test_i18n_08_browser_fixes.py  # texts the WebKit acceptance found in English on Turkish pages
+test_i18n_08_escaped_help.py  # settings help text containing < or & is printed escaped
+test_i18n_sweep_workbench.py  # the workbench, finding, RA/FP, dashboard and metrics pages in Turkish
+test_perf_dash_cold.py  # statement ceiling: cold dashboard and /metrics/posture renders
+test_perf_posture_2.py  # statement ceiling: one /metrics/posture render, caches cleared
+test_perf_posture_project_standards.py  # statement ceiling: posture snapshot and project-standards pages
+test_perf_brief.py  # statement ceiling: one warm /brief render
+test_perf_02_f4_brief_cache.py  # only /metrics/flow and /brief switch flow_cache on; only /brief reads the org summary through it
+test_perf_02_slow_requests.py  # statement ceilings of the slow-request fixes (per-row lookups removed)
+test_perf_v2_findings_paging.py  # statement ceiling: GET /api/v2/findings/ is paged
+test_perf_small_fixes.py  # statement ceilings: the performance page's grantees and Job Health's latest runs
+test_cwe_page_route.py  # SELECT ceilings of the CWE page, admin and scoped
+test_cigen_03_wizard.py  # the CI wizard page reads every template under templates/integration
+test_cpe_02_f4_review.py  # globs every .py: nothing that decides reads the CPE product history
+test_dash_01_home_counts_and_filters.py  # walks services, routes, templates, utils, models: no Product name in the code
+test_intg_06_jira_policy.py  # JIRA_CLOSE_TRANSITION_ID is read nowhere (rglob over the source folders)
+test_prod_05_gate.py  # every scheduled job goes through the licence gate wrapper (lists services/ and routes/)
+test_sec_14_repo_address_authority.py  # only the repository-address code names the proposal columns (rglob over source)
+test_set_02_group_f.py  # keys that are not settings are read by no routes, services or utils file
+test_inv_03_internal_advisory_budget.py  # SELECT ceilings of the internal advisory pages (list, detail, form, preview)
+test_lic_01_budget.py  # SELECT ceilings of the licence views (project page, installation list, CSV, policy page) and one policy read per request; the badge adds none to a page without a licence finding
+test_aud_01_pack_budget.py  # statement ceiling: the evidence pack collector (AUD-01) issues no query per environment, finding, decision or audit row
+test_aud_01_pack_jobs.py  # the evidence pack job (AUD-01 part 5): claim, lease, permanent too-large failure, sealed manifest, audit rows
+test_scope_options_service.py  # statement ceilings of scope_options_service.options_for (SELECTOR-STD-01): per action class and role, and none grows with the number of Projects
+test_scope_pickers_option_sets.py  # the option-set harness of every registered picker, and the statement ceilings of the report action (SELECTOR-STD-01 P7)
+
+[exempt]
+test_js_syntax_all.py  # walks static/js and templates but skips without node (extras image only); runs in CI's frontend job
+test_userdocs_build.py  # walks its own built MkDocs site, not the source tree; opt-in docs build
+test_userdocs_public.py  # walks its own built public site (462 s CPU); opt-in docs build, the source side is test_userdocs_lint
+test_ai_sweep_scope_batch.py  # ceiling on the AI sweep's own statements; its code change runs its test
+test_scan_log_stream.py  # ceiling on one log-stream answer's own statements; its code change runs its test
+test_intg_05_create_issue_gate.py  # ceiling on one capability check's own statements
+test_lifecycle_23_bulk_cascade_delete.py  # ceiling on the product delete's own statements
+test_migration_234_perf_indexes.py  # pins migration 234's indexes; the statement list only finds the index in use
+test_migration_240_ai_review_flagged_index.py  # pins migration 240's index; the statement list only finds the index in use
+test_parse_08_suppression_bulk.py  # ceiling on one report import's own statements
+test_retro_01_auto_ra.py  # ceiling on the auto risk acceptance preview's own statements
+test_sast_06_fortify_instance_id.py  # ceiling on the finding page's InstanceID lookup
+test_scan_live_status.py  # ceiling on one live.json answer's own statements and cluster calls; its code change runs its test
+test_onboard_01_checklist.py  # ceiling on the setup card's own statements (first_findings, card); its code change runs its test
+test_onboard_01_empty_states.py  # the empty-installation question is one statement and sent only on an empty page; its code change runs its test
+test_onboard_01_ai_cards.py  # asserts that state ready adds no statement and that the 90-day check is one EXISTS; its code change runs its test
+test_oss_01_g12_quiet_first_start.py  # one boot's own statements: one catalogue read asks for the settings table, none is sent while it is absent; app.py, settings_service.py and migration_service.py already force a full run
+test_site_01_charts_static.py  # the Helm charts pin images, hold no secret, name only what the code reads, publish only the sign-in paths
+test_site_01_demo_access.py  # reads the demo's own settings keys against the code; its code change runs its test

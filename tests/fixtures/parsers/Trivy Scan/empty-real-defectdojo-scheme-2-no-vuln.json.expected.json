@@ -1,0 +1,17 @@
+{
+  "parser": "Trivy Scan",
+  "source": "DefectDojo unittests/scans/trivy/scheme_2_no_vuln.json@8b12d80ae30904fed44f5a84ff71f28da14bebaf (BSD-3-Clause)",
+  "checked_by_hand": "One target {Target, Class, Type} with no result array: the clean target shape Trivy writes (omitempty). 0 findings; complete since organizer decision D1.",
+  "format_valid": true,
+  "scan_complete": true,
+  "count": 0,
+  "severities": {},
+  "findings": [],
+  "defectdojo": {
+    "test": "unittests/tools/test_trivy_parser.py::test_scheme_2_no_vuln",
+    "count": 0,
+    "notes": [
+      "Equal."
+    ]
+  }
+}

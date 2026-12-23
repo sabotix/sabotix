@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% from 'partials/icons.html' import icon %}
+{% import 'partials/components.html' as ui %}
+{% import 'issue_rules/_macros.html' as m %}
+{% import 'issue_rules/_fields.html' as f %}
+
+{#- INTG-12 part B: the rule form, with Preview (a GET that writes nothing). The page's one <form id="ruleForm"> is empty
+    and every field names it with the `form` attribute, as the Project Settings window's section does. A refusal of the
+    engine is drawn at its field (a 400, never a 500). -#}
+{% set editing = rule is not none %}
+{% block title %}{{ (_('Edit rule') if editing else _('New rule')) }} | {{ site_name }}{% endblock %}
+
+{% block content %}
+{% set back = url_for('issue_rules.list_rules') if staff else (url_for('projects.project_page', project_id=fixed_project, _anchor='automatic-issues') if fixed_project else url_for('dashboard.index')) %}
+<nav aria-label="{{ _('Breadcrumb') }}" class="mb-2 small text-muted d-flex align-items-center gap-1">
+    <a href="{{ back }}" class="text-decoration-none">{{ _('Issue rules') if staff else _('Project Settings') }}</a> {{ icon('chevron-right', size=11) }}
+    <span class="text-body fw-medium">{{ rule.name if editing else _('New rule') }}</span>
+</nav>
+{% set head_actions %}{{ m.mode_chip(form_values.mode or 'dry_run') }}{% endset %}
+{{ ui.page_head(_('Edit rule') if editing else _('New rule'),
+                subtitle=(_('Change the criteria, check them with Preview, then save. Saving never opens an issue by itself; the rule does at its next run, once it is live.') if editing else _('Choose the findings, check them with Preview, then save. A new rule starts in dry run and opens nothing.'))|e,
+                actions=head_actions) }}
+
+{% if not switch_on %}{{ m.switch_band(admin=staff, href=url_for('config.connected_features', _anchor='automatic-issues')) }}{% endif %}
+{% if general %}<div class="alert alert-danger small py-2 px-3" role="alert" data-form-error>{{ general }}</div>{% endif %}
+
+<form id="ruleForm" method="post" action="{{ url_for('issue_rules.edit_rule', rule_id=rule.id) if editing else url_for('issue_rules.new_rule') }}" data-rule-form>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {% if not editing and fixed_project %}<input type="hidden" name="project" value="{{ fixed_project }}">{% endif %}
+    {% if editing %}<input type="hidden" name="rule_id" value="{{ rule.id }}">{% endif %}
+</form>
+<div class="row g-3 align-items-start">
+    <div class="col-12 col-xl-5">
+        <div class="card">
+            <div class="card-body pt-2">
+                {{ f.rule_fields(ctx) }}
+            </div>
+            <div class="card-footer">
+                {{ f.rule_actions(ctx, back, preview_href=url_for('issue_rules.preview_rule')) }}
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-xl-7">
+        <div data-rule-preview-slot>
+            <p class="settings-help mt-0">{{ _('The preview answers for the values in the form, the moment Preview is pressed. It reads the findings and the saved bindings and changes nothing, so it also works while automatic issues are switched off.') }}</p>
+        </div>
+    </div>
+</div>
+{% endblock %}

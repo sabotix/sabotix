@@ -1,0 +1,123 @@
+# The Help button's map (DOCS-INFRA-03): Flask endpoint -> the guide page that explains it.
+#
+#   endpoint: page/path                  # no language, no .html; the page exists as content/en/<path>.md and content/tr/<path>.md
+#   endpoint: page/path#heading-id       # with an anchor (the English heading id; Turkish headings carry the same {#id})
+#   endpoint:                            # one page per value of a view argument of the route
+#     path: page/path                    #   used when no value below matches
+#     by_arg:
+#       <argument>:
+#         <value>: page/path#heading-id
+#
+# An endpoint that is not listed opens the guide's start page. The content task that writes a page adds its line here
+# (its task file has a "routes.yml satırı" field). services/userdocs_links.py reads this file once at start-up;
+# tools/check_site.py checks every target against a built site, tests/test_userdocs_routes_map.py against the sources
+# and the application's endpoints. Keep the lines sorted by endpoint.
+
+auth.login: start/sign-in-and-first-look
+ci_upload_health.uploads: scans/ci-upload-health
+config.api_tokens: administration/api-tokens
+config.audit_log: administration/job-health-and-audit#audit-log
+config.config_product_risk_approval: governance/risk-acceptance#approval-rules
+config.config_products: projects/project-management
+config.config_rules: governance/automatic-risk-rules
+config.config_vuln_intel: threat-intel/sources-and-feed
+config.connected_features: integrations/overview#connected-features
+config.discover_projects: projects/project-management#repository-discovery
+config.index: projects/project-management#legacy-mappings
+config.list_parsers: scans/parsers
+config.job_health: administration/job-health-and-audit#job-health
+config.no_fix_auto_ra_dashboard: governance/automatic-risk-rules#no-fix
+config.package_registries: governance/automatic-risk-rules#registries
+config.parser_builder: scans/parsers#builder
+config.product_access: start/roles-and-access
+config.product_type_access: start/roles-and-access
+config.scan_coverage: projects/scan-coverage
+config.scan_streams: scans/scan-streams
+config.settings:
+  path: administration/settings
+  by_arg:
+    category:
+      advisory: threat-intel/advisory-and-cpe-checks
+      authentication: administration/users-and-authentication#authentication-settings
+      ai-review: administration/ai-review-settings
+      branding: administration/branding-and-language#instance-branding
+      mail: administration/mail-siem-and-mode#mail
+      siem: administration/mail-siem-and-mode#siem
+config.users: administration/users-and-authentication
+cve.cve_detail: governance/standards-and-cve-pages#cve-page
+cwe.cwe_detail: governance/cwe-page
+config_retro.index: administration/job-health-and-audit#retroactive-actions
+dashboard.all_findings: findings/workbench
+dashboard.developer_home: start/home-pages#my-security
+dashboard.index: start/home-pages#projects-overview
+dashboard.list_products: start/home-pages
+dashboard.metrics_flow: analytics/metrics#flow
+dashboard.metrics_operations: analytics/metrics#operations
+dashboard.metrics_posture: analytics/metrics#posture
+dashboard.my_queue: findings/triage-and-my-queue#my-queue
+dashboard.product_detail: projects/product-and-project-pages#product-page
+dashboard.review_queue: findings/review-queue
+dashboard.secadmin_brief: start/home-pages#weekly-brief
+dashboard.triage_queue: findings/triage-and-my-queue#triage-queue
+dast_routing.index: integrations/dast-routing
+dast_routing.new_rule: integrations/dast-routing#rules
+dast_routing.scan_move: integrations/dast-routing#moving-a-scan
+dast_routing.scan_moves: integrations/dast-routing#moving-a-scan
+data_sources.index: threat-intel/sources-and-feed#data-sources
+developer.developer_profile: analytics/teams-and-leaderboard#developer-profiles
+integration.ci_index: scans/getting-scans-in#ci
+integration.scanner_index: scans/getting-scans-in#scanners
+integration.wizard: scans/getting-scans-in
+integration_connections.list_connections: integrations/overview
+integration_connections.new_connection: integrations/overview#add
+issue_rules.allow_finding: integrations/issue-rules#finding-page
+issue_rules.delete_rule: integrations/issue-rules#rule-page
+issue_rules.edit_rule: integrations/issue-rules#write-a-rule
+issue_rules.exclude_finding: integrations/issue-rules#finding-page
+issue_rules.list_rules: integrations/issue-rules
+issue_rules.new_rule: integrations/issue-rules#write-a-rule
+issue_rules.preview_rule: integrations/issue-rules#write-a-rule
+issue_rules.project_section: integrations/issue-rules
+issue_rules.reset_decisions: integrations/issue-rules#rule-page
+issue_rules.rule_detail: integrations/issue-rules#rule-page
+issue_rules.set_mode: integrations/issue-rules#go-live
+manual_scans.api_guide: scans/manual-scans#api-trigger
+manual_scans.job_detail: scans/following-scans#job-detail
+manual_scans.list_jobs: scans/following-scans#history
+manual_scans.run_scan_form: scans/manual-scans#run
+manual_scans.schedules: scans/manual-scans#schedules
+performance.leaderboard_page: analytics/teams-and-leaderboard#leaderboard
+preferences.index: you/my-preferences
+profile.index: you/my-preferences
+projects.bulk_action: findings/changing-a-status#bulk-actions
+projects.edit_finding: findings/manual-findings-and-notes
+projects.false_positives_list: governance/false-positives
+projects.finding_details: findings/finding-page
+projects.new_finding: findings/manual-findings-and-notes
+projects.new_risk_acceptance: governance/risk-acceptance#request
+projects.project_page: projects/product-and-project-pages#project-page
+projects.risk_acceptances_list: governance/risk-acceptance
+projects.toggle_finding_status: findings/changing-a-status#single-finding-status
+renovate.renovate_dashboard: scans/dependency-updates
+relocated_risk.index: governance/relocated-risk
+reports.issues: integrations/issues-and-tracker-sync#issue-tracking-report
+reports.scan_report_delta_new: notifications/scan-reports#comparison
+reports.scan_report_new: notifications/scan-reports#request
+reports.scan_report_schedules: notifications/scan-reports#schedules
+reports.scan_report_verify: notifications/scan-reports#verify
+config.config_product_notifications: notifications/notifications#project-settings
+config.sla_index: notifications/sla
+reports.scan_reports: notifications/scan-reports
+scan_definitions.edit_definition: scans/scan-definitions#edit-page
+scan_definitions.new_definition: scans/scan-definitions#create
+scan_definitions.project_definitions: scans/scan-definitions
+scan_runners.delete_runner: administration/scan-runners#delete-a-runner
+scan_runners.edit_runner: administration/scan-runners#edit-pause-resume
+scan_runners.list_runners: administration/scan-runners#the-list
+scan_runners.new_runner: administration/scan-runners#create-a-runner
+scan_runners.reset_runner_token: administration/scan-runners#reset-the-token
+setup.index: start/first-setup
+standards.owasp_detail: governance/standards-and-cve-pages#category-page
+standards.owasp_index: governance/standards-and-cve-pages
+teams.list_teams: analytics/teams-and-leaderboard
+whats_new.page: help/release-notes

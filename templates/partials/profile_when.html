@@ -1,0 +1,10 @@
+{#- PROFILE-02: one moment in the instance's zone, the short way a person says it: "Today 09:41", "Yesterday 17:05", or
+    the date (with the time when `with_time`). `dt` is a naive or aware UTC value; `today` and `yesterday` are the local
+    dates `routes/profile._overview_context` gives. The filters are the app's own (`utc_to_ist`, `ldate`). -#}
+{% macro when(dt, today, yesterday, with_time=False) -%}
+{%- set t = dt|utc_to_ist -%}
+{%- if t.date() == today -%}{{ _('Today %(time)s', time=t.strftime('%H:%M')) }}
+{%- elif t.date() == yesterday -%}{{ _('Yesterday %(time)s', time=t.strftime('%H:%M')) }}
+{%- else -%}{{ t|ldate('yMMMdHm' if with_time else 'yMMMd') }}
+{%- endif -%}
+{%- endmacro %}

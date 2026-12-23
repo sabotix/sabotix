@@ -1,0 +1,121 @@
+{
+  "parser": "Anchore Grype",
+  "source": "DefectDojo unittests/scans/anchore_grype/many_vulns4.json@8b12d80ae30904fed44f5a84ff71f28da14bebaf (BSD-3-Clause)",
+  "checked_by_hand": "All 9 checked: vulnerability id, severity, artifact name/version, location; GHSA-8v27-2fg9-7h62 carries CVE-2021-23334 from relatedVulnerabilities.",
+  "format_valid": true,
+  "scan_complete": true,
+  "count": 9,
+  "severities": {
+    "Critical": 2,
+    "High": 2,
+    "Medium": 5
+  },
+  "findings": [
+    {
+      "unique_id_from_tool": "CVE-1999-1338|npm|delegate@3.2.0|components/yarn.lock",
+      "title": "delegate - CVE-1999-1338",
+      "severity": "Medium",
+      "cve": "CVE-1999-1338",
+      "cwe": "",
+      "component_name": "delegate",
+      "component_version": "3.2.0",
+      "file_path": "components/yarn.lock",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "CVE-2002-1647|npm|slash@4.0.0|docs/package-lock.json",
+      "title": "slash - CVE-2002-1647",
+      "severity": "Medium",
+      "cve": "CVE-2002-1647",
+      "cwe": "",
+      "component_name": "slash",
+      "component_version": "4.0.0",
+      "file_path": "docs/package-lock.json",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "CVE-2005-0036|npm|delegate@3.2.0|components/yarn.lock",
+      "title": "delegate - CVE-2005-0036",
+      "severity": "Medium",
+      "cve": "CVE-2005-0036",
+      "cwe": "",
+      "component_name": "delegate",
+      "component_version": "3.2.0",
+      "file_path": "components/yarn.lock",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "CVE-2005-0861|npm|delegate@3.2.0|components/yarn.lock",
+      "title": "delegate - CVE-2005-0861",
+      "severity": "High",
+      "cve": "CVE-2005-0861",
+      "cwe": "",
+      "component_name": "delegate",
+      "component_version": "3.2.0",
+      "file_path": "components/yarn.lock",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "CVE-2007-2405|npm|pdfkit@0.12.0|components/yarn.lock",
+      "title": "pdfkit - CVE-2007-2405",
+      "severity": "Medium",
+      "cve": "CVE-2007-2405",
+      "cwe": "",
+      "component_name": "pdfkit",
+      "component_version": "0.12.0",
+      "file_path": "components/yarn.lock",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "CVE-2014-5509|npm|clipboard@2.0.8|components/yarn.lock",
+      "title": "clipboard - CVE-2014-5509",
+      "severity": "Medium",
+      "cve": "CVE-2014-5509",
+      "cwe": "",
+      "component_name": "clipboard",
+      "component_version": "2.0.8",
+      "file_path": "components/yarn.lock",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "CVE-2021-29940|npm|through@2.3.8|components/yarn.lock",
+      "title": "through - CVE-2021-29940",
+      "severity": "Critical",
+      "cve": "CVE-2021-29940",
+      "cwe": "",
+      "component_name": "through",
+      "component_version": "2.3.8",
+      "file_path": "components/yarn.lock",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "CVE-2021-32626|python|redis@3.5.3|requirements.txt",
+      "title": "redis - CVE-2021-32626",
+      "severity": "High",
+      "cve": "CVE-2021-32626",
+      "cwe": "",
+      "component_name": "redis",
+      "component_version": "3.5.3",
+      "file_path": "requirements.txt",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "GHSA-8v27-2fg9-7h62|npm|static-eval@2.1.0|components/yarn.lock",
+      "title": "static-eval - GHSA-8v27-2fg9-7h62",
+      "severity": "Critical",
+      "cve": "CVE-2021-23334",
+      "cwe": "",
+      "component_name": "static-eval",
+      "component_version": "2.1.0",
+      "file_path": "components/yarn.lock",
+      "line": null
+    }
+  ],
+  "defectdojo": {
+    "test": "unittests/tools/test_anchore_grype_parser.py::test_grype_parser_with_new_matcher_list",
+    "count": 9,
+    "notes": [
+      "Equal."
+    ]
+  }
+}

@@ -1,0 +1,3 @@
+{# The product's logo and favicon, drawn where an installation has uploaded none of its own. `box` is the size it fills. #}
+{% macro brand_mark(box=26) %}<img src="{{ asset_url('brand/mark.svg') }}" alt="" width="{{ box }}" height="{{ box }}">{% endmacro %}
+{% macro brand_favicon() %}<link rel="icon" type="image/svg+xml" href="{{ asset_url('brand/mark.svg') }}">{% endmacro %}

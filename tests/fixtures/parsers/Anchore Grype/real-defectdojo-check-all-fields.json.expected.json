@@ -1,0 +1,77 @@
+{
+  "parser": "Anchore Grype",
+  "source": "DefectDojo unittests/scans/anchore_grype/check_all_fields.json@8b12d80ae30904fed44f5a84ff71f28da14bebaf (BSD-3-Clause)",
+  "checked_by_hand": "Six matches, five findings: GHSA-v6rh-hp5x-86rv on Django 3.2.9 is matched twice. Negligible -> Info. file_path is the first location in sorted order (PARSE-02 choice), e.g. /usr/share/doc/<pkg>/copyright for a Debian package.",
+  "format_valid": true,
+  "scan_complete": true,
+  "count": 5,
+  "severities": {
+    "Critical": 2,
+    "High": 2,
+    "Info": 1
+  },
+  "findings": [
+    {
+      "unique_id_from_tool": "CVE-2004-0971|deb|libgssapi-krb5-2|/usr/share/doc/libgssapi-krb5-2/copyright",
+      "title": "libgssapi-krb5-2 - CVE-2004-0971",
+      "severity": "Info",
+      "cve": "CVE-2004-0971",
+      "cwe": "",
+      "component_name": "libgssapi-krb5-2",
+      "component_version": "1.17-3+deb10u3",
+      "file_path": "/usr/share/doc/libgssapi-krb5-2/copyright",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "CVE-2021-32626|python|redis@4.0.2|/usr/local/lib/python3.8/site-packages/redis-4.0.2.dist-info/METADATA",
+      "title": "redis - CVE-2021-32626",
+      "severity": "High",
+      "cve": "CVE-2021-32626",
+      "cwe": "",
+      "component_name": "redis",
+      "component_version": "4.0.2",
+      "file_path": "/usr/local/lib/python3.8/site-packages/redis-4.0.2.dist-info/METADATA",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "CVE-2021-33574|deb|libc-bin|/usr/share/doc/libc-bin/copyright",
+      "title": "libc-bin - CVE-2021-33574",
+      "severity": "Critical",
+      "cve": "CVE-2021-33574",
+      "cwe": "",
+      "component_name": "libc-bin",
+      "component_version": "2.28-10",
+      "file_path": "/usr/share/doc/libc-bin/copyright",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "CVE-2021-33574|deb|libc6|/usr/share/doc/libc6/copyright",
+      "title": "libc6 - CVE-2021-33574",
+      "severity": "Critical",
+      "cve": "CVE-2021-33574",
+      "cwe": "",
+      "component_name": "libc6",
+      "component_version": "2.28-10",
+      "file_path": "/usr/share/doc/libc6/copyright",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "GHSA-v6rh-hp5x-86rv|python|Django@3.2.9|/usr/local/lib/python3.8/site-packages/Django-3.2.9.dist-info/METADATA",
+      "title": "Django - GHSA-v6rh-hp5x-86rv",
+      "severity": "High",
+      "cve": "CVE-2021-44420",
+      "cwe": "",
+      "component_name": "Django",
+      "component_version": "3.2.9",
+      "file_path": "/usr/local/lib/python3.8/site-packages/Django-3.2.9.dist-info/METADATA",
+      "line": null
+    }
+  ],
+  "defectdojo": {
+    "test": "unittests/tools/test_anchore_grype_parser.py::test_check_all_fields",
+    "count": 5,
+    "notes": [
+      "Equal."
+    ]
+  }
+}

@@ -1,0 +1,22 @@
+{
+ "format": 1,
+ "generated_from": {"at": "2026-10-10T00:00:00Z", "head": null},
+ "endpoints": {
+  "api_v3.import_scan": {"api": true, "methods": ["POST"], "rules": ["/api/v3/import-scan/"]},
+  "dashboard.all_findings": {"api": false, "methods": ["GET"], "rules": ["/findings"]},
+  "help.api_v3": {"api": false, "methods": ["GET"], "rules": ["/help/api/v3"]},
+  "projects.finding_details": {"api": false, "methods": ["GET"], "rules": ["/finding/<int:finding_id>"]},
+  "userdocs.offline_zip": {"api": false, "methods": ["GET"], "rules": ["/docs/offline.zip"]}
+ },
+ "settings": {
+  "MANUAL_SCAN_ENABLED": {"default": "false", "editable_by": ["admin", "sec_admin"], "label_en": "Enable Scans", "page": "scans", "secret": false, "section": "General", "source": "meta", "type": "bool"},
+  "MANUAL_SCAN_NAMESPACE": {"default": null, "editable_by": ["admin", "sec_admin"], "label_en": "Runner namespace", "page": "scans", "secret": false, "section": "Runner", "source": "registry", "type": "k8s_name"}
+ },
+ "roles": {"app": ["admin", "sec_admin", "po", "user"], "project": ["viewer", "developer", "maintainer", "owner"]},
+ "nav": [{"args": {}, "endpoint": "dashboard.all_findings", "label": "Findings"}],
+ "nav_labels_en": ["Findings"],
+ "whats_new_versions": ["0.8.7"],
+ "hint_keys": [],
+ "highlight_keys": [],
+ "enum_labels": {"severity": {"Critical": "Critical"}}
+}

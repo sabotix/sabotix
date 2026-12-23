@@ -1,0 +1,143 @@
+{{- if .Values.keycloak.enabled }}
+{{- $labels := dict "root" $ "component" "keycloak" }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: keycloak-realm
+  labels:
+    {{- include "deps.labels" $labels | nindent 4 }}
+data:
+  # The Docker Compose installation's realm (deploy/compose/keycloak/). The secret fields are placeholders that Keycloak
+  # fills from its environment. Imported once: a realm that exists is never changed by it.
+  dashboard-realm.json: {{ .Files.Get "files/dashboard-realm.json" | fromJson | toJson | quote }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: keycloak
+  labels:
+    {{- include "deps.labels" $labels | nindent 4 }}
+spec:
+  selector:
+    {{- include "deps.selectorLabels" $labels | nindent 4 }}
+  ports:
+    - {name: http, port: 8080, targetPort: http}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: keycloak
+  labels:
+    {{- include "deps.labels" $labels | nindent 4 }}
+spec:
+  replicas: 1
+  # Two servers of different versions must not share the database, and their caches are not joined.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      {{- include "deps.selectorLabels" $labels | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "deps.labels" $labels | nindent 8 }}
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        {{- include "deps.podSecurityContext" 1000 | nindent 8 }}
+      {{- with .Values.keycloak.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: keycloak
+          image: {{ required "keycloak.image is required: the product's Keycloak image (.docker/keycloak.Dockerfile)" .Values.keycloak.image }}
+          {{- if .Values.keycloak.optimized }}
+          args: [start, --optimized, --import-realm]
+          {{- else }}
+          # Keycloak builds itself with the options below when it starts.
+          args: [start, --import-realm]
+          {{- end }}
+          env:
+            - {name: KC_DB, value: postgres}
+            - {name: KC_DB_URL_HOST, value: postgresql}
+            - {name: KC_DB_URL_DATABASE, value: keycloak}
+            - {name: KC_DB_USERNAME, value: keycloak}
+            - {name: KC_DB_POOL_MAX_SIZE, value: "15"}
+            - name: KC_DB_PASSWORD
+              valueFrom: {secretKeyRef: {name: {{ .Values.keycloak.existingSecret }}, key: db-password}}
+            - {name: KC_CACHE, value: local}
+            # The whole address, so the issuer is the same for every caller.
+            - {name: KC_HOSTNAME, value: {{ include "deps.keycloakUrl" . | quote }}}
+            - {name: KC_HTTP_ENABLED, value: "true"}
+            - {name: KC_PROXY_HEADERS, value: xforwarded}
+            - {name: KC_HEALTH_ENABLED, value: "true"}
+            # Liquibase would report its use to its maker on the first start.
+            - {name: LIQUIBASE_ANALYTICS_ENABLED, value: "false"}
+            - {name: KC_BOOTSTRAP_ADMIN_USERNAME, value: temp-admin}
+            - name: KC_BOOTSTRAP_ADMIN_PASSWORD
+              valueFrom: {secretKeyRef: {name: {{ .Values.keycloak.existingSecret }}, key: admin-password}}
+            # The realm file's placeholders.
+            - {name: INSTALL_DASHBOARD_URL, value: {{ include "deps.dashboardUrl" . | quote }}}
+            - {name: INSTALL_ADMIN_EMAIL, value: {{ .Values.keycloak.firstAdminEmail | quote }}}
+            - name: DASHBOARD_CLIENT_SECRET
+              valueFrom: {secretKeyRef: {name: {{ .Values.keycloak.existingSecret }}, key: client-secret}}
+            - name: FIRST_ADMIN_PASSWORD
+              valueFrom: {secretKeyRef: {name: {{ .Values.keycloak.existingSecret }}, key: first-admin-password}}
+          ports:
+            - {name: http, containerPort: 8080}
+            - {name: management, containerPort: 9000}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+          startupProbe:
+            httpGet: {path: /health/started, port: management}
+            periodSeconds: 5
+            timeoutSeconds: 5
+            failureThreshold: 120
+          readinessProbe:
+            httpGet: {path: /health/ready, port: management}
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet: {path: /health/live, port: management}
+            periodSeconds: 20
+            timeoutSeconds: 5
+            failureThreshold: 6
+          resources:
+            {{- toYaml .Values.keycloak.resources | nindent 12 }}
+          volumeMounts:
+            - {name: realm, mountPath: /opt/keycloak/data/import, readOnly: true}
+      volumes:
+        - name: realm
+          configMap:
+            name: keycloak-realm
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: keycloak
+  labels:
+    {{- include "deps.labels" $labels | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "deps.selectorLabels" $labels | nindent 6 }}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        {{- if .Values.tunnel.enabled }}
+        - podSelector:
+            matchLabels:
+              {{- include "deps.selectorLabels" (dict "root" $ "component" "tunnel-gateway") | nindent 14 }}
+        {{- else }}
+        - {{- include "deps.dashboardPeer" . | nindent 10 }}
+        {{- with .Values.keycloak.ingressFrom }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+        {{- end }}
+      ports:
+        - port: 8080
+{{- end }}

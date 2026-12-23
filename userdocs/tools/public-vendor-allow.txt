@@ -1,0 +1,13 @@
+# Third-party files the PUBLIC user guide ships that hold a string the forbidden lists refuse, reviewed one by one
+# (DOCS-INFRA-07, review fix F2). tools/check_public.py searches every file of the public site for the patterns of
+# forbidden.txt and forbidden-public.txt; a file listed here is skipped only while its SHA-256 and its path under the
+# language directory both match, so a theme upgrade that changes the file is searched again and the organizer reviews it.
+#
+# Format: SHA-256 (64 hex digits), two spaces, the path below en/ or tr/, two spaces, "#", a space and the reason.
+# Only the organizer adds a line. The files come from the pinned MkDocs Material 9.7.7 (poetry.lock) and from
+# userdocs/assets/vendor/; none of them is text this project wrote.
+
+dcfd5eb85b43e975773ecf102220197ef3f985f45abbbee4a5286e137f8097ba  assets/javascripts/bundle.d7400e89.min.js.map  # Material source map: the author's e-mail address in a licence header, "localhost" and "127.0.0.1" in bundled library code
+780dccece24891aa19da6285715e2c7d0cd884237a87a3a9be6684823584921f  assets/javascripts/workers/search.2c215733.min.js.map  # Material search worker source map: the author's e-mail address in a licence header
+1b044c239610ef65fceff6039567442bb1692d413f5ee8686fee81b1a3067761  assets/javascripts/lunr/tinyseg.js  # lunr-languages segmenter: the e-mail address of its original author in the licence header
+dd69737a4768aab9f934a5aed9efab9561ac4062d4fdbe490d44369a2cf48b6b  assets/vendor/iframe-worker-1.0.4/LICENSE  # iframe-worker licence text: the author's e-mail address

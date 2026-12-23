@@ -1,0 +1,19 @@
+# The pages that install the product (OSS-01 R-09). Their reader is the person who runs these commands, so the patterns
+# named below are allowed on these pages and nowhere else. Every other rule of forbidden.txt, forbidden-private.txt and
+# forbidden-public.txt applies to them like to any page. Read by tools/docs_lint.py and tools/check_public.py.
+#
+# "page <path>": the path below content/<lang>/, without .md, for both languages.
+# "allow <pattern>": the whole pattern exactly as forbidden.txt or forbidden-public.txt writes it; another text stops
+# the lint and the public check.
+
+page install/index
+page install/try-with-docker-compose
+page install/maintain-docker-compose
+page install/installation-guide
+page install/supported-versions
+page administration/install-scan-runner
+
+allow (?-i:\bdocker\s)
+allow \bkubectl\b
+allow \blocalhost\b
+allow 127\.0\.0\.1

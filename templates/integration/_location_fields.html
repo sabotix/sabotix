@@ -1,0 +1,63 @@
+{#- The Product, Project and Environment fields of step 3 (upload pipelines and the platform-scan mode). Included, so it
+    reads the page's context: `result`, `tree` (the user's Products), `product_options` (the same Products as a
+    ScopeOptions of options_for(user, 'upload'), for ui.scope_select), `errors`.
+    CIGEN-UX-01: one row, Product > Project > Environment, and a live line under Project and Environment that says
+    whether the typed name exists. The script reads `integrationTree`; the texts below are its translated templates,
+    with %(name)s-style placeholders it fills with textContent, never as markup. Without the script the line stays empty. -#}
+{% from 'partials/icons.html' import icon %}
+{% from 'integration/_macros.html' import field_error %}
+{% import 'partials/components.html' as ui %}
+{% set ident = result.identity %}
+<div class="cig-sunken px-2 py-1.5 text-muted cig-xs" data-location-lead>
+  {% if result.platform %}{{ _('Findings are kept apart by Environment, not by branch. This mode uploads nothing and scans only an existing Project and Environment.') }}
+  {% elif result.zap_definition %}{{ _('Findings are kept apart by Environment, not by branch. This mode uploads nothing: the platform runs a saved ZAP definition of an existing Project and Environment.') }}
+  {% else %}{{ _('Findings are kept apart by Environment, not by branch. An upload never creates a Product.') }}{% endif %}
+</div>
+<div class="cig-chain-box">
+  <div class="cig-chain" role="group" aria-label="{{ _('Product, Project and Environment') }}" data-name-texts
+       data-t-project-existing-none="{{ _('Existing project · no environments yet') }}"
+       data-t-project-existing-one="{{ ngettext('Existing project · %(num)s environment', 'Existing project · %(num)s environments', 1, num='%(num)s') }}"
+       data-t-project-existing-many="{{ ngettext('Existing project · %(num)s environment', 'Existing project · %(num)s environments', 2, num='%(num)s') }}"
+       data-t-project-new="{{ _('New project · created under %(product)s at the first upload', product='%(product)s') }}"
+       data-t-project-near="{{ _('New project. Did you mean %(name)s?', name='%(name)s') }}"
+       data-t-project-elsewhere="{{ _('This Project is in Product %(product)s. Pick that Product, or use another name.', product='%(product)s') }}"
+       data-t-project-missing="{{ _('No Project with this name. The platform scans only an existing Project.') }}"
+       data-t-project-missing-near="{{ _('No Project with this name. Did you mean %(name)s?', name='%(name)s') }}"
+       data-t-environment-existing="{{ _('Existing environment') }}"
+       data-t-environment-new="{{ _('New environment · created at the first upload') }}"
+       data-t-environment-near="{{ _('New environment. Did you mean %(name)s?', name='%(name)s') }}"
+       data-t-environment-missing="{{ _('No Environment with this name. The platform scans only an existing Environment.') }}"
+       data-t-environment-missing-near="{{ _('No Environment with this name. Did you mean %(name)s?', name='%(name)s') }}"
+       data-t-former="{{ _('Former name of %(name)s · uploads go there', name='%(name)s') }}"
+       data-t-former-platform="{{ _('Former name of %(name)s · the platform scans it', name='%(name)s') }}"
+       data-t-use="{{ _('Use it') }}">
+    <div>
+      {#- SELECTOR-STD-01 P10 (A10): the Product is `ui.scope_select` over options_for(user, 'upload'); the Project and the
+          Environment stay names (an upload may create them). Nothing to pick: the control's own empty state says so. -#}
+      {{ ui.scope_select(product_options, mode='product', kind='action', name='product_id', id='product', label=_('Product'),
+                         value=(result.product.id if result.product else none),
+                         empty_message=_('You can see no Product yet, so there is nothing to pick here. Ask an administrator to give you access to a project, then come back.'),
+                         attrs=('aria-invalid="true" aria-describedby="err-product_id"'|safe if errors.get('product_id') else none)) }}
+      {{ field_error(errors, 'product_id') }}
+      <div class="form-text cig-xs">{{ _('Only the Products you can see.') }}</div>
+    </div>
+    <span class="cig-chain-sep" aria-hidden="true">›</span>
+    <div>
+      <label class="form-label small fw-semibold mb-1" for="project">{{ _('Project') }}</label>
+      <input id="project" name="project" type="text" class="form-control form-control-sm" list="projectOptions" data-combobox autocomplete="off" maxlength="255" required value="{{ ident.project_name }}" placeholder="{{ _('Pick or type a name') }}" {% if errors.get('project') %}aria-invalid="true" aria-describedby="err-project"{% endif %}>
+      <datalist id="projectOptions"></datalist>
+      {{ field_error(errors, 'project') }}
+      <div class="cig-state" data-name-state="project" role="status" aria-live="polite"></div>
+      <div class="form-text cig-xs">{% if result.existing_only %}{{ _('An existing Project of the Product.') }}{% else %}{{ _('One of the Product\'s projects, or a new name.') }}{% endif %}</div>
+    </div>
+    <span class="cig-chain-sep" aria-hidden="true">›</span>
+    <div>
+      <label class="form-label small fw-semibold mb-1" for="environment">{{ _('Environment') }}</label>
+      <input id="environment" name="environment" type="text" class="form-control form-control-sm" list="environmentOptions" data-combobox autocomplete="off" maxlength="255" required value="{{ ident.environment }}" placeholder="{{ _('Pick or type a name') }}" {% if errors.get('environment') %}aria-invalid="true" aria-describedby="err-environment"{% endif %}>
+      <datalist id="environmentOptions"></datalist>
+      {{ field_error(errors, 'environment') }}
+      <div class="cig-state" data-name-state="environment" role="status" aria-live="polite"></div>
+      <div class="form-text cig-xs">{% if result.platform %}{{ _('An existing Environment with a repository address.') }}{% elif result.zap_definition %}{{ _('An existing Environment of the Project.') }}{% else %}{{ _('One of the Project\'s Environments, or a new name.') }}{% endif %}</div>
+    </div>
+  </div>
+</div>

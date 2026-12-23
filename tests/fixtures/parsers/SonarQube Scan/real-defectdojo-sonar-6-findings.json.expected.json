@@ -1,0 +1,87 @@
+{
+  "parser": "SonarQube Scan",
+  "source": "DefectDojo unittests/scans/sonarqube/sonar-6-findings.json@8b12d80ae30904fed44f5a84ff71f28da14bebaf (BSD-3-Clause)",
+  "checked_by_hand": "sonar-report JSON: six issues; key, rule, component, line checked; CRITICAL/MINOR -> High/Low; CWE from the rule htmlDesc.",
+  "format_valid": true,
+  "scan_complete": true,
+  "count": 6,
+  "severities": {
+    "High": 1,
+    "Low": 5
+  },
+  "findings": [
+    {
+      "unique_id_from_tool": "python:S4502|AYvNd32RyD1npIoQXyT1",
+      "title": "python:S4502: Make sure disabling CSRF protection is safe here.",
+      "severity": "High",
+      "cve": "",
+      "cwe": "352",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "vulnerable-flask-app.py",
+      "line": 8
+    },
+    {
+      "unique_id_from_tool": "python:S4792|AYvNd32RyD1npIoQXyT2",
+      "title": "python:S4792: Make sure that this logger's configuration is safe.",
+      "severity": "Low",
+      "cve": "",
+      "cwe": "117",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "vulnerable-flask-app.py",
+      "line": 24
+    },
+    {
+      "unique_id_from_tool": "python:S4792|AYvNd32RyD1npIoQXyT3",
+      "title": "python:S4792: Make sure that this logger's configuration is safe.",
+      "severity": "Low",
+      "cve": "",
+      "cwe": "117",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "vulnerable-flask-app.py",
+      "line": 49
+    },
+    {
+      "unique_id_from_tool": "python:S4792|AYvNd32RyD1npIoQXyT6",
+      "title": "python:S4792: Make sure that this logger's configuration is safe.",
+      "severity": "Low",
+      "cve": "",
+      "cwe": "117",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "vulnerable-flask-app.py",
+      "line": 81
+    },
+    {
+      "unique_id_from_tool": "python:S4792|AYvNd32SyD1npIoQXyT9",
+      "title": "python:S4792: Make sure that this logger's configuration is safe.",
+      "severity": "Low",
+      "cve": "",
+      "cwe": "117",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "vulnerable-flask-app.py",
+      "line": 108
+    },
+    {
+      "unique_id_from_tool": "python:S4792|AYvNd32SyD1npIoQXyUB",
+      "title": "python:S4792: Make sure that this logger's configuration is safe.",
+      "severity": "Low",
+      "cve": "",
+      "cwe": "117",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "vulnerable-flask-app.py",
+      "line": 185
+    }
+  ],
+  "defectdojo": {
+    "test": "unittests/tools/test_sonarqube_parser.py::test_detailed_parse_json_file_with_multiple_vulnerabilities_has_multiple_findings",
+    "count": 6,
+    "notes": [
+      "Equal to the \"detailed\" mode, which is how we always read SonarQube."
+    ]
+  }
+}

@@ -1,0 +1,162 @@
+{% extends "base.html" %}
+{% from 'partials/icons.html' import icon %}
+{% import 'partials/components.html' as ui %}
+{% import 'partials/coverage.html' as cov %}
+
+{% block title %}{{ _('Scan coverage') }} - {{ site_name }}{% endblock %}
+
+{% block content %}
+{% set policy_href = url_for('config.settings', category='scans') ~ '#registry-scans-coverage-policy' %}
+{% set head_sub %}
+    {{ _('Overview of security scanning tool coverage across projects (%(categories)s).', categories=coverage_categories|join(', ')) }}
+    <span class="badge bg-light text-muted border ms-2">{{ _('Freshness: &le; %(days)s days', days=freshness_days or 30) }}</span>
+    {% if expected_categories %}
+    <span class="badge bg-light text-muted border ms-1">{{ _('Required: %(categories)s', categories=expected_categories|join(', ')) }}</span>
+    {% endif %}
+    <a class="small ms-2" href="{{ url_for('config.settings', category='scans') }}#registry-scans-coverage-policy" data-coverage-policy-link>{{ _('Change') }}</a>
+{% endset %}
+{% set head_actions %}
+{# CIH-01: the same projects per scanner, with the last accepted upload and the refusals. #}
+<a href="{{ url_for('ci_upload_health.uploads') }}" class="btn btn-outline-secondary btn-sm" data-coverage-uploads-link>
+    {{ icon('upload', size=14, cls='me-2') }}{{ _('Upload health') }}
+</a>
+<a href="{{ url_for('config.config_products') }}" class="btn btn-outline-secondary btn-sm">
+    {{ icon('layers', size=14, cls='me-2') }}{{ _('Manage Projects') }}
+</a>
+{% endset %}
+{{ ui.page_head(_('Scan coverage'), subtitle=head_sub, actions=head_actions) }}
+
+<div class="card shadow-sm border-0 mb-4">
+    <div class="card-header bg-white py-3 border-0 d-flex justify-content-between align-items-center">
+        <h6 class="fw-bold mb-0 text-body">
+            {{ icon('list-todo', size=14, cls='text-primary me-2') }}{{ _('Project Scanning Matrix (%(n)s Projects)', n=matrix|length) }}
+        </h6>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="bg-light">
+                <tr style="font-size: 0.75rem; color: var(--text-muted);">
+                    <th class="ps-4">{{ _('Project Name') }}</th>
+                    {% for cat in coverage_categories %}
+                    <th class="text-center" lang="en">{{ cat }}</th>
+                    {% endfor %}
+                    <th class="text-center">{{ _('Active Tools') }}</th>
+                    <th class="text-end pe-4">{{ _('Actions') }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in matrix %}
+                {% set row = loop.index %}
+                <tr>
+                    <td class="ps-4 fw-bold text-body">
+                        <a href="{{ url_for('projects.project_page', project_id=item.project_id or item.id) }}" class="text-decoration-none text-body">
+                            {{ item.name }}
+                        </a>
+                    </td>
+                    {% for cat in coverage_categories %}
+                    {% set cell_uid = row ~ '-' ~ loop.index %}
+                    {% set cs = item.category_status.get(cat) if item.category_status else None %}
+                    <td class="text-center">
+                        {% if cs %}
+                            {# COV-UX-01: a status with a reason is a button that opens it (Partial, Missing, Unverified, Failed, Stale); Current and N/A are plain, N/A is explained once in the legend #}
+                            {{ cov.cell(cs, cat, freshness_days or 30, policy_href, cell_uid) }}
+                            {% if cs.latest_failed and cs.status in ('current', 'stale', 'unverified') %}
+                                <span class="d-block mt-1" title="{{ _('Latest scan run failed (prior valid scan preserved)') if cs.status == 'current' else _('Latest scan run failed') }}" data-run-failed-chip>{{ ui.chip(_('Run Failed'), dot='var(--sev-critical)') }}</span>
+                            {% endif %}
+                            {% if cs.left_out %}
+                                <span class="d-block mt-1" title="{{ cs.left_out|left_out_title }}" data-left-out-chip>{{ ui.chip(_('Left out'), icon_name='sliders-horizontal') }}</span>
+                            {% endif %}
+                        {% else %}
+                            {# Fallback to legacy categories boolean #}
+                            {% if item.categories.get(cat) %}
+                                {{ ui.chip(_('Covered'), dot='var(--ok)') }}
+                            {% elif cat in ('Secrets', 'SCA', 'SAST') %}
+                                {{ cov.status_chip('none') }}
+                            {% else %}
+                                {{ cov.status_chip('not_applicable') }}
+                            {% endif %}
+                        {% endif %}
+                    </td>
+                    {% endfor %}
+                    <td class="text-center">
+                        {% if item.tools %}
+                            <small class="text-muted">{{ item.tools|join(', ') }}</small>
+                        {% else %}
+                            <small class="text-muted fst-italic">{{ _('No tools recorded') }}</small>
+                        {% endif %}
+                    </td>
+                    <td class="text-end pe-4">
+                        <a href="{{ url_for('projects.project_page', project_id=item.project_id or item.id) }}" class="btn btn-sm btn-light border">
+                            {{ icon('eye', size=12, cls='me-1') }}{{ _('Details') }}
+                        </a>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="{{ coverage_categories|length + 3 }}" class="text-center py-4 text-muted">{{ _('No project scan data available.') }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="card shadow-sm border-0 mb-4" data-coverage-legend-card>
+    <div class="card-header bg-white py-3 border-0">
+        <h6 class="fw-bold mb-0 text-body">{{ icon('info', size=14, cls='text-primary me-2') }}{{ _('Reading the matrix') }}</h6>
+    </div>
+    <div class="card-body pt-0">
+        {{ cov.legend(freshness_days or 30, policy_href) }}
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// COV-UX-01: a status chip with a reason is a button that opens its popover. One popover at a time; Escape, an
+// outside click, a scroll or a resize closes it. The popover is position: fixed, placed under (or over) the chip,
+// so it neither pushes the row nor is clipped by the table's scroll container.
+(function () {
+    var openTrigger = null;
+    function panelOf(trigger) { return document.getElementById(trigger.getAttribute('aria-controls')); }
+    function closeOpen(returnFocus) {
+        if (!openTrigger) { return; }
+        var trigger = openTrigger;
+        openTrigger = null;
+        trigger.setAttribute('aria-expanded', 'false');
+        var panel = panelOf(trigger);
+        if (panel) { panel.hidden = true; }
+        if (returnFocus) { trigger.focus(); }
+    }
+    function open(trigger) {
+        var panel = panelOf(trigger);
+        if (!panel) { return; }
+        closeOpen(false);
+        panel.hidden = false;
+        var chip = trigger.getBoundingClientRect();
+        var width = panel.offsetWidth;
+        var height = panel.offsetHeight;
+        var left = Math.max(8, Math.min(chip.left + chip.width / 2 - width / 2, window.innerWidth - width - 8));
+        var top = chip.bottom + 4;
+        if (top + height > window.innerHeight - 8 && chip.top - height - 4 >= 8) { top = chip.top - height - 4; }
+        panel.style.left = left + 'px';
+        panel.style.top = top + 'px';
+        trigger.setAttribute('aria-expanded', 'true');
+        openTrigger = trigger;
+    }
+    document.addEventListener('click', function (event) {
+        var trigger = event.target.closest('[data-coverage-why-trigger]');
+        if (trigger) {
+            if (trigger === openTrigger) { closeOpen(false); } else { open(trigger); }
+            return;
+        }
+        if (openTrigger && !event.target.closest('.cov-why-body')) { closeOpen(false); }
+    });
+    document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape' && openTrigger) { closeOpen(true); }
+    });
+    window.addEventListener('scroll', function () { closeOpen(false); }, true);
+    window.addEventListener('resize', function () { closeOpen(false); });
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,332 @@
+{% extends "base.html" %}
+{% import 'partials/components.html' as ui %}
+{% from 'partials/icons.html' import icon %}
+{% from 'config/_api_token_scope_cell.html' import scope_cell %}
+
+{% block title %}{{ _('User management') }} | {{ _('Configurations') }} | {{ site_name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column gap-3 mb-4">
+
+  <!-- Breadcrumb & Header -->
+  <div>
+    <nav aria-label="{{ _('breadcrumb') }}" class="mb-1">
+      <ol class="breadcrumb small mb-0">
+        <li class="breadcrumb-item"><a href="{{ url_for('config.index') }}" class="text-decoration-none text-muted">{{ _('Configurations') }}</a></li>
+        <li class="breadcrumb-item active text-body" aria-current="page">{{ _('User management') }}</li>
+      </ol>
+    </nav>
+    {% set head_badge %}{% trans n=users|length %}<span class="m fw-semibold">{{ n }}</span> Users{% endtrans %}{% endset %}
+    {% set head_actions %}
+      {% if current_user.role == 'admin' %}
+      <button type="button" class="btn btn-sm btn-primary d-inline-flex align-items-center gap-1.5 no-print" data-bs-toggle="modal" data-bs-target="#createUserModal">
+        {{ icon('user-plus', size=14) }} {{ _('Add user') }}
+      </button>
+      {% endif %}
+    {% endset %}
+    {{ ui.page_head(_('User management'), subtitle=_('Manage user roles and platform-wide administrative permissions.'), badge=head_badge, actions=head_actions) }}
+  </div>
+
+  {% if one_time_credential %}
+  {# KC-01: rendered into the POST response only (routes/config.py _one_time_password_response); nothing keeps it. #}
+  <div class="card border rounded-3 shadow-none bg-surface" role="alert" data-one-time-credential data-replace-url="{{ url_for('config.users') }}">
+    <div class="card-body d-flex flex-column gap-2">
+      <div class="d-flex align-items-center gap-2 fw-semibold text-body">
+        {{ icon('key-round', size=16) }}
+        {% if one_time_credential.kind == 'created' %}
+        <span>{{ _('User created: %(name)s (%(email)s)', name=one_time_credential.name, email=one_time_credential.email) }}</span>
+        {% else %}
+        <span>{{ _('Password reset: %(name)s (%(email)s)', name=one_time_credential.name, email=one_time_credential.email) }}</span>
+        {% endif %}
+      </div>
+      <p class="mb-0 small text-muted">{{ _('Give this temporary password to the person over a channel you trust. Keycloak asks them to choose a new password at their first sign-in.') }}
+        {% if one_time_credential.require_otp %}{{ _('They also have to set up a one-time password (OTP) app at that sign-in.') }}{% endif %}</p>
+      <div>
+        <button type="button" class="chip copy-id m" data-copy="{{ one_time_credential.password }}" title="{{ _('Copy the temporary password') }}" aria-label="{{ _('Copy the temporary password') }}">
+          <span class="text-muted">{{ _('Temporary password') }}</span>
+          <span class="text-body fw-semibold user-select-all" data-one-time-password>{{ one_time_credential.password }}</span>
+          {{ icon('copy', size=11, cls='text-muted') }}
+        </button>
+      </div>
+      <p class="mb-0 small fw-semibold text-danger d-flex align-items-center gap-1.5">{{ icon('triangle-alert', size=14) }} {{ _('This password is shown only once. It is not stored anywhere and will not be shown again.') }}</p>
+    </div>
+  </div>
+  {% endif %}
+
+  {% if deactivated_token_groups %}
+  {# Active API tokens whose creator is deactivated (api_token_service.active_tokens_of_deactivated_creators). Listing
+     revokes nothing; each button below is a POST the person presses. Admin and sec_admin both see this page. #}
+  <section class="card border rounded-3 shadow-none bg-surface" aria-labelledby="deactivatedTokensTitle" data-deactivated-creator-tokens>
+    <div class="card-body d-flex flex-column gap-3">
+      <div>
+        <h2 id="deactivatedTokensTitle" class="h6 fw-semibold text-body mb-1 d-flex align-items-center gap-2">{{ icon('triangle-alert', size=16, cls='text-danger') }}{{ _('API tokens created by deactivated users still work') }}</h2>
+        <p class="small text-muted mb-0">{{ _('Deactivating a person does not revoke the API tokens they created, so the pipelines that use them keep running. Nothing is revoked automatically: review each token and revoke it, or revoke every token of one person at once.') }}</p>
+      </div>
+      {% for owner, owner_tokens in deactivated_token_groups %}
+      <div class="border rounded-3 overflow-hidden" data-deactivated-creator="{{ owner.id }}">
+        <div class="d-flex justify-content-between align-items-center gap-2 flex-wrap px-3 py-2 bg-sunken">
+          <div>
+            <span class="fw-semibold text-body">{{ owner.name or owner.email }}</span>
+            <span class="text-muted small">{{ owner.email }}</span>
+          </div>
+          <form action="{{ url_for('config.revoke_deactivated_creator_tokens', uid=owner.id) }}" method="POST" class="d-inline" data-confirm-message="{{ _('Revoke all %(num)s active API tokens created by %(name)s? Pipelines using them fail immediately.', num=owner_tokens|length, name=owner.name or owner.email) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-sm btn-outline-danger d-inline-flex align-items-center gap-1" data-revoke-all>{{ icon('trash', size=12) }} {{ _('Revoke all (%(num)s)', num=owner_tokens|length) }}</button>
+          </form>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-sm align-middle mb-0">
+            <thead class="text-muted small">
+              <tr>
+                <th scope="col" class="ps-3">{{ _('Token Name') }}</th>
+                <th scope="col">{{ _('Projects') }}</th>
+                <th scope="col">{{ _('Created At') }}</th>
+                <th scope="col">{{ _('Last Used') }}</th>
+                <th scope="col" class="text-end pe-3">{{ _('Actions') }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for tok in owner_tokens %}
+              <tr data-deactivated-token="{{ tok.id }}">
+                <td class="ps-3 fw-semibold text-body">{{ tok.name }}</td>
+                <td>{{ scope_cell(token_scopes.get(tok.id, {}), tok.id) }}</td>
+                <td class="small text-muted">{{ tok.created_at|utc_to_ist|ldate('yMMMdHm') if tok.created_at else '-' }}</td>
+                <td class="small text-muted">{{ tok.last_used_at|utc_to_ist|ldate('yMMMdHm') if tok.last_used_at else _('Never') }}</td>
+                <td class="text-end pe-3">
+                  <form action="{{ url_for('config.revoke_api_token_route', token_id=tok.id) }}" method="POST" class="d-inline" data-confirm-message="{{ _("Are you sure you want to revoke token '%(name)s'? Pipelines using this token will fail immediately.", name=tok.name) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="next" value="{{ url_for('config.users') }}">
+                    <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-2 d-inline-flex align-items-center gap-1" style="font-size: 11px;">{{ icon('trash', size=12) }} {{ _('Revoke') }}</button>
+                  </form>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  <!-- Users Table Card -->
+  <div class="card border rounded-3 overflow-hidden shadow-none bg-surface">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="bg-sunken">
+          <tr style="font-size: 10.5px;">
+            {{ ui.sortable_th(_('User'), column_idx=0, extra_class='ps-3') }}
+            {{ ui.sortable_th(_('Role'), column_idx=1) }}
+            {{ ui.sortable_th(_('Last Login'), column_idx=2) }}
+            <th scope="col" class="text-end pe-3">{{ _('Actions') }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for user in users %}
+          <tr>
+            <td class="ps-3">
+              <div class="d-flex align-items-center gap-2.5">
+                <div class="rounded-circle d-flex align-items-center justify-content-center fw-semibold text-white shadow-sm flex-shrink-0" style="width: 32px; height: 32px; font-size: 11.5px; background: var(--accent);">
+                  {{ user.name[:2]|upper_locale if user.name else '??' }}
+                </div>
+                <div>
+                  <div class="fw-semibold text-body" style="font-size: 13px;"><a href="{{ url_for('profile.person_profile', user_id=user.id) }}" class="text-body text-decoration-none" data-user-profile-link>{{ user.name or user.email }}</a></div>
+                  <div class="text-muted small" style="font-size: 11px;">{{ user.email }}</div>
+                </div>
+              </div>
+            </td>
+            <td>
+              {% if user.role == 'admin' %}
+              <span class="chip text-primary d-inline-flex align-items-center gap-1">{{ icon('shield', size=12) }} {{ _('Admin') }}</span>
+              {% elif user.role == 'po' %}
+              <span class="chip text-warning d-inline-flex align-items-center gap-1">{{ icon('briefcase', size=12) }} {{ _('Product Owner') }}</span>
+              {% elif user.role == 'sec_admin' %}
+              <span class="chip text-danger d-inline-flex align-items-center gap-1">{{ icon('user-shield', size=12) }} {{ _('Sec Admin') }}</span>
+              {% elif user.role == 'manager' %}
+              <span class="chip text-info d-inline-flex align-items-center gap-1">{{ icon('eye', size=12) }} {{ _('Manager') }}</span>
+              {% elif user.role == 'deactivated' %}
+              <span class="chip text-danger d-inline-flex align-items-center gap-1">{{ icon('x', size=12) }} {{ _('Deactivated') }}</span>
+              {% else %}
+              <span class="chip text-muted d-inline-flex align-items-center gap-1">{{ icon('user', size=12) }} {{ _('User') }}</span>
+              {% endif %}
+            </td>
+            <td class="text-muted small" style="font-size: 12px;">
+              {{ user.last_login|utc_to_ist|ldate('yMMMdHm') if user.last_login else _('Never') }}
+            </td>
+            <td class="pe-3 text-end">
+              {% if current_user.role == 'admin' %}
+              {# A1: a role is chosen in a select and applied with its own button. Admin asks for a confirmation in the
+                 page; Deactivate is a separate danger action with its own confirmation. update_role is unchanged. #}
+              <div class="d-inline-flex justify-content-end align-items-center gap-1 flex-wrap">
+                <form action="{{ url_for('config.update_role', uid=user.id) }}" method="POST" class="d-inline-flex align-items-center gap-1" data-role-form data-user-label="{{ user.name or user.email }} ({{ user.email }})">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <select name="role" class="form-select form-select-sm" style="width: auto; height: 26px; font-size: 11.5px; padding-top: 0; padding-bottom: 0;" data-current-role="{{ user.role }}" aria-label="{{ _('Role for %(name)s', name=user.name or user.email) }}">
+                    {% if user.role == 'deactivated' %}<option value="deactivated" selected disabled>{{ _('Deactivated') }}</option>{% endif %}
+                    <option value="user" {% if user.role == 'user' %}selected{% endif %}>{{ _('User') }}</option>
+                    <option value="po" {% if user.role == 'po' %}selected{% endif %}>{{ _('Product Owner') }}</option>
+                    <option value="manager" {% if user.role == 'manager' %}selected{% endif %}>{{ _('Manager') }}</option>
+                    <option value="sec_admin" {% if user.role == 'sec_admin' %}selected{% endif %}>{{ _('Security Admin') }}</option>
+                    <option value="admin" {% if user.role == 'admin' %}selected{% endif %}>{{ _('Admin') }}</option>
+                  </select>
+                  <button type="submit" class="btn btn-sm btn-primary py-0 px-2" style="height: 26px; font-size: 11.5px;" data-role-apply disabled>{{ _('Apply') }}</button>
+                </form>
+                {% if user.role != 'deactivated' %}
+                <form action="{{ url_for('config.update_role', uid=user.id) }}" method="POST" class="d-inline" data-role-form data-user-label="{{ user.name or user.email }} ({{ user.email }})">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <input type="hidden" name="role" value="deactivated">
+                  <button type="submit" class="btn btn-sm btn-light border text-danger py-0 px-2" style="height: 26px; font-size: 11.5px;">{{ _('Deactivate') }}</button>
+                </form>
+                {% endif %}
+              </div>
+              <button type="button" class="btn btn-sm btn-light border py-0 px-2 d-inline-flex align-items-center gap-1 ms-1" style="height: 24px; font-size: 11px;"
+                      data-bs-toggle="modal" data-bs-target="#resetPasswordModal"
+                      data-reset-url="{{ url_for('config.reset_user_password', uid=user.id) }}"
+                      data-user-label="{{ user.name or user.email }} ({{ user.email }})">
+                {{ icon('key-round', size=12) }} {{ _('Reset password') }}
+              </button>
+              {% else %}
+              <span class="text-muted small fst-italic" style="font-size: 11px;">{{ _('Read Only') }}</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% else %}
+          <tr>
+            <td colspan="4" class="text-center py-5 text-muted small">
+              {{ ui.empty_state(icon='users', title=_('No Users Found'), message=_('No registered users in the system.')) }}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+{% if current_user.role == 'admin' %}
+{# KC-01: create a user in Keycloak and here. #}
+{% set create_footer %}
+<button type="button" class="btn btn-light border" data-bs-dismiss="modal">{{ _('Cancel') }}</button>
+<button type="submit" form="createUserForm" class="btn btn-primary d-inline-flex align-items-center gap-1.5">{{ icon('user-plus', size=14) }} {{ _('Create user') }}</button>
+{% endset %}
+{% call ui.modal('createUserModal', _('Add user'), footer=create_footer) %}
+<form id="createUserForm" action="{{ url_for('config.create_user') }}" method="POST" class="d-flex flex-column gap-3" autocomplete="off">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <p class="small text-muted mb-0">{{ _('The user is created in Keycloak with a temporary password, which you see once after saving. If Keycloak already has an account with this e-mail address, that account is linked instead and keeps its password.') }}</p>
+  <div>
+    <label for="createUserEmail" class="form-label small fw-semibold">{{ _('Email') }}</label>
+    <input type="email" class="form-control" id="createUserEmail" name="email" maxlength="255" required>
+  </div>
+  <div>
+    <label for="createUserName" class="form-label small fw-semibold">{{ _('Name') }}</label>
+    <input type="text" class="form-control" id="createUserName" name="name" maxlength="255" required>
+  </div>
+  <div>
+    <label for="createUserRole" class="form-label small fw-semibold">{{ _('Role') }}</label>
+    <select class="form-select" id="createUserRole" name="role" aria-describedby="createUserRoleHelp">
+      <option value="user" selected>{{ _('User') }}</option>
+      <option value="po">{{ _('Product Owner') }}</option>
+      <option value="manager">{{ _('Manager') }}</option>
+      <option value="sec_admin">{{ _('Security Admin') }}</option>
+      <option value="admin">{{ _('Admin') }}</option>
+    </select>
+    <ul class="form-text ps-3 mb-0" id="createUserRoleHelp">
+      <li>{{ _('User: sees the Projects they have been given access to.') }}</li>
+      <li>{{ _('Product Owner: sees the Projects they have been given access to and manages access on the ones they own.') }}</li>
+      <li>{{ _('Manager: reads every Project and changes nothing.') }}</li>
+      <li>{{ _('Security Admin: sees and changes every Project and manages security settings.') }}</li>
+      <li>{{ _('Admin: everything a Security Admin does, plus users and platform settings.') }}</li>
+    </ul>
+  </div>
+  <div class="form-check">
+    <input class="form-check-input" type="checkbox" id="createUserOtp" name="require_otp" value="1">
+    <label class="form-check-label small" for="createUserOtp">{{ _('OTP setup required') }}</label>
+    <div class="form-text">{{ _('The person has to set up a one-time password (OTP) app at their first sign-in.') }}</div>
+  </div>
+</form>
+{% endcall %}
+
+{# KC-01: one confirmation for every row; secops.js fills in the row's address and name. #}
+{% set reset_footer %}
+<button type="button" class="btn btn-light border" data-bs-dismiss="modal">{{ _('Cancel') }}</button>
+<button type="submit" form="resetPasswordForm" class="btn btn-danger d-inline-flex align-items-center gap-1.5">{{ icon('key-round', size=14) }} {{ _('Reset password') }}</button>
+{% endset %}
+{% call ui.modal('resetPasswordModal', _('Reset password'), footer=reset_footer) %}
+<form id="resetPasswordForm" action="" method="POST" class="d-flex flex-column gap-3" data-reset-password-form>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <p class="mb-0">{{ _('User') }}: <strong data-reset-user-label></strong></p>
+  <p class="small text-muted mb-0">{{ _('Their current password stops working at once. They get a temporary password, which you see once, and Keycloak asks them to choose a new one at their next sign-in.') }}</p>
+  <div class="form-check">
+    <input class="form-check-input" type="checkbox" id="resetPasswordOtp" name="require_otp" value="1">
+    <label class="form-check-label small" for="resetPasswordOtp">{{ _('OTP setup required') }}</label>
+    <div class="form-text">{{ _('The person has to set up a one-time password (OTP) app at their next sign-in.') }}</div>
+  </div>
+</form>
+{% endcall %}
+
+{# A1: the confirmations. A role form for Admin and every Deactivate form open one of these; nothing is sent until the
+   person presses the button in the modal. #}
+{% set admin_confirm_footer %}
+<button type="button" class="btn btn-light border" data-bs-dismiss="modal">{{ _('Cancel') }}</button>
+<button type="button" class="btn btn-primary" data-role-confirm>{{ _('Make admin') }}</button>
+{% endset %}
+{% call ui.modal('adminRoleConfirmModal', _('Make this person an admin?'), footer=admin_confirm_footer) %}
+<p class="mb-2">{{ _('User') }}: <strong data-confirm-user></strong></p>
+<p class="small text-muted mb-0">{{ _('An admin can change every setting, user and Project on the platform.') }}</p>
+{% endcall %}
+
+{% set deactivate_confirm_footer %}
+<button type="button" class="btn btn-light border" data-bs-dismiss="modal">{{ _('Cancel') }}</button>
+<button type="button" class="btn btn-danger" data-role-confirm>{{ _('Deactivate') }}</button>
+{% endset %}
+{% call ui.modal('deactivateConfirmModal', _('Deactivate this person?'), footer=deactivate_confirm_footer) %}
+<p class="mb-2">{{ _('User') }}: <strong data-confirm-user></strong></p>
+<p class="small text-muted mb-1">{{ _('A deactivated person can no longer use the dashboard. You can give them a role again at any time.') }}</p>
+<p class="small text-muted mb-0">{{ _('The API tokens they created are not revoked, so the pipelines that use them keep running. They are listed on this page afterwards for you to review.') }}</p>
+{% endcall %}
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if current_user.role == 'admin' %}
+<script>
+(function () {
+  const modals = {admin: 'adminRoleConfirmModal', deactivated: 'deactivateConfirmModal'};
+  let pendingForm = null;
+
+  document.querySelectorAll('select[data-current-role]').forEach(function (select) {
+    const apply = select.form.querySelector('[data-role-apply]');
+    select.addEventListener('change', function () {
+      apply.disabled = select.value === select.dataset.currentRole;
+    });
+  });
+
+  document.querySelectorAll('form[data-role-form]').forEach(function (form) {
+    form.addEventListener('submit', function (event) {
+      const field = form.elements.role;
+      const modalId = modals[field.value];
+      if (!modalId || !window.bootstrap) return;
+      event.preventDefault();
+      const modalEl = document.getElementById(modalId);
+      modalEl.querySelector('[data-confirm-user]').textContent = form.dataset.userLabel || '';
+      pendingForm = form;
+      window.bootstrap.Modal.getOrCreateInstance(modalEl).show();
+    });
+  });
+
+  Object.values(modals).forEach(function (id) {
+    const modalEl = document.getElementById(id);
+    if (!modalEl) return;
+    modalEl.querySelector('[data-role-confirm]').addEventListener('click', function () {
+      if (!pendingForm) return;
+      const form = pendingForm;
+      pendingForm = null;
+      form.submit();
+    });
+    modalEl.addEventListener('hidden.bs.modal', function () { pendingForm = null; });
+  });
+})();
+</script>
+{% endif %}
+{% endblock %}

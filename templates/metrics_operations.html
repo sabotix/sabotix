@@ -1,0 +1,457 @@
+{% extends "base.html" %}
+{% import 'partials/components.html' as ui %}
+{% from 'partials/icons.html' import icon %}
+
+{% block title %}{{ _('Operations') }} | {{ site_name }}{% endblock %}
+
+{# MCON-04 (internal plan): "is the machinery working,
+   are the queues building up?". Admin and security admin only (enforced in the
+   route). Queues are "now"; the window applies to scan runs and AI reviews. #}
+
+{% macro num(n) -%}{{ '{:,}'.format(n or 0) }}{%- endmacro %}
+{% macro pct(v) -%}{{ ('%.1f'|format(v)) ~ '%' if v is not none else '—' }}{%- endmacro %}
+{# `key` stays raw (tests and the data-* hook read it); `label` is the translated text. #}
+{% macro unavailable(key, label) -%}
+<div class="py-4 px-3 text-center small" data-unavailable="{{ key }}" style="color: var(--sev-high);">
+  {{ icon('circle-alert', size=13, cls='me-1') }}{{ _('%(what)s could not be loaded. This is not the same as "nothing to report" — check the application log.', what=label) }}
+</div>
+{%- endmacro %}
+
+{% macro cov_cell(cs) -%}
+{% if not cs or cs.status == 'not_applicable' %}<span class="text-muted" title="{{ _('Not expected for this target') }}">—</span>
+{% elif cs.status == 'current' %}{{ ui.chip(_('Current'), dot='var(--ok)') }}
+{% elif cs.status == 'stale' %}<span title="{{ _('Last verified scan %(date)s', date=cs.last_success_at.strftime('%Y-%m-%d')) if cs.last_success_at else _('Last verified scan') }}">{{ ui.chip(_('Stale'), dot='var(--sev-medium)') }}</span>
+{% elif cs.status == 'partial' %}<span title="{{ _('Some environments missing or stale') }}">{{ ui.chip(_('Partial'), dot='var(--sev-medium)') }}</span>
+{% elif cs.status == 'unverified' %}<span title="{{ _('Only legacy imports, never verified as a clean scan') }}">{{ ui.chip(_('Unverified'), dot='var(--ink-4)') }}</span>
+{% elif cs.status == 'failed' %}<span title="{{ _('Latest run: %(status)s', status=cs.last_attempt_status) }}">{{ ui.chip(_('Failed'), dot='var(--sev-critical)') }}</span>
+{% else %}{{ ui.chip(_('Missing'), dot='var(--sev-critical)') }}{% endif %}
+{% if cs and cs.left_out %}<span class="d-block mt-1" title="{{ cs.left_out|left_out_title }}" data-left-out-chip>{{ ui.chip(_('Left out'), icon_name='sliders-horizontal') }}</span>{% endif %}
+{% if cs and cs.latest_failed and cs.status in ('current', 'stale', 'unverified', 'partial') %}<span class="d-block s mt-1" style="color: var(--sev-critical); font-size: 10.5px;">{{ _('last run failed') }}</span>{% endif %}
+{%- endmacro %}
+
+{% block content %}
+{% set link_project = {'product_id': selected_product_id} if selected_product_id else ({'product_type': selected_type} if selected_type else {}) %}
+<div class="d-flex flex-column gap-3 mb-4">
+
+  <div class="d-flex justify-content-between align-items-end gap-3 flex-wrap">
+    <div>
+      <h1 class="mb-1 text-body" style="font-size: 24px; font-weight: 700; letter-spacing: -0.025em;">{{ _('Operations') }}</h1>
+      <p class="text-muted mb-0 small">{{ _('Is the machinery working, and are the queues building up? Queues are as of now; scan runs and AI reviews cover the last %(days)s days.', days=days) }}</p>
+    </div>
+  </div>
+
+  {% set show_days = True %}
+  {% set show_severity = False %}
+  {% include 'partials/metrics_filters.html' %}
+
+  <section aria-labelledby="queuesHeading" class="d-flex flex-column gap-2">
+    <h2 id="queuesHeading" class="visually-hidden">{{ _('Queues right now') }}</h2>
+    <div class="kpi-strip-responsive">
+      {{ ui.kpi_strip([
+        {'label': _('Awaiting triage'), 'value': num(queues.triage.count),
+         'trend': _('avg %(avg)s d · oldest %(oldest)s d', avg=queues.triage.avg_age, oldest=queues.triage.oldest_age) if queues.triage.count else _('none waiting')},
+        {'label': _('Risk acceptances awaiting approval'), 'value': num(queues.pending_ra.count),
+         'value_color': 'var(--sev-high)' if queues.pending_ra.count else None,
+         'trend': _('oldest %(oldest)s d', oldest=queues.pending_ra.oldest_age) if queues.pending_ra.count else _('none waiting')},
+        {'label': _('Open review cases'), 'value': num(queues.review_cases.total),
+         'value_color': 'var(--sev-critical)' if queues.review_cases.overdue else None,
+         'trend': _('%(num)s overdue', num=num(queues.review_cases.overdue)) if queues.review_cases.total else _('none open')},
+      ]) }}
+    </div>
+    <div class="d-flex flex-wrap gap-3 s" style="font-size: 12px;">
+      <a href="{{ url_for('dashboard.all_findings', verified='false', **link_project) }}" class="text-decoration-none" data-queue-link="triage">{{ _('Triage these findings') }} {{ icon('arrow-right', size=11) }}</a>
+      <a href="{{ url_for('projects.risk_acceptances_list', status='pending', **link_project) }}" class="text-decoration-none" data-queue-link="ra">{{ _('Approval queue') }} {{ icon('arrow-right', size=11) }}</a>
+      <a href="{{ url_for('dashboard.review_queue') }}" class="text-decoration-none" data-queue-link="review">{% if selected_product_id or selected_type %}{{ _('Review queue (all projects)') }}{% else %}{{ _('Review queue') }}{% endif %} {{ icon('arrow-right', size=11) }}</a>
+    </div>
+  </section>
+
+  <div class="row g-3">
+    {# Run health and ingestion quality were two cards on the Tools tab, over
+       the same rows. One table; `unverified` (legacy imports) is never a success. #}
+    <section class="col-12 col-xl-7" aria-labelledby="scannersHeading">
+      <div class="card border rounded-3 h-100 overflow-hidden shadow-none bg-surface">
+        <div class="card-header bg-transparent d-flex align-items-center justify-content-between gap-2 flex-wrap px-3 py-2 border-bottom">
+          <h2 id="scannersHeading" class="mb-0 text-body" style="font-size: 13.5px; font-weight: 600;">{{ icon('activity', size=14, cls='text-primary me-1') }}{{ _('Scan runs by scanner') }} <span class="text-muted fw-normal">{{ _('· most failures first') }}</span></h2>
+          <span class="chip" style="font-size: 11px;">{{ _('Last %(days)s days', days=days) }}</span>
+        </div>
+        {% if execution_health is not none %}
+        <div class="px-3 py-2 border-bottom bg-subtle d-flex flex-wrap gap-3 align-items-center justify-content-between s" style="font-size: 12px;" data-execution-health="strip">
+          <div class="d-flex align-items-center gap-2 flex-wrap">
+            <span class="fw-semibold text-body">{{ _('Runner execution:') }}</span>
+            <span class="chip" data-execution-rate="{{ execution_health.display_rate }}" title="{{ _('Completed runner jobs: %(ratio)s', ratio=execution_health.display_ratio) }}">
+              {{ _('%(rate)s (%(ratio)s succeeded)', rate=execution_health.display_rate, ratio=execution_health.display_ratio) }}
+            </span>
+            <span class="text-muted">
+              {{ _('%(num)s succeeded', num=num(execution_health.succeeded)) }}
+              {% if execution_health.failed %} · <span style="color: var(--sev-critical);">{{ _('%(num)s failed', num=num(execution_health.failed)) }}</span>{% endif %}
+              {% if execution_health.timed_out %} · <span style="color: var(--sev-high);">{{ _('%(num)s timed out', num=num(execution_health.timed_out)) }}</span>{% endif %}
+              {% if execution_health.cancelled %} · <span>{{ _('%(num)s cancelled', num=num(execution_health.cancelled)) }}</span>{% endif %}
+              {% if execution_health.active %} · <span class="text-primary">{{ _('%(num)s in progress', num=num(execution_health.active)) }}</span>{% endif %}
+            </span>
+          </div>
+          <span class="text-muted" style="font-size: 11px;" title="{{ _('External CI pipelines lack runner execution telemetry') }}">{{ _('Managed runner jobs') }}</span>
+        </div>
+        {% else %}
+        <div class="px-3 py-2 border-bottom bg-subtle d-flex align-items-center justify-content-between s text-muted" style="font-size: 12px;" data-unavailable="runner-execution">
+          <span class="d-flex align-items-center gap-1">
+            {{ icon('alert-circle', size=14, cls='text-warning me-1') }}
+            {{ _('Runner execution telemetry unavailable.') }}
+          </span>
+          <span class="chip" style="font-size: 10.5px;">{{ _('Unavailable') }}</span>
+        </div>
+        {% endif %}
+        {% if health is none %}
+        {{ unavailable('scan run data', _('Scan run data')) }}
+        {% elif not scanners %}
+        <div class="py-4 text-center text-muted small">{{ _('No scan imports in the last %(days)s days.', days=days) }}</div>
+        {% else %}
+        {% set show_other = scanners|selectattr('other')|list|length > 0 %}
+        <div class="table-responsive">
+          <table id="scannerTable" class="table table-hover align-middle mb-0" style="font-size: 12.5px;">
+            <thead class="bg-sunken">
+              <tr style="font-size: 10.5px;">
+                {{ ui.sortable_th(_('Scanner'), column_idx=0, extra_class='ps-3') }}
+                {{ ui.sortable_th(_('Runs'), column_idx=1, is_number=True, extra_class='text-end') }}
+                {{ ui.sortable_th(_('Succeeded'), column_idx=2, is_number=True, extra_class='text-end') }}
+                {{ ui.sortable_th(_('Unverified'), column_idx=3, is_number=True, extra_class='text-end') }}
+                {{ ui.sortable_th(_('Failed'), column_idx=4, is_number=True, extra_class='text-end') }}
+                {% if show_other %}{{ ui.sortable_th(_('Other'), column_idx=5, is_number=True, extra_class='text-end') }}{% endif %}
+                {{ ui.sortable_th(_('Success'), column_idx=6 if show_other else 5, is_number=True, extra_class='text-end') }}
+                {{ ui.sortable_th(_('Last run'), column_idx=7 if show_other else 6, extra_class='text-end pe-3') }}
+              </tr>
+            </thead>
+            <tbody>
+              {% for t in scanners %}
+              <tr data-scanner="{{ t.tool }}">
+                <td class="ps-3 fw-semibold text-body" data-sort="{{ t.tool|lower }}">{{ t.tool }}
+                  {% if parser_checks.get(t.tool) %}{# PARSE-06 #}<a href="{{ url_for('config.list_parsers') }}#parser-health" class="chip ms-1 text-decoration-none fw-normal" style="font-size: 10.5px; color: var(--sev-high);" data-parser-check="{{ t.tool }}" title="{{ parser_checks[t.tool].reasons|selectattr('level', 'equalto', 'check')|map('parser_reason')|join(' ') }}">{{ _('Parser check') }}</a>{% endif %}
+                </td>
+                <td class="text-end m" data-sort="{{ t.runs }}">{{ num(t.runs) }}</td>
+                <td class="text-end m" data-sort="{{ t.successful }}">{{ num(t.successful) }}</td>
+                <td class="text-end m text-muted" data-sort="{{ t.unverified }}">{{ num(t.unverified) }}</td>
+                <td class="text-end m {% if t.failed %}fw-semibold{% endif %}" data-sort="{{ t.failed }}" {% if t.failed %}style="color: var(--sev-critical);"{% endif %}>{{ num(t.failed) }}</td>
+                {% if show_other %}<td class="text-end m text-muted" data-sort="{{ t.other }}">{{ num(t.other) }}</td>{% endif %}
+                <td class="text-end m" data-sort="{{ t.success_rate if t.success_rate is not none else -1 }}">{{ pct(t.success_rate) }}</td>
+                <td class="text-end m text-muted text-nowrap pe-3" data-sort="{{ t.last_run_at.isoformat() if t.last_run_at else '' }}">{{ t.last_run_at|ldate('MMMdHm') if t.last_run_at else '—' }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+            {% if scanners|length > 1 %}
+            <tfoot class="bg-sunken fw-semibold" style="font-size: 12.5px;">
+              <tr>
+                <td class="ps-3 text-body">{{ _('Total') }}</td>
+                <td class="text-end m">{{ num(health.total_runs) }}</td>
+                <td class="text-end m">{{ num(health.successful_runs) }}</td>
+                <td class="text-end m text-muted">{{ num(health.unverified_runs) }}</td>
+                <td class="text-end m">{{ num(health.failed_runs) }}</td>
+                {% if show_other %}<td class="text-end m text-muted">{{ num(scanners|sum(attribute='other')) }}</td>{% endif %}
+                <td class="text-end m">{{ pct(health.success_rate) }}</td>
+                <td class="pe-3"></td>
+              </tr>
+            </tfoot>
+            {% endif %}
+          </table>
+        </div>
+        <p class="s text-muted mb-0 px-3 py-2" style="font-size: 11.5px;">{{ _('Succeeded is a verified report import. Unverified is a legacy import whose completeness was never checked; failed is incomplete or an unreadable file. Runner crashes, image-pull errors and timeouts before report delivery are captured in Runner execution above.') }}</p>
+        {% endif %}
+      </div>
+    </section>
+
+    {# The old card labelled the confirmed share "Human agreement". It is the
+       model's own verdict mix; agreement is what people marked afterwards. #}
+    <section class="col-12 col-xl-5" aria-labelledby="aiHeading">
+      <div class="card border rounded-3 h-100 shadow-none bg-surface">
+        <div class="card-header bg-transparent d-flex align-items-center justify-content-between gap-2 px-3 py-2 border-bottom">
+          <h2 id="aiHeading" class="mb-0 text-body" style="font-size: 13.5px; font-weight: 600;">{{ icon('bot', size=14, cls='text-primary me-1') }}{{ _('AI review') }}</h2>
+          <span class="chip" style="font-size: 11px;">{{ _('Last %(days)s days', days=days) }}</span>
+        </div>
+        <div class="card-body p-3" style="font-size: 12.5px;">
+          {% if ai_cards_off %}
+          <p class="small text-muted mb-0 py-3 d-flex align-items-start gap-1.5" data-ai-cards-off>
+            {{ icon('info', size=13, cls='flex-shrink-0 mt-0.5') }}
+            <span>{{ _('AI review is off on this installation, so there is nothing to report here.') }}{% if ai_settings_url %} <a href="{{ ai_settings_url }}" class="text-decoration-none">{{ _('Settings › AI review') }}</a>{% endif %}</span>
+          </p>
+          {% elif ai.error %}
+          {{ unavailable('AI review data', _('AI review data')) }}
+          {% elif ai.total %}
+          <div class="d-flex gap-4 flex-wrap mb-3">
+            <div><div class="u text-muted" style="font-size: 10px;">{{ _('Reviews') }}</div><div class="m fw-bold" style="font-size: 22px;" data-ai="total">{{ num(ai.total) }}</div></div>
+            <div><div class="u text-muted" style="font-size: 10px;">{{ _('Confirmed') }}</div><div class="m fw-bold" style="font-size: 22px;">{{ num(ai.agree) }}</div></div>
+            <div><div class="u text-muted" style="font-size: 10px;">{{ _('Flagged') }}</div><div class="m fw-bold" style="font-size: 22px;">{{ num(ai.flagged) }}</div></div>
+            <div><div class="u text-muted" style="font-size: 10px;">{{ _('Reverted') }}</div><div class="m fw-bold" style="font-size: 22px;">{{ num(ai.reverted) }}</div></div>
+          </div>
+          <table class="table table-sm mb-2 align-middle">
+            <thead><tr class="u text-muted" style="font-size: 10px;"><th scope="col">{{ _('Checked by a person') }}</th><th scope="col" class="text-end">{{ _('Checked') }}</th><th scope="col" class="text-end">{{ _('Correct') }}</th></tr></thead>
+            <tbody>
+              <tr><td>{{ _('All verdicts (human)') }}</td><td class="text-end m">{{ num(ai.assessed_count) }}</td><td class="text-end m" data-ai="precision">{{ pct(ai.precision_overall) if ai.assessed_count and ai.precision_overall is not none else '—' }}</td></tr>
+              <tr><td>{{ _('Automatic false positives') }}</td><td class="text-end m">{{ num(ai.auto_fp_assessed_count) }}</td>
+                <td class="text-end m">{% if ai.auto_fp_assessed_count and ai.auto_fp_precision is not none %}{{ pct(ai.auto_fp_precision) }} <span class="text-muted" title="{{ _('95%% lower bound (Wilson)') }}">≥ {{ pct(ai.auto_fp_precision_lower_bound) }}</span>{% else %}—{% endif %}</td></tr>
+              {% if ai.inferred_fp_count %}
+              <tr><td>{{ _('Inferred FP signal (unreviewed)') }}</td><td class="text-end m">{{ num(ai.inferred_fp_count) }}</td><td class="text-end m text-muted">{{ _('unverified') }}</td></tr>
+              {% endif %}
+            </tbody>
+          </table>
+          <p class="s text-muted mb-0">{% if ai.unassessed_last_7d_count %}{{ _('%(num)s reviews from the last 7 days are not checked yet.', num=num(ai.unassessed_last_7d_count)) }} {% endif %}{{ _('Correct reflects explicit human verification only; unreviewed findings marked FP are reported separately as inferred signals.') }}</p>
+          {% else %}
+          <div class="py-4 text-center text-muted small">{{ _('No AI reviews in the last %(days)s days.', days=days) }}</div>
+          {% endif %}
+        </div>
+      </div>
+    </section>
+  </div>
+
+  {# SCANS-10: import/preflight calls the API refused (n_upload_rejection). Every
+     value here was sent by a client, some without a valid token: autoescaped,
+     never |safe. #}
+  <section class="card border rounded-3 overflow-hidden shadow-none bg-surface" aria-labelledby="rejectionsHeading" data-section="upload-rejections">
+    <div class="card-header bg-transparent d-flex align-items-center justify-content-between gap-2 flex-wrap px-3 py-2 border-bottom">
+      <h2 id="rejectionsHeading" class="mb-0 text-body" style="font-size: 13.5px; font-weight: 600;">
+        {{ icon('upload', size=14, cls='text-primary me-1') }}{{ _('Rejected uploads') }}
+        {% if rejections is not none %}<span class="text-muted fw-normal" data-rejection-total="{{ rejections.total }}">· {{ ngettext('%(num)s refused call', '%(num)s refused calls', rejections.total, num=num(rejections.total)) }}</span>{% endif %}
+      </h2>
+      <span class="d-inline-flex align-items-center gap-2">
+        {# CIH-01: the same refusals per project and scanner, with the last accepted upload. #}
+        <a href="{{ url_for('ci_upload_health.uploads') }}" class="small text-decoration-none" data-upload-health-link>{{ _('Project and scanner view') }}</a>
+        <span class="chip" style="font-size: 11px;">{{ _('Last %(days)s days', days=days) }}</span>
+      </span>
+    </div>
+    {% if rejections is none %}
+    {{ unavailable('rejected uploads', _('Rejected uploads')) }}
+    {% elif not rejections.total %}
+    <div class="py-4 text-center text-muted small" data-rejections="none">{{ _('No import or preflight call was refused in the last %(days)s days.', days=days) }}</div>
+    {% else %}
+    <div class="row g-0">
+      <div class="col-12 col-xl-7 border-end">
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0" style="font-size: 12.5px;" data-rejections="by-project">
+            <thead class="bg-sunken">
+              <tr style="font-size: 10.5px;">
+                <th scope="col" class="ps-3">{{ _('Project') }}</th>
+                <th scope="col" class="text-end">{{ _('Refused') }}</th>
+                <th scope="col" class="text-end">{{ _('Streams') }}</th>
+                <th scope="col">{{ _('Latest') }}</th>
+                <th scope="col" class="text-end pe-3">{{ _('Last seen') }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for r in rejections.by_project %}
+              <tr data-rejection-project="{{ r.project_id }}">
+                <td class="ps-3"><a href="{{ url_for('projects.project_page', project_id=r.project_id) }}" class="text-body fw-semibold text-decoration-none hover-primary">{{ r.project_name }}</a></td>
+                <td class="text-end m fw-semibold" style="color: var(--sev-critical);">{{ num(r.count) }}</td>
+                <td class="text-end m text-muted">{{ num(r.streams) }}</td>
+                <td class="m" title="{{ r.last_detail or '' }}">{{ r.last }}</td>
+                <td class="text-end m text-muted text-nowrap pe-3">{{ r.last_at|ldate('MMMdHm') }}</td>
+              </tr>
+              {% else %}
+              <tr><td colspan="5" class="ps-3 text-muted">{{ _('None for a known project.') }}</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% if rejections.unresolved %}
+        <div class="px-3 pt-3 pb-1 u text-muted" style="font-size: 10px;">{{ _('Project could not be resolved') }}</div>
+        <div class="table-responsive">
+          <table class="table table-sm align-middle mb-0" style="font-size: 12px;" data-rejections="unresolved">
+            <thead class="bg-sunken">
+              <tr style="font-size: 10.5px;">
+                <th scope="col" class="ps-3">{{ _('Product sent') }}</th>
+                <th scope="col">{{ _('Project sent') }}</th>
+                <th scope="col" class="text-end">{{ _('Refused') }}</th>
+                <th scope="col">{{ _('Latest') }}</th>
+                <th scope="col" class="text-end pe-3">{{ _('Last seen') }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for r in rejections.unresolved[:20] %}
+              <tr data-rejection-unresolved>
+                <td class="ps-3">{% if r.product_name %}{{ r.product_name }}{% else %}<span class="text-muted">{{ _('(empty)') }}</span>{% endif %}</td>
+                <td>{% if r.project_name %}{{ r.project_name }}{% else %}<span class="text-muted">{{ _('(empty)') }}</span>{% endif %}</td>
+                <td class="text-end m">{{ num(r.count) }}</td>
+                <td class="m" title="{{ r.last_detail or '' }}">{{ r.last }}</td>
+                <td class="text-end m text-muted text-nowrap pe-3">{{ r.last_at|ldate('MMMdHm') }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% endif %}
+      </div>
+      <div class="col-12 col-xl-5">
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0" style="font-size: 12.5px;" data-rejections="by-token">
+            <thead class="bg-sunken">
+              <tr style="font-size: 10.5px;">
+                <th scope="col" class="ps-3">{{ _('Token') }}</th>
+                <th scope="col" class="text-end">{{ _('Refused') }}</th>
+                <th scope="col">{{ _('Most frequent') }}</th>
+                <th scope="col" class="text-end pe-3">{{ _('Last seen') }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for t in rejections.by_token %}
+              <tr data-rejection-token="{{ t.token_id if t.token_id is not none else (t.prefix or 'none') }}">
+                <td class="ps-3">
+                  {% if t.name %}<a href="{{ url_for('config.api_tokens') }}" class="text-body fw-semibold text-decoration-none hover-primary">{{ t.name }}</a>{% if t.prefix and t.prefix != 'legacy' %} <span class="m text-muted" style="font-size: 11px;">{{ t.prefix }}…</span>{% endif %}
+                  {% else %}<span class="text-muted">{{ _('No valid token') }}</span>{% endif %}
+                </td>
+                <td class="text-end m fw-semibold">{{ num(t.count) }}</td>
+                <td class="m">{{ t.top }}</td>
+                <td class="text-end m text-muted text-nowrap pe-3">{{ t.last_at|ldate('MMMdHm') }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    <p class="s text-muted mb-0 px-3 py-2 border-top" style="font-size: 11.5px;">{{ _('Calls to the v2 and v3 import and preflight endpoints that got an error answer, counted per hour. An upload that was accepted but could not be read is a failed run under Scan runs, not here. Without a valid token the sent names are kept as sent and cannot be trusted.') }}</p>
+    {% endif %}
+  </section>
+
+  {# SCANS-10: regular streams that missed their own rhythm. Computed, not stored;
+     stream names were sent by CI, autoescaped. #}
+  <section class="card border rounded-3 overflow-hidden shadow-none bg-surface" aria-labelledby="lateHeading" data-section="late-streams">
+    <div class="card-header bg-transparent d-flex align-items-center justify-content-between gap-2 flex-wrap px-3 py-2 border-bottom">
+      <h2 id="lateHeading" class="mb-0 text-body" style="font-size: 13.5px; font-weight: 600;">
+        {{ icon('clock', size=14, cls='text-primary me-1') }}{{ _('Late streams') }}
+        {% if late %}<span class="text-muted fw-normal" data-late-count="{{ late|length }}">· {{ num(late|length) }}</span>{% endif %}
+      </h2>
+      <span class="chip" style="font-size: 11px;" title="STREAM_LATE_K · STREAM_LATE_FLOOR_HOURS · STREAM_LATE_HISTORY_RUNS" lang="en">{{ _('Late after %(k)s× the usual interval, at least %(hours)s h', k='%g'|format(late_params.k), hours='%g'|format(late_params.floor_hours)) }}</span>
+    </div>
+    {% if not late_params.enabled %}
+    <div class="py-4 text-center text-muted small" data-late="off">{{ _('Late stream detection is turned off (STREAM_LATE_ENABLED).') }}</div>
+    {% elif late is none %}
+    {{ unavailable('late streams', _('Late streams')) }}
+    {% elif not late %}
+    <div class="py-4 text-center text-muted small" data-late="none">{{ _('Every regular scan stream imported on its usual rhythm.') }}</div>
+    {% else %}
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0" style="font-size: 12.5px;" data-late="list">
+        <thead class="bg-sunken">
+          <tr style="font-size: 10.5px;">
+            <th scope="col" class="ps-3">{{ _('Project') }}</th>
+            <th scope="col">{{ _('Environment') }}</th>
+            <th scope="col">{{ _('Stream') }}</th>
+            <th scope="col" class="text-end">{{ _('Usually every') }}</th>
+            <th scope="col" class="text-end">{{ _('Last run') }}</th>
+            <th scope="col" class="text-end pe-3">{{ _('Intervals missed') }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for s in late %}
+          <tr data-late-stream="{{ s.key }}">
+            <td class="ps-3">{% if s.project_id %}<a href="{{ url_for('projects.project_page', project_id=s.project_id) }}" class="text-body fw-semibold text-decoration-none hover-primary">{{ s.project_name }}</a>{% else %}—{% endif %}</td>
+            <td>{{ s.environment_name or '—' }}</td>
+            <td>
+              <span class="m">{{ s.label|stream_label }}</span> <span class="text-muted" style="font-size: 11px;">{{ s.tool_name or '' }}</span>
+              {% if s.probably_renamed %}<span class="d-block text-muted" style="font-size: 11px;" data-probably-renamed>{{ _('Probably renamed: another stream of this scanner imported since.') }}</span>{% endif %}
+            </td>
+            <td class="text-end m text-nowrap">{% if s.median_hours < 48 %}{{ _('%(n)s h', n='%.0f'|format(s.median_hours)) }}{% else %}{{ _('%(n)s d', n='%.1f'|format(s.median_hours / 24)) }}{% endif %}</td>
+            <td class="text-end m text-muted text-nowrap">{{ s.last_run|ldate('MMMdHm') }}</td>
+            <td class="text-end m fw-semibold pe-3" style="color: var(--sev-high);">{{ '%.1f'|format(s.cadences) if s.cadences else '—' }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p class="s text-muted mb-0 px-3 py-2 border-top" style="font-size: 11.5px;">{{ _('Only streams with a regular rhythm are judged: event-driven ones (tag releases, pushes) never show here. After 30 days without an import a stream leaves this list for the orphan sweep and coverage.') }}</p>
+    {% endif %}
+  </section>
+
+  {# Pending approvals are in the queue strip above; this card is what happens
+     to acceptances after approval. #}
+  <section class="card border rounded-3 shadow-none bg-surface" aria-labelledby="govHeading">
+    <div class="card-header bg-transparent d-flex align-items-center justify-content-between gap-2 px-3 py-2 border-bottom">
+      <h2 id="govHeading" class="mb-0 text-body" style="font-size: 13.5px; font-weight: 600;">{{ icon('shield-check', size=14, cls='text-primary me-1') }}{{ _('Risk acceptances') }}</h2>
+      <a href="{{ url_for('projects.risk_acceptances_list', status='approved', **link_project) }}" class="chip" style="font-size: 11px;">{{ _('All approved') }} {{ icon('arrow-right', size=10) }}</a>
+    </div>
+    <div class="card-body p-3" style="font-size: 12.5px;">
+      <div class="row g-3">
+        <div class="col-6 col-md-3" data-gov="expiring">
+          <div class="u text-muted" style="font-size: 10px;">{{ _('Expire within 30 days') }}</div>
+          <div class="m fw-bold" style="font-size: 22px; {% if governance.expiring_containers %}color: var(--sev-high);{% endif %}">{{ num(governance.expiring_containers) }}</div>
+          <div class="s text-muted">{{ ngettext('%(num)s finding', '%(num)s findings', governance.expiring_findings or 0, num=num(governance.expiring_findings)) }}</div>
+        </div>
+        <div class="col-6 col-md-3" data-gov="expired">
+          <div class="u text-muted" style="font-size: 10px;">{{ _('Expired') }}</div>
+          <div class="m fw-bold" style="font-size: 22px;">{{ num(governance.expired_containers) }}</div>
+          <div class="s text-muted">{{ ngettext('%(num)s finding to reopen', '%(num)s findings to reopen', governance.expired_findings or 0, num=num(governance.expired_findings)) }}</div>
+        </div>
+        <div class="col-6 col-md-3" data-gov="recheck">
+          <div class="u text-muted" style="font-size: 10px;">{{ _('Awaiting-fix rechecks due') }}</div>
+          <div class="m fw-bold" style="font-size: 22px;">{{ num(governance.no_fix_recheck_due) }}</div>
+          <div class="s text-muted">{{ _('upstream registry check') }}</div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="u text-muted mb-1" style="font-size: 10px;">{{ _('By origin (bundles · findings)') }}</div>
+          {% for key, label, ic in [('human', _('Manual'), 'user'), ('auto_rule', _('Auto rule'), 'zap'), ('no_fix', _('Awaiting fix'), 'clock')] %}
+          {% set o = governance.origin[key] %}
+          <div class="d-flex justify-content-between gap-2" data-origin="{{ key }}"><span>{{ icon(ic, size=11, cls='text-muted me-1') }}{{ label }}</span><span class="m">{{ num(o.containers) }} · {{ num(o.findings) }}</span></div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </section>
+
+  {# The matrix is the gap list's source, so the gaps are a view of it rather
+     than a second card computed separately (MCON-04). #}
+  <section class="card border rounded-3 overflow-hidden shadow-none bg-surface" aria-labelledby="coverageHeading">
+    <div class="card-header bg-transparent d-flex align-items-center justify-content-between gap-2 flex-wrap px-3 py-2 border-bottom">
+      <h2 id="coverageHeading" class="mb-0 text-body" style="font-size: 13.5px; font-weight: 600;">
+        {{ icon('target', size=14, cls='text-primary me-1') }}{{ _('Scan coverage') }}
+        {% if coverage is not none %}
+        <span class="text-muted fw-normal" data-gap-count="{{ gap_count }}">
+          · {% if selected_product_id %}{{ _('%(gaps)s of %(total)s environments with gaps', gaps=num(gap_count), total=num(coverage|length)) }}{% else %}{{ _('%(gaps)s of %(total)s projects with gaps', gaps=num(gap_count), total=num(coverage|length)) }}{% endif %}
+          {% if coverage_summary and coverage_summary.display_ratio != '—' %}
+          <span class="ms-1 chip" data-coverage-ratio="{{ coverage_summary.display_ratio }}" title="{{ _('Fresh verified coverage (expected categories: %(categories)s)', categories=coverage_summary.expected_categories|join(', ')) }}">
+            {{ coverage_summary.display_percent }} ({{ coverage_summary.display_ratio }})
+          </span>
+          {% endif %}
+        </span>
+        {% endif %}
+      </h2>
+      <div class="d-flex align-items-center gap-2 flex-wrap">
+        {% if coverage and gap_count %}
+        {% set base_args = request.args.to_dict() %}
+        {{ ui.segmented([
+          {'label': _('Gaps'), 'value': 'gaps', 'count': gap_count, 'href': url_for('dashboard.metrics_operations', **dict(base_args, coverage='gaps'))},
+          {'label': _('All'), 'value': 'all', 'count': coverage|length, 'href': url_for('dashboard.metrics_operations', **dict(base_args, coverage='all'))},
+        ], active_val=coverage_view) }}
+        {% endif %}
+        <span class="chip" style="font-size: 11px;" title="COVERAGE_FRESHNESS_DAYS" lang="en">{{ _('Fresh ≤ %(days)s d', days=freshness_days) }}</span>
+        <a href="{{ url_for('config.scan_coverage') }}" class="chip" style="font-size: 11px;">{{ _('Coverage settings') }} {{ icon('external-link', size=10) }}</a>
+      </div>
+    </div>
+    {% if coverage is none %}
+    {{ unavailable('coverage data', _('Coverage data')) }}
+    {% elif not coverage %}
+    <div class="py-4 text-center text-muted small">{{ _('No projects in this scope.') }}</div>
+    {% else %}
+    <div class="table-responsive">
+      <table id="coverageTable" class="table table-hover align-middle mb-0" style="font-size: 12.5px;">
+        <thead class="bg-sunken">
+          <tr style="font-size: 10.5px;">
+            <th scope="col" class="ps-3">{{ _('Environment') if selected_product_id else _('Project') }}</th>
+            {% for cat in coverage_categories %}<th scope="col" class="text-center">{{ _('Secrets') if cat == 'Secrets' else cat }}</th>{% endfor %}
+            <th scope="col" class="pe-3">{{ _('Scanners') }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in coverage if coverage_view == 'all' or item.gaps %}
+          <tr data-coverage-row="{{ item.id }}" {% if item.gaps %}data-gaps="{{ item.gaps|join(',') }}"{% endif %}>
+            <td class="ps-3">
+              <a href="{{ url_for('projects.project_page', project_id=item.project_id) }}" class="text-body fw-semibold text-decoration-none hover-primary">{{ item.environment_name if selected_product_id and item.environment_name else item.name }}</a>
+            </td>
+            {% for cat in coverage_categories %}<td class="text-center">{{ cov_cell(item.category_status.get(cat)) }}</td>{% endfor %}
+            <td class="pe-3 text-muted" style="font-size: 11.5px;">{{ item.tools|join(', ') if item.tools else '—' }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p class="s text-muted mb-0 px-3 py-2" style="font-size: 11.5px;">{{ _('A gap is %(categories)s without a fresh verified scan: missing, stale (> %(days)s d), unverified (legacy only), failed, and partial environments all count as gaps. Other categories are shown for context.', categories=critical_categories|join(_(' or ')), days=freshness_days) }}</p>
+    {% endif %}
+  </section>
+
+</div>
+{% endblock %}

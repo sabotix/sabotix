@@ -1,0 +1,260 @@
+{#- The rule form's fields (plan 3.1, 3.7), shared by Integrations › Issue rules and the Project Settings window (K61 a).
+    Every field belongs to the form `ruleForm` through the `form` attribute, as the issue tracker target does in the
+    Project Settings window (INTG-05 part A), so Save Changes of that window never carries it. Checkbox groups are chip
+    toggles, not a native select multiple; the scanner list is filterable (initIssueRulesForm in static/js/secops.js).
+    `ctx` is a dict: form_values, errors, severity_items, risk_items, category_items, scanner_names, env_items, project_mode,
+    project_name, scope (editing: (type, name)), staff, project_options and product_options (ScopeOptions of
+    options_for(user, 'manage'), staff's new-rule form only), editing, mode. -#}
+{% from 'partials/icons.html' import icon %}
+{% import 'partials/components.html' as ui %}
+{% import 'issue_rules/_macros.html' as m %}
+
+{% macro field_error(errors, key) %}{% if errors.get(key) %}<div class="rule-field-error" role="alert" data-field-error="{{ key }}">{{ errors[key] }}</div>{% endif %}{% endmacro %}
+
+{% macro chip_group(name, items, selected, disabled=False) %}
+<div class="rule-chip-row">
+    {% for value, label in items %}
+    <span class="d-inline-flex">
+        <input class="chip-toggle-input" type="checkbox" id="{{ name }}-{{ value }}" name="{{ name }}" value="{{ value }}" form="ruleForm"{% if value in selected %} checked{% endif %}{% if disabled %} disabled{% endif %}>
+        <label class="chip chip-toggle" for="{{ name }}-{{ value }}">{{ label }}</label>
+    </span>
+    {% endfor %}
+</div>
+{% endmacro %}
+
+{% macro scanner_picker(names, selected, label, filter_placeholder) %}
+<div class="mb-1" id="scannersPicker" data-rule-picker>
+    <div class="d-flex justify-content-between align-items-center mb-1">
+        <label class="settings-label mb-0" for="scannersFilterInput">{{ label }}</label>
+        <span class="badge bg-light text-primary border rounded-pill" data-rule-picker-count>{{ ngettext('%(n)s selected', '%(n)s selected', selected|length, n=selected|length) }}</span>
+    </div>
+    <div class="input-group input-group-sm mb-2">
+        <span class="input-group-text bg-light text-muted border-end-0">{{ icon('search', size=13) }}</span>
+        <input type="text" class="form-control bg-light border-start-0" id="scannersFilterInput" placeholder="{{ filter_placeholder }}" autocomplete="off" data-rule-picker-filter>
+    </div>
+    <div class="rule-picker-list">
+        {% for name in names %}
+        <label class="rule-picker-row" data-rule-picker-row="{{ name|lower }}">
+            <input class="form-check-input flex-shrink-0 mt-0" type="checkbox" name="scanners" value="{{ name }}" form="ruleForm"{% if name in selected %} checked{% endif %}>
+            <span class="text-truncate" lang="en">{{ name }}</span>
+        </label>
+        {% endfor %}
+        {% if not names %}<div class="rule-picker-row text-muted">{{ _('No scanner has reported yet.') }}</div>{% endif %}
+    </div>
+</div>
+{% endmacro %}
+
+{% macro rule_fields(ctx) %}
+{% set v = ctx.form_values %}
+{% set e = ctx.errors %}
+{#- 1. Rule -#}
+<section class="settings-section">
+    <h6 class="settings-section-title">{{ icon('list-checks', size=14) }} {{ _('Rule') }}</h6>
+    <div class="row g-3">
+        <div class="col-12">
+            <label class="settings-label" for="ruleName">{{ _('Name') }} <span class="text-danger">*</span></label>
+            <input type="text" class="form-control form-control-sm{% if e.get('name') %} is-invalid{% endif %}" id="ruleName" name="rule_name" form="ruleForm" value="{{ v.name }}" maxlength="100" required>
+            {{ field_error(e, 'name') }}
+            <div class="form-text settings-help">{{ _('Shown on the finding page and in the audit log, and kept short.') }}</div>
+        </div>
+        {% if ctx.project_mode %}
+        <div class="col-12">
+            <span class="settings-label">{{ _('Scope') }}</span>
+            <div class="d-flex align-items-center gap-2">{{ icon('git-fork', size=14, cls='text-muted') }} <strong>{{ ctx.project_name }}</strong> {{ ui.chip(_('Project')) }}</div>
+            <input type="hidden" name="scope_type" value="project" form="ruleForm">
+            <input type="hidden" name="scope_project" value="{{ ctx.fixed_project }}" form="ruleForm">
+            {{ field_error(e, 'scope') }}
+            <div class="form-text settings-help">{{ _('A rule written here applies to this project only. Rules for a whole product or for all projects are written by administrators and the security team.') }}</div>
+        </div>
+        {% elif ctx.editing %}
+        <div class="col-12">
+            <span class="settings-label">{{ _('Scope') }}</span>
+            {{ m.scope_cell(ctx.scope[0], ctx.scope[1], none) }}
+            <div class="form-text settings-help">{{ _('The scope of a saved rule does not change. Write a new rule for another scope.') }}</div>
+        </div>
+        {% else %}
+        <div class="col-12">
+            <span class="settings-label" id="scopeTypeLabel">{{ _('Scope') }}</span>
+            <div class="segmented-radio" role="group" aria-labelledby="scopeTypeLabel">
+                <input type="radio" name="scope_type" id="scopeProject" value="project" form="ruleForm"{% if v.scope_type not in ('portfolio', 'installation') %} checked{% endif %} autocomplete="off" data-rule-scope>
+                <label for="scopeProject">{{ _('Project') }}</label>
+                <input type="radio" name="scope_type" id="scopePortfolio" value="portfolio" form="ruleForm"{% if v.scope_type == 'portfolio' %} checked{% endif %} autocomplete="off" data-rule-scope>
+                <label for="scopePortfolio">{{ _('Product') }}</label>
+                <input type="radio" name="scope_type" id="scopeInstallation" value="installation" form="ruleForm"{% if v.scope_type == 'installation' %} checked{% endif %} autocomplete="off" data-rule-scope>
+                <label for="scopeInstallation">{{ _('All projects') }}</label>
+            </div>
+        </div>
+        <div class="col-12 col-md-6" data-rule-scope-block="project">
+            {#- SELECTOR-STD-01 P10 (A4): the Project is `ui.scope_select` over options_for(user, 'manage'); not `required`, because the
+                block is hidden while another scope is chosen (the engine refuses an empty scope with its own message). -#}
+            {{ ui.scope_select(ctx.project_options, mode='project', kind='action', name='scope_project', id='ruleScopeProject',
+                               label=_('Project'), value=(v.scope_id if v.scope_type not in ('portfolio', 'installation') else none),
+                               required=false, form_id='ruleForm',
+                               attrs=('aria-invalid="true"'|safe if e.get('scope') else none)) }}
+        </div>
+        <div class="col-12 col-md-6" data-rule-scope-block="portfolio">
+            {{ ui.scope_select(ctx.product_options, mode='product', kind='action', name='scope_portfolio', id='ruleScopePortfolio',
+                               label=_('Product'), value=(v.scope_id if v.scope_type == 'portfolio' else none),
+                               required=false, form_id='ruleForm',
+                               attrs=('aria-invalid="true"'|safe if e.get('scope') else none)) }}
+        </div>
+        <div class="col-12">
+            {{ field_error(e, 'scope') }}
+            <div class="form-text settings-help mt-0">{{ _('A product rule covers every project in it that has an issue tracker target, including projects added later. All projects does the same for every product: a company policy. Choose Project to cover one.') }}</div>
+        </div>
+        {% endif %}
+    </div>
+</section>
+
+{#- 2. Which findings -#}
+<section class="settings-section">
+    <h6 class="settings-section-title">{{ icon('bug', size=14) }} {{ _('Which findings') }}</h6>
+    <p class="settings-help mt-0 mb-3">{{ _('A finding must match every box you fill in. An empty box does not narrow anything. Findings that are closed, risk accepted, marked false positive, duplicate or out of scope never match.') }}</p>
+
+    <div class="mb-3">
+        <span class="settings-label">{{ _('Severity') }}</span>
+        {{ chip_group('severities', ctx.severity_items, v.severities) }}
+        {{ field_error(e, 'severities') }}
+    </div>
+    <div class="mb-3">
+        <span class="settings-label">{{ _('Risk level') }}</span>
+        {{ chip_group('risk_levels', ctx.risk_items, v.risk_levels) }}
+        {{ field_error(e, 'risk_levels') }}
+        <div class="form-text settings-help">{{ _('Unscored matches findings that have no risk level yet.') }}</div>
+    </div>
+    <div class="row g-3 mb-3">
+        <div class="col-12 col-md-6">
+            <div class="form-check form-switch mb-1">
+                <input class="form-check-input" type="checkbox" role="switch" id="kevOnly" name="kev_only" form="ruleForm"{% if v.kev_only %} checked{% endif %}>
+                <label class="form-check-label fw-semibold" for="kevOnly">{{ _('Only vulnerabilities on the KEV list') }}</label>
+            </div>
+            <div class="form-text settings-help">{{ _('Read live from the threat intel table, not from the value stored on the finding.') }}</div>
+        </div>
+        <div class="col-12 col-md-6">
+            <label class="settings-label" for="epssMin">{{ _('EPSS at least') }}</label>
+            <div class="input-group input-group-sm">
+                <input type="text" inputmode="decimal" class="form-control{% if e.get('epss_min') %} is-invalid{% endif %}" id="epssMin" name="epss_min" form="ruleForm" value="{{ v.epss_percent }}" placeholder="50" aria-describedby="epssMinHelp">
+                <span class="input-group-text">%</span>
+            </div>
+            {{ field_error(e, 'epss_min') }}
+            <div class="form-text settings-help" id="epssMinHelp">{{ _('A percentage from 0 to 100, as EPSS is shown everywhere else; decimals are fine. A finding without an EPSS score never matches.') }}</div>
+        </div>
+    </div>
+    <div class="mb-3">
+        <span class="settings-label">{{ _('Kind of finding') }}</span>
+        {{ chip_group('categories', ctx.category_items, v.categories) }}
+        {{ field_error(e, 'categories') }}
+    </div>
+    <div class="row g-3 mb-3">
+        <div class="col-12">
+            {{ scanner_picker(ctx.scanner_names, v.scanners, _('Scanners'), _('Filter scanners…')) }}
+            {{ field_error(e, 'scanners') }}
+        </div>
+        {% if ctx.project_mode %}
+        <div class="col-12">
+            <span class="settings-label">{{ _('Environments') }}</span>
+            {{ chip_group('environments', ctx.env_items, v.environments) }}
+            {{ field_error(e, 'environments') }}
+            <div class="form-text settings-help">{{ _('Leave empty for every environment of the project.') }}</div>
+        </div>
+        {% elif not ctx.editing %}
+        <div class="col-12">
+            <div class="form-text settings-help mt-0">{{ _('A rule for one project can name its environments. Save the rule for the project first, then edit it to choose them.') }}</div>
+        </div>
+        {% endif %}
+    </div>
+    <div class="row g-3 mb-3">
+        <div class="col-12 col-md-6">
+            <label class="settings-label" for="ruleCwes">{{ _('CWE') }}</label>
+            <input type="text" class="form-control form-control-sm font-monospace{% if e.get('cwes') %} is-invalid{% endif %}" id="ruleCwes" name="cwes" form="ruleForm" value="{{ v.cwes }}" placeholder="{{ 'CWE-89, CWE-79' }}">
+            {{ field_error(e, 'cwes') }}
+            <div class="form-text settings-help">{{ _('Separate with commas. Anything that is not a CWE number is refused when you save.') }}</div>
+        </div>
+        <div class="col-12 col-md-6">
+            <label class="settings-label" for="ruleComponent">{{ _('Component name pattern') }}</label>
+            <input type="text" class="form-control form-control-sm font-monospace{% if e.get('component_pattern') %} is-invalid{% endif %}" id="ruleComponent" name="component_pattern" form="ruleForm" value="{{ v.component_pattern }}" placeholder="{{ 'log4j%' }}" maxlength="200">
+            {{ field_error(e, 'component_pattern') }}
+            <div class="form-text settings-help">{{ _('Not case sensitive, and found anywhere in the name. A percent sign stands for any text.') }}</div>
+        </div>
+    </div>
+    <div class="row g-3 mb-3">
+        <div class="col-12">
+            <label class="settings-label" for="ruleCves">{{ _('CVE') }}</label>
+            <textarea class="form-control form-control-sm font-monospace{% if e.get('cves') %} is-invalid{% endif %}" id="ruleCves" name="cves" form="ruleForm" rows="2" placeholder="{{ 'CVE-2021-44228, CVE-2022-22965' }}">{{ v.cves }}</textarea>
+            {{ field_error(e, 'cves') }}
+            <div class="form-text settings-help">{{ _('Separate with commas or new lines, in any case. At most 100. A finding matches when its CVE is one of them; a finding known only by an advisory id counts once its CVE is resolved. Anything that is not a CVE id is refused when you save.') }}</div>
+        </div>
+    </div>
+    <div class="row g-3">
+        <div class="col-12 col-md-6">
+            <label class="settings-label" for="ruleAge">{{ _('Minimum age in days') }}</label>
+            <input type="number" class="form-control form-control-sm{% if e.get('min_age_days') %} is-invalid{% endif %}" id="ruleAge" name="min_age_days" form="ruleForm" min="0" max="365" value="{{ v.min_age_days }}">
+            {{ field_error(e, 'min_age_days') }}
+            <div class="form-text settings-help">{{ _('Gives the checks that run with an import time to settle before an issue is opened. No rule acts on a finding younger than one minute.') }}</div>
+        </div>
+    </div>
+</section>
+
+{#- 3. How issues open -#}
+<section class="settings-section">
+    <h6 class="settings-section-title">{{ icon('layers', size=14) }} {{ _('How issues are opened') }}</h6>
+    <span class="settings-label">{{ _('Grouping') }}</span>
+    <label class="choice-card" for="groupNone">
+        <input class="form-check-input mt-1" type="radio" name="grouping" id="groupNone" value="none" form="ruleForm"{% if v.grouping != 'component_version' %} checked{% endif %}>
+        <span><span class="choice-card-title d-block">{{ _('One issue per finding') }}</span>
+            <span class="choice-card-help">{{ _('Every matching finding gets its own issue.') }}</span></span>
+    </label>
+    <label class="choice-card" for="groupComponent" data-rule-grouping-choice>
+        <input class="form-check-input mt-1" type="radio" name="grouping" id="groupComponent" value="component_version" form="ruleForm"{% if v.grouping == 'component_version' %} checked{% endif %}>
+        <span><span class="choice-card-title d-block">{{ _('One issue per component version') }}</span>
+            <span class="choice-card-help">{{ _('Package and OS findings of the same component and version, across the whole project, share one issue. It closes when all of them are closed and opens again when one comes back. A finding without a version gets its own issue.') }}</span></span>
+    </label>
+    {{ field_error(e, 'grouping') }}
+    <div class="form-text settings-help">{{ _('Grouping is offered only while Kind of finding is limited to Packages and OS packages.') }}</div>
+
+    <div class="row g-3 mt-1">
+        <div class="col-12 col-md-6">
+            <label class="settings-label" for="dailyCap">{{ _('Daily limit') }}</label>
+            <input type="number" class="form-control form-control-sm{% if e.get('daily_cap') %} is-invalid{% endif %}" id="dailyCap" name="daily_cap" form="ruleForm" min="1" max="500" value="{{ v.daily_cap }}">
+            {{ field_error(e, 'daily_cap') }}
+            <div class="form-text settings-help">{{ _('Issues this rule may open in one day. A group counts as one.') }}</div>
+        </div>
+        <div class="col-12 col-md-6">
+            <span class="settings-label">{{ _('Where issues go') }}</span>
+            <div class="d-flex align-items-center gap-2 small">{{ icon('lock', size=13, cls='text-muted') }}<span>{{ _("Each project's own issue tracker target. A project without one is skipped.") }}</span></div>
+        </div>
+    </div>
+</section>
+
+{#- 4. Mode -#}
+<section class="settings-section">
+    <h6 class="settings-section-title">{{ icon('flask-conical', size=14) }} {{ _('Mode') }}</h6>
+    <div class="d-flex align-items-center gap-2 flex-wrap">{{ m.mode_chip(v.mode or 'dry_run') }}</div>
+    <p class="settings-help">{{ _('A dry run records what the rule would open and opens nothing. A new rule starts in dry run. Going live is a separate step on the rule page: it asks you to confirm and is written to the audit log.') }}</p>
+    {%- if ctx.editing and v.mode == 'live' %}
+    {#- A live rule's criteria and daily limit change only with this box ticked (review of INTG-12 part B, note 2). -#}
+    <div class="form-check mt-2" data-live-change-confirm>
+        <input class="form-check-input{% if e.get('live_change') %} is-invalid{% endif %}" type="checkbox" id="confirmLiveChange" name="confirmed_live_change" value="1" form="ruleForm">
+        <label class="form-check-label" for="confirmLiveChange">{{ _('This rule is live. I confirm the change of its criteria or its daily limit; it applies from the next run.') }}</label>
+    </div>
+    {{ field_error(e, 'live_change') }}
+    {%- endif %}
+    <div class="form-check form-switch mt-2">
+        <input class="form-check-input" type="checkbox" role="switch" id="ruleEnabled" name="enabled" form="ruleForm"{% if v.enabled %} checked{% endif %}>
+        <label class="form-check-label fw-semibold" for="ruleEnabled">{{ _('Rule is enabled') }}</label>
+    </div>
+</section>
+{% endmacro %}
+
+{#- The buttons under the form. `window`: inside the Project Settings window (Preview is a script button there). -#}
+{% macro rule_actions(ctx, cancel_href, preview_href=None, window=False) %}
+<div class="rule-form-actions">
+    <div class="d-flex flex-wrap gap-2">
+        <button type="submit" class="btn btn-sm btn-primary fw-semibold px-3" form="ruleForm" data-rule-action="save">{{ _('Save rule') }}</button>
+        {#- Preview is a script button: it asks the GET route for the card and draws it. The form's own submit is a POST
+            (with the csrf token), so a Preview that navigated would put the token in the address. -#}
+        <button type="button" class="btn btn-sm btn-light border" data-rule-preview-button data-preview-url="{{ preview_href }}">{{ icon('eye', size=13, cls='text-muted') }} {{ _('Preview') }}</button>
+        <a href="{{ cancel_href }}" class="btn btn-sm btn-light border"{% if window %} data-rules-load{% endif %}>{{ _('Cancel') }}</a>
+    </div>
+</div>
+{% endmacro %}

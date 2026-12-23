@@ -1,0 +1,5018 @@
+{
+ "_about": "Recorded with services.cpe_artifact_service.digest_maven from the published Maven Central files of org.elasticsearch.client:elasticsearch-rest-client (jar, .pom and, where it was read, the Gradle .module), CPE-02 planning session 2026-10-02. Entry tables and declared metadata only: no artifact bytes. module_recorded false: the .module of that release was not read, so it is absent here, not unpublished. The artifacts are published by Elastic under the Apache License 2.0 (their POM); what is kept here is their entry list, digests, manifest attributes and declared dependencies, not their content.",
+ "package": "org.elasticsearch.client:elasticsearch-rest-client",
+ "releases": {
+  "7.13.3": {
+   "deps": {
+    "module": null,
+    "pom": [
+     "commons-codec:commons-codec:1.11:compile:::",
+     "commons-logging:commons-logging:1.1.3:compile:::",
+     "org.apache.httpcomponents:httpasyncclient:4.1.4:compile:::",
+     "org.apache.httpcomponents:httpclient:4.5.10:compile:::",
+     "org.apache.httpcomponents:httpcore-nio:4.4.12:compile:::",
+     "org.apache.httpcomponents:httpcore:4.4.12:compile:::"
+    ]
+   },
+   "deps_observable": true,
+   "deps_reason": null,
+   "entries": [
+    {
+     "h": "crc:164049d4",
+     "k": "other",
+     "m": 420,
+     "p": "META-INF/LICENSE.txt",
+     "s": 11355,
+     "v": "4c0d170ba0330ca2d28af4a3dca6965ba781985ac288807496993d314a3bf8df"
+    },
+    {
+     "h": "crc:35892839",
+     "k": "manifest",
+     "m": 420,
+     "p": "META-INF/MANIFEST.MF",
+     "s": 592,
+     "v": "3acc2837aaf71461d60fe40524ff4114b115a8649e482ebd32edccc3e7255547"
+    },
+    {
+     "h": "crc:936b58ac",
+     "k": "other",
+     "m": 420,
+     "p": "META-INF/NOTICE.txt",
+     "s": 228,
+     "v": "4048ab2f83597485e16b358a704fc9a1cdb3e4146332a636c4fc6a447cf221b2"
+    },
+    {
+     "h": "crc:117c316e",
+     "k": "code",
+     "m": 436,
+     "p": "org/elasticsearch/client/Cancellable$1.class",
+     "s": 891
+    },
+    {
+     "h": "crc:53c3b6d2",
+     "k": "code",
+     "m": 436,
+     "p": "org/elasticsearch/client/Cancellable.class",
+     "s": 1706
+    },
+    {
+     "h": "crc:db13af43",
+     "k": "code",
+     "m": 436,
+     "p": "org/elasticsearch/client/DeadHostState.class",
+     "s": 3529
+    },
+    {
+     "h": "crc:cf0d10c6",
+     "k": "code",
+     "m": 436,
+     "p": "org/elasticsearch/client/HasAttributeNodeSelector.class",
+     "s": 2457
+    },
+    {
+     "h": "crc:e0c7f9fa",
+     "k": "code",
+     "m": 436,
+     "p": "org/elasticsearch/client/HeapBufferedAsyncResponseConsumer.class",
+     "s": 3538
+    },
+    {
+     "h": "crc:be639286",
+     "k": "code",
+     "m": 436,
+     "p": "org/elasticsearch/client/HttpAsyncResponseConsumerFactory$HeapBufferedResponseConsumerFactory.class",
+     "s": 1072
+    },
+    {
+     "h": "crc:4cf4e57f",
+     "k": "code",
+     "m": 436,
+     "p": "org/elasticsearch/client/HttpAsyncResponseConsumerFactory.class",
+     "s": 768
+    },
+    {
+     "h": "crc:52cdbe0e",
+     "k": "code",
+     "m": 436,
+     "p": "org/elasticsearch/client/HttpDeleteWithEntity.class",
+     "s": 685
+    },
+    {
+     "h": "crc:1f9b1eb0",
+     "k": "code",
+     "m": 436,
+     "p": "org/elasticsearch/client/HttpGetWithEntity.class",
+     "s": 670
+    },
+    {
+     "h": "crc:6f090841",
+     "k": "code",
+     "m": 436,
+     "p": "org/elasticsearch/client/LanguageRuntimeVersions.class",
+     "s": 3226
+    },
+    {
+     "h": "crc:9d88c1fb",
+     "k": "code",
+     "m": 436,
+     "p": "org/elasticsearch/client/Node$Roles.class",
+     "s": 3178
+    },
+    {
+     "h": "crc:a8b35e77",
+     "k": "code",
+     "m": 436,
+     "p": "org/elasticsearch/client/Node.class",
+     "s": 3661
+    },
+    {
+     "h": "crc:eff6e5bf",
+     "k": "code",
+     "m": 436,
+     "p": "org/elasticsearch/client/NodeSelector$1.class",
+     "s": 832
+    },
+    {
+     "h": "crc:05b657e0",
+     "k": "code",
+     "m": 436,
+     "p": "org/elasticsearch/client/NodeSelector$2.class",
+     "s": 1569
+    },
+    {
+     "h": "crc:1ed5a34e",
+     "k": "code",
+     "m": 436,
+     "p": "org/elasticsearch/client/NodeSelector.class",
+     "s": 619
+    },
+    {
+     "h": "crc:879587e9",
+     "k": "code",
+     "m": 436,
+     "p": "org/elasticsearch/client/PersistentCredentialsAuthenticationStrategy.class",
+     "s": 1538
+    },
+    {
+     "h": "crc:5ccd857e",
+     "k": "code",
+     "m": 436,
+     "p": "org/elasticsearch/client/PreferHasAttributeNodeSelector.class",
+     "s": 2786
+    },
+    {
+     "h": "crc:221e89cd",
+     "k": "code",
+     "m": 436,
+     "p": "org/elasticsearch/client/Request.class",
+     "s": 5340
+    },
+    {
+     "h": "crc:c995ae38",
+     "k": "code",
+     "m": 436,
+     "p": "org/elasticsearch/client/RequestLogger.class",
+     "s": 6662
+    },
+    {
+     "h": "crc:3782c136",
+     "k": "code",
+     "m": 436,
+     "p": "org/elasticsearch/client/RequestOptions$1.class",
+     "s": 240
+    },
+    {
+     "h": "crc:57556fe2",
+     "k": "code",
+     "m": 436,
+     "p": "org/elasticsearch/client/RequestOptions$Builder.class",
+     "s": 5723
+    },
+    {
+     "h": "crc:7761b6f9",
+     "k": "code",
+     "m": 436,
+     "p": "org/elasticsearch/client/RequestOptions$ReqHeader.class",
+     "s": 1180
+    },
+    {
+     "h": "crc:9c78241e",
+     "k": "code",
+     "m": 436,
+     "p": "org/elasticsearch/client/RequestOptions.class",
+     "s": 5256
+    },
+    {
+     "h": "crc:3291baf3",
+     "k": "code",
+     "m": 436,
+     "p": "org/elasticsearch/client/Response.class",
+     "s": 4481
+    },
+    {
+     "h": "crc:2f26cd79",
+     "k": "code",
+     "m": 436,
+     "p": "org/elasticsearch/client/ResponseException.class",
+     "s": 2387
+    },
+    {
+     "h": "crc:feb122cc",
+     "k": "code",
+     "m": 436,
+     "p": "org/elasticsearch/client/ResponseListener.class",
+     "s": 246
+    },
+    {
+     "h": "crc:d9467a08",
+     "k": "code",
+     "m": 436,
+     "p": "org/elasticsearch/client/RestClient$1.class",
+     "s": 4704
+    },
+    {
+     "h": "crc:05e0553a",
+     "k": "code",
+     "m": 436,
+     "p": "org/elasticsearch/client/RestClient$ByteArrayInputOutputStream.class",
+     "s": 702
+    },
+    {
+     "h": "crc:253565f5",
+     "k": "code",
+     "m": 436,
+     "p": "org/elasticsearch/client/RestClient$ContentCompressingEntity.class",
+     "s": 1414
+    },
+    {
+     "h": "crc:18c314f3",
+     "k": "code",
+     "m": 436,
+     "p": "org/elasticsearch/client/RestClient$DeadNode.class",
+     "s": 1285
+    },
+    {
+     "h": "crc:7bacc726",
+     "k": "code",
+     "m": 436,
+     "p": "org/elasticsearch/client/RestClient$DeadNodeIteratorAdapter.class",
+     "s": 1651
+    },
+    {
+     "h": "crc:718a693c",
+     "k": "code",
+     "m": 436,
+     "p": "org/elasticsearch/client/RestClient$FailureListener.class",
+     "s": 584
+    },
+    {
+     "h": "crc:de31947e",
+     "k": "code",
+     "m": 436,
+     "p": "org/elasticsearch/client/RestClient$FailureTrackingResponseListener.class",
+     "s": 1273
+    },
+    {
+     "h": "crc:b1da21bd",
+     "k": "code",
+     "m": 436,
+     "p": "org/elasticsearch/client/RestClient$InternalRequest.class",
+     "s": 6213
+    },
+    {
+     "h": "crc:11c74739",
+     "k": "code",
+     "m": 436,
+     "p": "org/elasticsearch/client/RestClient$NodeTuple.class",
+     "s": 859
+    },
+    {
+     "h": "crc:ad4fa6b8",
+     "k": "code",
+     "m": 436,
+     "p": "org/elasticsearch/client/RestClient$RequestContext.class",
+     "s": 3167
+    },
+    {
+     "h": "crc:2f3953fe",
+     "k": "code",
+     "m": 436,
+     "p": "org/elasticsearch/client/RestClient$ResponseOrResponseException.class",
+     "s": 1393
+    },
+    {
+     "h": "crc:1afdd896",
+     "k": "code",
+     "m": 436,
+     "p": "org/elasticsearch/client/RestClient.class",
+     "s": 31505
+    },
+    {
+     "h": "crc:1b02b85f",
+     "k": "code",
+     "m": 436,
+     "p": "org/elasticsearch/client/RestClientBuilder$HttpClientConfigCallback.class",
+     "s": 418
+    },
+    {
+     "h": "crc:01c44c64",
+     "k": "code",
+     "m": 436,
+     "p": "org/elasticsearch/client/RestClientBuilder$RequestConfigCallback.class",
+     "s": 533
+    },
+    {
+     "h": "crc:42994eb0",
+     "k": "code",
+     "m": 436,
+     "p": "org/elasticsearch/client/RestClientBuilder.class",
+     "s": 12240
+    },
+    {
+     "h": "crc:26f3311e",
+     "k": "code",
+     "m": 436,
+     "p": "org/elasticsearch/client/WarningFailureException.class",
+     "s": 1064
+    },
+    {
+     "h": "crc:b8ae8afa",
+     "k": "code",
+     "m": 436,
+     "p": "org/elasticsearch/client/WarningsHandler$1.class",
+     "s": 832
+    },
+    {
+     "h": "crc:9af444ed",
+     "k": "code",
+     "m": 436,
+     "p": "org/elasticsearch/client/WarningsHandler$2.class",
+     "s": 915
+    },
+    {
+     "h": "crc:a0924852",
+     "k": "code",
+     "m": 436,
+     "p": "org/elasticsearch/client/WarningsHandler.class",
+     "s": 623
+    },
+    {
+     "h": "crc:3267cc7e",
+     "k": "other",
+     "m": 420,
+     "p": "org/elasticsearch/client/version.properties",
+     "s": 815,
+     "v": "9f5544f37112d566d464b7e4a77a9ec0053498ecd7fff6cdcbbd5a32d2b9c82b"
+    }
+   ],
+   "manifest": {
+    "Build-Date": "2021-07-02T12:06:10.804015202Z",
+    "Build-Java-Version": "15",
+    "Built-By": "vagrant",
+    "Built-OS": "Linux",
+    "Built-Status": "integration",
+    "Change": "5d21bea28db1e89ecc1f66311ebdec9dc3aa7d64",
+    "Created-By": "15+35-1559 (Oracle Corporation)",
+    "Gradle-Version": "7.0.1",
+    "Implementation-Title": "org.elasticsearch.client#rest;7.13.3",
+    "Implementation-Version": "7.13.3",
+    "Manifest-Version": "1.0",
+    "Module-Origin": "git@github.com:elastic/elasticsearch.git",
+    "X-Compile-Elasticsearch-Snapshot": "false",
+    "X-Compile-Elasticsearch-Version": "7.13.3",
+    "X-Compile-Lucene-Version": "8.8.2",
+    "X-Compile-Source-JDK": "1.8",
+    "X-Compile-Target-JDK": "1.8"
+   },
+   "module_recorded": false,
+   "payload": {
+    "archives": 0,
+    "clean": true,
+    "native": 0,
+    "sample": [],
+    "scripts": 0,
+    "webjar": false,
+    "wheel_pure": null
+   },
+   "repos": [
+    {
+     "basis": "pom_scm",
+     "repo": "github.com/elastic/elasticsearch"
+    }
+   ],
+   "sha1": "5134c6f227349ca7722fb831ae9e5b607ea07ada",
+   "sha256": "d803f6d8c64996ec2ccb929adf1654f27586213f77bda7018f4e07c8cfee8b19",
+   "status": "ok",
+   "version": "7.13.3"
+  },
+  "7.13.4": {
+   "deps": {
+    "module": null,
+    "pom": [
+     "commons-codec:commons-codec:1.11:compile:::",
+     "commons-logging:commons-logging:1.1.3:compile:::",
+     "org.apache.httpcomponents:httpasyncclient:4.1.4:compile:::",
+     "org.apache.httpcomponents:httpclient:4.5.10:compile:::",
+     "org.apache.httpcomponents:httpcore-nio:4.4.12:compile:::",
+     "org.apache.httpcomponents:httpcore:4.4.12:compile:::"
+    ]
+   },
+   "deps_observable": true,
+   "deps_reason": null,
+   "entries": [
+    {
+     "h": "crc:164049d4",
+     "k": "other",
+     "m": 420,
+     "p": "META-INF/LICENSE.txt",
+     "s": 11355,
+     "v": "4c0d170ba0330ca2d28af4a3dca6965ba781985ac288807496993d314a3bf8df"
+    },
+    {
+     "h": "crc:c415ebb4",
+     "k": "manifest",
+     "m": 420,
+     "p": "META-INF/MANIFEST.MF",
+     "s": 592,
+     "v": "be1511c2dea4c8b504b04fa9599599f3b23f498aa46a478a28738a9cfa020a87"
+    },
+    {
+     "h": "crc:936b58ac",
+     "k": "other",
+     "m": 420,
+     "p": "META-INF/NOTICE.txt",
+     "s": 228,
+     "v": "4048ab2f83597485e16b358a704fc9a1cdb3e4146332a636c4fc6a447cf221b2"
+    },
+    {
+     "h": "crc:117c316e",
+     "k": "code",
+     "m": 436,
+     "p": "org/elasticsearch/client/Cancellable$1.class",
+     "s": 891
+    },
+    {
+     "h": "crc:53c3b6d2",
+     "k": "code",
+     "m": 436,
+     "p": "org/elasticsearch/client/Cancellable.class",
+     "s": 1706
+    },
+    {
+     "h": "crc:db13af43",
+     "k": "code",
+     "m": 436,
+     "p": "org/elasticsearch/client/DeadHostState.class",
+     "s": 3529
+    },
+    {
+     "h": "crc:cf0d10c6",
+     "k": "code",
+     "m": 436,
+     "p": "org/elasticsearch/client/HasAttributeNodeSelector.class",
+     "s": 2457
+    },
+    {
+     "h": "crc:e0c7f9fa",
+     "k": "code",
+     "m": 436,
+     "p": "org/elasticsearch/client/HeapBufferedAsyncResponseConsumer.class",
+     "s": 3538
+    },
+    {
+     "h": "crc:be639286",
+     "k": "code",
+     "m": 436,
+     "p": "org/elasticsearch/client/HttpAsyncResponseConsumerFactory$HeapBufferedResponseConsumerFactory.class",
+     "s": 1072
+    },
+    {
+     "h": "crc:4cf4e57f",
+     "k": "code",
+     "m": 436,
+     "p": "org/elasticsearch/client/HttpAsyncResponseConsumerFactory.class",
+     "s": 768
+    },
+    {
+     "h": "crc:52cdbe0e",
+     "k": "code",
+     "m": 436,
+     "p": "org/elasticsearch/client/HttpDeleteWithEntity.class",
+     "s": 685
+    },
+    {
+     "h": "crc:1f9b1eb0",
+     "k": "code",
+     "m": 436,
+     "p": "org/elasticsearch/client/HttpGetWithEntity.class",
+     "s": 670
+    },
+    {
+     "h": "crc:6f090841",
+     "k": "code",
+     "m": 436,
+     "p": "org/elasticsearch/client/LanguageRuntimeVersions.class",
+     "s": 3226
+    },
+    {
+     "h": "crc:9d88c1fb",
+     "k": "code",
+     "m": 436,
+     "p": "org/elasticsearch/client/Node$Roles.class",
+     "s": 3178
+    },
+    {
+     "h": "crc:a8b35e77",
+     "k": "code",
+     "m": 436,
+     "p": "org/elasticsearch/client/Node.class",
+     "s": 3661
+    },
+    {
+     "h": "crc:eff6e5bf",
+     "k": "code",
+     "m": 436,
+     "p": "org/elasticsearch/client/NodeSelector$1.class",
+     "s": 832
+    },
+    {
+     "h": "crc:05b657e0",
+     "k": "code",
+     "m": 436,
+     "p": "org/elasticsearch/client/NodeSelector$2.class",
+     "s": 1569
+    },
+    {
+     "h": "crc:1ed5a34e",
+     "k": "code",
+     "m": 436,
+     "p": "org/elasticsearch/client/NodeSelector.class",
+     "s": 619
+    },
+    {
+     "h": "crc:879587e9",
+     "k": "code",
+     "m": 436,
+     "p": "org/elasticsearch/client/PersistentCredentialsAuthenticationStrategy.class",
+     "s": 1538
+    },
+    {
+     "h": "crc:5ccd857e",
+     "k": "code",
+     "m": 436,
+     "p": "org/elasticsearch/client/PreferHasAttributeNodeSelector.class",
+     "s": 2786
+    },
+    {
+     "h": "crc:221e89cd",
+     "k": "code",
+     "m": 436,
+     "p": "org/elasticsearch/client/Request.class",
+     "s": 5340
+    },
+    {
+     "h": "crc:c995ae38",
+     "k": "code",
+     "m": 436,
+     "p": "org/elasticsearch/client/RequestLogger.class",
+     "s": 6662
+    },
+    {
+     "h": "crc:3782c136",
+     "k": "code",
+     "m": 436,
+     "p": "org/elasticsearch/client/RequestOptions$1.class",
+     "s": 240
+    },
+    {
+     "h": "crc:57556fe2",
+     "k": "code",
+     "m": 436,
+     "p": "org/elasticsearch/client/RequestOptions$Builder.class",
+     "s": 5723
+    },
+    {
+     "h": "crc:7761b6f9",
+     "k": "code",
+     "m": 436,
+     "p": "org/elasticsearch/client/RequestOptions$ReqHeader.class",
+     "s": 1180
+    },
+    {
+     "h": "crc:9c78241e",
+     "k": "code",
+     "m": 436,
+     "p": "org/elasticsearch/client/RequestOptions.class",
+     "s": 5256
+    },
+    {
+     "h": "crc:3291baf3",
+     "k": "code",
+     "m": 436,
+     "p": "org/elasticsearch/client/Response.class",
+     "s": 4481
+    },
+    {
+     "h": "crc:2f26cd79",
+     "k": "code",
+     "m": 436,
+     "p": "org/elasticsearch/client/ResponseException.class",
+     "s": 2387
+    },
+    {
+     "h": "crc:feb122cc",
+     "k": "code",
+     "m": 436,
+     "p": "org/elasticsearch/client/ResponseListener.class",
+     "s": 246
+    },
+    {
+     "h": "crc:d9467a08",
+     "k": "code",
+     "m": 436,
+     "p": "org/elasticsearch/client/RestClient$1.class",
+     "s": 4704
+    },
+    {
+     "h": "crc:05e0553a",
+     "k": "code",
+     "m": 436,
+     "p": "org/elasticsearch/client/RestClient$ByteArrayInputOutputStream.class",
+     "s": 702
+    },
+    {
+     "h": "crc:253565f5",
+     "k": "code",
+     "m": 436,
+     "p": "org/elasticsearch/client/RestClient$ContentCompressingEntity.class",
+     "s": 1414
+    },
+    {
+     "h": "crc:18c314f3",
+     "k": "code",
+     "m": 436,
+     "p": "org/elasticsearch/client/RestClient$DeadNode.class",
+     "s": 1285
+    },
+    {
+     "h": "crc:7bacc726",
+     "k": "code",
+     "m": 436,
+     "p": "org/elasticsearch/client/RestClient$DeadNodeIteratorAdapter.class",
+     "s": 1651
+    },
+    {
+     "h": "crc:718a693c",
+     "k": "code",
+     "m": 436,
+     "p": "org/elasticsearch/client/RestClient$FailureListener.class",
+     "s": 584
+    },
+    {
+     "h": "crc:de31947e",
+     "k": "code",
+     "m": 436,
+     "p": "org/elasticsearch/client/RestClient$FailureTrackingResponseListener.class",
+     "s": 1273
+    },
+    {
+     "h": "crc:b1da21bd",
+     "k": "code",
+     "m": 436,
+     "p": "org/elasticsearch/client/RestClient$InternalRequest.class",
+     "s": 6213
+    },
+    {
+     "h": "crc:11c74739",
+     "k": "code",
+     "m": 436,
+     "p": "org/elasticsearch/client/RestClient$NodeTuple.class",
+     "s": 859
+    },
+    {
+     "h": "crc:ad4fa6b8",
+     "k": "code",
+     "m": 436,
+     "p": "org/elasticsearch/client/RestClient$RequestContext.class",
+     "s": 3167
+    },
+    {
+     "h": "crc:2f3953fe",
+     "k": "code",
+     "m": 436,
+     "p": "org/elasticsearch/client/RestClient$ResponseOrResponseException.class",
+     "s": 1393
+    },
+    {
+     "h": "crc:1afdd896",
+     "k": "code",
+     "m": 436,
+     "p": "org/elasticsearch/client/RestClient.class",
+     "s": 31505
+    },
+    {
+     "h": "crc:1b02b85f",
+     "k": "code",
+     "m": 436,
+     "p": "org/elasticsearch/client/RestClientBuilder$HttpClientConfigCallback.class",
+     "s": 418
+    },
+    {
+     "h": "crc:01c44c64",
+     "k": "code",
+     "m": 436,
+     "p": "org/elasticsearch/client/RestClientBuilder$RequestConfigCallback.class",
+     "s": 533
+    },
+    {
+     "h": "crc:42994eb0",
+     "k": "code",
+     "m": 436,
+     "p": "org/elasticsearch/client/RestClientBuilder.class",
+     "s": 12240
+    },
+    {
+     "h": "crc:26f3311e",
+     "k": "code",
+     "m": 436,
+     "p": "org/elasticsearch/client/WarningFailureException.class",
+     "s": 1064
+    },
+    {
+     "h": "crc:b8ae8afa",
+     "k": "code",
+     "m": 436,
+     "p": "org/elasticsearch/client/WarningsHandler$1.class",
+     "s": 832
+    },
+    {
+     "h": "crc:9af444ed",
+     "k": "code",
+     "m": 436,
+     "p": "org/elasticsearch/client/WarningsHandler$2.class",
+     "s": 915
+    },
+    {
+     "h": "crc:a0924852",
+     "k": "code",
+     "m": 436,
+     "p": "org/elasticsearch/client/WarningsHandler.class",
+     "s": 623
+    },
+    {
+     "h": "crc:1b5cd9fd",
+     "k": "other",
+     "m": 420,
+     "p": "org/elasticsearch/client/version.properties",
+     "s": 815,
+     "v": "9f5544f37112d566d464b7e4a77a9ec0053498ecd7fff6cdcbbd5a32d2b9c82b"
+    }
+   ],
+   "manifest": {
+    "Build-Date": "2021-07-14T18:33:36.673943207Z",
+    "Build-Java-Version": "15",
+    "Built-By": "vagrant",
+    "Built-OS": "Linux",
+    "Built-Status": "integration",
+    "Change": "c5f60e894ca0c61cdbae4f5a686d9f08bcefc942",
+    "Created-By": "15+35-1559 (Oracle Corporation)",
+    "Gradle-Version": "7.0.1",
+    "Implementation-Title": "org.elasticsearch.client#rest;7.13.4",
+    "Implementation-Version": "7.13.4",
+    "Manifest-Version": "1.0",
+    "Module-Origin": "git@github.com:elastic/elasticsearch.git",
+    "X-Compile-Elasticsearch-Snapshot": "false",
+    "X-Compile-Elasticsearch-Version": "7.13.4",
+    "X-Compile-Lucene-Version": "8.8.2",
+    "X-Compile-Source-JDK": "1.8",
+    "X-Compile-Target-JDK": "1.8"
+   },
+   "module_recorded": false,
+   "payload": {
+    "archives": 0,
+    "clean": true,
+    "native": 0,
+    "sample": [],
+    "scripts": 0,
+    "webjar": false,
+    "wheel_pure": null
+   },
+   "repos": [
+    {
+     "basis": "pom_scm",
+     "repo": "github.com/elastic/elasticsearch"
+    }
+   ],
+   "sha1": "e90e1154502cc23b88b70fb1bbf81917587cf84d",
+   "sha256": "db8103c41d22c3754e6a73898cc4ac4fa042e4402f8a8091894f0d9fedbcfe42",
+   "status": "ok",
+   "version": "7.13.4"
+  },
+  "8.19.20": {
+   "deps": {
+    "module": null,
+    "pom": [
+     "commons-codec:commons-codec:1.15:compile:::",
+     "commons-logging:commons-logging:1.2:compile:::",
+     "org.apache.httpcomponents:httpasyncclient:4.1.5:compile:::",
+     "org.apache.httpcomponents:httpclient:4.5.14:compile:::",
+     "org.apache.httpcomponents:httpcore-nio:4.4.16:compile:::",
+     "org.apache.httpcomponents:httpcore:4.4.16:compile:::"
+    ]
+   },
+   "deps_observable": true,
+   "deps_reason": null,
+   "entries": [
+    {
+     "h": "crc:164049d4",
+     "k": "other",
+     "m": 436,
+     "p": "META-INF/LICENSE.txt",
+     "s": 11355,
+     "v": "4c0d170ba0330ca2d28af4a3dca6965ba781985ac288807496993d314a3bf8df"
+    },
+    {
+     "h": "crc:33b03f67",
+     "k": "manifest",
+     "m": 420,
+     "p": "META-INF/MANIFEST.MF",
+     "s": 677,
+     "v": "d0161f6b9464384ee334e5c22d87609e61c1c8dacb5cc41deaea0c54ab7e2549"
+    },
+    {
+     "h": "crc:ea783222",
+     "k": "other",
+     "m": 436,
+     "p": "META-INF/NOTICE.txt",
+     "s": 150,
+     "v": "f42bfca581f818102d0eaa4478989f05705416765473d2211942d6cbc2cf4f63"
+    },
+    {
+     "h": "crc:98e669aa",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/Cancellable$1.class",
+     "s": 744
+    },
+    {
+     "h": "crc:ea08c40c",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/Cancellable$RequestCancellable.class",
+     "s": 1646
+    },
+    {
+     "h": "crc:a586fe71",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/Cancellable.class",
+     "s": 1235
+    },
+    {
+     "h": "crc:39d895b8",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/DeadHostState.class",
+     "s": 3537
+    },
+    {
+     "h": "crc:20b4a646",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/HasAttributeNodeSelector.class",
+     "s": 2449
+    },
+    {
+     "h": "crc:34207ce0",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/HeapBufferedAsyncResponseConsumer.class",
+     "s": 3553
+    },
+    {
+     "h": "crc:be639286",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/HttpAsyncResponseConsumerFactory$HeapBufferedResponseConsumerFactory.class",
+     "s": 1072
+    },
+    {
+     "h": "crc:4cf4e57f",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/HttpAsyncResponseConsumerFactory.class",
+     "s": 768
+    },
+    {
+     "h": "crc:52cdbe0e",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/HttpDeleteWithEntity.class",
+     "s": 685
+    },
+    {
+     "h": "crc:1f9b1eb0",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/HttpGetWithEntity.class",
+     "s": 670
+    },
+    {
+     "h": "crc:6f090841",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/LanguageRuntimeVersions.class",
+     "s": 3226
+    },
+    {
+     "h": "crc:25213723",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/Node$Roles.class",
+     "s": 3178
+    },
+    {
+     "h": "crc:fa8bb1a5",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/Node.class",
+     "s": 3661
+    },
+    {
+     "h": "crc:eff6e5bf",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/NodeSelector$1.class",
+     "s": 832
+    },
+    {
+     "h": "crc:05b657e0",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/NodeSelector$2.class",
+     "s": 1569
+    },
+    {
+     "h": "crc:1ed5a34e",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/NodeSelector.class",
+     "s": 619
+    },
+    {
+     "h": "crc:3ea0183c",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/PersistentCredentialsAuthenticationStrategy.class",
+     "s": 1546
+    },
+    {
+     "h": "crc:cb41d20f",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/PreferHasAttributeNodeSelector.class",
+     "s": 2778
+    },
+    {
+     "h": "crc:819a1580",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/Request.class",
+     "s": 5347
+    },
+    {
+     "h": "crc:4d001cd5",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RequestLogger.class",
+     "s": 6686
+    },
+    {
+     "h": "crc:3782c136",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RequestOptions$1.class",
+     "s": 240
+    },
+    {
+     "h": "crc:5955cc9e",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RequestOptions$Builder.class",
+     "s": 6595
+    },
+    {
+     "h": "crc:d3e61da0",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RequestOptions$ReqHeader.class",
+     "s": 1172
+    },
+    {
+     "h": "crc:e10578fb",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RequestOptions.class",
+     "s": 6332
+    },
+    {
+     "h": "crc:0e07e158",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/Response.class",
+     "s": 4526
+    },
+    {
+     "h": "crc:09a935e7",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/ResponseException.class",
+     "s": 2387
+    },
+    {
+     "h": "crc:feb122cc",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/ResponseListener.class",
+     "s": 246
+    },
+    {
+     "h": "crc:ee98aec7",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClient$1.class",
+     "s": 4758
+    },
+    {
+     "h": "crc:1eaecb8f",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClient$ByteArrayInputOutputStream.class",
+     "s": 702
+    },
+    {
+     "h": "crc:db70e1e4",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClient$ContentCompressingEntity.class",
+     "s": 1414
+    },
+    {
+     "h": "crc:a8b623d2",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClient$DeadNode.class",
+     "s": 1285
+    },
+    {
+     "h": "crc:46c6e0d3",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClient$DeadNodeIteratorAdapter.class",
+     "s": 1651
+    },
+    {
+     "h": "crc:27fc9299",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClient$FailureListener.class",
+     "s": 584
+    },
+    {
+     "h": "crc:29869c12",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClient$FailureTrackingResponseListener.class",
+     "s": 1277
+    },
+    {
+     "h": "crc:95d33d48",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClient$InternalRequest.class",
+     "s": 6550
+    },
+    {
+     "h": "crc:91029e86",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClient$NodeTuple.class",
+     "s": 859
+    },
+    {
+     "h": "crc:d8dfd348",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClient$RequestContext.class",
+     "s": 3171
+    },
+    {
+     "h": "crc:26ba491f",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClient$ResponseOrResponseException.class",
+     "s": 1393
+    },
+    {
+     "h": "crc:dcfb5776",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClient.class",
+     "s": 31241
+    },
+    {
+     "h": "crc:0a66c686",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClientBuilder$1.class",
+     "s": 249
+    },
+    {
+     "h": "crc:1b02b85f",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClientBuilder$HttpClientConfigCallback.class",
+     "s": 418
+    },
+    {
+     "h": "crc:01c44c64",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClientBuilder$RequestConfigCallback.class",
+     "s": 533
+    },
+    {
+     "h": "crc:51ad0a54",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClientBuilder$RestClientThreadFactory.class",
+     "s": 1702
+    },
+    {
+     "h": "crc:5741e417",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClientBuilder.class",
+     "s": 11091
+    },
+    {
+     "h": "crc:26f3311e",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/WarningFailureException.class",
+     "s": 1064
+    },
+    {
+     "h": "crc:b8ae8afa",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/WarningsHandler$1.class",
+     "s": 832
+    },
+    {
+     "h": "crc:9af444ed",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/WarningsHandler$2.class",
+     "s": 915
+    },
+    {
+     "h": "crc:a0924852",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/WarningsHandler.class",
+     "s": 623
+    },
+    {
+     "h": "crc:e91d8aa4",
+     "k": "other",
+     "m": 420,
+     "p": "org/elasticsearch/client/version.properties",
+     "s": 807,
+     "v": "ab36e4bd86f878d1090d1f0313b4cd39a4614e7829af1896a3c84ed0622c7329"
+    }
+   ],
+   "manifest": {
+    "Build-Date": "2026-08-05T22:14:37.858379356Z",
+    "Build-Date-UTC": "2026-08-05T22:14:41.260905681Z",
+    "Build-Java-Version": "21",
+    "Build-Timezone": "Etc/UTC",
+    "Built-By": "buildkite-agent",
+    "Built-OS": "Linux",
+    "Built-Status": "integration",
+    "Change": "91f5381ece296ddc32b554f997269478b9224af8",
+    "Created-By": "21.0.7+6-LTS (Eclipse Adoptium)",
+    "Gradle-Version": "9.6.1",
+    "Implementation-Title": "org.elasticsearch.client#rest;8.19.20",
+    "Implementation-Version": "8.19.20",
+    "Manifest-Version": "1.0",
+    "Module-Origin": "git@github.com:elastic/elasticsearch.git",
+    "X-Compile-Elasticsearch-Snapshot": "false",
+    "X-Compile-Elasticsearch-Version": "8.19.20",
+    "X-Compile-Lucene-Version": "9.12.2",
+    "X-Compile-Source-JDK": "1.8",
+    "X-Compile-Target-JDK": "1.8"
+   },
+   "module_recorded": false,
+   "payload": {
+    "archives": 0,
+    "clean": true,
+    "native": 0,
+    "sample": [],
+    "scripts": 0,
+    "webjar": false,
+    "wheel_pure": null
+   },
+   "repos": [
+    {
+     "basis": "pom_scm",
+     "repo": "github.com/elastic/elasticsearch"
+    }
+   ],
+   "sha1": "f83bb3475e555108b0b9919a59c7fba262a56f70",
+   "sha256": "cbb7408a2b8b7f0d4c31b4066ee00a3998f90e9a4bed37acc4cd70f3f52f9253",
+   "status": "ok",
+   "version": "8.19.20"
+  },
+  "8.19.21": {
+   "deps": {
+    "module": [
+     "commons-codec:commons-codec:1.15",
+     "commons-logging:commons-logging:1.2",
+     "org.apache.httpcomponents:httpasyncclient:4.1.5",
+     "org.apache.httpcomponents:httpclient:4.5.14",
+     "org.apache.httpcomponents:httpcore-nio:4.4.16",
+     "org.apache.httpcomponents:httpcore:4.4.16"
+    ],
+    "pom": [
+     "commons-codec:commons-codec:1.15:compile:::",
+     "commons-logging:commons-logging:1.2:compile:::",
+     "org.apache.httpcomponents:httpasyncclient:4.1.5:compile:::",
+     "org.apache.httpcomponents:httpclient:4.5.14:compile:::",
+     "org.apache.httpcomponents:httpcore-nio:4.4.16:compile:::",
+     "org.apache.httpcomponents:httpcore:4.4.16:compile:::"
+    ]
+   },
+   "deps_observable": true,
+   "deps_reason": null,
+   "entries": [
+    {
+     "h": "crc:164049d4",
+     "k": "other",
+     "m": 436,
+     "p": "META-INF/LICENSE.txt",
+     "s": 11355,
+     "v": "4c0d170ba0330ca2d28af4a3dca6965ba781985ac288807496993d314a3bf8df"
+    },
+    {
+     "h": "crc:8c8946f0",
+     "k": "manifest",
+     "m": 420,
+     "p": "META-INF/MANIFEST.MF",
+     "s": 677,
+     "v": "38064736ba473bccd5736240c334929426afd8cd0705b0522815717b7bbbcdaa"
+    },
+    {
+     "h": "crc:ea783222",
+     "k": "other",
+     "m": 436,
+     "p": "META-INF/NOTICE.txt",
+     "s": 150,
+     "v": "f42bfca581f818102d0eaa4478989f05705416765473d2211942d6cbc2cf4f63"
+    },
+    {
+     "h": "crc:98e669aa",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/Cancellable$1.class",
+     "s": 744
+    },
+    {
+     "h": "crc:ea08c40c",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/Cancellable$RequestCancellable.class",
+     "s": 1646
+    },
+    {
+     "h": "crc:a586fe71",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/Cancellable.class",
+     "s": 1235
+    },
+    {
+     "h": "crc:39d895b8",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/DeadHostState.class",
+     "s": 3537
+    },
+    {
+     "h": "crc:20b4a646",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/HasAttributeNodeSelector.class",
+     "s": 2449
+    },
+    {
+     "h": "crc:34207ce0",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/HeapBufferedAsyncResponseConsumer.class",
+     "s": 3553
+    },
+    {
+     "h": "crc:be639286",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/HttpAsyncResponseConsumerFactory$HeapBufferedResponseConsumerFactory.class",
+     "s": 1072
+    },
+    {
+     "h": "crc:4cf4e57f",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/HttpAsyncResponseConsumerFactory.class",
+     "s": 768
+    },
+    {
+     "h": "crc:52cdbe0e",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/HttpDeleteWithEntity.class",
+     "s": 685
+    },
+    {
+     "h": "crc:1f9b1eb0",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/HttpGetWithEntity.class",
+     "s": 670
+    },
+    {
+     "h": "crc:6f090841",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/LanguageRuntimeVersions.class",
+     "s": 3226
+    },
+    {
+     "h": "crc:25213723",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/Node$Roles.class",
+     "s": 3178
+    },
+    {
+     "h": "crc:fa8bb1a5",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/Node.class",
+     "s": 3661
+    },
+    {
+     "h": "crc:eff6e5bf",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/NodeSelector$1.class",
+     "s": 832
+    },
+    {
+     "h": "crc:05b657e0",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/NodeSelector$2.class",
+     "s": 1569
+    },
+    {
+     "h": "crc:1ed5a34e",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/NodeSelector.class",
+     "s": 619
+    },
+    {
+     "h": "crc:3ea0183c",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/PersistentCredentialsAuthenticationStrategy.class",
+     "s": 1546
+    },
+    {
+     "h": "crc:cb41d20f",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/PreferHasAttributeNodeSelector.class",
+     "s": 2778
+    },
+    {
+     "h": "crc:819a1580",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/Request.class",
+     "s": 5347
+    },
+    {
+     "h": "crc:4d001cd5",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RequestLogger.class",
+     "s": 6686
+    },
+    {
+     "h": "crc:3782c136",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RequestOptions$1.class",
+     "s": 240
+    },
+    {
+     "h": "crc:5955cc9e",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RequestOptions$Builder.class",
+     "s": 6595
+    },
+    {
+     "h": "crc:d3e61da0",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RequestOptions$ReqHeader.class",
+     "s": 1172
+    },
+    {
+     "h": "crc:e10578fb",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RequestOptions.class",
+     "s": 6332
+    },
+    {
+     "h": "crc:0e07e158",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/Response.class",
+     "s": 4526
+    },
+    {
+     "h": "crc:09a935e7",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/ResponseException.class",
+     "s": 2387
+    },
+    {
+     "h": "crc:feb122cc",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/ResponseListener.class",
+     "s": 246
+    },
+    {
+     "h": "crc:ee98aec7",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClient$1.class",
+     "s": 4758
+    },
+    {
+     "h": "crc:1eaecb8f",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClient$ByteArrayInputOutputStream.class",
+     "s": 702
+    },
+    {
+     "h": "crc:db70e1e4",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClient$ContentCompressingEntity.class",
+     "s": 1414
+    },
+    {
+     "h": "crc:a8b623d2",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClient$DeadNode.class",
+     "s": 1285
+    },
+    {
+     "h": "crc:46c6e0d3",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClient$DeadNodeIteratorAdapter.class",
+     "s": 1651
+    },
+    {
+     "h": "crc:27fc9299",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClient$FailureListener.class",
+     "s": 584
+    },
+    {
+     "h": "crc:29869c12",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClient$FailureTrackingResponseListener.class",
+     "s": 1277
+    },
+    {
+     "h": "crc:95d33d48",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClient$InternalRequest.class",
+     "s": 6550
+    },
+    {
+     "h": "crc:91029e86",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClient$NodeTuple.class",
+     "s": 859
+    },
+    {
+     "h": "crc:d8dfd348",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClient$RequestContext.class",
+     "s": 3171
+    },
+    {
+     "h": "crc:26ba491f",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClient$ResponseOrResponseException.class",
+     "s": 1393
+    },
+    {
+     "h": "crc:dcfb5776",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClient.class",
+     "s": 31241
+    },
+    {
+     "h": "crc:0a66c686",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClientBuilder$1.class",
+     "s": 249
+    },
+    {
+     "h": "crc:1b02b85f",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClientBuilder$HttpClientConfigCallback.class",
+     "s": 418
+    },
+    {
+     "h": "crc:01c44c64",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClientBuilder$RequestConfigCallback.class",
+     "s": 533
+    },
+    {
+     "h": "crc:51ad0a54",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClientBuilder$RestClientThreadFactory.class",
+     "s": 1702
+    },
+    {
+     "h": "crc:5741e417",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClientBuilder.class",
+     "s": 11091
+    },
+    {
+     "h": "crc:26f3311e",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/WarningFailureException.class",
+     "s": 1064
+    },
+    {
+     "h": "crc:b8ae8afa",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/WarningsHandler$1.class",
+     "s": 832
+    },
+    {
+     "h": "crc:9af444ed",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/WarningsHandler$2.class",
+     "s": 915
+    },
+    {
+     "h": "crc:a0924852",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/WarningsHandler.class",
+     "s": 623
+    },
+    {
+     "h": "crc:f006bbe5",
+     "k": "other",
+     "m": 420,
+     "p": "org/elasticsearch/client/version.properties",
+     "s": 807,
+     "v": "ab36e4bd86f878d1090d1f0313b4cd39a4614e7829af1896a3c84ed0622c7329"
+    }
+   ],
+   "manifest": {
+    "Build-Date": "2026-08-26T22:10:47.574903747Z",
+    "Build-Date-UTC": "2026-08-26T22:10:51.145706040Z",
+    "Build-Java-Version": "21",
+    "Build-Timezone": "Etc/UTC",
+    "Built-By": "buildkite-agent",
+    "Built-OS": "Linux",
+    "Built-Status": "integration",
+    "Change": "4fe44c255c3d0da06779b921e132cdc555ed9aff",
+    "Created-By": "21.0.7+6-LTS (Eclipse Adoptium)",
+    "Gradle-Version": "9.7.1",
+    "Implementation-Title": "org.elasticsearch.client#rest;8.19.21",
+    "Implementation-Version": "8.19.21",
+    "Manifest-Version": "1.0",
+    "Module-Origin": "git@github.com:elastic/elasticsearch.git",
+    "X-Compile-Elasticsearch-Snapshot": "false",
+    "X-Compile-Elasticsearch-Version": "8.19.21",
+    "X-Compile-Lucene-Version": "9.12.2",
+    "X-Compile-Source-JDK": "1.8",
+    "X-Compile-Target-JDK": "1.8"
+   },
+   "module_recorded": true,
+   "payload": {
+    "archives": 0,
+    "clean": true,
+    "native": 0,
+    "sample": [],
+    "scripts": 0,
+    "webjar": false,
+    "wheel_pure": null
+   },
+   "repos": [
+    {
+     "basis": "pom_scm",
+     "repo": "github.com/elastic/elasticsearch"
+    }
+   ],
+   "sha1": "93b6fdda961353ed3319a80b0dde92543fb1594b",
+   "sha256": "b10f13255514f44bb2fe5930afa20cea06d4f41495fecb2c0073552b208ab297",
+   "status": "ok",
+   "version": "8.19.21"
+  },
+  "8.19.22": {
+   "deps": {
+    "module": [
+     "commons-codec:commons-codec:1.15",
+     "commons-logging:commons-logging:1.2",
+     "org.apache.httpcomponents:httpasyncclient:4.1.5",
+     "org.apache.httpcomponents:httpclient:4.5.14",
+     "org.apache.httpcomponents:httpcore-nio:4.4.16",
+     "org.apache.httpcomponents:httpcore:4.4.16"
+    ],
+    "pom": [
+     "commons-codec:commons-codec:1.15:compile:::",
+     "commons-logging:commons-logging:1.2:compile:::",
+     "org.apache.httpcomponents:httpasyncclient:4.1.5:compile:::",
+     "org.apache.httpcomponents:httpclient:4.5.14:compile:::",
+     "org.apache.httpcomponents:httpcore-nio:4.4.16:compile:::",
+     "org.apache.httpcomponents:httpcore:4.4.16:compile:::"
+    ]
+   },
+   "deps_observable": true,
+   "deps_reason": null,
+   "entries": [
+    {
+     "h": "crc:164049d4",
+     "k": "other",
+     "m": 436,
+     "p": "META-INF/LICENSE.txt",
+     "s": 11355,
+     "v": "4c0d170ba0330ca2d28af4a3dca6965ba781985ac288807496993d314a3bf8df"
+    },
+    {
+     "h": "crc:61031868",
+     "k": "manifest",
+     "m": 420,
+     "p": "META-INF/MANIFEST.MF",
+     "s": 677,
+     "v": "c15c802a6c9d866555d71ca1927c81f784bca46af617bc698cccdeb1b350f674"
+    },
+    {
+     "h": "crc:ea783222",
+     "k": "other",
+     "m": 436,
+     "p": "META-INF/NOTICE.txt",
+     "s": 150,
+     "v": "f42bfca581f818102d0eaa4478989f05705416765473d2211942d6cbc2cf4f63"
+    },
+    {
+     "h": "crc:98e669aa",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/Cancellable$1.class",
+     "s": 744
+    },
+    {
+     "h": "crc:ea08c40c",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/Cancellable$RequestCancellable.class",
+     "s": 1646
+    },
+    {
+     "h": "crc:a586fe71",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/Cancellable.class",
+     "s": 1235
+    },
+    {
+     "h": "crc:39d895b8",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/DeadHostState.class",
+     "s": 3537
+    },
+    {
+     "h": "crc:20b4a646",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/HasAttributeNodeSelector.class",
+     "s": 2449
+    },
+    {
+     "h": "crc:34207ce0",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/HeapBufferedAsyncResponseConsumer.class",
+     "s": 3553
+    },
+    {
+     "h": "crc:be639286",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/HttpAsyncResponseConsumerFactory$HeapBufferedResponseConsumerFactory.class",
+     "s": 1072
+    },
+    {
+     "h": "crc:4cf4e57f",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/HttpAsyncResponseConsumerFactory.class",
+     "s": 768
+    },
+    {
+     "h": "crc:52cdbe0e",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/HttpDeleteWithEntity.class",
+     "s": 685
+    },
+    {
+     "h": "crc:1f9b1eb0",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/HttpGetWithEntity.class",
+     "s": 670
+    },
+    {
+     "h": "crc:6f090841",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/LanguageRuntimeVersions.class",
+     "s": 3226
+    },
+    {
+     "h": "crc:25213723",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/Node$Roles.class",
+     "s": 3178
+    },
+    {
+     "h": "crc:fa8bb1a5",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/Node.class",
+     "s": 3661
+    },
+    {
+     "h": "crc:eff6e5bf",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/NodeSelector$1.class",
+     "s": 832
+    },
+    {
+     "h": "crc:05b657e0",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/NodeSelector$2.class",
+     "s": 1569
+    },
+    {
+     "h": "crc:1ed5a34e",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/NodeSelector.class",
+     "s": 619
+    },
+    {
+     "h": "crc:3ea0183c",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/PersistentCredentialsAuthenticationStrategy.class",
+     "s": 1546
+    },
+    {
+     "h": "crc:cb41d20f",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/PreferHasAttributeNodeSelector.class",
+     "s": 2778
+    },
+    {
+     "h": "crc:819a1580",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/Request.class",
+     "s": 5347
+    },
+    {
+     "h": "crc:4d001cd5",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RequestLogger.class",
+     "s": 6686
+    },
+    {
+     "h": "crc:3782c136",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RequestOptions$1.class",
+     "s": 240
+    },
+    {
+     "h": "crc:5955cc9e",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RequestOptions$Builder.class",
+     "s": 6595
+    },
+    {
+     "h": "crc:d3e61da0",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RequestOptions$ReqHeader.class",
+     "s": 1172
+    },
+    {
+     "h": "crc:e10578fb",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RequestOptions.class",
+     "s": 6332
+    },
+    {
+     "h": "crc:0e07e158",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/Response.class",
+     "s": 4526
+    },
+    {
+     "h": "crc:09a935e7",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/ResponseException.class",
+     "s": 2387
+    },
+    {
+     "h": "crc:feb122cc",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/ResponseListener.class",
+     "s": 246
+    },
+    {
+     "h": "crc:ee98aec7",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClient$1.class",
+     "s": 4758
+    },
+    {
+     "h": "crc:1eaecb8f",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClient$ByteArrayInputOutputStream.class",
+     "s": 702
+    },
+    {
+     "h": "crc:db70e1e4",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClient$ContentCompressingEntity.class",
+     "s": 1414
+    },
+    {
+     "h": "crc:a8b623d2",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClient$DeadNode.class",
+     "s": 1285
+    },
+    {
+     "h": "crc:46c6e0d3",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClient$DeadNodeIteratorAdapter.class",
+     "s": 1651
+    },
+    {
+     "h": "crc:27fc9299",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClient$FailureListener.class",
+     "s": 584
+    },
+    {
+     "h": "crc:29869c12",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClient$FailureTrackingResponseListener.class",
+     "s": 1277
+    },
+    {
+     "h": "crc:95d33d48",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClient$InternalRequest.class",
+     "s": 6550
+    },
+    {
+     "h": "crc:91029e86",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClient$NodeTuple.class",
+     "s": 859
+    },
+    {
+     "h": "crc:d8dfd348",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClient$RequestContext.class",
+     "s": 3171
+    },
+    {
+     "h": "crc:26ba491f",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClient$ResponseOrResponseException.class",
+     "s": 1393
+    },
+    {
+     "h": "crc:dcfb5776",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClient.class",
+     "s": 31241
+    },
+    {
+     "h": "crc:0a66c686",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClientBuilder$1.class",
+     "s": 249
+    },
+    {
+     "h": "crc:1b02b85f",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClientBuilder$HttpClientConfigCallback.class",
+     "s": 418
+    },
+    {
+     "h": "crc:01c44c64",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClientBuilder$RequestConfigCallback.class",
+     "s": 533
+    },
+    {
+     "h": "crc:51ad0a54",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClientBuilder$RestClientThreadFactory.class",
+     "s": 1702
+    },
+    {
+     "h": "crc:5741e417",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClientBuilder.class",
+     "s": 11091
+    },
+    {
+     "h": "crc:26f3311e",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/WarningFailureException.class",
+     "s": 1064
+    },
+    {
+     "h": "crc:b8ae8afa",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/WarningsHandler$1.class",
+     "s": 832
+    },
+    {
+     "h": "crc:9af444ed",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/WarningsHandler$2.class",
+     "s": 915
+    },
+    {
+     "h": "crc:a0924852",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/WarningsHandler.class",
+     "s": 623
+    },
+    {
+     "h": "crc:db2be826",
+     "k": "other",
+     "m": 420,
+     "p": "org/elasticsearch/client/version.properties",
+     "s": 807,
+     "v": "ab36e4bd86f878d1090d1f0313b4cd39a4614e7829af1896a3c84ed0622c7329"
+    }
+   ],
+   "manifest": {
+    "Build-Date": "2026-09-18T10:10:07.018982263Z",
+    "Build-Date-UTC": "2026-09-18T10:10:10.592662735Z",
+    "Build-Java-Version": "21",
+    "Build-Timezone": "Etc/UTC",
+    "Built-By": "buildkite-agent",
+    "Built-OS": "Linux",
+    "Built-Status": "integration",
+    "Change": "3b2a41103de35e0af4064d647974032fcc1bcde9",
+    "Created-By": "21.0.7+6-LTS (Eclipse Adoptium)",
+    "Gradle-Version": "9.7.1",
+    "Implementation-Title": "org.elasticsearch.client#rest;8.19.22",
+    "Implementation-Version": "8.19.22",
+    "Manifest-Version": "1.0",
+    "Module-Origin": "git@github.com:elastic/elasticsearch.git",
+    "X-Compile-Elasticsearch-Snapshot": "false",
+    "X-Compile-Elasticsearch-Version": "8.19.22",
+    "X-Compile-Lucene-Version": "9.12.2",
+    "X-Compile-Source-JDK": "1.8",
+    "X-Compile-Target-JDK": "1.8"
+   },
+   "module_recorded": true,
+   "payload": {
+    "archives": 0,
+    "clean": true,
+    "native": 0,
+    "sample": [],
+    "scripts": 0,
+    "webjar": false,
+    "wheel_pure": null
+   },
+   "repos": [
+    {
+     "basis": "pom_scm",
+     "repo": "github.com/elastic/elasticsearch"
+    }
+   ],
+   "sha1": "968bb45269b1207eeb03cace69db559648c64ae2",
+   "sha256": "b99791e209819113cb273ffe38df0380ae754b75356ab04b3524984d5a707e82",
+   "status": "ok",
+   "version": "8.19.22"
+  },
+  "9.4.5": {
+   "deps": {
+    "module": null,
+    "pom": [
+     "commons-codec:commons-codec:1.15:compile:::",
+     "commons-logging:commons-logging:1.2:compile:::",
+     "org.apache.httpcomponents:httpasyncclient:4.1.5:compile:::",
+     "org.apache.httpcomponents:httpclient:4.5.14:compile:::",
+     "org.apache.httpcomponents:httpcore-nio:4.4.16:compile:::",
+     "org.apache.httpcomponents:httpcore:4.4.16:compile:::"
+    ]
+   },
+   "deps_observable": true,
+   "deps_reason": null,
+   "entries": [
+    {
+     "h": "crc:164049d4",
+     "k": "other",
+     "m": 436,
+     "p": "META-INF/LICENSE.txt",
+     "s": 11355,
+     "v": "4c0d170ba0330ca2d28af4a3dca6965ba781985ac288807496993d314a3bf8df"
+    },
+    {
+     "h": "crc:8ae63e3f",
+     "k": "manifest",
+     "m": 420,
+     "p": "META-INF/MANIFEST.MF",
+     "s": 671,
+     "v": "0037c1c94f59bf54dc2f66725eee55380c5f981faa274cb9f685dd9a39499209"
+    },
+    {
+     "h": "crc:ea783222",
+     "k": "other",
+     "m": 436,
+     "p": "META-INF/NOTICE.txt",
+     "s": 150,
+     "v": "f42bfca581f818102d0eaa4478989f05705416765473d2211942d6cbc2cf4f63"
+    },
+    {
+     "h": "crc:e2ecfa09",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/Cancellable$1.class",
+     "s": 661
+    },
+    {
+     "h": "crc:b4c6bb0b",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/Cancellable$RequestCancellable.class",
+     "s": 1374
+    },
+    {
+     "h": "crc:8445e930",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/Cancellable.class",
+     "s": 1208
+    },
+    {
+     "h": "crc:0dfad90c",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/DeadHostState.class",
+     "s": 3567
+    },
+    {
+     "h": "crc:20b4a646",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/HasAttributeNodeSelector.class",
+     "s": 2449
+    },
+    {
+     "h": "crc:944d7091",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/HeapBufferedAsyncResponseConsumer.class",
+     "s": 3583
+    },
+    {
+     "h": "crc:be639286",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/HttpAsyncResponseConsumerFactory$HeapBufferedResponseConsumerFactory.class",
+     "s": 1072
+    },
+    {
+     "h": "crc:4cf4e57f",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/HttpAsyncResponseConsumerFactory.class",
+     "s": 768
+    },
+    {
+     "h": "crc:52cdbe0e",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/HttpDeleteWithEntity.class",
+     "s": 685
+    },
+    {
+     "h": "crc:1f9b1eb0",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/HttpGetWithEntity.class",
+     "s": 670
+    },
+    {
+     "h": "crc:6f090841",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/LanguageRuntimeVersions.class",
+     "s": 3226
+    },
+    {
+     "h": "crc:75351f06",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/Node$Roles.class",
+     "s": 3178
+    },
+    {
+     "h": "crc:fa8bb1a5",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/Node.class",
+     "s": 3661
+    },
+    {
+     "h": "crc:eff6e5bf",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/NodeSelector$1.class",
+     "s": 832
+    },
+    {
+     "h": "crc:05b657e0",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/NodeSelector$2.class",
+     "s": 1569
+    },
+    {
+     "h": "crc:1ed5a34e",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/NodeSelector.class",
+     "s": 619
+    },
+    {
+     "h": "crc:3ea0183c",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/PersistentCredentialsAuthenticationStrategy.class",
+     "s": 1546
+    },
+    {
+     "h": "crc:cb41d20f",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/PreferHasAttributeNodeSelector.class",
+     "s": 2778
+    },
+    {
+     "h": "crc:6de53b4f",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/Request.class",
+     "s": 5347
+    },
+    {
+     "h": "crc:4d001cd5",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RequestLogger.class",
+     "s": 6686
+    },
+    {
+     "h": "crc:3782c136",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RequestOptions$1.class",
+     "s": 240
+    },
+    {
+     "h": "crc:d55ef5af",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RequestOptions$Builder.class",
+     "s": 6595
+    },
+    {
+     "h": "crc:d3e61da0",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RequestOptions$ReqHeader.class",
+     "s": 1172
+    },
+    {
+     "h": "crc:558cebfa",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RequestOptions.class",
+     "s": 6336
+    },
+    {
+     "h": "crc:0e07e158",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/Response.class",
+     "s": 4526
+    },
+    {
+     "h": "crc:197c2943",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/ResponseException.class",
+     "s": 2421
+    },
+    {
+     "h": "crc:feb122cc",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/ResponseListener.class",
+     "s": 246
+    },
+    {
+     "h": "crc:800719f5",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClient$1.class",
+     "s": 4815
+    },
+    {
+     "h": "crc:7d307902",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClient$ByteArrayInputOutputStream.class",
+     "s": 702
+    },
+    {
+     "h": "crc:411833e9",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClient$ContentCompressingEntity.class",
+     "s": 1414
+    },
+    {
+     "h": "crc:2c64d05c",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClient$DeadNode.class",
+     "s": 1315
+    },
+    {
+     "h": "crc:67ee8c2d",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClient$DeadNodeIteratorAdapter.class",
+     "s": 1651
+    },
+    {
+     "h": "crc:340711b6",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClient$FailureListener.class",
+     "s": 584
+    },
+    {
+     "h": "crc:d0840ab2",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClient$FailureTrackingResponseListener.class",
+     "s": 1277
+    },
+    {
+     "h": "crc:f25a836c",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClient$InternalRequest.class",
+     "s": 6584
+    },
+    {
+     "h": "crc:0e9c99f5",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClient$NodeTuple.class",
+     "s": 859
+    },
+    {
+     "h": "crc:20c6ba70",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClient$RequestContext.class",
+     "s": 3171
+    },
+    {
+     "h": "crc:693e92bc",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClient$ResponseOrResponseException.class",
+     "s": 1393
+    },
+    {
+     "h": "crc:f6329cda",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClient.class",
+     "s": 31201
+    },
+    {
+     "h": "crc:0a66c686",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClientBuilder$1.class",
+     "s": 249
+    },
+    {
+     "h": "crc:1b02b85f",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClientBuilder$HttpClientConfigCallback.class",
+     "s": 418
+    },
+    {
+     "h": "crc:01c44c64",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClientBuilder$RequestConfigCallback.class",
+     "s": 533
+    },
+    {
+     "h": "crc:51ad0a54",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClientBuilder$RestClientThreadFactory.class",
+     "s": 1702
+    },
+    {
+     "h": "crc:5741e417",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClientBuilder.class",
+     "s": 11091
+    },
+    {
+     "h": "crc:26f3311e",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/WarningFailureException.class",
+     "s": 1064
+    },
+    {
+     "h": "crc:b8ae8afa",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/WarningsHandler$1.class",
+     "s": 832
+    },
+    {
+     "h": "crc:9af444ed",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/WarningsHandler$2.class",
+     "s": 915
+    },
+    {
+     "h": "crc:a0924852",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/WarningsHandler.class",
+     "s": 623
+    },
+    {
+     "h": "crc:9fd13634",
+     "k": "other",
+     "m": 420,
+     "p": "org/elasticsearch/client/version.properties",
+     "s": 805,
+     "v": "ab36e4bd86f878d1090d1f0313b4cd39a4614e7829af1896a3c84ed0622c7329"
+    }
+   ],
+   "manifest": {
+    "Build-Date": "2026-08-05T22:14:02.491442712Z",
+    "Build-Date-UTC": "2026-08-05T22:14:06.214503114Z",
+    "Build-Java-Version": "21",
+    "Build-Timezone": "Etc/UTC",
+    "Built-By": "buildkite-agent",
+    "Built-OS": "Linux",
+    "Built-Status": "integration",
+    "Change": "adc1f04ffdd393d1977990338d5512c5eaf1ce94",
+    "Created-By": "21.0.7+6-LTS (Eclipse Adoptium)",
+    "Gradle-Version": "9.6.1",
+    "Implementation-Title": "org.elasticsearch.client#rest;9.4.5",
+    "Implementation-Version": "9.4.5",
+    "Manifest-Version": "1.0",
+    "Module-Origin": "git@github.com:elastic/elasticsearch.git",
+    "X-Compile-Elasticsearch-Snapshot": "false",
+    "X-Compile-Elasticsearch-Version": "9.4.5",
+    "X-Compile-Lucene-Version": "10.4.0",
+    "X-Compile-Source-JDK": "1.8",
+    "X-Compile-Target-JDK": "1.8"
+   },
+   "module_recorded": false,
+   "payload": {
+    "archives": 0,
+    "clean": true,
+    "native": 0,
+    "sample": [],
+    "scripts": 0,
+    "webjar": false,
+    "wheel_pure": null
+   },
+   "repos": [
+    {
+     "basis": "pom_scm",
+     "repo": "github.com/elastic/elasticsearch"
+    }
+   ],
+   "sha1": "975f2fa4ed6dc8edf758d3e00482ac34a609424d",
+   "sha256": "4aa13bafbdd7d246c38e17a7702937b627273e1f921080363844ada54cf467c3",
+   "status": "ok",
+   "version": "9.4.5"
+  },
+  "9.4.6": {
+   "deps": {
+    "module": [
+     "commons-codec:commons-codec:1.15",
+     "commons-logging:commons-logging:1.2",
+     "org.apache.httpcomponents:httpasyncclient:4.1.5",
+     "org.apache.httpcomponents:httpclient:4.5.14",
+     "org.apache.httpcomponents:httpcore-nio:4.4.16",
+     "org.apache.httpcomponents:httpcore:4.4.16"
+    ],
+    "pom": [
+     "commons-codec:commons-codec:1.15:compile:::",
+     "commons-logging:commons-logging:1.2:compile:::",
+     "org.apache.httpcomponents:httpasyncclient:4.1.5:compile:::",
+     "org.apache.httpcomponents:httpclient:4.5.14:compile:::",
+     "org.apache.httpcomponents:httpcore-nio:4.4.16:compile:::",
+     "org.apache.httpcomponents:httpcore:4.4.16:compile:::"
+    ]
+   },
+   "deps_observable": true,
+   "deps_reason": null,
+   "entries": [
+    {
+     "h": "crc:164049d4",
+     "k": "other",
+     "m": 436,
+     "p": "META-INF/LICENSE.txt",
+     "s": 11355,
+     "v": "4c0d170ba0330ca2d28af4a3dca6965ba781985ac288807496993d314a3bf8df"
+    },
+    {
+     "h": "crc:8e327dd2",
+     "k": "manifest",
+     "m": 420,
+     "p": "META-INF/MANIFEST.MF",
+     "s": 671,
+     "v": "2458c475d7dce99645a23403db4e6526feddf281d2d558c62777ac48596732a0"
+    },
+    {
+     "h": "crc:ea783222",
+     "k": "other",
+     "m": 436,
+     "p": "META-INF/NOTICE.txt",
+     "s": 150,
+     "v": "f42bfca581f818102d0eaa4478989f05705416765473d2211942d6cbc2cf4f63"
+    },
+    {
+     "h": "crc:e2ecfa09",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/Cancellable$1.class",
+     "s": 661
+    },
+    {
+     "h": "crc:b4c6bb0b",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/Cancellable$RequestCancellable.class",
+     "s": 1374
+    },
+    {
+     "h": "crc:8445e930",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/Cancellable.class",
+     "s": 1208
+    },
+    {
+     "h": "crc:0dfad90c",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/DeadHostState.class",
+     "s": 3567
+    },
+    {
+     "h": "crc:20b4a646",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/HasAttributeNodeSelector.class",
+     "s": 2449
+    },
+    {
+     "h": "crc:944d7091",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/HeapBufferedAsyncResponseConsumer.class",
+     "s": 3583
+    },
+    {
+     "h": "crc:be639286",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/HttpAsyncResponseConsumerFactory$HeapBufferedResponseConsumerFactory.class",
+     "s": 1072
+    },
+    {
+     "h": "crc:4cf4e57f",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/HttpAsyncResponseConsumerFactory.class",
+     "s": 768
+    },
+    {
+     "h": "crc:52cdbe0e",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/HttpDeleteWithEntity.class",
+     "s": 685
+    },
+    {
+     "h": "crc:1f9b1eb0",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/HttpGetWithEntity.class",
+     "s": 670
+    },
+    {
+     "h": "crc:6f090841",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/LanguageRuntimeVersions.class",
+     "s": 3226
+    },
+    {
+     "h": "crc:75351f06",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/Node$Roles.class",
+     "s": 3178
+    },
+    {
+     "h": "crc:fa8bb1a5",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/Node.class",
+     "s": 3661
+    },
+    {
+     "h": "crc:eff6e5bf",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/NodeSelector$1.class",
+     "s": 832
+    },
+    {
+     "h": "crc:05b657e0",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/NodeSelector$2.class",
+     "s": 1569
+    },
+    {
+     "h": "crc:1ed5a34e",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/NodeSelector.class",
+     "s": 619
+    },
+    {
+     "h": "crc:3ea0183c",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/PersistentCredentialsAuthenticationStrategy.class",
+     "s": 1546
+    },
+    {
+     "h": "crc:cb41d20f",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/PreferHasAttributeNodeSelector.class",
+     "s": 2778
+    },
+    {
+     "h": "crc:6de53b4f",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/Request.class",
+     "s": 5347
+    },
+    {
+     "h": "crc:4d001cd5",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RequestLogger.class",
+     "s": 6686
+    },
+    {
+     "h": "crc:3782c136",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RequestOptions$1.class",
+     "s": 240
+    },
+    {
+     "h": "crc:d55ef5af",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RequestOptions$Builder.class",
+     "s": 6595
+    },
+    {
+     "h": "crc:d3e61da0",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RequestOptions$ReqHeader.class",
+     "s": 1172
+    },
+    {
+     "h": "crc:558cebfa",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RequestOptions.class",
+     "s": 6336
+    },
+    {
+     "h": "crc:0e07e158",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/Response.class",
+     "s": 4526
+    },
+    {
+     "h": "crc:197c2943",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/ResponseException.class",
+     "s": 2421
+    },
+    {
+     "h": "crc:feb122cc",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/ResponseListener.class",
+     "s": 246
+    },
+    {
+     "h": "crc:800719f5",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClient$1.class",
+     "s": 4815
+    },
+    {
+     "h": "crc:7d307902",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClient$ByteArrayInputOutputStream.class",
+     "s": 702
+    },
+    {
+     "h": "crc:411833e9",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClient$ContentCompressingEntity.class",
+     "s": 1414
+    },
+    {
+     "h": "crc:2c64d05c",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClient$DeadNode.class",
+     "s": 1315
+    },
+    {
+     "h": "crc:67ee8c2d",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClient$DeadNodeIteratorAdapter.class",
+     "s": 1651
+    },
+    {
+     "h": "crc:340711b6",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClient$FailureListener.class",
+     "s": 584
+    },
+    {
+     "h": "crc:d0840ab2",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClient$FailureTrackingResponseListener.class",
+     "s": 1277
+    },
+    {
+     "h": "crc:f25a836c",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClient$InternalRequest.class",
+     "s": 6584
+    },
+    {
+     "h": "crc:0e9c99f5",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClient$NodeTuple.class",
+     "s": 859
+    },
+    {
+     "h": "crc:20c6ba70",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClient$RequestContext.class",
+     "s": 3171
+    },
+    {
+     "h": "crc:693e92bc",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClient$ResponseOrResponseException.class",
+     "s": 1393
+    },
+    {
+     "h": "crc:f6329cda",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClient.class",
+     "s": 31201
+    },
+    {
+     "h": "crc:0a66c686",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClientBuilder$1.class",
+     "s": 249
+    },
+    {
+     "h": "crc:1b02b85f",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClientBuilder$HttpClientConfigCallback.class",
+     "s": 418
+    },
+    {
+     "h": "crc:01c44c64",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClientBuilder$RequestConfigCallback.class",
+     "s": 533
+    },
+    {
+     "h": "crc:51ad0a54",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClientBuilder$RestClientThreadFactory.class",
+     "s": 1702
+    },
+    {
+     "h": "crc:5741e417",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClientBuilder.class",
+     "s": 11091
+    },
+    {
+     "h": "crc:26f3311e",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/WarningFailureException.class",
+     "s": 1064
+    },
+    {
+     "h": "crc:b8ae8afa",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/WarningsHandler$1.class",
+     "s": 832
+    },
+    {
+     "h": "crc:9af444ed",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/WarningsHandler$2.class",
+     "s": 915
+    },
+    {
+     "h": "crc:a0924852",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/WarningsHandler.class",
+     "s": 623
+    },
+    {
+     "h": "crc:b4fc65f7",
+     "k": "other",
+     "m": 420,
+     "p": "org/elasticsearch/client/version.properties",
+     "s": 805,
+     "v": "ab36e4bd86f878d1090d1f0313b4cd39a4614e7829af1896a3c84ed0622c7329"
+    }
+   ],
+   "manifest": {
+    "Build-Date": "2026-08-26T22:12:16.859701616Z",
+    "Build-Date-UTC": "2026-08-26T22:12:20.534679105Z",
+    "Build-Java-Version": "21",
+    "Build-Timezone": "Etc/UTC",
+    "Built-By": "buildkite-agent",
+    "Built-OS": "Linux",
+    "Built-Status": "integration",
+    "Change": "10011cbc74640115d0ffac0cef7c925aec4754f5",
+    "Created-By": "21.0.7+6-LTS (Eclipse Adoptium)",
+    "Gradle-Version": "9.7.1",
+    "Implementation-Title": "org.elasticsearch.client#rest;9.4.6",
+    "Implementation-Version": "9.4.6",
+    "Manifest-Version": "1.0",
+    "Module-Origin": "git@github.com:elastic/elasticsearch.git",
+    "X-Compile-Elasticsearch-Snapshot": "false",
+    "X-Compile-Elasticsearch-Version": "9.4.6",
+    "X-Compile-Lucene-Version": "10.4.0",
+    "X-Compile-Source-JDK": "1.8",
+    "X-Compile-Target-JDK": "1.8"
+   },
+   "module_recorded": true,
+   "payload": {
+    "archives": 0,
+    "clean": true,
+    "native": 0,
+    "sample": [],
+    "scripts": 0,
+    "webjar": false,
+    "wheel_pure": null
+   },
+   "repos": [
+    {
+     "basis": "pom_scm",
+     "repo": "github.com/elastic/elasticsearch"
+    }
+   ],
+   "sha1": "650e5beb22203263018d4b84431220f804f9081d",
+   "sha256": "c45e8f886998d1ede2ad7503126125e1b289dba6bbdd21ff684328f4eea94a1f",
+   "status": "ok",
+   "version": "9.4.6"
+  },
+  "9.4.7": {
+   "deps": {
+    "module": [
+     "commons-codec:commons-codec:1.15",
+     "commons-logging:commons-logging:1.2",
+     "org.apache.httpcomponents:httpasyncclient:4.1.5",
+     "org.apache.httpcomponents:httpclient:4.5.14",
+     "org.apache.httpcomponents:httpcore-nio:4.4.16",
+     "org.apache.httpcomponents:httpcore:4.4.16"
+    ],
+    "pom": [
+     "commons-codec:commons-codec:1.15:compile:::",
+     "commons-logging:commons-logging:1.2:compile:::",
+     "org.apache.httpcomponents:httpasyncclient:4.1.5:compile:::",
+     "org.apache.httpcomponents:httpclient:4.5.14:compile:::",
+     "org.apache.httpcomponents:httpcore-nio:4.4.16:compile:::",
+     "org.apache.httpcomponents:httpcore:4.4.16:compile:::"
+    ]
+   },
+   "deps_observable": true,
+   "deps_reason": null,
+   "entries": [
+    {
+     "h": "crc:164049d4",
+     "k": "other",
+     "m": 436,
+     "p": "META-INF/LICENSE.txt",
+     "s": 11355,
+     "v": "4c0d170ba0330ca2d28af4a3dca6965ba781985ac288807496993d314a3bf8df"
+    },
+    {
+     "h": "crc:e6a23c5a",
+     "k": "manifest",
+     "m": 420,
+     "p": "META-INF/MANIFEST.MF",
+     "s": 671,
+     "v": "c33f6e7d8712ec3cfa55c3b102bf8da15d9cb844bf4bc15c56f3e26a71b374b1"
+    },
+    {
+     "h": "crc:ea783222",
+     "k": "other",
+     "m": 436,
+     "p": "META-INF/NOTICE.txt",
+     "s": 150,
+     "v": "f42bfca581f818102d0eaa4478989f05705416765473d2211942d6cbc2cf4f63"
+    },
+    {
+     "h": "crc:e2ecfa09",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/Cancellable$1.class",
+     "s": 661
+    },
+    {
+     "h": "crc:b4c6bb0b",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/Cancellable$RequestCancellable.class",
+     "s": 1374
+    },
+    {
+     "h": "crc:8445e930",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/Cancellable.class",
+     "s": 1208
+    },
+    {
+     "h": "crc:0dfad90c",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/DeadHostState.class",
+     "s": 3567
+    },
+    {
+     "h": "crc:20b4a646",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/HasAttributeNodeSelector.class",
+     "s": 2449
+    },
+    {
+     "h": "crc:944d7091",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/HeapBufferedAsyncResponseConsumer.class",
+     "s": 3583
+    },
+    {
+     "h": "crc:be639286",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/HttpAsyncResponseConsumerFactory$HeapBufferedResponseConsumerFactory.class",
+     "s": 1072
+    },
+    {
+     "h": "crc:4cf4e57f",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/HttpAsyncResponseConsumerFactory.class",
+     "s": 768
+    },
+    {
+     "h": "crc:52cdbe0e",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/HttpDeleteWithEntity.class",
+     "s": 685
+    },
+    {
+     "h": "crc:1f9b1eb0",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/HttpGetWithEntity.class",
+     "s": 670
+    },
+    {
+     "h": "crc:6f090841",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/LanguageRuntimeVersions.class",
+     "s": 3226
+    },
+    {
+     "h": "crc:75351f06",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/Node$Roles.class",
+     "s": 3178
+    },
+    {
+     "h": "crc:fa8bb1a5",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/Node.class",
+     "s": 3661
+    },
+    {
+     "h": "crc:eff6e5bf",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/NodeSelector$1.class",
+     "s": 832
+    },
+    {
+     "h": "crc:05b657e0",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/NodeSelector$2.class",
+     "s": 1569
+    },
+    {
+     "h": "crc:1ed5a34e",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/NodeSelector.class",
+     "s": 619
+    },
+    {
+     "h": "crc:3ea0183c",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/PersistentCredentialsAuthenticationStrategy.class",
+     "s": 1546
+    },
+    {
+     "h": "crc:cb41d20f",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/PreferHasAttributeNodeSelector.class",
+     "s": 2778
+    },
+    {
+     "h": "crc:6de53b4f",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/Request.class",
+     "s": 5347
+    },
+    {
+     "h": "crc:4d001cd5",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RequestLogger.class",
+     "s": 6686
+    },
+    {
+     "h": "crc:3782c136",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RequestOptions$1.class",
+     "s": 240
+    },
+    {
+     "h": "crc:d55ef5af",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RequestOptions$Builder.class",
+     "s": 6595
+    },
+    {
+     "h": "crc:d3e61da0",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RequestOptions$ReqHeader.class",
+     "s": 1172
+    },
+    {
+     "h": "crc:558cebfa",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RequestOptions.class",
+     "s": 6336
+    },
+    {
+     "h": "crc:0e07e158",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/Response.class",
+     "s": 4526
+    },
+    {
+     "h": "crc:197c2943",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/ResponseException.class",
+     "s": 2421
+    },
+    {
+     "h": "crc:feb122cc",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/ResponseListener.class",
+     "s": 246
+    },
+    {
+     "h": "crc:800719f5",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClient$1.class",
+     "s": 4815
+    },
+    {
+     "h": "crc:7d307902",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClient$ByteArrayInputOutputStream.class",
+     "s": 702
+    },
+    {
+     "h": "crc:411833e9",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClient$ContentCompressingEntity.class",
+     "s": 1414
+    },
+    {
+     "h": "crc:2c64d05c",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClient$DeadNode.class",
+     "s": 1315
+    },
+    {
+     "h": "crc:67ee8c2d",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClient$DeadNodeIteratorAdapter.class",
+     "s": 1651
+    },
+    {
+     "h": "crc:340711b6",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClient$FailureListener.class",
+     "s": 584
+    },
+    {
+     "h": "crc:d0840ab2",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClient$FailureTrackingResponseListener.class",
+     "s": 1277
+    },
+    {
+     "h": "crc:f25a836c",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClient$InternalRequest.class",
+     "s": 6584
+    },
+    {
+     "h": "crc:0e9c99f5",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClient$NodeTuple.class",
+     "s": 859
+    },
+    {
+     "h": "crc:20c6ba70",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClient$RequestContext.class",
+     "s": 3171
+    },
+    {
+     "h": "crc:693e92bc",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClient$ResponseOrResponseException.class",
+     "s": 1393
+    },
+    {
+     "h": "crc:f6329cda",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClient.class",
+     "s": 31201
+    },
+    {
+     "h": "crc:0a66c686",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClientBuilder$1.class",
+     "s": 249
+    },
+    {
+     "h": "crc:1b02b85f",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClientBuilder$HttpClientConfigCallback.class",
+     "s": 418
+    },
+    {
+     "h": "crc:01c44c64",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClientBuilder$RequestConfigCallback.class",
+     "s": 533
+    },
+    {
+     "h": "crc:51ad0a54",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClientBuilder$RestClientThreadFactory.class",
+     "s": 1702
+    },
+    {
+     "h": "crc:5741e417",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClientBuilder.class",
+     "s": 11091
+    },
+    {
+     "h": "crc:26f3311e",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/WarningFailureException.class",
+     "s": 1064
+    },
+    {
+     "h": "crc:b8ae8afa",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/WarningsHandler$1.class",
+     "s": 832
+    },
+    {
+     "h": "crc:9af444ed",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/WarningsHandler$2.class",
+     "s": 915
+    },
+    {
+     "h": "crc:a0924852",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/WarningsHandler.class",
+     "s": 623
+    },
+    {
+     "h": "crc:ade754b6",
+     "k": "other",
+     "m": 420,
+     "p": "org/elasticsearch/client/version.properties",
+     "s": 805,
+     "v": "ab36e4bd86f878d1090d1f0313b4cd39a4614e7829af1896a3c84ed0622c7329"
+    }
+   ],
+   "manifest": {
+    "Build-Date": "2026-09-09T22:41:14.293156395Z",
+    "Build-Date-UTC": "2026-09-09T22:41:17.989809905Z",
+    "Build-Java-Version": "21",
+    "Build-Timezone": "Etc/UTC",
+    "Built-By": "buildkite-agent",
+    "Built-OS": "Linux",
+    "Built-Status": "integration",
+    "Change": "9093bd876e86f531329aad3704ec9ab607c909c8",
+    "Created-By": "21.0.7+6-LTS (Eclipse Adoptium)",
+    "Gradle-Version": "9.7.1",
+    "Implementation-Title": "org.elasticsearch.client#rest;9.4.7",
+    "Implementation-Version": "9.4.7",
+    "Manifest-Version": "1.0",
+    "Module-Origin": "git@github.com:elastic/elasticsearch.git",
+    "X-Compile-Elasticsearch-Snapshot": "false",
+    "X-Compile-Elasticsearch-Version": "9.4.7",
+    "X-Compile-Lucene-Version": "10.4.0",
+    "X-Compile-Source-JDK": "1.8",
+    "X-Compile-Target-JDK": "1.8"
+   },
+   "module_recorded": true,
+   "payload": {
+    "archives": 0,
+    "clean": true,
+    "native": 0,
+    "sample": [],
+    "scripts": 0,
+    "webjar": false,
+    "wheel_pure": null
+   },
+   "repos": [
+    {
+     "basis": "pom_scm",
+     "repo": "github.com/elastic/elasticsearch"
+    }
+   ],
+   "sha1": "ce988c2a5493be7915f740039e95adcb63576040",
+   "sha256": "3e6f7ad5dc8dfb6036c1d5d14ebf09a24d71935ed02372e0ae2e39a6b0aa91eb",
+   "status": "ok",
+   "version": "9.4.7"
+  },
+  "9.5.2": {
+   "deps": {
+    "module": null,
+    "pom": [
+     "commons-codec:commons-codec:1.15:compile:::",
+     "commons-logging:commons-logging:1.2:compile:::",
+     "org.apache.httpcomponents:httpasyncclient:4.1.5:compile:::",
+     "org.apache.httpcomponents:httpclient:4.5.14:compile:::",
+     "org.apache.httpcomponents:httpcore-nio:4.4.16:compile:::",
+     "org.apache.httpcomponents:httpcore:4.4.16:compile:::"
+    ]
+   },
+   "deps_observable": true,
+   "deps_reason": null,
+   "entries": [
+    {
+     "h": "crc:164049d4",
+     "k": "other",
+     "m": 436,
+     "p": "META-INF/LICENSE.txt",
+     "s": 11355,
+     "v": "4c0d170ba0330ca2d28af4a3dca6965ba781985ac288807496993d314a3bf8df"
+    },
+    {
+     "h": "crc:5574fb95",
+     "k": "manifest",
+     "m": 420,
+     "p": "META-INF/MANIFEST.MF",
+     "s": 671,
+     "v": "fd6e6fe3ed7bff481bae78e7fee28fd0e2f14299d0e8287ec630538b30c5b113"
+    },
+    {
+     "h": "crc:ea783222",
+     "k": "other",
+     "m": 436,
+     "p": "META-INF/NOTICE.txt",
+     "s": 150,
+     "v": "f42bfca581f818102d0eaa4478989f05705416765473d2211942d6cbc2cf4f63"
+    },
+    {
+     "h": "crc:98e669aa",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/Cancellable$1.class",
+     "s": 744
+    },
+    {
+     "h": "crc:ea08c40c",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/Cancellable$RequestCancellable.class",
+     "s": 1646
+    },
+    {
+     "h": "crc:a586fe71",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/Cancellable.class",
+     "s": 1235
+    },
+    {
+     "h": "crc:0dfad90c",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/DeadHostState.class",
+     "s": 3567
+    },
+    {
+     "h": "crc:20b4a646",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/HasAttributeNodeSelector.class",
+     "s": 2449
+    },
+    {
+     "h": "crc:944d7091",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/HeapBufferedAsyncResponseConsumer.class",
+     "s": 3583
+    },
+    {
+     "h": "crc:be639286",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/HttpAsyncResponseConsumerFactory$HeapBufferedResponseConsumerFactory.class",
+     "s": 1072
+    },
+    {
+     "h": "crc:4cf4e57f",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/HttpAsyncResponseConsumerFactory.class",
+     "s": 768
+    },
+    {
+     "h": "crc:52cdbe0e",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/HttpDeleteWithEntity.class",
+     "s": 685
+    },
+    {
+     "h": "crc:1f9b1eb0",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/HttpGetWithEntity.class",
+     "s": 670
+    },
+    {
+     "h": "crc:6f090841",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/LanguageRuntimeVersions.class",
+     "s": 3226
+    },
+    {
+     "h": "crc:75351f06",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/Node$Roles.class",
+     "s": 3178
+    },
+    {
+     "h": "crc:fa8bb1a5",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/Node.class",
+     "s": 3661
+    },
+    {
+     "h": "crc:eff6e5bf",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/NodeSelector$1.class",
+     "s": 832
+    },
+    {
+     "h": "crc:05b657e0",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/NodeSelector$2.class",
+     "s": 1569
+    },
+    {
+     "h": "crc:1ed5a34e",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/NodeSelector.class",
+     "s": 619
+    },
+    {
+     "h": "crc:3ea0183c",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/PersistentCredentialsAuthenticationStrategy.class",
+     "s": 1546
+    },
+    {
+     "h": "crc:cb41d20f",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/PreferHasAttributeNodeSelector.class",
+     "s": 2778
+    },
+    {
+     "h": "crc:6de53b4f",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/Request.class",
+     "s": 5347
+    },
+    {
+     "h": "crc:4d001cd5",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RequestLogger.class",
+     "s": 6686
+    },
+    {
+     "h": "crc:3782c136",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RequestOptions$1.class",
+     "s": 240
+    },
+    {
+     "h": "crc:d55ef5af",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RequestOptions$Builder.class",
+     "s": 6595
+    },
+    {
+     "h": "crc:d3e61da0",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RequestOptions$ReqHeader.class",
+     "s": 1172
+    },
+    {
+     "h": "crc:558cebfa",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RequestOptions.class",
+     "s": 6336
+    },
+    {
+     "h": "crc:0e07e158",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/Response.class",
+     "s": 4526
+    },
+    {
+     "h": "crc:197c2943",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/ResponseException.class",
+     "s": 2421
+    },
+    {
+     "h": "crc:feb122cc",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/ResponseListener.class",
+     "s": 246
+    },
+    {
+     "h": "crc:fedd91a3",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClient$1.class",
+     "s": 4815
+    },
+    {
+     "h": "crc:1eaecb8f",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClient$ByteArrayInputOutputStream.class",
+     "s": 702
+    },
+    {
+     "h": "crc:db70e1e4",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClient$ContentCompressingEntity.class",
+     "s": 1414
+    },
+    {
+     "h": "crc:8d3a16c4",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClient$DeadNode.class",
+     "s": 1315
+    },
+    {
+     "h": "crc:46c6e0d3",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClient$DeadNodeIteratorAdapter.class",
+     "s": 1651
+    },
+    {
+     "h": "crc:27fc9299",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClient$FailureListener.class",
+     "s": 584
+    },
+    {
+     "h": "crc:29869c12",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClient$FailureTrackingResponseListener.class",
+     "s": 1277
+    },
+    {
+     "h": "crc:616012f2",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClient$InternalRequest.class",
+     "s": 6584
+    },
+    {
+     "h": "crc:91029e86",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClient$NodeTuple.class",
+     "s": 859
+    },
+    {
+     "h": "crc:d8dfd348",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClient$RequestContext.class",
+     "s": 3171
+    },
+    {
+     "h": "crc:26ba491f",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClient$ResponseOrResponseException.class",
+     "s": 1393
+    },
+    {
+     "h": "crc:09ba2a5b",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClient.class",
+     "s": 31241
+    },
+    {
+     "h": "crc:0a66c686",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClientBuilder$1.class",
+     "s": 249
+    },
+    {
+     "h": "crc:1b02b85f",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClientBuilder$HttpClientConfigCallback.class",
+     "s": 418
+    },
+    {
+     "h": "crc:01c44c64",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClientBuilder$RequestConfigCallback.class",
+     "s": 533
+    },
+    {
+     "h": "crc:51ad0a54",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClientBuilder$RestClientThreadFactory.class",
+     "s": 1702
+    },
+    {
+     "h": "crc:6f5310f1",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClientBuilder.class",
+     "s": 11160
+    },
+    {
+     "h": "crc:26f3311e",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/WarningFailureException.class",
+     "s": 1064
+    },
+    {
+     "h": "crc:b8ae8afa",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/WarningsHandler$1.class",
+     "s": 832
+    },
+    {
+     "h": "crc:9af444ed",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/WarningsHandler$2.class",
+     "s": 915
+    },
+    {
+     "h": "crc:a0924852",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/WarningsHandler.class",
+     "s": 623
+    },
+    {
+     "h": "crc:682cc796",
+     "k": "other",
+     "m": 420,
+     "p": "org/elasticsearch/client/version.properties",
+     "s": 805,
+     "v": "ab36e4bd86f878d1090d1f0313b4cd39a4614e7829af1896a3c84ed0622c7329"
+    }
+   ],
+   "manifest": {
+    "Build-Date": "2026-08-18T10:07:58.745010960Z",
+    "Build-Date-UTC": "2026-08-18T10:08:02.427680807Z",
+    "Build-Java-Version": "21",
+    "Build-Timezone": "Etc/UTC",
+    "Built-By": "buildkite-agent",
+    "Built-OS": "Linux",
+    "Built-Status": "integration",
+    "Change": "b42549c72e6e040825b13e5d8ebf7ff63886b24d",
+    "Created-By": "21.0.7+6-LTS (Eclipse Adoptium)",
+    "Gradle-Version": "9.6.1",
+    "Implementation-Title": "org.elasticsearch.client#rest;9.5.2",
+    "Implementation-Version": "9.5.2",
+    "Manifest-Version": "1.0",
+    "Module-Origin": "git@github.com:elastic/elasticsearch.git",
+    "X-Compile-Elasticsearch-Snapshot": "false",
+    "X-Compile-Elasticsearch-Version": "9.5.2",
+    "X-Compile-Lucene-Version": "10.5.1",
+    "X-Compile-Source-JDK": "1.8",
+    "X-Compile-Target-JDK": "1.8"
+   },
+   "module_recorded": false,
+   "payload": {
+    "archives": 0,
+    "clean": true,
+    "native": 0,
+    "sample": [],
+    "scripts": 0,
+    "webjar": false,
+    "wheel_pure": null
+   },
+   "repos": [
+    {
+     "basis": "pom_scm",
+     "repo": "github.com/elastic/elasticsearch"
+    }
+   ],
+   "sha1": "f8722462bfa696451b7796201a4bc79e549f96b1",
+   "sha256": "0db6757de50c5d74d3ca626f9e1dfdbc46b787603bedfd3693c88b7a68dc328b",
+   "status": "ok",
+   "version": "9.5.2"
+  },
+  "9.5.3": {
+   "deps": {
+    "module": [
+     "commons-codec:commons-codec:1.15",
+     "commons-logging:commons-logging:1.2",
+     "org.apache.httpcomponents:httpasyncclient:4.1.5",
+     "org.apache.httpcomponents:httpclient:4.5.14",
+     "org.apache.httpcomponents:httpcore-nio:4.4.16",
+     "org.apache.httpcomponents:httpcore:4.4.16"
+    ],
+    "pom": [
+     "commons-codec:commons-codec:1.15:compile:::",
+     "commons-logging:commons-logging:1.2:compile:::",
+     "org.apache.httpcomponents:httpasyncclient:4.1.5:compile:::",
+     "org.apache.httpcomponents:httpclient:4.5.14:compile:::",
+     "org.apache.httpcomponents:httpcore-nio:4.4.16:compile:::",
+     "org.apache.httpcomponents:httpcore:4.4.16:compile:::"
+    ]
+   },
+   "deps_observable": true,
+   "deps_reason": null,
+   "entries": [
+    {
+     "h": "crc:164049d4",
+     "k": "other",
+     "m": 436,
+     "p": "META-INF/LICENSE.txt",
+     "s": 11355,
+     "v": "4c0d170ba0330ca2d28af4a3dca6965ba781985ac288807496993d314a3bf8df"
+    },
+    {
+     "h": "crc:94a32eb7",
+     "k": "manifest",
+     "m": 420,
+     "p": "META-INF/MANIFEST.MF",
+     "s": 671,
+     "v": "03d3501817135248c32493660731d5aa29c0f2c43596056e91208106a07adb8c"
+    },
+    {
+     "h": "crc:ea783222",
+     "k": "other",
+     "m": 436,
+     "p": "META-INF/NOTICE.txt",
+     "s": 150,
+     "v": "f42bfca581f818102d0eaa4478989f05705416765473d2211942d6cbc2cf4f63"
+    },
+    {
+     "h": "crc:98e669aa",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/Cancellable$1.class",
+     "s": 744
+    },
+    {
+     "h": "crc:ea08c40c",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/Cancellable$RequestCancellable.class",
+     "s": 1646
+    },
+    {
+     "h": "crc:a586fe71",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/Cancellable.class",
+     "s": 1235
+    },
+    {
+     "h": "crc:0dfad90c",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/DeadHostState.class",
+     "s": 3567
+    },
+    {
+     "h": "crc:20b4a646",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/HasAttributeNodeSelector.class",
+     "s": 2449
+    },
+    {
+     "h": "crc:944d7091",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/HeapBufferedAsyncResponseConsumer.class",
+     "s": 3583
+    },
+    {
+     "h": "crc:be639286",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/HttpAsyncResponseConsumerFactory$HeapBufferedResponseConsumerFactory.class",
+     "s": 1072
+    },
+    {
+     "h": "crc:4cf4e57f",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/HttpAsyncResponseConsumerFactory.class",
+     "s": 768
+    },
+    {
+     "h": "crc:52cdbe0e",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/HttpDeleteWithEntity.class",
+     "s": 685
+    },
+    {
+     "h": "crc:1f9b1eb0",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/HttpGetWithEntity.class",
+     "s": 670
+    },
+    {
+     "h": "crc:6f090841",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/LanguageRuntimeVersions.class",
+     "s": 3226
+    },
+    {
+     "h": "crc:75351f06",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/Node$Roles.class",
+     "s": 3178
+    },
+    {
+     "h": "crc:fa8bb1a5",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/Node.class",
+     "s": 3661
+    },
+    {
+     "h": "crc:eff6e5bf",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/NodeSelector$1.class",
+     "s": 832
+    },
+    {
+     "h": "crc:05b657e0",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/NodeSelector$2.class",
+     "s": 1569
+    },
+    {
+     "h": "crc:1ed5a34e",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/NodeSelector.class",
+     "s": 619
+    },
+    {
+     "h": "crc:3ea0183c",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/PersistentCredentialsAuthenticationStrategy.class",
+     "s": 1546
+    },
+    {
+     "h": "crc:cb41d20f",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/PreferHasAttributeNodeSelector.class",
+     "s": 2778
+    },
+    {
+     "h": "crc:6de53b4f",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/Request.class",
+     "s": 5347
+    },
+    {
+     "h": "crc:4d001cd5",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RequestLogger.class",
+     "s": 6686
+    },
+    {
+     "h": "crc:3782c136",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RequestOptions$1.class",
+     "s": 240
+    },
+    {
+     "h": "crc:d55ef5af",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RequestOptions$Builder.class",
+     "s": 6595
+    },
+    {
+     "h": "crc:d3e61da0",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RequestOptions$ReqHeader.class",
+     "s": 1172
+    },
+    {
+     "h": "crc:558cebfa",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RequestOptions.class",
+     "s": 6336
+    },
+    {
+     "h": "crc:0e07e158",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/Response.class",
+     "s": 4526
+    },
+    {
+     "h": "crc:197c2943",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/ResponseException.class",
+     "s": 2421
+    },
+    {
+     "h": "crc:feb122cc",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/ResponseListener.class",
+     "s": 246
+    },
+    {
+     "h": "crc:fedd91a3",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClient$1.class",
+     "s": 4815
+    },
+    {
+     "h": "crc:1eaecb8f",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClient$ByteArrayInputOutputStream.class",
+     "s": 702
+    },
+    {
+     "h": "crc:db70e1e4",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClient$ContentCompressingEntity.class",
+     "s": 1414
+    },
+    {
+     "h": "crc:8d3a16c4",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClient$DeadNode.class",
+     "s": 1315
+    },
+    {
+     "h": "crc:46c6e0d3",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClient$DeadNodeIteratorAdapter.class",
+     "s": 1651
+    },
+    {
+     "h": "crc:27fc9299",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClient$FailureListener.class",
+     "s": 584
+    },
+    {
+     "h": "crc:29869c12",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClient$FailureTrackingResponseListener.class",
+     "s": 1277
+    },
+    {
+     "h": "crc:616012f2",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClient$InternalRequest.class",
+     "s": 6584
+    },
+    {
+     "h": "crc:91029e86",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClient$NodeTuple.class",
+     "s": 859
+    },
+    {
+     "h": "crc:d8dfd348",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClient$RequestContext.class",
+     "s": 3171
+    },
+    {
+     "h": "crc:26ba491f",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClient$ResponseOrResponseException.class",
+     "s": 1393
+    },
+    {
+     "h": "crc:09ba2a5b",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClient.class",
+     "s": 31241
+    },
+    {
+     "h": "crc:0a66c686",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClientBuilder$1.class",
+     "s": 249
+    },
+    {
+     "h": "crc:1b02b85f",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClientBuilder$HttpClientConfigCallback.class",
+     "s": 418
+    },
+    {
+     "h": "crc:01c44c64",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClientBuilder$RequestConfigCallback.class",
+     "s": 533
+    },
+    {
+     "h": "crc:51ad0a54",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClientBuilder$RestClientThreadFactory.class",
+     "s": 1702
+    },
+    {
+     "h": "crc:6f5310f1",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClientBuilder.class",
+     "s": 11160
+    },
+    {
+     "h": "crc:26f3311e",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/WarningFailureException.class",
+     "s": 1064
+    },
+    {
+     "h": "crc:b8ae8afa",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/WarningsHandler$1.class",
+     "s": 832
+    },
+    {
+     "h": "crc:9af444ed",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/WarningsHandler$2.class",
+     "s": 915
+    },
+    {
+     "h": "crc:a0924852",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/WarningsHandler.class",
+     "s": 623
+    },
+    {
+     "h": "crc:7137f6d7",
+     "k": "other",
+     "m": 420,
+     "p": "org/elasticsearch/client/version.properties",
+     "s": 805,
+     "v": "ab36e4bd86f878d1090d1f0313b4cd39a4614e7829af1896a3c84ed0622c7329"
+    }
+   ],
+   "manifest": {
+    "Build-Date": "2026-09-01T16:11:59.322249404Z",
+    "Build-Date-UTC": "2026-09-01T16:12:02.914169332Z",
+    "Build-Java-Version": "21",
+    "Build-Timezone": "Etc/UTC",
+    "Built-By": "buildkite-agent",
+    "Built-OS": "Linux",
+    "Built-Status": "integration",
+    "Change": "367ec317ec5f668dd864d41be06052a567102fec",
+    "Created-By": "21.0.7+6-LTS (Eclipse Adoptium)",
+    "Gradle-Version": "9.7.1",
+    "Implementation-Title": "org.elasticsearch.client#rest;9.5.3",
+    "Implementation-Version": "9.5.3",
+    "Manifest-Version": "1.0",
+    "Module-Origin": "git@github.com:elastic/elasticsearch.git",
+    "X-Compile-Elasticsearch-Snapshot": "false",
+    "X-Compile-Elasticsearch-Version": "9.5.3",
+    "X-Compile-Lucene-Version": "10.5.1",
+    "X-Compile-Source-JDK": "1.8",
+    "X-Compile-Target-JDK": "1.8"
+   },
+   "module_recorded": true,
+   "payload": {
+    "archives": 0,
+    "clean": true,
+    "native": 0,
+    "sample": [],
+    "scripts": 0,
+    "webjar": false,
+    "wheel_pure": null
+   },
+   "repos": [
+    {
+     "basis": "pom_scm",
+     "repo": "github.com/elastic/elasticsearch"
+    }
+   ],
+   "sha1": "d7aa175c1e58a540fb5aa54cc6ee45b8a94dcfbe",
+   "sha256": "3b119bb491e03f8010dc474cac75c0836da6b94bc1bf64aa2c29c2db67ba17b1",
+   "status": "ok",
+   "version": "9.5.3"
+  },
+  "9.5.4": {
+   "deps": {
+    "module": [
+     "commons-codec:commons-codec:1.15",
+     "commons-logging:commons-logging:1.2",
+     "org.apache.httpcomponents:httpasyncclient:4.1.5",
+     "org.apache.httpcomponents:httpclient:4.5.14",
+     "org.apache.httpcomponents:httpcore-nio:4.4.16",
+     "org.apache.httpcomponents:httpcore:4.4.16"
+    ],
+    "pom": [
+     "commons-codec:commons-codec:1.15:compile:::",
+     "commons-logging:commons-logging:1.2:compile:::",
+     "org.apache.httpcomponents:httpasyncclient:4.1.5:compile:::",
+     "org.apache.httpcomponents:httpclient:4.5.14:compile:::",
+     "org.apache.httpcomponents:httpcore-nio:4.4.16:compile:::",
+     "org.apache.httpcomponents:httpcore:4.4.16:compile:::"
+    ]
+   },
+   "deps_observable": true,
+   "deps_reason": null,
+   "entries": [
+    {
+     "h": "crc:164049d4",
+     "k": "other",
+     "m": 436,
+     "p": "META-INF/LICENSE.txt",
+     "s": 11355,
+     "v": "4c0d170ba0330ca2d28af4a3dca6965ba781985ac288807496993d314a3bf8df"
+    },
+    {
+     "h": "crc:0d879207",
+     "k": "manifest",
+     "m": 420,
+     "p": "META-INF/MANIFEST.MF",
+     "s": 671,
+     "v": "cc794dbf3b0b6e958edd34c15be4364a353628d354b1d2d348f499d4b1f74230"
+    },
+    {
+     "h": "crc:ea783222",
+     "k": "other",
+     "m": 436,
+     "p": "META-INF/NOTICE.txt",
+     "s": 150,
+     "v": "f42bfca581f818102d0eaa4478989f05705416765473d2211942d6cbc2cf4f63"
+    },
+    {
+     "h": "crc:98e669aa",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/Cancellable$1.class",
+     "s": 744
+    },
+    {
+     "h": "crc:ea08c40c",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/Cancellable$RequestCancellable.class",
+     "s": 1646
+    },
+    {
+     "h": "crc:a586fe71",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/Cancellable.class",
+     "s": 1235
+    },
+    {
+     "h": "crc:0dfad90c",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/DeadHostState.class",
+     "s": 3567
+    },
+    {
+     "h": "crc:20b4a646",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/HasAttributeNodeSelector.class",
+     "s": 2449
+    },
+    {
+     "h": "crc:944d7091",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/HeapBufferedAsyncResponseConsumer.class",
+     "s": 3583
+    },
+    {
+     "h": "crc:be639286",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/HttpAsyncResponseConsumerFactory$HeapBufferedResponseConsumerFactory.class",
+     "s": 1072
+    },
+    {
+     "h": "crc:4cf4e57f",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/HttpAsyncResponseConsumerFactory.class",
+     "s": 768
+    },
+    {
+     "h": "crc:52cdbe0e",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/HttpDeleteWithEntity.class",
+     "s": 685
+    },
+    {
+     "h": "crc:1f9b1eb0",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/HttpGetWithEntity.class",
+     "s": 670
+    },
+    {
+     "h": "crc:6f090841",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/LanguageRuntimeVersions.class",
+     "s": 3226
+    },
+    {
+     "h": "crc:75351f06",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/Node$Roles.class",
+     "s": 3178
+    },
+    {
+     "h": "crc:fa8bb1a5",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/Node.class",
+     "s": 3661
+    },
+    {
+     "h": "crc:eff6e5bf",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/NodeSelector$1.class",
+     "s": 832
+    },
+    {
+     "h": "crc:05b657e0",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/NodeSelector$2.class",
+     "s": 1569
+    },
+    {
+     "h": "crc:1ed5a34e",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/NodeSelector.class",
+     "s": 619
+    },
+    {
+     "h": "crc:3ea0183c",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/PersistentCredentialsAuthenticationStrategy.class",
+     "s": 1546
+    },
+    {
+     "h": "crc:cb41d20f",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/PreferHasAttributeNodeSelector.class",
+     "s": 2778
+    },
+    {
+     "h": "crc:6de53b4f",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/Request.class",
+     "s": 5347
+    },
+    {
+     "h": "crc:4d001cd5",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RequestLogger.class",
+     "s": 6686
+    },
+    {
+     "h": "crc:3782c136",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RequestOptions$1.class",
+     "s": 240
+    },
+    {
+     "h": "crc:d55ef5af",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RequestOptions$Builder.class",
+     "s": 6595
+    },
+    {
+     "h": "crc:d3e61da0",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RequestOptions$ReqHeader.class",
+     "s": 1172
+    },
+    {
+     "h": "crc:558cebfa",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RequestOptions.class",
+     "s": 6336
+    },
+    {
+     "h": "crc:0e07e158",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/Response.class",
+     "s": 4526
+    },
+    {
+     "h": "crc:197c2943",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/ResponseException.class",
+     "s": 2421
+    },
+    {
+     "h": "crc:feb122cc",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/ResponseListener.class",
+     "s": 246
+    },
+    {
+     "h": "crc:fedd91a3",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClient$1.class",
+     "s": 4815
+    },
+    {
+     "h": "crc:1eaecb8f",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClient$ByteArrayInputOutputStream.class",
+     "s": 702
+    },
+    {
+     "h": "crc:db70e1e4",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClient$ContentCompressingEntity.class",
+     "s": 1414
+    },
+    {
+     "h": "crc:8d3a16c4",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClient$DeadNode.class",
+     "s": 1315
+    },
+    {
+     "h": "crc:46c6e0d3",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClient$DeadNodeIteratorAdapter.class",
+     "s": 1651
+    },
+    {
+     "h": "crc:27fc9299",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClient$FailureListener.class",
+     "s": 584
+    },
+    {
+     "h": "crc:29869c12",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClient$FailureTrackingResponseListener.class",
+     "s": 1277
+    },
+    {
+     "h": "crc:616012f2",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClient$InternalRequest.class",
+     "s": 6584
+    },
+    {
+     "h": "crc:91029e86",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClient$NodeTuple.class",
+     "s": 859
+    },
+    {
+     "h": "crc:d8dfd348",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClient$RequestContext.class",
+     "s": 3171
+    },
+    {
+     "h": "crc:26ba491f",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClient$ResponseOrResponseException.class",
+     "s": 1393
+    },
+    {
+     "h": "crc:09ba2a5b",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClient.class",
+     "s": 31241
+    },
+    {
+     "h": "crc:0a66c686",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClientBuilder$1.class",
+     "s": 249
+    },
+    {
+     "h": "crc:1b02b85f",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClientBuilder$HttpClientConfigCallback.class",
+     "s": 418
+    },
+    {
+     "h": "crc:01c44c64",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClientBuilder$RequestConfigCallback.class",
+     "s": 533
+    },
+    {
+     "h": "crc:51ad0a54",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClientBuilder$RestClientThreadFactory.class",
+     "s": 1702
+    },
+    {
+     "h": "crc:6f5310f1",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/RestClientBuilder.class",
+     "s": 11160
+    },
+    {
+     "h": "crc:26f3311e",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/WarningFailureException.class",
+     "s": 1064
+    },
+    {
+     "h": "crc:b8ae8afa",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/WarningsHandler$1.class",
+     "s": 832
+    },
+    {
+     "h": "crc:9af444ed",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/WarningsHandler$2.class",
+     "s": 915
+    },
+    {
+     "h": "crc:a0924852",
+     "k": "code",
+     "m": 420,
+     "p": "org/elasticsearch/client/WarningsHandler.class",
+     "s": 623
+    },
+    {
+     "h": "crc:3e766010",
+     "k": "other",
+     "m": 420,
+     "p": "org/elasticsearch/client/version.properties",
+     "s": 805,
+     "v": "ab36e4bd86f878d1090d1f0313b4cd39a4614e7829af1896a3c84ed0622c7329"
+    }
+   ],
+   "manifest": {
+    "Build-Date": "2026-09-09T22:42:53.976833287Z",
+    "Build-Date-UTC": "2026-09-09T22:42:58.104584071Z",
+    "Build-Java-Version": "21",
+    "Build-Timezone": "Etc/UTC",
+    "Built-By": "buildkite-agent",
+    "Built-OS": "Linux",
+    "Built-Status": "integration",
+    "Change": "9170df19cae1adb107b7b489b4d82dec66d7a337",
+    "Created-By": "21.0.7+6-LTS (Eclipse Adoptium)",
+    "Gradle-Version": "9.7.1",
+    "Implementation-Title": "org.elasticsearch.client#rest;9.5.4",
+    "Implementation-Version": "9.5.4",
+    "Manifest-Version": "1.0",
+    "Module-Origin": "git@github.com:elastic/elasticsearch.git",
+    "X-Compile-Elasticsearch-Snapshot": "false",
+    "X-Compile-Elasticsearch-Version": "9.5.4",
+    "X-Compile-Lucene-Version": "10.5.1",
+    "X-Compile-Source-JDK": "1.8",
+    "X-Compile-Target-JDK": "1.8"
+   },
+   "module_recorded": true,
+   "payload": {
+    "archives": 0,
+    "clean": true,
+    "native": 0,
+    "sample": [],
+    "scripts": 0,
+    "webjar": false,
+    "wheel_pure": null
+   },
+   "repos": [
+    {
+     "basis": "pom_scm",
+     "repo": "github.com/elastic/elasticsearch"
+    }
+   ],
+   "sha1": "3bbd06a4ea5fb104bec42c0011722029e024348d",
+   "sha256": "9bfbaad0854ccafdb0a8ea0a322af4b55167bf23db07f136216e63f7e807f218",
+   "status": "ok",
+   "version": "9.5.4"
+  }
+ },
+ "versions": [
+  "5.6.0",
+  "5.6.1",
+  "5.6.2",
+  "5.6.3",
+  "5.6.4",
+  "5.6.5",
+  "5.6.6",
+  "5.6.7",
+  "5.6.8",
+  "5.6.9",
+  "5.6.10",
+  "5.6.11",
+  "5.6.12",
+  "5.6.13",
+  "5.6.14",
+  "5.6.15",
+  "5.6.16",
+  "6.0.0-beta1",
+  "6.0.0-beta2",
+  "6.0.0-rc1",
+  "6.0.0-rc2",
+  "6.0.0",
+  "6.0.1",
+  "6.1.0",
+  "6.1.1",
+  "6.1.2",
+  "6.1.3",
+  "6.1.4",
+  "6.2.0",
+  "6.2.1",
+  "6.2.2",
+  "6.2.3",
+  "6.2.4",
+  "6.3.0",
+  "6.3.1",
+  "6.3.2",
+  "6.4.0",
+  "6.4.1",
+  "6.4.2",
+  "6.4.3",
+  "6.5.0",
+  "6.5.1",
+  "6.5.2",
+  "6.5.3",
+  "6.5.4",
+  "6.6.0",
+  "6.6.1",
+  "6.6.2",
+  "6.7.0",
+  "6.7.1",
+  "6.7.2",
+  "6.8.0",
+  "6.8.1",
+  "6.8.2",
+  "6.8.3",
+  "6.8.4",
+  "6.8.5",
+  "6.8.6",
+  "6.8.7",
+  "6.8.8",
+  "6.8.9",
+  "6.8.10",
+  "6.8.11",
+  "6.8.12",
+  "6.8.13",
+  "6.8.14",
+  "6.8.15",
+  "6.8.16",
+  "6.8.17",
+  "6.8.18",
+  "6.8.19",
+  "6.8.20",
+  "6.8.21",
+  "6.8.22",
+  "6.8.23",
+  "7.0.0-alpha1",
+  "7.0.0-alpha2",
+  "7.0.0-beta1",
+  "7.0.0-rc1",
+  "7.0.0-rc2",
+  "7.0.0",
+  "7.0.1",
+  "7.1.0",
+  "7.1.1",
+  "7.2.0",
+  "7.2.1",
+  "7.3.0",
+  "7.3.1",
+  "7.3.2",
+  "7.4.0",
+  "7.4.1",
+  "7.4.2",
+  "7.5.0",
+  "7.5.1",
+  "7.5.2",
+  "7.6.0",
+  "7.6.1",
+  "7.6.2",
+  "7.7.0",
+  "7.7.1",
+  "7.8.0",
+  "7.8.1",
+  "7.9.0",
+  "7.9.1",
+  "7.9.2",
+  "7.9.3",
+  "7.10.0",
+  "7.10.1",
+  "7.10.2",
+  "7.11.0",
+  "7.11.1",
+  "7.11.2",
+  "7.12.0",
+  "7.12.1",
+  "7.13.0",
+  "7.13.1",
+  "7.13.2",
+  "7.13.3",
+  "7.13.4",
+  "7.14.0",
+  "7.14.1",
+  "7.14.2",
+  "7.15.0",
+  "7.15.1",
+  "7.15.2",
+  "7.16.0",
+  "7.16.1",
+  "7.16.2",
+  "7.16.3",
+  "7.17.0",
+  "7.17.1",
+  "7.17.2",
+  "7.17.3",
+  "7.17.4",
+  "7.17.5",
+  "7.17.6",
+  "7.17.7",
+  "7.17.8",
+  "7.17.9",
+  "7.17.10",
+  "7.17.11",
+  "7.17.12",
+  "7.17.13",
+  "7.17.14",
+  "7.17.15",
+  "7.17.16",
+  "7.17.17",
+  "7.17.18",
+  "7.17.19",
+  "7.17.20",
+  "7.17.21",
+  "7.17.22",
+  "7.17.23",
+  "7.17.24",
+  "7.17.25",
+  "7.17.26",
+  "7.17.27",
+  "7.17.28",
+  "7.17.29",
+  "8.0.0-alpha1",
+  "8.0.0-alpha2",
+  "8.0.0-beta1",
+  "8.0.0-rc1",
+  "8.0.0-rc2",
+  "8.0.0",
+  "8.0.1",
+  "8.1.0",
+  "8.1.1",
+  "8.1.2",
+  "8.1.3",
+  "8.2.0",
+  "8.2.1",
+  "8.2.2",
+  "8.2.3",
+  "8.3.0",
+  "8.3.1",
+  "8.3.2",
+  "8.3.3",
+  "8.4.0",
+  "8.4.1",
+  "8.4.2",
+  "8.4.3",
+  "8.5.0",
+  "8.5.1",
+  "8.5.2",
+  "8.5.3",
+  "8.6.0",
+  "8.6.1",
+  "8.6.2",
+  "8.7.0",
+  "8.7.1",
+  "8.8.0",
+  "8.8.1",
+  "8.8.2",
+  "8.9.0",
+  "8.9.1",
+  "8.9.2",
+  "8.10.0",
+  "8.10.1",
+  "8.10.2",
+  "8.10.3",
+  "8.10.4",
+  "8.11.0",
+  "8.11.1",
+  "8.11.2",
+  "8.11.3",
+  "8.11.4",
+  "8.12.0",
+  "8.12.1",
+  "8.12.2",
+  "8.13.0",
+  "8.13.1",
+  "8.13.2",
+  "8.13.3",
+  "8.13.4",
+  "8.14.0",
+  "8.14.1",
+  "8.14.2",
+  "8.14.3",
+  "8.15.0",
+  "8.15.1",
+  "8.15.2",
+  "8.15.3",
+  "8.15.4",
+  "8.15.5",
+  "8.16.0",
+  "8.16.1",
+  "8.16.2",
+  "8.16.3",
+  "8.16.4",
+  "8.16.5",
+  "8.16.6",
+  "8.17.0",
+  "8.17.1",
+  "8.17.2",
+  "8.17.3",
+  "8.17.4",
+  "8.17.5",
+  "8.17.6",
+  "8.17.7",
+  "8.17.8",
+  "8.17.9",
+  "8.17.10",
+  "8.18.0",
+  "8.18.1",
+  "8.18.2",
+  "8.18.3",
+  "8.18.4",
+  "8.18.5",
+  "8.18.6",
+  "8.18.7",
+  "8.18.8",
+  "8.19.0",
+  "8.19.1",
+  "8.19.2",
+  "8.19.3",
+  "8.19.4",
+  "8.19.5",
+  "8.19.6",
+  "8.19.7",
+  "8.19.8",
+  "8.19.9",
+  "8.19.10",
+  "8.19.11",
+  "8.19.12",
+  "8.19.13",
+  "8.19.14",
+  "8.19.15",
+  "8.19.16",
+  "8.19.17",
+  "8.19.18",
+  "8.19.19",
+  "8.19.20",
+  "8.19.21",
+  "8.19.22",
+  "9.0.0-beta1",
+  "9.0.0-rc1",
+  "9.0.0",
+  "9.0.1",
+  "9.0.2",
+  "9.0.3",
+  "9.0.4",
+  "9.0.5",
+  "9.0.6",
+  "9.0.7",
+  "9.0.8",
+  "9.1.0",
+  "9.1.1",
+  "9.1.2",
+  "9.1.3",
+  "9.1.4",
+  "9.1.5",
+  "9.1.6",
+  "9.1.7",
+  "9.1.8",
+  "9.1.9",
+  "9.1.10",
+  "9.2.0",
+  "9.2.1",
+  "9.2.2",
+  "9.2.3",
+  "9.2.4",
+  "9.2.5",
+  "9.2.6",
+  "9.2.7",
+  "9.2.8",
+  "9.3.0",
+  "9.3.1",
+  "9.3.2",
+  "9.3.3",
+  "9.3.4",
+  "9.3.5",
+  "9.3.6",
+  "9.3.7",
+  "9.3.8",
+  "9.4.0",
+  "9.4.1",
+  "9.4.2",
+  "9.4.3",
+  "9.4.4",
+  "9.4.5",
+  "9.4.6",
+  "9.4.7",
+  "9.5.0",
+  "9.5.1",
+  "9.5.2",
+  "9.5.3",
+  "9.5.4"
+ ]
+}

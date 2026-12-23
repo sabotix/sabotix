@@ -1,0 +1,96 @@
+{#- CIGEN-03: the documentation page of one CI tool: where the secret goes, which variables exist, how the generated code
+    behaves, and a real example. Facts come from `ci_targets.CiTarget`, which tests tie to the generator. -#}
+{% extends "base.html" %}
+{% import 'partials/components.html' as ui %}
+{% from 'partials/icons.html' import icon %}
+{% from 'partials/ci_snippet.html' import ci_snippet %}
+{% from 'integration/_macros.html' import card_head, crumbs %}
+{% set target = page.target %}
+{% set example = page.example %}
+
+{% block title %}{{ target.label }} | {{ _('CI integration') }} | {{ site_name }}{% endblock %}
+
+{% block content %}
+{% set actions %}
+<a href="{{ url_for('integration.wizard', ci=target.key) }}" class="btn btn-sm btn-primary d-inline-flex align-items-center gap-1.5 text-nowrap" style="height: 32px; font-size: 12px;">{{ icon('zap', size=14) }} {{ _('Get the code for your project') }}</a>
+{% endset %}
+<div class="d-flex flex-column gap-3 mb-4" data-integration-doc="ci">
+  {{ crumbs(url_for('integration.wizard'), url_for('integration.ci_index'), _('CI tools'), target.label, lang_en=(target.key != 'shell')) }}
+  {{ ui.page_head(target.label, subtitle=target.description, actions=actions) }}
+  <div class="d-flex flex-wrap gap-1 align-items-center">
+    {% if target.status %}{{ ui.chip(target.status|enum_label('ci_status'), tone=('accent' if target.status == 'recommended' else 'default')) }}{% endif %}
+    {{ ui.chip(target.file_hint) }}
+    {% if target.needs_docker %}{{ ui.chip(_('Needs Docker on the runner')) }}{% else %}{{ ui.chip(_('No Docker needed')) }}{% endif %}
+    {% if target.modes|length == 1 %}{{ ui.chip('upload'|enum_label('ci_mode')) }}{% endif %}
+  </div>
+
+  <div class="row g-3">
+    <div class="col-12 col-xl-8 d-flex flex-column gap-3">
+      <div class="card border rounded-3 shadow-none bg-surface cig-card" id="variables">
+        {{ card_head(_('Secrets and variables'), 'key-round') }}
+        <div class="table-responsive">
+          <table class="table align-middle mb-0 cig-sm">
+            <thead class="bg-sunken"><tr style="font-size: 10.5px;"><th scope="col" class="ps-3">{{ _('Variable') }}</th><th scope="col">{{ _('Where') }}</th><th scope="col" class="pe-3">{{ _('Meaning') }}</th></tr></thead>
+            <tbody>
+              <tr><td class="ps-3 m" lang="en" data-doc-token-name>{{ target.token_name }}</td><td>{{ target.token_place }}</td>
+                <td class="pe-3">{{ _('Required. An API token with the import scope that covers the Project. Read only by the upload step; never in the repository, and the generated code never contains it.') }}</td></tr>
+              <tr><td class="ps-3 m" lang="en">SECOPS_URL</td><td>{{ target.variable_place }}</td><td class="pe-3">{{ _('Optional. Overrides the dashboard address written into the code.') }}</td></tr>
+              <tr><td class="ps-3 m" lang="en">SECOPS_NEW_STREAM</td><td>{{ target.variable_place }}</td><td class="pe-3">{{ _('Optional. true lets the first upload of a new stream through the preflight check.') }}</td></tr>
+              {% if target.variables %}
+              <tr><td class="ps-3 m" lang="en">{% for name, source in target.variables %}{{ name }}{% if not loop.last %} · {% endif %}{% endfor %}</td><td>{{ _('set by the code') }}</td>
+                <td class="pe-3"><span class="m" lang="en">{% for name, source in target.variables %}{{ source }}{% if not loop.last %}, {% endif %}{% endfor %}</span>. {{ _('Build and commit together make a retried upload idempotent.') }} {{ _('The repository address is sent as repository_url without credentials, and only when it is an http(s) address.') }}</td></tr>
+              {% else %}
+              <tr><td class="ps-3 m" lang="en">SECOPS_BUILD_ID · SECOPS_COMMIT · SECOPS_BRANCH</td><td>{{ target.variable_place }}</td>
+                <td class="pe-3">{{ _('Optional. Sent only when set. Build and commit together make a retried upload idempotent.') }}</td></tr>
+              <tr><td class="ps-3 m" lang="en">SECOPS_REPOSITORY_URL</td><td>{{ target.variable_place }}</td>
+                <td class="pe-3">{{ _('Optional. The repository\'s web address, sent as repository_url without credentials, and only when it is an http(s) address.') }}</td></tr>
+              {% endif %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card border rounded-3 shadow-none bg-surface cig-card" id="behaviour">
+        {{ card_head(_('How the code behaves'), 'list-checks') }}
+        <ul class="card-body p-3 mb-0 ps-4 d-flex flex-column gap-1 cig-sm">
+          {% for note in target.notes %}<li>{{ note }}</li>{% endfor %}
+        </ul>
+      </div>
+
+      <div class="card border rounded-3 shadow-none bg-surface cig-card" id="example">
+        {{ card_head(_('Example: %(scanner)s', scanner=example_scanner), 'code') }}
+        <div class="card-body p-3 d-flex flex-column gap-2">
+          <div class="text-muted cig-xs">{{ example.mode|enum_label('ci_mode') }}. {{ _('Generated by the same code as the wizard, for the sample names my-product / my-product-api / main.') }}</div>
+          {{ ci_snippet(example.text, example.filename, None, lines=example.lines, code_id='code-' ~ target.key ~ '-' ~ example.mode) }}
+        </div>
+      </div>
+    </div>
+
+    <div class="col-12 col-xl-4 d-flex flex-column gap-3">
+      <div class="card border rounded-3 shadow-none bg-surface cig-card">
+        {{ card_head(_('Scanners'), 'shield') }}
+        <div class="card-body p-3 d-flex flex-column gap-2 cig-sm">
+          {% for group in page.groups %}
+          <div>
+            <div class="u text-muted mb-1" style="font-size: 10px;">{{ group.label }}</div>
+            <div class="d-flex flex-wrap gap-1">
+              {% for row in group.rows %}{{ ui.chip(row.name, href=url_for('integration.scanner_doc', slug=row.slug), tone=('accent' if row.runs_in_ci and 'full' in target.modes else 'default')) }}{% endfor %}
+            </div>
+          </div>
+          {% endfor %}
+          {% if 'full' in target.modes %}<div class="text-muted cig-xs">{{ _('Accent: runs in CI. Plain: upload only.') }}</div>{% endif %}
+        </div>
+      </div>
+      <div class="card border rounded-3 shadow-none bg-surface cig-card">
+        {{ card_head(_('Other CI tools'), 'git-branch') }}
+        <div class="card-body p-3 d-flex flex-column gap-1 cig-sm">
+          {% for t in page.others %}
+          <a href="{{ url_for('integration.ci_doc', target=t.key) }}" class="text-decoration-none d-flex align-items-center gap-1.5 flex-wrap">{{ icon(t.icon, size=13) }} <span{% if t.key != 'shell' %} lang="en"{% endif %}>{{ t.label }}</span>
+            {% if t.status == 'untried' %}<span class="chip ms-1">{{ t.status|enum_label('ci_status') }}</span>{% endif %}</a>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

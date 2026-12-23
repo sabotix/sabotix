@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>@DOCS_SITE_NAME@ - User guide / Kullanıcı rehberi</title>
+  <meta name="description" content="User guide for @DOCS_SITE_NAME@ in English and Turkish. @DOCS_SITE_NAME@ kullanıcı rehberi, İngilizce ve Türkçe.">
+  <meta name="docs-version" content="@DOCS_VERSION@">
+  <link rel="icon" href="en/assets/images/favicon.png">
+  <link rel="canonical" href="@DOCS_PUBLIC_URL@/">
+  <link rel="alternate" hreflang="en" href="@DOCS_PUBLIC_URL@/en/">
+  <link rel="alternate" hreflang="tr" href="@DOCS_PUBLIC_URL@/tr/">
+  <link rel="alternate" hreflang="x-default" href="@DOCS_PUBLIC_URL@/">
+  <!-- Static on purpose: the browser language is not read and nothing redirects. Colours are the guide's own
+       (userdocs/assets/extra.css); no script, no font, no request to another host. -->
+  <style>
+    :root { color-scheme: light dark; --ink: #1b2430; --ink-2: #556070; --line: #e4e7ec; --canvas: #ffffff; --accent: #3730a3; --on-accent: #ffffff; }
+    @media (prefers-color-scheme: dark) {
+      :root { --ink: #e6ebf1; --ink-2: #a5b0bd; --line: #232c36; --canvas: #0d1116; --accent: #8b85e8; --on-accent: #10161d; }
+    }
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: var(--canvas); color: var(--ink);
+           font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+    main { width: min(34rem, 100% - 2rem); padding: 2rem 0; }
+    h1 { font-size: 1.6rem; margin: 0 0 .25rem; }
+    p { color: var(--ink-2); margin: .25rem 0 1.5rem; }
+    ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .75rem; }
+    a.choice { display: block; padding: .9rem 1.1rem; border: 1px solid var(--line); border-radius: .5rem; color: var(--ink);
+               text-decoration: none; }
+    a.choice:hover, a.choice:focus-visible { border-color: var(--accent); outline: 2px solid var(--accent); outline-offset: 2px; }
+    a.choice strong { display: block; color: var(--accent); }
+    small { display: block; margin-top: 2rem; color: var(--ink-2); }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>@DOCS_SITE_NAME@</h1>
+    <p>User guide &middot; Kullanıcı rehberi</p>
+    <ul>
+      <li><a class="choice" href="en/" hreflang="en" lang="en"><strong>English</strong>Read the user guide in English</a></li>
+      <li><a class="choice" href="tr/" hreflang="tr" lang="tr"><strong>Türkçe</strong>Kullanıcı rehberini Türkçe okuyun</a></li>
+    </ul>
+    <small>v@DOCS_VERSION@</small>
+  </main>
+</body>
+</html>

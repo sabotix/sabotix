@@ -1,0 +1,4 @@
+{"expand": "transitions", "transitions": [
+ {"id": "51", "name": "Resolve", "to": {"self": "https://acme.atlassian.net/rest/api/3/status/10001", "name": "Done", "id": "10001", "statusCategory": {"id": 3, "key": "done", "colorName": "green", "name": "Done"}}, "hasScreen": true, "isGlobal": false, "isInitial": false, "isAvailable": true, "isConditional": false, "isLooped": false,
+  "fields": {"resolution": {"required": true, "schema": {"type": "resolution", "system": "resolution"}, "name": "Resolution", "key": "resolution", "hasDefaultValue": false, "operations": ["set"], "allowedValues": [{"self": "https://acme.atlassian.net/rest/api/3/resolution/10000", "name": "Done", "id": "10000"}, {"self": "https://acme.atlassian.net/rest/api/3/resolution/10001", "name": "Won't Do", "id": "10001"}]}}}
+]}

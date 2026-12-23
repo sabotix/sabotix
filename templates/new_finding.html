@@ -1,0 +1,187 @@
+{% extends "base.html" %}
+{% import 'partials/components.html' as ui %}
+{% from 'partials/icons.html' import icon %}
+
+{% block title %}{{ _('New Finding') }} | {{ product.name }} | {{ site_name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column gap-3 mb-4">
+
+  <!-- Breadcrumb & Header -->
+  <div>
+    <nav aria-label="{{ _('breadcrumb') }}" class="mb-1">
+      <ol class="breadcrumb small mb-0">
+        <li class="breadcrumb-item"><a href="/" class="text-decoration-none text-muted">{{ _('Dashboard') }}</a></li>
+        <li class="breadcrumb-item"><a href="/project/{{ product.id }}" class="text-decoration-none text-muted">{{ product.name }}</a></li>
+        <li class="breadcrumb-item active text-body" aria-current="page">{{ _('New Finding') }}</li>
+      </ol>
+    </nav>
+    <div class="d-flex justify-content-between align-items-start gap-3 flex-wrap">
+      <div>
+        <h1 class="mb-1 text-body" style="font-size: 24px; font-weight: 700; letter-spacing: -0.025em;">{{ _('Create Manual Finding') }}</h1>
+        <p class="text-muted mb-0 small">{{ _('Hand-enter finding details for pentests, code reviews, or custom checks.') }}</p>
+      </div>
+      <div class="no-print">
+        <a href="/project/{{ product.id }}" class="btn btn-sm btn-light border py-1 px-2.5 d-inline-flex align-items-center gap-1.5" style="font-size: 11.5px;">
+          {{ icon('arrow-left', size=13) }} {{ _('Back') }}
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <form action="{{ url_for('projects.new_finding', product_id=product.id) }}" method="POST" class="needs-validation" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <div class="row g-3">
+      <!-- Left Column: Core & Technical Details -->
+      <div class="col-lg-8">
+        <!-- Core Information Card -->
+        <div class="card border rounded-3 p-4 shadow-none bg-surface mb-3" style="border-color: var(--line-2) !important;">
+          <h2 class="mb-3 text-body d-flex align-items-center gap-2" style="font-size: 15px; font-weight: 600; letter-spacing: -0.01em;">
+            {{ icon('file-text', size=15, cls='text-primary') }} {{ _('Core Information') }}
+          </h2>
+
+          <div class="mb-3">
+            <label for="title" class="form-label fw-semibold small">{{ _('Finding Title') }} <span class="text-danger">*</span></label>
+            <input type="text" class="form-control" id="title" name="title" placeholder="{{ _('e.g. SQL Injection via search parameter') }}" required>
+            <div class="invalid-feedback">{{ _('Please provide a title.') }}</div>
+          </div>
+
+          <div class="row g-3 mb-3">
+            <div class="col-md-6">
+              <label for="severity" class="form-label fw-semibold small">{{ _('Severity') }} <span class="text-danger">*</span></label>
+              <select class="form-select" id="severity" name="severity" required>
+                <option value="" selected disabled>{{ _('Choose severity...') }}</option>
+                <option value="Critical">{{ 'Critical'|enum_label('severity') }}</option>
+                <option value="High">{{ 'High'|enum_label('severity') }}</option>
+                <option value="Medium">{{ 'Medium'|enum_label('severity') }}</option>
+                <option value="Low">{{ 'Low'|enum_label('severity') }}</option>
+                <option value="Info">{{ 'Info'|enum_label('severity') }}</option>
+              </select>
+              <div class="invalid-feedback">{{ _('Please select a severity level.') }}</div>
+            </div>
+            <div class="col-md-6">
+              {% set environment_label %}{{ _('Environment') }} <span class="text-danger">*</span>{% endset %}
+              {#- SELECTOR-STD-01 P10 (A19): ui.scope_select, environment mode, over options_for(user, 'manage'). -#}
+              {{ ui.scope_select(environments, mode='environment', kind='action', name='environment_id', id='environment_id',
+                                 label=environment_label, placeholder=_('Choose environment...'),
+                                 project_id=product.id) }}
+              <div class="invalid-feedback">{{ _('Please select an environment.') }}</div>
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <label for="description" class="form-label fw-semibold small">{{ _('Description') }} <span class="text-danger">*</span></label>
+            <textarea class="form-control" id="description" name="description" rows="5" placeholder="{{ _('Describe the vulnerability...') }}" required></textarea>
+            <div class="invalid-feedback">{{ _('Please provide a description.') }}</div>
+            <div class="small text-muted mt-1" style="font-size: 11px;">{{ _('Markdown is supported.') }}</div>
+          </div>
+
+          <div class="mb-3">
+            <label for="mitigation" class="form-label fw-semibold small">{{ _('Mitigation') }}</label>
+            <textarea class="form-control" id="mitigation" name="mitigation" rows="3" placeholder="{{ _('How to fix this issue...') }}"></textarea>
+            <div class="small text-muted mt-1" style="font-size: 11px;">{{ _('Markdown is supported.') }}</div>
+          </div>
+
+          <div class="mb-1">
+            <label for="steps_to_reproduce" class="form-label fw-semibold small">{{ _('Steps to Reproduce') }}</label>
+            <textarea class="form-control" id="steps_to_reproduce" name="steps_to_reproduce" rows="3" placeholder="{{ _('Step-by-step instructions...') }}"></textarea>
+            <div class="small text-muted mt-1" style="font-size: 11px;">{{ _('Markdown is supported.') }}</div>
+          </div>
+        </div>
+
+        <!-- Technical Context Card -->
+        <div class="card border rounded-3 p-4 shadow-none bg-surface" style="border-color: var(--line-2) !important;">
+          <h2 class="mb-3 text-body d-flex align-items-center gap-2" style="font-size: 15px; font-weight: 600; letter-spacing: -0.01em;">
+            {{ icon('code', size=15, cls='text-primary') }} {{ _('Technical Context') }}
+          </h2>
+
+          <div class="row g-3 mb-3">
+            <div class="col-md-6">
+              <label for="component_name" class="form-label fw-semibold small">{{ _('Component Name') }}</label>
+              <input type="text" class="form-control" id="component_name" name="component_name" placeholder="{{ _('e.g. werkzeug') }}">
+            </div>
+            <div class="col-md-6">
+              <label for="component_version" class="form-label fw-semibold small">{{ _('Component Version') }}</label>
+              <input type="text" class="form-control" id="component_version" name="component_version" placeholder="e.g. 3.0.1">
+            </div>
+          </div>
+
+          <div class="row g-3 mb-1">
+            <div class="col-md-9">
+              <label for="file_path" class="form-label fw-semibold small">{{ _('File Path') }}</label>
+              <input type="text" class="form-control" id="file_path" name="file_path" placeholder="{{ _('e.g. src/auth.py') }}">
+            </div>
+            <div class="col-md-3">
+              <label for="line" class="form-label fw-semibold small">{{ _('Line Number') }}</label>
+              <input type="number" class="form-control" id="line" name="line" placeholder="e.g. 42">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Column: Vulnerability Metrics & Submit -->
+      <div class="col-lg-4">
+        <div class="card border rounded-3 p-4 shadow-none bg-surface mb-3" style="border-color: var(--line-2) !important;">
+          <h2 class="mb-3 text-body d-flex align-items-center gap-2" style="font-size: 15px; font-weight: 600; letter-spacing: -0.01em;">
+            {{ icon('shield', size=15, cls='text-primary') }} {{ _('Vulnerability Metrics') }}
+          </h2>
+
+          <div class="mb-3">
+            <label for="cve" class="form-label fw-semibold small">CVE</label>
+            <input type="text" class="form-control" id="cve" name="cve" placeholder="{{ _('e.g. CVE-2023-1234') }}">
+          </div>
+
+          <div class="mb-3">
+            <label for="cwe" class="form-label fw-semibold small">{{ _('CWE (Number only)') }}</label>
+            <input type="text" class="form-control" id="cwe" name="cwe" placeholder="e.g. 89">
+          </div>
+
+          <div class="mb-3">
+            <label for="cvssv3_score" class="form-label fw-semibold small">{{ _('CVSSv3 Score') }}</label>
+            <input type="number" class="form-control" id="cvssv3_score" name="cvssv3_score" step="0.1" min="0" max="10" placeholder="0.0 - 10.0">
+          </div>
+
+          <div class="mb-3">
+            <label for="refs" class="form-label fw-semibold small">{{ _('References') }}</label>
+            <textarea class="form-control" id="refs" name="refs" rows="3" placeholder="{{ _('URLs or reference documentation...') }}"></textarea>
+          </div>
+
+          <div class="form-check form-switch mb-1">
+            <input class="form-check-input" type="checkbox" id="verified" name="verified">
+            <label class="form-check-label small fw-semibold" for="verified">{{ _('Mark as Verified') }}</label>
+          </div>
+        </div>
+
+        <div class="d-flex flex-column gap-2">
+          <button type="submit" class="btn btn-primary fw-semibold py-2 w-100 d-inline-flex align-items-center justify-content-center gap-1.5" style="height: 38px;">
+            {{ icon('plus', size=14) }} {{ _('Create Finding') }}
+          </button>
+          <a href="/project/{{ product.id }}" class="btn btn-sm btn-light border py-1.5 w-100 text-center" style="height: 32px;">
+            {{ _('Cancel') }}
+          </a>
+        </div>
+      </div>
+    </div>
+  </form>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(() => {
+  'use strict';
+  const forms = document.querySelectorAll('.needs-validation');
+  Array.from(forms).forEach(form => {
+    form.addEventListener('submit', event => {
+      if (!form.checkValidity()) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+      form.classList.add('was-validated');
+    }, false);
+  });
+})();
+</script>
+{% endblock %}

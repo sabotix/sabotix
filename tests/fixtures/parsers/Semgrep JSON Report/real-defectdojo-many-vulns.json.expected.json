@@ -1,0 +1,131 @@
+{
+  "parser": "Semgrep JSON Report",
+  "source": "DefectDojo unittests/scans/semgrep/many_vulns.json@8b12d80ae30904fed44f5a84ff71f28da14bebaf (BSD-3-Clause)",
+  "checked_by_hand": "First 10 checked: check_id -> rule and title, path/start.line, ERROR/WARNING -> High/Medium, metadata.cwe -> cwe. Old Semgrep output without a \"paths\" block, so completeness is \"cannot tell\".",
+  "format_valid": true,
+  "scan_complete": null,
+  "count": 48,
+  "severities": {
+    "High": 13,
+    "Medium": 35
+  },
+  "findings": [
+    {
+      "unique_id_from_tool": "python.lang.correctness.tempfile.flush.tempfile-without-flush|tasks.py|186",
+      "title": "Tempfile Without Flush",
+      "severity": "High",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "tasks.py",
+      "line": 186
+    },
+    {
+      "unique_id_from_tool": "python.lang.correctness.useless-eqeq.useless-eqeq|finding/views.py|2047",
+      "title": "Useless Eqeq",
+      "severity": "High",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "finding/views.py",
+      "line": 2047
+    },
+    {
+      "unique_id_from_tool": "python.lang.maintainability.useless-ifelse.useless-if-conditional|utils.py|503",
+      "title": "Useless If Conditional",
+      "severity": "Medium",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "utils.py",
+      "line": 503
+    },
+    {
+      "unique_id_from_tool": "python.lang.maintainability.useless-ifelse.useless-if-conditional|cred/views.py|624",
+      "title": "Useless If Conditional",
+      "severity": "Medium",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "cred/views.py",
+      "line": 624
+    },
+    {
+      "unique_id_from_tool": "python.lang.security.insecure-hash-algorithms.insecure-hash-algorithm-md5|tools/sslyze/parser_xml.py|124",
+      "title": "CWE-327: Use of a Broken or Risky Cryptographic Algorithm",
+      "severity": "Medium",
+      "cve": "",
+      "cwe": "327",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "tools/sslyze/parser_xml.py",
+      "line": 124
+    },
+    {
+      "unique_id_from_tool": "python.lang.security.insecure-hash-algorithms.insecure-hash-algorithm-md5|tools/skf/parser.py|146",
+      "title": "CWE-327: Use of a Broken or Risky Cryptographic Algorithm",
+      "severity": "Medium",
+      "cve": "",
+      "cwe": "327",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "tools/skf/parser.py",
+      "line": 146
+    },
+    {
+      "unique_id_from_tool": "python.lang.security.insecure-hash-algorithms.insecure-hash-algorithm-md5|tools/retirejs/parser.py|35",
+      "title": "CWE-327: Use of a Broken or Risky Cryptographic Algorithm",
+      "severity": "Medium",
+      "cve": "",
+      "cwe": "327",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "tools/retirejs/parser.py",
+      "line": 35
+    },
+    {
+      "unique_id_from_tool": "python.lang.security.insecure-hash-algorithms.insecure-hash-algorithm-md5|tools/nikto/parser.py|73",
+      "title": "CWE-327: Use of a Broken or Risky Cryptographic Algorithm",
+      "severity": "Medium",
+      "cve": "",
+      "cwe": "327",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "tools/nikto/parser.py",
+      "line": 73
+    },
+    {
+      "unique_id_from_tool": "python.lang.security.insecure-hash-algorithms.insecure-hash-algorithm-md5|tools/huskyci/parser.py|55",
+      "title": "CWE-327: Use of a Broken or Risky Cryptographic Algorithm",
+      "severity": "Medium",
+      "cve": "",
+      "cwe": "327",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "tools/huskyci/parser.py",
+      "line": 55
+    },
+    {
+      "unique_id_from_tool": "python.lang.security.insecure-hash-algorithms.insecure-hash-algorithm-md5|tools/ibm_app/parser.py|89",
+      "title": "CWE-327: Use of a Broken or Risky Cryptographic Algorithm",
+      "severity": "Medium",
+      "cve": "",
+      "cwe": "327",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "tools/ibm_app/parser.py",
+      "line": 89
+    }
+  ],
+  "defectdojo": {
+    "test": "unittests/tools/test_semgrep_parser.py::test_parse_many_vulns",
+    "count": 48,
+    "notes": [
+      "Count and first-finding severity/path/line equal."
+    ]
+  }
+}

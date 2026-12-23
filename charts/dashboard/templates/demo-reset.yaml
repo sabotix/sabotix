@@ -1,0 +1,45 @@
+{{- if .Values.demo.enabled }}
+{{- /* The public demo's nightly reset (deploy/demo/README.md). It WIPES the database it runs on; deploy/demo/guard.py
+refuses every database that is not a demo's, and only this pod is given DEMO_SEED_ENABLED. */}}
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: {{ include "dashboard.fullname" . }}-demo-reset
+  labels:
+    {{- include "dashboard.labels" (dict "root" $ "component" "demo-reset") | nindent 4 }}
+spec:
+  schedule: {{ .Values.demo.schedule | quote }}
+  timeZone: {{ .Values.demo.timeZone | quote }}
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 3600
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 1800
+      template:
+        metadata:
+          {{- include "dashboard.podMeta" (dict "root" $ "component" "demo-reset") | nindent 10 }}
+        spec:
+          {{- include "dashboard.podSpec" . | nindent 10 }}
+          restartPolicy: Never
+          containers:
+            - name: demo-reset
+              command: [python, deploy/demo/seed.py]
+              env:
+                - name: DEMO_SEED_ENABLED
+                  value: "true"
+                - name: DEMO_SEED_DATABASE
+                  value: {{ required "demo.database is required: the name of the database the reset may wipe" .Values.demo.database | quote }}
+                {{- with .Values.demo.existingSecret }}
+                # Printed on the sign-in page: public by design, kept in a Secret like every password of the charts.
+                - name: DEMO_SHARED_PASSWORD
+                  valueFrom: {secretKeyRef: {name: {{ . }}, key: password}}
+                {{- end }}
+                - name: DEMO_TRIAL_PROJECTS
+                  value: {{ .Values.demo.trialProjects | quote }}
+              {{- include "dashboard.containerCommon" . | nindent 14 }}
+              resources:
+                {{- toYaml .Values.demo.resources | nindent 16 }}
+{{- end }}

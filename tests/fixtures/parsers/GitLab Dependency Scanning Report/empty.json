@@ -1,0 +1,12 @@
+{
+  "version": "15.0.7",
+  "vulnerabilities": [],
+  "scan": {
+    "analyzer": {"id": "gemnasium", "name": "Gemnasium", "version": "5.0.0", "vendor": {"name": "GitLab"}},
+    "scanner": {"id": "gemnasium", "name": "Gemnasium", "version": "5.0.0", "vendor": {"name": "GitLab"}},
+    "type": "dependency_scanning",
+    "start_time": "2026-09-29T08:00:00",
+    "end_time": "2026-09-29T08:00:40",
+    "status": "success"
+  }
+}

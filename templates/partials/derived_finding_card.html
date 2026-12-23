@@ -1,0 +1,46 @@
+{% from 'partials/icons.html' import icon %}
+{% import 'partials/components.html' as ui %}
+{% from 'advisory/_withdraw.html' import withdraw_form %}
+<section id="why-this-finding" class="card scroll-mt-5" data-derived-card="{{ card.kind }}">
+    <div class="card-header d-flex flex-wrap align-items-center justify-content-between gap-2">
+        <h2 class="h6 mb-0">{{ icon('info', size=16) }} {{ _('Why this finding exists') }}</h2>
+        {% if card.version_inferred %}{{ ui.chip(_('Version inferred · unverified'), tone='warning') }}{% endif %}
+        {% if card.withdrawn %}{{ ui.chip(_('Withdrawn')) }}{% endif %}
+    </div>
+    <div class="card-body d-flex flex-column gap-3">
+        <p class="mb-0" data-derived-rule>{{ ui.chip(card.rule) }} {{ card.why }}</p>
+        {% if card.presence_unknown %}
+        {{ ui.status_band(_('Current package presence could not be confirmed.'), tone='info', attrs='data-derived-presence-unknown') }}
+        {% endif %}
+        <dl class="row g-2 mb-0 small">
+            <dt class="col-sm-3 text-muted fw-normal">{{ _('Opened by') }}</dt>
+            <dd class="col-sm-9 mb-0" data-derived-creator>{{ card.opened_by }}{% if card.opened_at %} · {{ card.opened_at|utc_to_ist|ldate('yMMMdHm') }}{% endif %}</dd>
+            <dt class="col-sm-3 text-muted fw-normal">{{ _('Source findings') }}</dt>
+            <dd class="col-sm-9 mb-0">
+                {% for source in card.sources %}
+                <a href="{{ url_for('projects.finding_details', finding_id=source.id) }}" title="{{ source.title }}" data-derived-source="{{ source.id }}">#{{ source.id }}</a>{% if not loop.last %}, {% endif %}
+                {% else %}<span class="text-muted">{{ _('No source findings were recorded.') }}</span>{% endfor %}
+                {% if card.more_sources %}<span class="text-muted" data-derived-more>{{ ngettext('and %(num)s more source finding', 'and %(num)s more source findings', card.more_sources) }}</span>{% endif %}
+            </dd>
+            <dt class="col-sm-3 text-muted fw-normal">{{ _('Advisory') }}</dt>
+            <dd class="col-sm-9 mb-0 d-flex flex-wrap gap-2" data-derived-advisories>
+                {% for advisory in card.advisories %}{{ ui.cve_link(advisory) }}{% else %}{{ _('Advisory identity was not recorded.') }}{% endfor %}
+            </dd>
+            <dt class="col-sm-3 text-muted fw-normal">{{ _('Version source') }}</dt>
+            <dd class="col-sm-9 mb-0" data-derived-version>{{ card.version_source }}{% if card.inventory_test_id %} {{ _('Component list from scan #%(id)s.', id=card.inventory_test_id) }}{% endif %}</dd>
+            <dt class="col-sm-3 text-muted fw-normal">{{ _('What will close it') }}</dt>
+            <dd class="col-sm-9 mb-0" data-derived-closes>{{ card.closes }}</dd>
+            {% if card.latest %}
+            <dt class="col-sm-3 text-muted fw-normal">{{ _('Latest lifecycle decision') }}</dt>
+            <dd class="col-sm-9 mb-0" data-derived-latest>{{ card.latest.label }} · {{ card.latest.actor }} · {{ card.latest.at|utc_to_ist|ldate('yMMMdHm') }}</dd>
+            {% endif %}
+        </dl>
+        <div class="d-flex flex-wrap align-items-center gap-3 small">
+            <a href="{{ doc_page_url(card.doc) }}">{{ _('Read about the derived findings lifecycle') }}</a>
+            <a href="{{ url_for('relocated_risk.index', finding_id=finding.id) }}#derivedFindings">{{ _('Show this derived finding in Relocated risk') }}</a>
+            {% if can_withdraw_derived %}
+            <div data-derived-withdraw>{{ withdraw_form(finding.id, derived_inventory_match, url_for('projects.finding_details', finding_id=finding.id)) }}</div>
+            {% endif %}
+        </div>
+    </div>
+</section>

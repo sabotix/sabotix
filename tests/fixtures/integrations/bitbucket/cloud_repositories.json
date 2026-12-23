@@ -1,0 +1,27 @@
+{
+  "pagelen": 1,
+  "size": 7,
+  "page": 1,
+  "next": "https://api.bitbucket.org/2.0/repositories/octo-corp?pagelen=1&page=2",
+  "values": [
+    {
+      "type": "repository",
+      "uuid": "{3e7a9b20-0000-4000-8000-000000000003}",
+      "full_name": "octo-corp/payments-api",
+      "name": "payments-api",
+      "slug": "payments-api",
+      "is_private": true,
+      "scm": "git",
+      "mainbranch": {"type": "branch", "name": "main"},
+      "project": {"type": "project", "key": "PAY", "name": "Payments", "uuid": "{4f8b0c30-0000-4000-8000-000000000004}"},
+      "updated_on": "2026-09-30T12:00:00.000000+00:00",
+      "links": {
+        "html": {"href": "https://bitbucket.org/octo-corp/payments-api"},
+        "clone": [
+          {"name": "https", "href": "https://octo-bot@bitbucket.org/octo-corp/payments-api.git"},
+          {"name": "ssh", "href": "git@bitbucket.org:octo-corp/payments-api.git"}
+        ]
+      }
+    }
+  ]
+}

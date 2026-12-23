@@ -1,0 +1,265 @@
+{
+  "total": 6,
+  "p": 1,
+  "ps": 500,
+  "paging": {
+    "pageIndex": 1,
+    "pageSize": 500,
+    "total": 6
+  },
+  "effortTotal": 120,
+  "issues": [
+    {
+      "key": "AYexample0000000000001",
+      "rule": "javasecurity:S3649",
+      "severity": "BLOCKER",
+      "component": "demo-app:src/main/java/demo/UserDao.java",
+      "project": "demo-app",
+      "line": 42,
+      "hash": "00000000000000000000000000000000",
+      "textRange": {
+        "startLine": 42,
+        "endLine": 42,
+        "startOffset": 4,
+        "endOffset": 40
+      },
+      "flows": [],
+      "status": "OPEN",
+      "message": "Change this code to not construct SQL queries directly from user-controlled data.",
+      "effort": "30min",
+      "debt": "30min",
+      "tags": [
+        "cwe",
+        "owasp-a1",
+        "sql"
+      ],
+      "creationDate": "2026-09-01T10:00:00+0000",
+      "updateDate": "2026-09-01T10:00:00+0000",
+      "type": "VULNERABILITY",
+      "scope": "MAIN",
+      "quickFixAvailable": false,
+      "impacts": [
+        {
+          "softwareQuality": "SECURITY",
+          "severity": "HIGH"
+        }
+      ]
+    },
+    {
+      "key": "AYexample0000000000002",
+      "rule": "java:S2068",
+      "component": "demo-app:src/main/java/demo/Config.java",
+      "project": "demo-app",
+      "line": 17,
+      "hash": "00000000000000000000000000000000",
+      "textRange": {
+        "startLine": 17,
+        "endLine": 17,
+        "startOffset": 4,
+        "endOffset": 40
+      },
+      "flows": [],
+      "status": "OPEN",
+      "message": "'password' detected in this expression, review this potentially hard-coded password.",
+      "effort": "30min",
+      "debt": "30min",
+      "tags": [
+        "cwe"
+      ],
+      "creationDate": "2026-09-01T10:00:00+0000",
+      "updateDate": "2026-09-01T10:00:00+0000",
+      "type": "VULNERABILITY",
+      "scope": "MAIN",
+      "quickFixAvailable": false,
+      "impacts": [
+        {
+          "softwareQuality": "SECURITY",
+          "severity": "MEDIUM"
+        }
+      ]
+    },
+    {
+      "key": "AYexample0000000000003",
+      "rule": "java:S2259",
+      "severity": "MAJOR",
+      "component": "demo-app:src/main/java/demo/Util.java",
+      "project": "demo-app",
+      "line": 8,
+      "hash": "00000000000000000000000000000000",
+      "textRange": {
+        "startLine": 8,
+        "endLine": 8,
+        "startOffset": 4,
+        "endOffset": 40
+      },
+      "flows": [],
+      "status": "OPEN",
+      "message": "A \"NullPointerException\" could be thrown.",
+      "effort": "30min",
+      "debt": "30min",
+      "tags": [],
+      "creationDate": "2026-09-01T10:00:00+0000",
+      "updateDate": "2026-09-01T10:00:00+0000",
+      "type": "BUG",
+      "scope": "MAIN",
+      "quickFixAvailable": false,
+      "impacts": [
+        {
+          "softwareQuality": "RELIABILITY",
+          "severity": "MEDIUM"
+        }
+      ]
+    },
+    {
+      "key": "AYexample0000000000004",
+      "rule": "java:S1192",
+      "severity": "CRITICAL",
+      "component": "demo-app:src/main/java/demo/Report.java",
+      "project": "demo-app",
+      "line": 30,
+      "hash": "00000000000000000000000000000000",
+      "textRange": {
+        "startLine": 30,
+        "endLine": 30,
+        "startOffset": 4,
+        "endOffset": 40
+      },
+      "flows": [],
+      "status": "OPEN",
+      "message": "Define a constant instead of duplicating this literal 3 times.",
+      "effort": "30min",
+      "debt": "30min",
+      "tags": [],
+      "creationDate": "2026-09-01T10:00:00+0000",
+      "updateDate": "2026-09-01T10:00:00+0000",
+      "type": "CODE_SMELL",
+      "scope": "MAIN",
+      "quickFixAvailable": false,
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "HIGH"
+        }
+      ]
+    },
+    {
+      "key": "AYexample0000000000005",
+      "rule": "javasecurity:S5131",
+      "severity": "MAJOR",
+      "component": "demo-app:src/main/java/demo/Report.java",
+      "project": "demo-app",
+      "line": 55,
+      "hash": "00000000000000000000000000000000",
+      "textRange": {
+        "startLine": 55,
+        "endLine": 55,
+        "startOffset": 4,
+        "endOffset": 40
+      },
+      "flows": [],
+      "status": "CLOSED",
+      "message": "Change this code to not reflect user-controlled data.",
+      "effort": "30min",
+      "debt": "30min",
+      "tags": [],
+      "creationDate": "2026-09-01T10:00:00+0000",
+      "updateDate": "2026-09-01T10:00:00+0000",
+      "type": "VULNERABILITY",
+      "scope": "MAIN",
+      "quickFixAvailable": false,
+      "impacts": [
+        {
+          "softwareQuality": "SECURITY",
+          "severity": "HIGH"
+        }
+      ],
+      "resolution": "FIXED"
+    }
+  ],
+  "hotspots": [
+    {
+      "key": "AYhotspot000000000001",
+      "component": "demo-app:src/app/views.py",
+      "project": "demo-app",
+      "securityCategory": "sql-injection",
+      "vulnerabilityProbability": "HIGH",
+      "status": "TO_REVIEW",
+      "line": 12,
+      "message": "Make sure using a dynamically formatted SQL query is safe here.",
+      "creationDate": "2026-09-01T10:00:00+0000",
+      "updateDate": "2026-09-01T10:00:00+0000",
+      "textRange": {
+        "startLine": 12,
+        "endLine": 12,
+        "startOffset": 4,
+        "endOffset": 30
+      },
+      "flows": [],
+      "ruleKey": "python:S2077",
+      "messageFormattings": []
+    },
+    {
+      "key": "AYhotspot000000000002",
+      "component": "demo-app:src/app/views.py",
+      "project": "demo-app",
+      "securityCategory": "weak-cryptography",
+      "vulnerabilityProbability": "MEDIUM",
+      "status": "REVIEWED",
+      "resolution": "SAFE",
+      "line": 40,
+      "message": "Make sure this weak hash algorithm is not used in a sensitive context here.",
+      "ruleKey": "python:S4790",
+      "flows": []
+    }
+  ],
+  "components": [
+    {
+      "key": "demo-app:src/main/java/demo/UserDao.java",
+      "enabled": true,
+      "qualifier": "FIL",
+      "name": "UserDao.java",
+      "longName": "src/main/java/demo/UserDao.java",
+      "path": "src/main/java/demo/UserDao.java"
+    },
+    {
+      "key": "demo-app:src/main/java/demo/Config.java",
+      "enabled": true,
+      "qualifier": "FIL",
+      "name": "Config.java",
+      "longName": "src/main/java/demo/Config.java",
+      "path": "src/main/java/demo/Config.java"
+    },
+    {
+      "key": "demo-app:src/main/java/demo/Util.java",
+      "enabled": true,
+      "qualifier": "FIL",
+      "name": "Util.java",
+      "longName": "src/main/java/demo/Util.java",
+      "path": "src/main/java/demo/Util.java"
+    },
+    {
+      "key": "demo-app:src/main/java/demo/Report.java",
+      "enabled": true,
+      "qualifier": "FIL",
+      "name": "Report.java",
+      "longName": "src/main/java/demo/Report.java",
+      "path": "src/main/java/demo/Report.java"
+    },
+    {
+      "key": "demo-app:src/app/views.py",
+      "enabled": true,
+      "qualifier": "FIL",
+      "name": "views.py",
+      "longName": "src/app/views.py",
+      "path": "src/app/views.py"
+    },
+    {
+      "key": "demo-app",
+      "enabled": true,
+      "qualifier": "TRK",
+      "name": "demo-app",
+      "longName": "demo-app"
+    }
+  ],
+  "facets": []
+}

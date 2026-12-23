@@ -1,0 +1,42 @@
+{#- CIGEN-03: every scanner the wizard offers, as links to their documentation pages. -#}
+{% extends "base.html" %}
+{% import 'partials/components.html' as ui %}
+{% from 'partials/icons.html' import icon %}
+{% from 'integration/_macros.html' import card_head %}
+
+{% block title %}{{ _('Scanners') }} | {{ _('CI integration') }} | {{ site_name }}{% endblock %}
+
+{% block content %}
+{% set actions %}<a href="{{ url_for('integration.wizard') }}" class="btn btn-sm btn-primary d-inline-flex align-items-center gap-1.5" style="height: 32px; font-size: 12px;">{{ icon('zap', size=14) }} {{ _('Get a pipeline') }}</a>{% endset %}
+<div class="d-flex flex-column gap-3 mb-4" data-integration-doc="scanner-index">
+  {{ ui.page_head(_('Scanners'), subtitle=_('What each scanner needs in a pipeline: the image, the command, the report, what it closes, and an example for every CI tool.'), actions=actions) }}
+  <div class="card border rounded-3 shadow-none bg-surface cig-card">
+    {% set filter %}
+    <div class="input-group input-group-sm" style="width: 240px; max-width: 100%;">
+      <span class="input-group-text bg-light text-muted border-end-0">{{ icon('search', size=13) }}</span>
+      <input type="search" class="form-control bg-light border-start-0" id="scannerIndexFilter" placeholder="{{ _('Filter scanners…') }}" autocomplete="off" aria-label="{{ _('Filter scanners') }}">
+    </div>
+    {% endset %}
+    {{ card_head(_('Scanners'), 'shield', filter) }}
+    <div class="card-body p-0">
+      {% for group in groups %}
+      <div class="px-3 pt-3 pb-1"><h3 class="u text-muted mb-0">{{ group.label }}</h3></div>
+      <div class="list-group list-group-flush border-bottom" style="border-color: var(--line-2) !important;">
+        {% for row in group.rows %}
+        <div class="list-group-item scanner-index-row py-2 px-3" data-search="{{ (row.name ~ ' ' ~ group.label ~ ' ' ~ (row.aliases|join(' ')))|lower }}">
+          <div class="d-flex align-items-center gap-2">
+            <a href="{{ url_for('integration.scanner_doc', slug=row.slug) }}" class="fw-semibold text-decoration-none flex-grow-1 text-truncate cig-sm" lang="en">{{ row.name }}</a>
+            <span class="d-none d-sm-flex align-items-center gap-1 flex-wrap justify-content-end">
+              {% if row.runs_in_ci %}{{ ui.chip('full'|enum_label('ci_mode'), tone='accent') }}{% else %}{{ ui.chip('upload'|enum_label('ci_mode')) }}{% endif %}
+              {{ ui.chip(row.closing|enum_label('scanner_closing')) }}
+            </span>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% endfor %}
+      <div id="noScannerIndexMatch" class="d-none px-3 py-3 text-muted cig-sm" role="status">{{ _('No scanner matches the filter.') }}</div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,64 @@
+{#- The Advisory tab's second section: what the content check's last dry run found, then its two switches.
+    `risk_untracked` arrives with adv-13-followups (0.7.9); without it in the stored summary the line is not drawn. -#}
+{% from 'partials/icons.html' import icon %}
+{% set st = advisory_status or {} %}
+<div class="d-flex flex-wrap align-items-center gap-3 mb-2 px-1" style="font-size: 12.5px;" data-advisory-dry-run>
+  {% if st.dry_run %}
+  <span data-dry-run-at>{{ icon('clock', size=12, cls='me-1') }}{{ _('Last dry run: %(when)s UTC', when=st.dry_run.computed_at.strftime('%Y-%m-%d %H:%M')) }}</span>
+  <span data-would-close="{{ st.would_close or 0 }}">{{ _('would mark %(num)s findings false positive', num=st.would_close or 0) }}</span>
+  {% if st.risk_untracked is not none %}
+  <span data-risk-untracked="{{ st.risk_untracked }}">{{ _('%(num)s left to people: risk not tracked', num=st.risk_untracked) }}</span>
+  {% endif %}
+  {#- ADV-17: findings that carry only a GHSA id; the content check leaves them to people. -#}
+  {% if st.advisory_id_only is not none %}
+  <span data-advisory-id-only="{{ st.advisory_id_only }}">{{ ngettext('%(num)s left to people: it carries only an advisory id', '%(num)s left to people: they carry only an advisory id', st.advisory_id_only) }}</span>
+  {% endif %}
+  {#- ADV-28: findings whose scanned jar is the advisory's own package in range; the check leaves them to people. -#}
+  {% if st.file_is_advisory_package is not none %}
+  <span data-file-is-advisory-package="{{ st.file_is_advisory_package }}">{{ ngettext('%(num)s left to people: its scanned file is the advisory package', '%(num)s left to people: their scanned file is the advisory package', st.file_is_advisory_package) }}</span>
+  {% endif %}
+  {% if st.artifact_differs %}
+  <span data-artifact-differs="{{ st.artifact_differs }}">{{ ngettext('%(num)s finding names another artifact than its scanned file', '%(num)s findings name another artifact than their scanned file', st.artifact_differs) }}</span>
+  {% endif %}
+  {#- ADV-15 (e): findings that stayed undecided because nothing local lists their package. -#}
+  {% if st.no_index %}
+  <span data-no-index="{{ st.no_index }}">{{ _('%(num)s undecided: no local index', num=st.no_index) }}</span>
+  {% endif %}
+  {% else %}
+  <span class="text-muted" data-dry-run-at="none">{{ _('No dry run has been computed yet.') }}</span>
+  {% endif %}
+  {#- FEED-ENRICH-01-F1: findings the advisory enrichment's package names keep off `mismatch`. -#}
+  {% if st.enrichment_kept %}
+  <span data-enrichment-kept="{{ st.enrichment_kept }}">{{ ngettext('%(num)s open finding is kept off mismatch by the advisory enrichment', '%(num)s open findings are kept off mismatch by the advisory enrichment', st.enrichment_kept) }}</span>
+  {% endif %}
+  <a href="{{ url_for('dashboard.all_findings', preset='advisory_mismatch') }}#advisoryContentPanel" data-mismatch-link>{{ _('Advisory mismatch view') }} {{ icon('arrow-right', size=11) }}</a>
+</div>
+{% include 'config/partials/registry_section.html' %}
+{#- ADV-15 (b): the local index the check reads without internet, and loading the content index package. -#}
+{% set ci = st.content_index %}
+<section class="card border rounded-3 shadow-none bg-surface mb-4" style="border-color: var(--line-2) !important;" id="content-index" data-content-index>
+  <div class="card-body p-3 d-flex flex-wrap gap-4 align-items-start justify-content-between" style="font-size: 12.5px;">
+    <div>
+      <div class="fw-semibold text-body mb-1">{{ icon('archive', size=13, cls='me-1') }}{{ _('Content index') }}</div>
+      {% if ci %}
+      <div data-content-index-counts>{{ _('%(paths)s artifact path lists, %(versions)s package version lists.', paths=ci.all_paths, versions=ci.versions) }}</div>
+      {% if ci.by_source %}
+      <div data-content-index-sources>{{ _('Path lists by source:') }}
+        {% for entry in ci.by_source %}<span title="{{ entry.hint }}" data-source-kind="{{ entry.key }}">{{ entry.label }} <span class="m">{{ entry.count }}</span></span>{% if not loop.last %} · {% endif %}{% endfor %}
+      </div>
+      {% endif %}
+      {% if ci.last %}
+      <div data-content-index-last>{{ _('Last package loaded: %(when)s UTC, %(num)s lists.', when=ci.last.created_at.strftime('%Y-%m-%d %H:%M'), num=ci.last.record_count) }}</div>
+      {% endif %}
+      {% endif %}
+      <div class="text-muted mt-1">{% trans url=url_for('config.connected_features', _anchor='outbound-registry_profiles') %}Without internet access the check reads only this index and your <a href="{{ url }}">registry profiles</a>. Load a content index package (a zip with content-index/versions and content-index/paths) to fill it.{% endtrans %}</div>
+    </div>
+    {% if not read_only_role %}
+    <form action="{{ url_for('config.advisory_content_index_upload') }}" method="POST" enctype="multipart/form-data" class="d-flex gap-2" style="min-width: 280px;">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="file" class="form-control form-control-sm" name="content_index_file" accept=".zip" required aria-label="{{ _('Content index file') }}">
+      <button type="submit" class="btn btn-sm btn-outline-primary text-nowrap">{{ icon('upload', size=13, cls='me-1') }}{{ _('Upload') }}</button>
+    </form>
+    {% endif %}
+  </div>
+</section>

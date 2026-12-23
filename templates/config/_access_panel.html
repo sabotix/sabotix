@@ -1,0 +1,20 @@
+{#
+  Access management as a fragment, fetched into the modal on the project page.
+  No base.html: this is injected into an existing document.
+
+  Same data and same endpoints as the standalone page (config/project_access.html);
+  the only difference is that the grant/assign forms expand in place instead of
+  opening their own modals, since Bootstrap cannot stack a modal on a modal.
+#}
+{% with
+    target_name=project.name,
+    target_id=project.id,
+    members_panel_title=_('Direct Project Members'),
+    user_grant_url=url_for('config.add_product_user', id=project.id),
+    user_delete_endpoint='config.delete_product_user',
+    team_grant_url=url_for('config.add_product_team', id=project.id),
+    team_delete_endpoint='config.delete_product_team',
+    inline_forms=True
+%}
+    {% include 'config/_access_tables.html' %}
+{% endwith %}

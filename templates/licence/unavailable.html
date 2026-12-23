@@ -1,0 +1,7 @@
+{#- PROD-05: the licence could not be read just now. Not "no licence": nothing is said about the licence at all. -#}
+{% extends 'licence/_layout.html' %}
+{% block licence_title %}{{ _('Licence') }}{% endblock %}
+{% block licence_body %}
+<h1 id="licence-title" class="login-title">{{ _('The licence cannot be checked right now') }}</h1>
+<p class="login-lead">{{ _('Try again in a moment. If it keeps failing, tell your administrator.') }}</p>
+{% endblock %}

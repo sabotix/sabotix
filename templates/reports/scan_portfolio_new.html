@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+{% import 'partials/components.html' as ui %}
+{% from 'partials/icons.html' import icon %}
+
+{#- RPT-08 part 4: the request form of a project report (every environment of one project) and of a product report
+    (every environment of every project of a Product, the PDF's "portfolio"). One summary PDF, made in the background.
+    Who may open it is the route's business (services/scan_report_access.py). Plain form: nothing is applied until
+    "Queue report" is pressed. -#}
+
+{% block title %}{% if kind == 'project' %}{{ _('New project report') }}{% else %}{{ _('New product report') }}{% endif %} · {{ site_name }}{% endblock %}
+
+{% block content %}
+{% set is_project = kind == 'project' %}
+<div class="container-fluid py-4" data-scan-summary-form="{{ kind }}">
+    <nav aria-label="{{ _('breadcrumb') }}" class="mb-2">
+        <ol class="breadcrumb mb-0 small">
+            {% if is_project %}
+            <li class="breadcrumb-item"><a href="{{ url_for('projects.project_page', project_id=root.id) }}">{{ root.name }}</a></li>
+            {% else %}
+            <li class="breadcrumb-item"><a href="{{ url_for('dashboard.product_detail', product_type_id=root.id) }}">{{ root.name }}</a></li>
+            {% endif %}
+            <li class="breadcrumb-item"><a href="{{ url_for('reports.scan_reports') }}">{{ _('Scan reports') }}</a></li>
+            <li class="breadcrumb-item active" aria-current="page">{% if is_project %}{{ _('New project report') }}{% else %}{{ _('New product report') }}{% endif %}</li>
+        </ol>
+    </nav>
+
+    {% if is_project %}
+    {{ ui.page_head(_('New project report'), subtitle=_('One report for every environment of this project, as a PDF, a Word or a CSV file: a summary for managers and customers, with the riskiest environments first. It is made in the background; you get an e-mail with a link to its page when it is ready.')) }}
+    {% else %}
+    {{ ui.page_head(_('New product report'), subtitle=_('One report for every environment of every project in this product, as a PDF, a Word or a CSV file: a summary for managers and customers, with the riskiest environments first. It is made in the background; you get an e-mail with a link to its page when it is ready.')) }}
+    {% endif %}
+
+    {% if error %}
+    <div class="alert alert-danger border-0 shadow-sm mb-3" role="alert" data-scan-report-error>{{ error }}</div>
+    {% endif %}
+
+    {% if not environments %}
+    <div class="card border-0 shadow-sm mb-3">
+        <div class="card-body">
+            {{ ui.empty_state(icon='layers', title=_('No environments'), message=_('There is no environment to report on yet.')) }}
+        </div>
+    </div>
+    {% else %}
+    <form method="POST" action="{{ url_for('reports.scan_project_report_create', project_id=root.id) if is_project else url_for('reports.scan_portfolio_report_create', product_type_id=root.id) }}" class="card border-0 shadow-sm mb-3">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="card-header bg-white py-3 border-0">
+            <div class="u text-muted">{{ _('Scope') }}</div>
+            <div class="fw-semibold">{{ root.name }}</div>
+            <div class="text-muted small" data-scan-summary-scope>
+                {%- if not is_project -%}{{ ngettext('%(num)d project', '%(num)d projects', projects|length) }} · {% endif -%}
+                {{ ngettext('%(num)d environment', '%(num)d environments', environments|length) }}
+                ({{ _('CI/CD') }}: {{ type_counts.ci_cd }}, {{ _('Pentest') }}: {{ type_counts.pentest }})
+            </div>
+        </div>
+        <div class="card-body">
+            <div class="row g-3">
+                {% set format_csv_help = _('one line per environment with its scanners, last scan, open and total findings per severity and risk level.') %}
+                {% include 'partials/scan_report_format.html' %}
+                <div class="col-md-6">
+                    <label class="u text-muted d-block mb-1" for="scanSummaryEnvironmentType">{{ _('Environment type') }}</label>
+                    <select class="form-select form-select-sm" id="scanSummaryEnvironmentType" name="environment_type">
+                        <option value="all" {% if values.environment_type not in ('ci_cd', 'pentest') %}selected{% endif %}>{{ _('All environments') }}</option>
+                        <option value="ci_cd" {% if values.environment_type == 'ci_cd' %}selected{% endif %}>{{ _('CI/CD') }}</option>
+                        <option value="pentest" {% if values.environment_type == 'pentest' %}selected{% endif %}>{{ _('Pentest') }}</option>
+                    </select>
+                    <div class="form-text">{{ _('An environment without a scan run is listed as such, never left out.') }}</div>
+                </div>
+                <div class="col-md-6">
+                    <label class="u text-muted d-block mb-1" for="scanSummaryRun">{{ _('Scan run') }}</label>
+                    <select class="form-select form-select-sm" id="scanSummaryRun" name="run">
+                        <option value="latest" {% if values.run != 'current' %}selected{% endif %}>{{ _('Latest run of each scanner') }}</option>
+                        <option value="current" {% if values.run == 'current' %}selected{% endif %}>{{ _('Current state of the environment') }}</option>
+                    </select>
+                </div>
+
+                <div class="col-md-8">
+                    {#- A group, not a <fieldset>: Safari has a layout bug with fieldsets in this layout. -#}
+                    <div role="group" aria-labelledby="scanSummaryStatesLabel">
+                        <div class="u text-muted mb-1" id="scanSummaryStatesLabel">{{ _('Findings to include') }}</div>
+                        <div class="d-flex flex-wrap gap-3">
+                            {% for state in states %}
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="states" value="{{ state }}" id="scanSummaryState-{{ state }}" {% if state in values.states %}checked{% endif %}>
+                                <label class="form-check-label small" for="scanSummaryState-{{ state }}">{{ state|enum_label('finding_state') }}</label>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        <div class="form-text">{{ _('Duplicates and findings under review are never in a report.') }}</div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <label class="u text-muted d-block mb-1" for="scanSummarySeverity">{{ _('Minimum severity') }}</label>
+                    <select class="form-select form-select-sm" id="scanSummarySeverity" name="min_severity">
+                        {% for sev in severities %}
+                        <option value="{{ sev }}" {% if values.min_severity == sev %}selected{% endif %}>{{ sev|enum_label('severity') }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="col-md-6">
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" name="detail" value="1" id="scanSummaryDetail" {% if values.detail %}checked{% endif %}>
+                        <label class="form-check-label small" for="scanSummaryDetail">{{ _('Finding details section') }}</label>
+                    </div>
+                    <div class="form-text">{{ _('Description, recommendation and references of the highlighted findings (at most %(n)d). The full list of findings is in each environment report.', n=top_findings) }}</div>
+                </div>
+                <div class="col-md-6">
+                    <label class="u text-muted d-block mb-1" for="scanSummaryLanguage">{{ _('Language') }}</label>
+                    <select class="form-select form-select-sm" id="scanSummaryLanguage" name="language">
+                        {% for code, name in languages.items() %}
+                        <option value="{{ code }}" {% if values.language == code %}selected{% endif %}>{{ name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-6">
+                    <label class="u text-muted d-block mb-1" for="scanSummaryClassification">{{ _('Classification label') }}</label>
+                    <input type="text" class="form-control form-control-sm" id="scanSummaryClassification" name="classification" maxlength="120" value="{{ values.classification or '' }}" placeholder="{{ _('Confidential') }}">
+                    <div class="form-text">{{ _('Empty: "Confidential" in the report language.') }}</div>
+                </div>
+                <div class="col-md-6">
+                    <label class="u text-muted d-block mb-1" for="scanSummaryPreparedFor">{{ _('Prepared for') }}</label>
+                    <input type="text" class="form-control form-control-sm" id="scanSummaryPreparedFor" name="prepared_for" maxlength="200" value="{{ values.prepared_for or '' }}">
+                </div>
+                <div class="col-12">
+                    <label class="u text-muted d-block mb-1" for="scanSummaryTitle">{{ _('Title') }}</label>
+                    <input type="text" class="form-control form-control-sm" id="scanSummaryTitle" name="title" maxlength="300" value="{{ values.title or '' }}">
+                    <div class="form-text">{{ _('Optional. Empty: the standard title.') }}</div>
+                </div>
+            </div>
+        </div>
+        <div class="card-footer bg-white border-0 d-flex flex-wrap justify-content-between align-items-center gap-2 pb-3">
+            <span class="text-muted small">{{ _('A report covers at most %(environments)d environments and %(rows)d findings; a larger scope is refused at once.', environments=max_environments, rows=max_rows) }}</span>
+            <button type="submit" class="btn btn-primary btn-sm d-inline-flex align-items-center gap-1">
+                {{ icon('file-text', size=14) }} {{ _('Queue report') }}
+            </button>
+        </div>
+    </form>
+    {% endif %}
+
+    {% include 'partials/scan_report_what_you_get.html' %}
+</div>
+{% endblock %}

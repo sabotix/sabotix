@@ -1,0 +1,16 @@
+# The build context of .docker/keycloak.Dockerfile: only what it reads. BuildKit takes this file instead of the
+# .dockerignore at the root.
+*
+!keycloak-theme/
+!static/css/tokens.css
+!site/landing/assets/logo.svg
+!static/vendor/ibm-plex/
+!scripts/build_keycloak_theme.sh
+!scripts/third_party_notices.py
+!third_party/manifest.json
+!third_party/licenses/
+!pyproject.toml
+!deploy/compose/keycloak/admin-scope.sh
+!LICENSE
+!NOTICE
+**/.DS_Store

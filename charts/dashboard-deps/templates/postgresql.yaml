@@ -1,0 +1,211 @@
+{{- if .Values.postgresql.enabled }}
+{{- $labels := dict "root" $ "component" "postgresql" }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: postgresql-scripts
+  labels:
+    {{- include "deps.labels" $labels | nindent 4 }}
+data:
+  # The Docker Compose installation's script (deploy/compose/postgres/), unchanged.
+  10-databases.sh: |
+    {{- .Files.Get "files/10-databases.sh" | nindent 4 }}
+  backup.sh: |
+    {{- .Files.Get "files/backup.sh" | nindent 4 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgresql
+  labels:
+    {{- include "deps.labels" $labels | nindent 4 }}
+spec:
+  selector:
+    {{- include "deps.selectorLabels" $labels | nindent 4 }}
+  ports:
+    - {name: postgresql, port: 5432, targetPort: postgresql}
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: postgresql
+  labels:
+    {{- include "deps.labels" $labels | nindent 4 }}
+spec:
+  serviceName: postgresql
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "deps.selectorLabels" $labels | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "deps.labels" $labels | nindent 8 }}
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        {{- include "deps.podSecurityContext" 999 | nindent 8 }}
+      # A fast shutdown writes a checkpoint first.
+      terminationGracePeriodSeconds: 60
+      containers:
+        - name: postgresql
+          image: {{ .Values.postgresql.image }}
+          args:
+            - postgres
+            - -c
+            - max_connections={{ .Values.postgresql.maxConnections }}
+            - -c
+            - shared_buffers={{ .Values.postgresql.sharedBuffers }}
+            # A connection whose client is gone is dropped in about 90 seconds.
+            - -c
+            - tcp_keepalives_idle=60
+            - -c
+            - tcp_keepalives_interval=10
+            - -c
+            - tcp_keepalives_count=3
+          env:
+            - name: POSTGRES_PASSWORD_FILE
+              value: /run/dashboard-secrets/superuser-password
+          ports:
+            - {name: postgresql, containerPort: 5432}
+          securityContext:
+            {{- include "deps.containerSecurityContext" . | nindent 12 }}
+          # Over TCP: while the image runs the set-up script the server listens on its socket only.
+          startupProbe:
+            exec: {command: [pg_isready, -h, 127.0.0.1, -U, postgres, -d, postgres]}
+            periodSeconds: 5
+            timeoutSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            exec: {command: [pg_isready, -h, 127.0.0.1, -U, postgres, -d, postgres]}
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            exec: {command: [pg_isready, -h, 127.0.0.1, -U, postgres, -d, postgres]}
+            periodSeconds: 20
+            timeoutSeconds: 5
+            failureThreshold: 6
+          resources:
+            {{- toYaml .Values.postgresql.resources | nindent 12 }}
+          volumeMounts:
+            # The image of version 18 keeps its data in a directory per version below this path.
+            - {name: data, mountPath: /var/lib/postgresql}
+            - {name: run, mountPath: /var/run/postgresql}
+            - {name: tmp, mountPath: /tmp}
+            - {name: shm, mountPath: /dev/shm}
+            - {name: auth, mountPath: /run/dashboard-secrets, readOnly: true}
+            - {name: scripts, mountPath: /docker-entrypoint-initdb.d/10-databases.sh, subPath: 10-databases.sh, readOnly: true}
+      volumes:
+        - name: run
+          emptyDir: {}
+        - name: tmp
+          emptyDir: {}
+        - name: shm
+          emptyDir: {medium: Memory, sizeLimit: 256Mi}
+        - name: auth
+          secret:
+            secretName: {{ .Values.postgresql.existingSecret }}
+            defaultMode: 0440
+        - name: scripts
+          configMap:
+            name: postgresql-scripts
+            # Executable: the image then runs the script as its own process instead of reading it into its entrypoint.
+            defaultMode: 0555
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        {{- include "deps.claimSpec" .Values.postgresql.storage | nindent 8 }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: postgresql
+  labels:
+    {{- include "deps.labels" $labels | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "deps.selectorLabels" $labels | nindent 6 }}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - {{- include "deps.dashboardPeer" . | nindent 10 }}
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/instance: {{ .Release.Name }}
+            matchExpressions:
+              - {key: app.kubernetes.io/component, operator: In, values: [keycloak, pg-backup]}
+      ports:
+        - port: 5432
+{{- if .Values.postgresql.backup.enabled }}
+{{- $backup := dict "root" $ "component" "pg-backup" }}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: pg-backups
+  labels:
+    {{- include "deps.labels" $backup | nindent 4 }}
+  annotations:
+    helm.sh/resource-policy: keep
+spec:
+  {{- include "deps.claimSpec" .Values.postgresql.backup.storage | nindent 2 }}
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: pg-backup
+  labels:
+    {{- include "deps.labels" $backup | nindent 4 }}
+spec:
+  schedule: {{ .Values.postgresql.backup.schedule | quote }}
+  timeZone: {{ .Values.postgresql.backup.timeZone | quote }}
+  concurrencyPolicy: Forbid
+  # A node that was off at the scheduled time still makes the dump when it starts within this time.
+  startingDeadlineSeconds: 21600
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 3600
+      template:
+        metadata:
+          labels:
+            {{- include "deps.labels" $backup | nindent 12 }}
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          enableServiceLinks: false
+          securityContext:
+            {{- include "deps.podSecurityContext" 999 | nindent 12 }}
+          containers:
+            - name: pg-backup
+              image: {{ .Values.postgresql.image }}
+              command: [/bin/sh, /scripts/backup.sh]
+              securityContext:
+                {{- include "deps.containerSecurityContext" . | nindent 16 }}
+              resources:
+                requests: {cpu: 50m, memory: 64Mi}
+                limits: {memory: 256Mi}
+              volumeMounts:
+                - {name: backups, mountPath: /backups}
+                - {name: scripts, mountPath: /scripts, readOnly: true}
+                - {name: auth, mountPath: /run/dashboard-secrets, readOnly: true}
+          volumes:
+            - name: backups
+              persistentVolumeClaim:
+                claimName: pg-backups
+            - name: scripts
+              configMap:
+                name: postgresql-scripts
+            - name: auth
+              secret:
+                secretName: {{ .Values.postgresql.existingSecret }}
+                defaultMode: 0440
+                items:
+                  - {key: superuser-password, path: superuser-password}
+{{- end }}
+{{- end }}

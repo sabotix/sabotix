@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% import 'partials/components.html' as ui %}
+{% from 'partials/icons.html' import icon %}
+
+{#- INV-01 part 2 (K4 a). The environments that should have a package inventory and have none: a scan of a scanner that
+    lists packages (Dependency-Check, Trivy) in the last `window_days` days, and no scan of the environment holds a
+    list. Only the projects the viewer holds a grant on. A SAST-only environment is not here; it was never expected to
+    list packages. Read only; `services/component_inventory_service.coverage_gap`. -#}
+
+{% block title %}{{ _('Coverage gaps') }} | {{ _('Components') }} | {{ site_name }}{% endblock %}
+
+{% block content %}
+{% set head_actions %}
+<a href="{{ url_for('components.component_search') }}" class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-1" data-components-back>
+    {{ icon('arrow-left', 14) }} {{ _('Search components') }}
+</a>
+{% endset %}
+{{ ui.page_head(_('Coverage gaps'),
+                subtitle=ngettext('%(num)s environment was scanned in the last %(days)s days by a scanner that lists packages, yet has no package inventory. What it contains is unknown.', '%(num)s environments were scanned in the last %(days)s days by a scanner that lists packages, yet have no package inventory. What they contain is unknown.', rows|length, days=window_days)|e,
+                actions=head_actions) }}
+
+{% if rows %}
+<div class="card" id="coverageResults" data-coverage-total="{{ rows|length }}">
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead>
+                <tr>
+                    <th scope="col">{{ _('Project') }}</th>
+                    <th scope="col">{{ _('Environment') }}</th>
+                    <th scope="col">{{ _('Last scan') }}</th>
+                    <th scope="col">{{ _('Scanner') }}</th>
+                    <th scope="col">{{ _('Package list') }}</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for row in rows %}
+                <tr data-coverage-row data-project-id="{{ row.project_id }}" data-environment-id="{{ row.environment_id }}">
+                    <td class="fw-semibold"><a href="{{ url_for('projects.project_page', project_id=row.project_id) }}" class="text-decoration-none">{{ row.project }}</a></td>
+                    <td class="small"><a href="{{ url_for('projects.project_page', project_id=row.project_id, environment_id=row.environment_id) }}" class="text-decoration-none">{{ row.environment }}</a></td>
+                    <td class="small text-muted">{% if row.scan_date %}{{ row.scan_date|ldate('yMMMd') }}{% else %}-{% endif %}</td>
+                    <td class="small">{{ row.scanner }}</td>
+                    <td class="small text-muted" data-coverage-list{% if row.has_stale_list %} data-stale-list{% endif %}>
+                        {%- if row.has_stale_list and row.last_list %}{% trans date=row.last_list|ldate('yMMMd') %}Stale list from {{ date }}, not shown{% endtrans %}
+                        {%- elif row.has_stale_list %}{{ _('Undated list, not shown') }}
+                        {%- else %}{{ _('No list') }}{% endif -%}
+                    </td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+<p class="text-muted small mt-3">{{ ngettext('A package list that is more than %(days)s day old is stale and is not shown anywhere on the Components pages, so an environment with only a stale list is listed here.', 'A package list that is more than %(days)s days old is stale and is not shown anywhere on the Components pages, so an environment with only a stale list is listed here.', stale_days, days=stale_days) }}</p>
+<p class="text-muted small mt-3">{{ _('A Trivy scan lists its packages only with --list-all-pkgs; Dependency-Check and a CycloneDX BOM list them by default. Update the scan template and run the scan again to fill an environment.') }}</p>
+{% else %}
+<div data-no-gap>
+{{ ui.empty_state(icon='package-open', title=_('No coverage gaps'),
+                  message=_('Every environment you can see that a package-listing scanner scanned in this period has a package inventory.')) }}
+</div>
+{% endif %}
+{% endblock %}

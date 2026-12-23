@@ -1,0 +1,2259 @@
+{% extends "base.html" %}
+{% import "partials/components.html" as ui %}
+{% import "partials/fp_decision_card.html" as fpdc %}
+{% from "partials/icons.html" import icon %}
+
+{% block title %}{{ _('Finding #%(id)s', id=finding.id) }} | {{ site_name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column gap-3 mb-4">
+
+  {% if stream_staleness %}
+  <div class="alert alert-warning d-flex gap-2 align-items-start mb-0" role="alert">
+    {{ icon('git-branch', size=16, cls='mt-1 flex-shrink-0') }}
+    <div class="small">
+      <strong>{{ _("This finding's scan stream is no longer being imported.") }}</strong>
+      {% trans stream=stream_staleness.stream_label|stream_label, last_seen=stream_staleness.last_seen.strftime('%Y-%m-%d'), successor=stream_staleness.successor_label|stream_label, days=stream_staleness.days_behind %}Its stream (<code>{{ stream }}</code>) last received a scan on {{ last_seen }}, while <code>{{ successor }}</code> kept importing ({{ days }} days ahead). Close-old only evaluates findings in the stream being imported, so no future scan can close this one while it stays here — it is unexamined rather than confirmed open.{% endtrans %}
+      {{ _('The import contract now rejects lifecycle scans without a complete stream identity; this warning is retained only for diagnosing historical data.') }}
+    </div>
+  </div>
+  {% endif %}
+
+  {% if stream_last_scan %}
+  {% set last_scan_date = stream_last_scan.last_import_at|utc_to_ist|ldate('yMMMdHm') %}
+  {% if stream_last_scan.seen %}
+  {{ ui.status_band(
+      _('Last scan of this stream: %(date)s. This finding was reported again.', date=last_scan_date),
+      tone='info',
+      detail=_('%(scanner)s never closes findings by itself; this one is still in its latest report.', scanner=stream_last_scan.scanner),
+      kind='stream-last-scan-seen') }}
+  {% else %}
+  {{ ui.status_band(
+      _('Last scan of this stream: %(date)s. This finding was not reported in it.', date=last_scan_date),
+      tone='warning',
+      detail=_('%(scanner)s never closes findings by itself. If the evidence shows it is gone, close the finding.', scanner=stream_last_scan.scanner),
+      kind='stream-last-scan-not-seen') }}
+  {% endif %}
+  {% endif %}
+
+  {% if score_divergence %}
+  {{ ui.status_band(
+      _("The official score (%(source)s, %(score)s %(rating)s) is higher than the scanner's %(severity)s.",
+        source=score_divergence.source, score=score_divergence.score,
+        rating=score_divergence.rating|enum_label('severity'),
+        severity=score_divergence.severity|enum_label('severity')),
+      tone='warning',
+      detail=_("Priority and SLA use the higher severity (%(effective)s). The severity shown on this finding stays the scanner's.",
+               effective=score_divergence.effective|enum_label('severity')),
+      kind='score-divergence') }}
+  {% endif %}
+
+  {% set show_decision = finding.false_p or finding.risk_accepted %}
+
+  <!-- PAGE HEAD -->
+  <div class="d-flex align-items-start justify-content-between gap-4 flex-wrap flex-lg-nowrap">
+    <div class="d-flex flex-column gap-2 min-w-0 flex-grow-1">
+
+      <!-- Breadcrumbs & Status row -->
+      <div class="d-flex align-items-center gap-2 flex-wrap">
+        <nav aria-label="{{ _('breadcrumb') }}">
+          <ol class="breadcrumb mb-0 small" style="font-size: 12px; color: var(--ink-3);">
+            <li class="breadcrumb-item"><a href="{{ url_for('dashboard.list_products') }}" class="text-decoration-none" style="color: var(--ink-2);">{{ _('Products') }}</a></li>
+            {% if finding.product_type_id %}
+            <li class="breadcrumb-item"><a href="{{ url_for('dashboard.product_detail', product_type_id=finding.product_type_id) }}" class="text-decoration-none" style="color: var(--ink-2);">{{ finding.product_type_name }}</a></li>
+            {% endif %}
+            {% if finding.product_id %}
+            <li class="breadcrumb-item"><a href="/project/{{ finding.product_id }}" class="text-decoration-none" style="color: var(--ink-2);">{{ finding.product_name }}</a></li>
+            {% if finding.engagement_id %}
+            {# The environment is what a fix has to be rescanned in to close this
+               finding, so it belongs in the path, not buried in the description. #}
+            <li class="breadcrumb-item"><a href="/project/{{ finding.product_id }}?environment_id={{ finding.engagement_id }}" class="text-decoration-none" style="color: var(--ink-2);">{{ finding.engagement_name or _('Environment') }}</a></li>
+            {% endif %}
+            {% endif %}
+            <li class="breadcrumb-item active text-body fw-medium" aria-current="page">{{ _('Finding #%(id)s', id=finding.id) }}</li>
+          </ol>
+        </nav>
+      </div>
+
+      <div class="d-flex align-items-center gap-2 flex-wrap mt-1">
+        {{ ui.severity_chip(finding.severity) }}
+
+        {# Why it is closed, not just that it is: every closed state used to
+           read as one grey "Inactive". See describe_finding_state(). #}
+        {% set state_tag = 'a' if (show_decision or completed_review or advisory_verdict) else 'span' %}
+        <{{ state_tag }}{% if show_decision %} href="#decision"{% elif completed_review or advisory_verdict %} href="#assessment"{% endif %} class="chip text-decoration-none" style="height: 22px; gap: 6px; font-size: 11.5px;" data-finding-state="{{ finding_state.key }}">
+          <span style="width: 6px; height: 6px; border-radius: 50%; background: {{ finding_state.dot }};"></span>
+          {{ finding_state.key|enum_label('finding_state', finding_state.label) }}
+        </{{ state_tag }}>
+        {% if pending_ra %}
+        <span class="chip" style="height: 22px; gap: 6px; font-size: 11.5px;">
+          {{ icon('hourglass', size=11, cls='text-info') }} {{ _('Risk acceptance pending') }}
+        </span>
+        {% endif %}
+
+        {% if finding.risk_level %}
+        {{ ui.risk_cell(finding.risk_level, finding.priority) }}
+        {% endif %}
+
+        {% if finding.sla_status and finding.active and not finding.sla_expiration_date %}
+        {{ ui.sla_cell(finding.sla_status, finding.sla_expiration_date) }}
+        {% endif %}
+
+        {{ ui.intel_badges(finding.kev_listed, finding.epss_score) }}
+
+      </div>
+
+      <!-- Title -->
+      <h1 class="mb-0 text-body text-break" style="font-size: 22px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.3;">
+        {{ finding.title|ci_path }}
+      </h1>
+
+      <!-- Meta row -->
+      <div class="d-flex align-items-center gap-2 flex-wrap small" style="font-size: 12.5px; color: var(--ink-2);">
+
+        {% if derived_card %}
+        <span data-derived-badge="{{ derived_card.kind }}">{{ ui.chip(derived_card.badge, href='#why-this-finding', icon_name='bot') }}</span>
+        {% else %}
+        <span class="chip" style="height: 20px; font-size: 11px;">
+          {{ icon('bot', size=12, cls='me-1 text-muted') }} {{ finding.tool_name or _('Scanner') }}
+        </span>
+        {% if latest_run_scan %}{{ ui.run_scan_badge(latest_run_scan.run_scan, cls='') }}{% endif %}
+        {% endif %}
+
+        {% if finding.branch_tag or finding.commit_hash %}
+        <span class="text-muted">·</span>
+        <span class="m text-muted" style="font-size: 11.5px;">
+          {% if finding.branch_tag %}{{ finding.branch_tag }}{% endif %}
+          {% if finding.commit_hash %} @ {{ finding.commit_hash[:7] }}{% endif %}
+        </span>
+        {% endif %}
+
+        <span class="text-muted">·</span>
+        <span>
+          {% trans date=finding.date|utc_to_ist|ldate('yMMMd') %}Found <span class="m text-body fw-medium">{{ date }}</span>{% endtrans %}
+          {% if finding.age is not none %}<span class="text-muted">· {{ ngettext('%(num)s day ago', '%(num)s days ago', finding.age) }}</span>{% endif %}
+        </span>
+
+        {% if finding.mitigated_date %}
+        <span class="text-muted">·</span>
+        <span class="text-success fw-medium">
+          {{ icon('check', size=13, cls='me-1') }} {{ _('Fixed %(date)s', date=finding.mitigated_date|utc_to_ist|ldate('yMMMd')) }}
+          {% if finding.remediation_age is not none %}<span class="text-muted">· {{ ngettext('took %(num)s day', 'took %(num)s days', finding.remediation_age) }}</span>{% endif %}
+        </span>
+        {% endif %}
+      </div>
+
+      <!-- Identifiers: what the CI API asks for (gate: product_id; scans: environment_id) -->
+      <div class="d-flex align-items-center gap-2 flex-wrap" aria-label="{{ _('Identifiers') }}">
+        {{ ui.copy_id(_('Finding'), finding.id) }}
+        {% if finding.product_id %}{{ ui.copy_id(_('Project'), finding.product_id) }}{% endif %}
+        {% if finding.engagement_id %}{{ ui.copy_id(_('Environment'), finding.engagement_id) }}{% endif %}
+      </div>
+
+      <!-- Tags row -->
+      <div class="d-flex align-items-center gap-2 flex-wrap mt-1" id="tags-container">
+        {% if finding.tags %}
+          {% for tag in finding.tags %}
+          <span class="chip" style="height: 22px; font-size: 11.5px; gap: 6px;">
+            {{ icon('tag', size=11, cls='text-muted') }}
+            <span>{{ tag }}</span>
+            {% if finding_caps.edit %}
+            <button type="button" class="btn-close p-0" style="font-size: 0.55rem;" aria-label="{{ _('Remove tag %(tag)s', tag=tag) }}" data-tag-remove="{{ tag }}"></button>
+            {% endif %}
+          </span>
+          {% endfor %}
+        {% endif %}
+        {% if finding_caps.edit %}
+        <button type="button" class="btn btn-sm btn-outline-light text-muted border-dashed py-0 px-2 d-inline-flex align-items-center gap-1" style="height: 22px; font-size: 11px; border-radius: 4px;" id="add-tag-open">
+          {{ icon('plus', size=10) }} {{ _('Add tag') }}
+        </button>
+        <div id="add-tag-input-group" class="d-none align-items-center gap-1">
+          <input type="text" id="new-tag-input" class="form-control form-control-sm py-0 px-2" style="width: 140px; height: 24px; font-size: 11px;" placeholder="{{ _('Tag name') }}">
+          <button type="button" class="btn btn-sm btn-primary py-0 px-2" style="height: 24px; font-size: 11px;" id="add-tag-submit">{{ _('Add') }}</button>
+          <button type="button" class="btn btn-sm btn-light py-0 px-2" style="height: 24px; font-size: 11px;" id="add-tag-cancel">{{ _('Cancel') }}</button>
+        </div>
+        {% endif %}
+      </div>
+
+    </div>
+
+    <!-- Actions & SLA Box -->
+    <div class="d-flex flex-column align-items-end gap-3 flex-shrink-0 mw-100 finding-actions">
+      <div class="d-flex align-items-center gap-2">
+        {% if issue_link and issue_link.link_state == 'creating' %}
+        {# The claim: an issue is being created for this finding right now (INTG-02, part A); there is no URL yet. #}
+        <span class="btn btn-sm btn-light border d-inline-flex align-items-center gap-2 disabled" aria-disabled="true" style="height: 32px; font-size: 12.5px;">
+          {{ icon(issue_link.tracker_icon, size=14, cls='text-muted') }}
+          <span>{{ _('Creating issue…') }}</span>
+        </span>
+        {% elif issue_link and issue_link.is_linked %}
+        <a href="{{ issue_link.display_issue_url|safe_href }}" target="_blank" class="btn btn-sm btn-light border d-inline-flex align-items-center gap-2" style="height: 32px; font-size: 12.5px;">
+          {{ icon(issue_link.tracker_icon, size=14, cls='text-warning') }}
+          <span>{{ _('Issue #%(num)s', num=issue_link.display_issue_number) }}</span>
+          {% if issue_link.status == 'closed' %}<span class="badge bg-secondary" style="font-size: 9px;">{{ _('Closed') }}</span>{% endif %}
+          {{ icon('external-link', size=11, cls='text-muted') }}
+        </a>
+        {% elif issue_link and issue_link.is_orphaned %}
+        {# INTG-02 part C: the tracker no longer has the issue (or its project); nothing is written to it. #}
+        <a href="{{ issue_link.display_issue_url|safe_href }}" target="_blank" class="btn btn-sm btn-light border d-inline-flex align-items-center gap-2 text-muted" style="height: 32px; font-size: 12.5px;">
+          {{ icon(issue_link.tracker_icon, size=14, cls='text-muted') }}
+          <span class="text-decoration-line-through">{{ _('Issue #%(num)s', num=issue_link.display_issue_number) }}</span>
+          <span class="badge bg-secondary" style="font-size: 9px;">{{ _('Gone') }}</span>
+        </a>
+        {% endif %}
+        {% if (not issue_link or issue_link.is_orphaned) and show_issue_form and finding.active and finding_caps.create_issue %}
+        <button type="button" class="btn btn-sm btn-light border d-inline-flex align-items-center gap-2" style="height: 32px; font-size: 12.5px;" data-bs-toggle="modal" data-bs-target="#createIssueModal">
+          {{ icon('bug', size=13, cls='text-warning') }}
+          <span>{{ _('Create issue') }}</span>
+        </button>
+        {% endif %}
+
+        {% if finding_caps.edit %}
+        <a href="/finding/{{ finding.id }}/edit" class="btn btn-sm btn-light border d-inline-flex align-items-center gap-2" style="height: 32px; font-size: 12.5px;">
+          {{ icon('file-pen', size=13, cls='text-muted') }}
+          <span>{{ _('Edit') }}</span>
+        </a>
+        {% endif %}
+
+        {# NO "Mark fixed" / "Reopen" BUTTONS HERE, DELIBERATELY.
+           They were added in the redesign baseline and never worked: both
+           POSTed type=mitigated, which toggle_finding_status() rejects with a
+           400 ("Invalid status type") before touching anything, so a plain form
+           submit dumped raw JSON in the browser and changed nothing. There is
+           also no manual-close workflow behind them -- findings close when a
+           rescan stops reporting them, and import_service reactivates anything
+           the scanner still sees. Closing by hand goes through False Positive
+           or Risk Accepted, which do require a note. #}
+
+        <a href="/project/{{ finding.product_id }}" id="finding-back" class="btn btn-sm btn-light border d-inline-flex align-items-center gap-1" style="height: 32px; font-size: 12.5px;" title="{{ _('Go back') }}">
+          {{ icon('arrow-left', size=13, cls='text-muted') }}
+        </a>
+      </div>
+      {# INTG-12 part D: a finding in an SCA group has no issue of its own (K55 a); the group's issue tracks it. This card
+         says which issue, how many findings it covers and, when a person closed or reopened the issue on the tracker,
+         the difference (K8 a: shown, never applied; the findings do not change). It is a block of its own, next to the
+         finding's own issue card above and its tracker band below. #}
+      {% if issue_group %}
+      {% set gl = issue_group.link %}
+      <div id="issue-group-card" class="tracker-band {% if gl and gl.tracker_drift %}tracker-band-warn{% else %}tracker-band-line{% endif %}" data-issue-group="{{ issue_group.group_id }}" data-group-state="{{ issue_group.state }}"{% if gl and gl.tracker_drift %} data-group-drift="{{ gl.tracker_drift }}"{% endif %}>
+        <div class="d-flex flex-column gap-1">
+          {% if gl and gl.is_linked %}
+          <div class="d-flex flex-wrap align-items-center gap-2">
+            <a href="{{ gl.display_issue_url|safe_href }}" target="_blank" class="btn btn-sm btn-light border d-inline-flex align-items-center gap-2" style="height: 28px; font-size: 12px;">
+              {{ icon(gl.tracker_icon, size=13, cls='text-warning') }}
+              <span>{{ _('Issue #%(num)s', num=gl.display_issue_number) }}</span>
+              {% if gl.status == 'closed' %}<span class="badge bg-secondary" style="font-size: 9px;">{{ _('Closed') }}</span>{% endif %}
+              {{ icon('external-link', size=11, cls='text-muted') }}
+            </a>
+          </div>
+          {% elif gl and gl.is_orphaned %}
+          <div class="tracker-band-title">{{ _('The issue of this component and version is gone from the tracker; nothing is written to it.') }}</div>
+          {% elif gl %}
+          <div class="tracker-band-title">{{ _('The issue of this component and version is being created.') }}</div>
+          {% else %}
+          <div class="tracker-band-title">{{ _('The issue of this component and version is not created yet.') }}</div>
+          {% endif %}
+          <div class="text-muted">{{ ngettext('Covers %(n)s finding of %(component)s %(version)s (%(open)s open).', 'Covers %(n)s findings of %(component)s %(version)s (%(open)s open).', issue_group.member_count, n=issue_group.member_count, component=issue_group.component_name, version=issue_group.component_version, open=issue_group.open_count) }}</div>
+          {% if gl and gl.is_linked and gl.tracker_drift == 'closed' %}
+          <div class="tracker-band-title">{{ ngettext('Closed in %(tracker)s by hand — %(n)s finding of this issue is still open here.', 'Closed in %(tracker)s by hand — %(n)s findings of this issue are still open here.', issue_group.open_count, tracker=gl.tracker_label, n=issue_group.open_count) }}</div>
+          <div class="text-muted">{{ _('The findings do not change because of this: verify the fix or rescan.') }}</div>
+          {% elif gl and gl.is_linked and gl.tracker_drift == 'opened' %}
+          <div class="tracker-band-title">{{ _('Reopened in %(tracker)s by hand — the findings of this issue are closed here.', tracker=gl.tracker_label) }}</div>
+          <div class="text-muted">{{ _('The findings do not change because of this: if the tracker is right, re-assess them.') }}</div>
+          {% endif %}
+          {% if group_can_check_tracker and gl and gl.tracker_health in ('drift', 'stale') %}
+          <form method="post" action="{{ url_for('projects.read_finding_issue', finding_id=finding.id) }}" class="mt-1 d-flex gap-2 flex-wrap" data-tracker-check-now>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-sm btn-light border d-inline-flex align-items-center gap-1.5" title="{{ _('Read the issue from the tracker now (one request)') }}">{{ icon('refresh-cw', size=13, cls='text-muted') }} {{ _('Check now') }}</button>
+          </form>
+          {% endif %}
+        </div>
+      </div><!-- /issue-group-card -->
+      {% endif %}
+
+      {# INTG-02 part C, INTG-09 part C: what the tracker says about this link (the approved mock
+         internal review evidence INTG-09; D12: here, under the issue button, at most 520 px).
+         K8 (a): a close or reopen made by hand on the tracker is shown; the finding never changes because of it.
+         K35 (a): a line also when the tracker agrees. A link never read shows nothing. `tracker_state_detail` is the
+         provider's own word: escaped, never translated. "Check now" (K36 a) is a POST of its own. INTG-05 part E: what
+         the linked issue's tracker cannot do comes from its capabilities (plan §3.6, `issue_capabilities`). #}
+      {% set issue_caps = issue_capabilities or [] %}
+      {% set cap_no_reopen = issue_link and issue_link.is_linked and 'reopen' not in issue_caps %}
+      {% set cap_no_due_date = issue_link and issue_link.is_linked and 'due_date' not in issue_caps and finding.sla_expiration_date %}
+      {% set health = issue_link.tracker_health if issue_link and issue_link.link_state != 'creating' else none %}
+      {% set show_unsupported = issue_link and issue_link.is_linked and (cap_no_reopen or issue_link.last_error_class == 'unsupported') %}
+      {% if issue_link and issue_link.link_state != 'creating' and (health or show_unsupported or cap_no_due_date) %}
+      {% set tl = issue_link.tracker_label %}
+      {% set read_at = issue_link.tracker_state_at|utc_to_ist|ldate('MMMdHm') if issue_link.tracker_state_at else '' %}
+      {% set src = issue_link.tracker_state_source %}
+      {% set source_label = _('polling') if src == 'poll' else (_('webhook') if src == 'webhook' else (_('Check now') if src == 'manual' else _('the earlier sweep'))) %}
+      {% set state_word = _('closed') if issue_link.tracker_state == 'closed' else _('open') %}
+      {% set detail = (issue_link.tracker_state_detail or '')|trim %}
+      {% set state_text = (detail ~ ' (' ~ state_word ~ ')') if detail else state_word %}
+      {% set detail_part = (' (' ~ detail ~ ')') if detail else '' %}
+      {% set changed_at = issue_link.tracker_state_changed_at|utc_to_ist|ldate('yMMMdHm') if issue_link.tracker_state_changed_at else '' %}
+      {% set band_kind = ('drift-' ~ issue_link.tracker_drift) if health == 'drift' else (health or 'notes') %}
+      {% set boxed = health in ('drift', 'stale', 'gone') %}
+      <div id="issue-link-health" class="tracker-band{% if health == 'drift' %} tracker-band-warn{% elif boxed %} tracker-band-muted{% else %} tracker-band-line{% endif %}" data-tracker-band="{{ band_kind }}"{% if issue_link.last_error %} title="{{ issue_link.last_error }}"{% endif %}>
+        <div class="d-flex gap-2 align-items-start">
+          {% if boxed %}<span class="tracker-band-icon">{{ icon('triangle-alert' if health == 'drift' else 'info', size=14, cls='text-warning' if health == 'drift' else 'text-muted') }}</span>{% endif %}
+          <div class="flex-grow-1" style="min-width: 0;">
+            {% if band_kind == 'drift-closed' %}
+            <div class="tracker-band-title">{% if changed_at %}{{ _('Closed in %(tracker)s by hand on %(when)s%(detail)s — the finding is still open.', tracker=tl, when=changed_at, detail=detail_part) }}{% else %}{{ _('Closed in %(tracker)s by hand%(detail)s — the finding is still open.', tracker=tl, detail=detail_part) }}{% endif %}</div>
+            <div class="text-muted mt-1">{{ _('The finding does not change because of this: verify the fix or rescan.') }} {{ _('Last read %(when)s by %(source)s.', when=read_at, source=source_label) }}</div>
+            {% elif band_kind == 'drift-opened' %}
+            {% set closed_as = {'false_positive': _('a false positive'), 'risk_accepted': _('risk accepted'), 'fixed': _('fixed'), 'duplicate': _('a duplicate'), 'out_of_scope': _('out of scope')}.get(finding_state.key) if finding_state else none %}
+            <div class="tracker-band-title">
+              {%- if changed_at and closed_as %}{{ _('Reopened in %(tracker)s by hand on %(when)s%(detail)s — the finding is closed here as %(reason)s.', tracker=tl, when=changed_at, detail=detail_part, reason=closed_as) }}
+              {%- elif changed_at %}{{ _('Reopened in %(tracker)s by hand on %(when)s%(detail)s — the finding is closed here.', tracker=tl, when=changed_at, detail=detail_part) }}
+              {%- elif closed_as %}{{ _('Reopened in %(tracker)s by hand%(detail)s — the finding is closed here as %(reason)s.', tracker=tl, detail=detail_part, reason=closed_as) }}
+              {%- else %}{{ _('Reopened in %(tracker)s by hand%(detail)s — the finding is closed here.', tracker=tl, detail=detail_part) }}{% endif -%}
+            </div>
+            <div class="text-muted mt-1">{{ _("Not changed here: the issue follows the finding only when the finding's own state changes. If the tracker is right, re-assess the finding.") }} {{ _('Last read %(when)s by %(source)s.', when=read_at, source=source_label) }}</div>
+            {% elif band_kind == 'agree' %}
+            <div>{{ _('%(tracker)s: %(state)s · read %(when)s by %(source)s', tracker=tl, state=state_text, when=read_at, source=source_label) }}</div>
+            {% elif band_kind == 'stale' %}
+            {% set ec = issue_link.last_error_class %}
+            {% set reason = _('the configured credential was rejected') if ec == 'auth' else (_("access to the issue's project was denied") if ec == 'forbidden' else (_('the tracker is not configured') if ec == 'not_configured' else (_('the request was refused; an administrator should check the tracker settings') if ec == 'rejected' else (_('it asked to slow down; it is read again later') if ec == 'rate_limited' else _('the request failed; it is retried'))))) %}
+            <div class="tracker-band-title">{% if read_at %}{{ _('%(tracker)s has not answered since %(when)s: %(reason)s.', tracker=tl, when=read_at, reason=reason) }}{% else %}{{ _('%(tracker)s has not answered: %(reason)s.', tracker=tl, reason=reason) }}{% endif %}</div>
+            <div class="text-muted mt-1">
+              {%- if read_at %}{{ _('The state shown (%(state)s) is from %(when)s.', state=state_text, when=read_at) }}{% endif %}
+              {%- if ec in ('auth', 'forbidden', 'not_configured') %} {{ _('An administrator should check the connection (Integrations › Connections).') }}{% endif %}
+              {%- if tracker_paused_until %} {{ _('Polling for this connection is paused until %(when)s.', when=tracker_paused_until|utc_to_ist|ldate('Hm')) }}{% endif -%}
+            </div>
+            {% elif band_kind == 'gone' %}
+            <div class="tracker-band-title">{% if issue_link.last_error_class == 'target_missing' %}{{ _("The issue's project is gone from %(tracker)s, or its token can no longer see it.", tracker=tl) }}{% else %}{{ _('%(tracker)s no longer has this issue.', tracker=tl) }}{% endif %}</div>
+            <div class="text-muted mt-1">{{ _('Nothing is written to it any more; you can create a new one. The link is read again by polling and restored if the issue answers.') }}</div>
+            {% endif %}
+            {% if health != 'gone' %}
+            {% if show_unsupported %}
+            <div class="text-muted{% if boxed %} mt-1{% endif %}"{% if cap_no_reopen %} data-issue-capability="reopen"{% endif %}>{{ _("%(tracker)s cannot reopen this issue from here; reopen it by hand.", tracker=tl) }}</div>
+            {% endif %}
+            {% if cap_no_due_date %}
+            <div class="text-muted{% if boxed %} mt-1{% endif %}" data-issue-capability="due_date">{{ _("The due date is not sent to %(tracker)s; it stays on this page.", tracker=tl) }}</div>
+            {% endif %}
+            {% endif %}
+            {% if can_check_tracker and band_kind in ('drift-closed', 'drift-opened', 'stale') %}
+            <form method="post" action="{{ url_for('projects.read_finding_issue', finding_id=finding.id) }}" class="mt-2 d-flex gap-2 flex-wrap" data-tracker-check-now>
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="btn btn-sm btn-light border d-inline-flex align-items-center gap-1.5" title="{{ _('Read the issue from the tracker now (one request)') }}">{{ icon('refresh-cw', size=13, cls='text-muted') }} {{ _('Check now') }}</button>
+            </form>
+            {% endif %}
+          </div>
+        </div>
+      </div><!-- /issue-link-health -->
+      {% endif %}
+
+      {# SLA box and the guide card share one width: a column that sizes to the
+         wider of the two and stretches both. #}
+      <div class="d-flex flex-column gap-2">
+      <!-- SLA Countdown Box (Artboard style) -->
+      {% if finding.sla_expiration_date and finding.active %}
+        {% set days_left = (finding.sla_expiration_date - today).days if today else 0 %}
+        <div class="d-flex align-items-center gap-3 px-3 py-2 rounded border bg-surface" style="border-color: {% if days_left < 0 %}color-mix(in oklab, var(--sev-critical) 24%, var(--surface)){% else %}var(--line){% endif %} !important; min-height: 52px;">
+          <div class="d-flex flex-column">
+            <span class="u" style="color: {% if days_left < 0 %}var(--sev-critical){% elif days_left <= 7 %}var(--sev-medium){% else %}var(--ink-2){% endif %};">
+              {% if days_left < 0 %}{{ _('Past SLA') }}{% else %}{{ _('SLA window') }}{% endif %}
+            </span>
+            <span class="text-muted" style="font-size: 11.5px;">
+              {% if days_left < 0 %}{{ _('Expired %(date)s', date=finding.sla_expiration_date|ldate('yMMMd')) }}{% else %}{{ _('Expires %(date)s', date=finding.sla_expiration_date|ldate('yMMMd')) }}{% endif %}
+            </span>
+          </div>
+          <div class="vr opacity-25" style="height: 28px;"></div>
+          <div class="d-flex align-items-baseline gap-1">
+            <span class="m fw-bold" style="font-size: 24px; line-height: 1; color: {% if days_left < 0 %}var(--sev-critical){% elif days_left <= 7 %}var(--sev-medium){% else %}var(--ink){% endif %};">{{ days_left|abs }}</span>
+            <span class="u text-muted" style="font-size: 10px;">{{ ngettext('day', 'days', days_left|abs) }}</span>
+          </div>
+        </div>
+      {% endif %}
+
+      {# The developer guide (how a finding closes, false positive, risk
+         acceptance, statuses) is a popup; its entry points went with the old
+         Prioritisation card, so it opens from the head of the page, under the
+         SLA it is about. #}
+      <button type="button" class="d-flex align-items-center justify-content-between gap-3 px-3 py-2 rounded border bg-surface text-start hover-primary"
+              style="border-color: var(--line) !important; min-height: 52px;"
+              data-bs-toggle="modal" data-bs-target="#statusHelpModal" data-remediation-guide>
+        <span class="d-flex flex-column">
+          <span class="u text-muted">{{ _('Developer guide') }}</span>
+          <span class="text-body fw-medium" style="font-size: 12.5px;">{{ _('How to remediate') }}</span>
+        </span>
+        {{ icon('circle-help', size=16, cls='text-primary flex-shrink-0') }}
+      </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TWO COLUMNS (MAIN + SIDEBAR) -->
+  <div class="row g-3 align-items-start">
+
+    <!-- LEFT COLUMN -->
+    <div class="col-12 col-lg-8 d-flex flex-column gap-3">
+
+      {% if derived_card %}{% with card=derived_card %}{% include 'partials/derived_finding_card.html' %}{% endwith %}{% endif %}
+
+      {% if show_decision %}
+      {# DECISION (FDI-12): why this finding is closed, as one compact strip per
+         decision at the top of the left column. The justification is clamped to
+         two lines with the full text in its title; the full history stays in
+         Notes & Activity. `#decision` stays the anchor the state chip links to. #}
+      <section id="decision" aria-label="{{ _('Decision') }}" class="scroll-mt-5 d-flex flex-column gap-2" style="font-size: 12.5px;">
+
+        {% if finding.false_p %}
+        {% set d = fp_decisions[0] if fp_decisions else None %}
+        <div class="rounded border bg-surface px-3 py-2.5 d-flex align-items-start gap-2.5" style="border-color: var(--line-2) !important;" data-decision="false-positive">
+          <span class="rounded d-flex align-items-center justify-content-center flex-shrink-0" style="width: 28px; height: 28px; background: var(--line-2); color: var(--ink-2);">{{ icon('ghost', size=14) }}</span>
+          <div class="flex-grow-1 d-flex flex-column" style="min-width: 0; gap: 3px;">
+            <div class="d-flex align-items-baseline flex-wrap" style="gap: 4px 8px;">
+              <span class="text-body fw-semibold" style="font-size: 13px;">{{ _('Dismissed as false positive') }}</span>
+              {% if d %}
+              <span class="text-muted" style="font-size: 12px;">{{ d.decided_by or _('Unknown author') }}{% if d.decided_at %} · {{ d.decided_at[:10] }}{% endif %}{% if d.review_due %} · {{ _('review due %(date)s', date=d.review_due[:10]) }}{% endif %}</span>
+              {% endif %}
+            </div>
+            {% if d and fp_by_kernel_header_rule %}
+            {#- ADV-25: the kernel header rule's decision. Its justification (fixed, with its sources) is shown whole,
+                behind a disclosure, not clamped: it is the reason the finding is closed. -#}
+            <span class="text-body" style="color: var(--ink-2) !important;" data-kernel-header-rule>{{ icon('bot', size=12, cls='me-1') }}{{ _('Marked false positive by the rule for kernel CVEs on linux-libc-dev in container images. It reopens on its own if the CVE enters KEV or a kernel package appears in the same scan. If you reopen it, the rule leaves it open.') }}</span>
+            <details class="text-muted" style="font-size: 12px;" data-kernel-header-justification>
+              <summary>{{ _('Why: the full justification and its sources') }}</summary>
+              <div class="mt-1" style="word-break: break-word;">{{ d.justification }}</div>
+            </details>
+            {% elif d and fp_by_cross_ecosystem_rule %}
+            {#- ADV-29: the cross-ecosystem advisory rule's decision. Its justification (the CVE, the packages its
+                advisories name, this finding's package) is shown whole, behind a disclosure: it is the reason the
+                finding is closed. -#}
+            <span class="text-body" style="color: var(--ink-2) !important;" data-cross-ecosystem-decision>{{ icon('bot', size=12, cls='me-1') }}{{ _("Marked false positive by the rule for CVEs whose advisories name only other ecosystems' packages. It reopens on its own if an advisory of this ecosystem appears, the CVE enters KEV, the named package's risk would be left untracked, or the rule is switched off. If you reopen it, the rule leaves it open.") }}</span>
+            <details class="text-muted" style="font-size: 12px;" data-cross-ecosystem-justification>
+              <summary>{{ _('Why: the full justification') }}</summary>
+              <div class="mt-1" style="word-break: break-word;">{{ d.justification }}</div>
+            </details>
+            {% elif d %}
+            <span class="text-body" title="{{ d.justification or _('No justification recorded.') }}" style="color: var(--ink-2) !important; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; word-break: break-word;">{{ d.justification or _('No justification recorded.') }}</span>
+            {% else %}
+            {# Flag set with no live bundle: a legacy or API dismissal. Say so
+               rather than render an empty line that reads as "no reason given". #}
+            <span class="text-muted">{{ _('No live false-positive record carries a justification for this finding.') }}</span>
+            {% endif %}
+          </div>
+          <a href="#activity" class="flex-shrink-0 text-muted text-decoration-none" style="font-size: 12px;">{% if fp_decisions and fp_decisions|length > 1 %}{{ _('+%(num)s earlier', num=fp_decisions|length - 1) }} · {% endif %}{{ _('Full history') }} &darr;</a>
+        </div>
+        {% endif %}
+
+        {% if finding.risk_accepted %}
+        <div class="rounded border bg-surface px-3 py-2.5 d-flex align-items-start gap-2.5" style="border-color: var(--line-2) !important;" data-decision="risk-accepted">
+          <span class="rounded d-flex align-items-center justify-content-center flex-shrink-0" style="width: 28px; height: 28px; background: color-mix(in oklab, var(--ok) 12%, var(--surface)); color: var(--ok);">{{ icon('circle-check', size=14) }}</span>
+          <div class="flex-grow-1 d-flex flex-column" style="min-width: 0; gap: 3px;">
+            {% if accepted_ra %}
+            <div class="d-flex align-items-baseline flex-wrap" style="gap: 4px 8px;">
+              <span class="text-body fw-semibold" style="font-size: 13px;">{{ _('Risk accepted · %(name)s', name=accepted_ra.name) }}</span>
+              <span class="text-muted" style="font-size: 12px;">{% if accepted_ra.approved_by %}{{ _('approved by %(email)s', email=accepted_ra.approved_by.email) }}{% endif %}{% if accepted_ra.approved_at %} · {{ accepted_ra.approved_at.strftime('%Y-%m-%d') }}{% endif %} · {% if accepted_ra.expiration_date %}{{ _('expires %(date)s', date=accepted_ra.expiration_date.strftime('%Y-%m-%d')) }}{% else %}{{ _('no expiry') }}{% endif %}</span>
+            </div>
+            {% set ra_text = [accepted_ra.proof or '', (_('Compensating controls:') ~ ' ' ~ accepted_ra.security_recommendation) if accepted_ra.security_recommendation else '']|select|join(' · ') %}
+            {% if ra_text %}
+            <span title="{{ ra_text }}" style="color: var(--ink-2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; word-break: break-word;">{% if accepted_ra.proof %}{{ accepted_ra.proof }}{% endif %}{% if accepted_ra.proof and accepted_ra.security_recommendation %} · {% endif %}{% if accepted_ra.security_recommendation %}<span class="text-muted">{{ _('Compensating controls:') }}</span> {{ accepted_ra.security_recommendation }}{% endif %}</span>
+            {% endif %}
+            {% else %}
+            <span class="text-body fw-semibold" style="font-size: 13px;">{{ _('Risk accepted') }}</span>
+            <span class="text-muted">{{ _('No approved risk acceptance is linked to this finding.') }}</span>
+            {% endif %}
+          </div>
+          {% if accepted_ra %}
+          <a href="{{ url_for('projects.edit_risk_acceptance', ra_id=accepted_ra.id) }}" class="flex-shrink-0 text-decoration-none" style="font-size: 12px; color: var(--accent);">{{ _('View acceptance') }} &rarr;</a>
+          {% endif %}
+        </div>
+        {% endif %}
+
+      </section>
+      {% endif %}
+
+      {# SAST-05: an earlier finding on the same code line was decided; the import did not carry it here. #}
+      {% if sast_suggestions %}
+      <section class="card border rounded-3 overflow-hidden shadow-none bg-surface" style="border-color: var(--line-2) !important;" data-sast-previous-decision>
+        <div class="card-header bg-transparent d-flex align-items-center px-3 py-2 border-bottom" style="min-height: 44px; border-color: var(--line-2) !important;">
+          <h2 class="mb-0 text-body d-flex align-items-center gap-2" style="font-size: 13.5px; font-weight: 600; letter-spacing: -0.01em;">{{ icon('history', size=14, cls='text-muted') }}{{ _('Previous decision on the same code') }}</h2>
+        </div>
+        <div class="card-body p-3 d-flex flex-column gap-2">
+          <p class="text-muted mb-0" style="font-size: 12px;">{{ _('An earlier finding with the same rule, file and code line was decided. The import did not carry that decision here because it could not be sure this is the same finding.') }}</p>
+          {% if sast_suggestions|length > 1 %}
+          <p class="mb-0" style="font-size: 12px; color: var(--sev-medium);">{{ _('%(count)s earlier findings share this code line; check which one this is before applying a decision.', count=sast_suggestions|length) }}</p>
+          {% endif %}
+          {% for s in sast_suggestions %}
+          <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 border-top pt-2" style="border-color: var(--line-2) !important;" data-suggestion="{{ s.kind }}" data-source-id="{{ s.finding.id }}">
+            <div style="font-size: 12.5px;">
+              <a href="{{ url_for('projects.finding_details', finding_id=s.finding.id) }}">#{{ s.finding.id }}</a>
+              {% if s.kind == 'fp' %}
+              <span>{{ _('false positive') }}</span> <span class="text-muted">· {{ s.bundle.name }}</span>
+              {% else %}
+              <span>{{ _('risk accepted') }}</span>
+              <span class="text-muted">· {% if s.acceptance.expiration_date %}{{ _('until %(date)s', date=s.acceptance.expiration_date.isoformat()) }}{% else %}{{ _('permanent') }}{% endif %}</span>
+              {% endif %}
+              {% if s.finding.line %}<span class="text-muted">· {{ _('line %(line)s', line=s.finding.line) }}</span>{% endif %}
+            </div>
+            {% if s.kind == 'fp' and finding_caps.mark_false_positive %}
+            <form method="POST" action="{{ url_for('projects.apply_sast_previous_false_positive', finding_id=finding.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="source_id" value="{{ s.finding.id }}">
+              <button type="submit" class="btn btn-sm btn-light border d-inline-flex align-items-center gap-1" style="font-size: 12px;">{{ icon('check', size=13, cls='text-muted') }}{{ _('Mark false positive as #%(id)s was', id=s.finding.id) }}</button>
+            </form>
+            {% elif s.kind == 'ra' and finding_caps.request_risk_acceptance %}
+            <button type="button" class="btn btn-sm btn-light border d-inline-flex align-items-center gap-1" style="font-size: 12px;"
+                    data-bs-toggle="modal" data-bs-target="#advancedRiskAcceptanceModal" data-ra-prefill="1"
+                    data-justification="{{ s.prefill.justification }}" data-security-recommendation="{{ s.prefill.security_recommendation }}"
+                    data-expiration-date="{{ s.prefill.expiration_date }}" data-permanent="{{ '1' if s.prefill.permanent else '0' }}">{{ icon('file-text', size=13, cls='text-muted') }}{{ _('Request the same acceptance') }}</button>
+            {% endif %}
+          </div>
+          {% endfor %}
+        </div>
+      </section>
+      {% endif %}
+
+      {# SBOM-01 phase 3: where an Inventory Watch finding came from, or the Inventory Watch finding a scanner finding verified. #}
+      {% if inventory_watch %}{% with card=inventory_watch %}{% include 'partials/inventory_watch_card.html' %}{% endwith %}{% endif %}
+
+      <!-- Description Section -->
+      <section class="card border rounded-3 overflow-hidden shadow-none bg-surface" style="border-color: var(--line-2) !important;">
+        <div class="card-header bg-transparent d-flex align-items-center justify-content-between px-3 py-2 border-bottom" style="min-height: 44px; border-color: var(--line-2) !important;">
+          <h2 class="mb-0 text-body" style="font-size: 13.5px; font-weight: 600; letter-spacing: -0.01em;">{{ _('Description') }}</h2>
+          <div class="d-flex align-items-center gap-2">
+            {% if finding.cve %}
+            <span style="font-size: 11px;">{{ ui.cve_link(finding.cve) }}</span>
+            {% endif %}
+            {# ADV-12: the scanner reported only an advisory id; say where the CVE came from, or why there is none. #}
+            {% if advisory_identity and advisory_identity.status != 'scanner' %}
+            <span class="d-inline-flex align-items-center gap-1 flex-wrap" style="font-size: 11px;" data-advisory-identity="{{ advisory_identity.status }}">
+              {% if advisory_identity.status == 'resolved' %}
+              {{ ui.cve_link(advisory_identity.cve) }}
+              <span class="text-muted" title="{{ _("The scanner reported no CVE. This one comes from this install's advisory data.") }}">{{ _('Resolved from %(advisory)s', advisory=advisory_identity.advisory_id) }}</span>
+              {% else %}
+              {{ ui.cve_link(advisory_identity.advisory_id) }}
+              {% if advisory_identity.status == 'ambiguous' %}
+              <span class="text-muted">{{ _('The advisory names several CVEs') }}</span>
+              {% elif advisory_identity.status == 'no_cve' %}
+              <span class="text-muted">{{ _('No CVE assigned') }}</span>
+              {% elif advisory_identity.status == 'unknown' %}
+              <span class="text-muted">{{ _("Not in this install's advisory data") }}</span>
+              {% endif %}
+              {% endif %}
+            </span><!-- /advisory-identity -->
+            {% endif %}
+            {#- MAL-01: the malicious-package record this finding was opened for. `cve_link` links it to the in-app
+                advisory page once that page accepts OSV ids, and draws it as text until then. Hidden when the advisory
+                identity above already names it. -#}
+            {% if malicious_record and not advisory_identity %}
+            <span class="d-inline-flex align-items-center gap-1 flex-wrap" style="font-size: 11px;" data-malicious-record>
+              {{ ui.cve_link(malicious_record) }}
+              <span class="text-muted">{{ _('Malicious package record') }}</span>
+            </span>
+            {% endif %}
+          </div>
+        </div>
+        {# Without JS the toggle never appears, so the clip must not apply
+           either — otherwise descriptions are cut off with no way to open them. #}
+        <noscript><style>
+          .desc-body { max-height: none !important; overflow: visible !important; }
+          .desc-fade { display: none !important; }
+        </style></noscript>
+        <div class="card-body p-3 d-flex flex-column gap-3">
+          <div class="desc-shell" data-desc-shell>
+            <div id="finding-description" class="text-body desc-body" style="font-size: 13px; line-height: 1.65; word-break: break-word;">
+              {{ finding.description|safe_html }}
+            </div>
+            <div class="desc-fade" data-desc-fade aria-hidden="true"></div>
+          </div>
+        </div>
+        <div class="card-footer bg-sunken d-none align-items-center justify-content-between gap-2 px-3 py-2 border-top"
+             data-desc-footer style="border-color: var(--line-2) !important;">
+          <span class="text-muted" style="font-size: 11.5px;" data-desc-hint></span>
+          <button type="button" class="btn btn-sm btn-light border" data-desc-toggle style="height: 26px; font-size: 12px;">
+            <span data-desc-toggle-label>{{ _('Show more') }}</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Technical Context Section -->
+      {# Facts only, one field per fact; a field with no value is left out rather
+         than drawn as "N/A" (layout E, 2026-09-27). SAST, DAST, secret and licence
+         identity lives here: it was a card in the decision column with nothing
+         to decide. #}
+      {% macro tc_field(label, title=None, cols='col-12 col-sm-4') -%}
+      <div class="{{ cols }} d-flex flex-column gap-1" style="min-width: 0;">
+        <span class="u text-muted"{% if title %} title="{{ title }}"{% endif %}>{{ label }}</span>
+        {{ caller() }}
+      </div>
+      {%- endmacro %}
+      {% set de = finding.dast_evidence or {} %}
+      {% set location = finding.file_path or (de.get('uri') if classification == 'dast' else None) %}
+      <section class="card border rounded-3 overflow-hidden shadow-none bg-surface" style="border-color: var(--line-2) !important;" data-technical-context>
+        <div class="card-header bg-transparent d-flex align-items-center justify-content-between px-3 py-2 border-bottom" style="min-height: 44px; border-color: var(--line-2) !important;">
+          <h2 class="mb-0 text-body" style="font-size: 13.5px; font-weight: 600; letter-spacing: -0.01em;">{{ _('Technical Context') }}</h2>
+        </div>
+        <div class="card-body p-3 d-flex flex-column gap-3">
+          <div class="row g-3">
+            {% if classification == 'sast' %}
+              {% if finding.file_path %}{% call tc_field(_('Target File')) %}
+              <span class="m text-body fw-medium text-truncate" style="font-size: 12.5px;" title="{{ finding.file_path }}"><code class="text-body fw-semibold">{{ finding.file_path|ci_path }}</code></span>
+              {{ ui.code_link(code_link) }}
+              {% endcall %}{% endif %}
+              {% if finding.line %}{% call tc_field(_('Line Location')) %}
+              <span><span class="badge bg-surface border text-body font-monospace px-2 py-1" style="font-size: 11px;">{{ _('Line %(num)s', num=finding.line) }}</span></span>
+              {% endcall %}{% endif %}
+              {% if code_link %}{% call tc_field(_('Revision')) %}
+              {{ ui.code_revision(code_link) }}
+              {% endcall %}{% endif %}
+            {% elif classification == 'dast' %}
+              {% if de.get('method') %}{% call tc_field(_('HTTP Method')) %}
+              <span class="m text-body fw-semibold" style="font-size: 12.5px;">{{ de.get('method') }}</span>
+              {% endcall %}{% endif %}
+              {% if de.get('param') %}{% call tc_field(_('Parameter')) %}
+              <span class="m text-body fw-semibold text-break" style="font-size: 12.5px;">{{ de.get('param') }}</span>
+              {% endcall %}{% endif %}
+              {# DAST-08: the scanner's own confidence word (ZAP), as it wrote it. #}
+              {% if de.get('confidence') %}{% call tc_field(_('Confidence')) %}
+              <span class="m text-body" style="font-size: 12.5px;" data-dast-confidence>{{ de.get('confidence') }}</span>
+              {% endcall %}{% endif %}
+            {% elif classification == 'secret' %}
+              {% set commit_ref = finding.commit_hash or (finding.source_revision.ref if finding.source_revision and finding.source_revision.ref else none) or (finding.test.environment.ref if finding.test and finding.test.environment and finding.test.environment.ref else none) %}
+              {% if commit_ref %}{% call tc_field(_('Commit')) %}
+              <span class="m text-body text-break" style="font-size: 12px;">{{ commit_ref }}</span>
+              {% endcall %}{% endif %}
+            {% else %}
+              {% if finding.component_name %}{% call tc_field(_('Component')) %}
+              <span class="m text-body fw-medium text-break" style="font-size: 12.5px;">{{ finding.component_name }}</span>
+              {% endcall %}{% endif %}
+              {% if finding.component_version or fix_version_inline %}{% call tc_field(_('Installed → Fixed in') if fix_version_inline else _('Installed')) %}
+              <span class="m fw-medium" style="font-size: 12.5px;">
+                {%- if finding.component_version %}<span class="{{ 'text-body' if classification == 'license' else 'text-danger' }}">{{ finding.component_version }}</span>{% endif %}
+                {%- if fix_version_inline %}<span class="text-muted mx-1">&rarr;</span><span class="text-success">{{ fix_version_inline }}</span>{% endif -%}
+              </span>
+              {% endcall %}{% endif %}
+            {% endif %}
+            {% call tc_field(_('Source / Type')) %}
+              {% if classification == 'sast' %}
+              <span><span class="badge text-bg-primary bg-opacity-10 text-primary border border-primary-subtle px-2 py-1 font-monospace" style="font-size: 11px;">{{ icon('code', size=12, cls='me-1') }}{{ _('SAST (Code)') }}</span></span>
+              {% else %}
+              <span class="text-body" style="font-size: 12.5px;">
+                {%- if classification == 'os' %}{{ _('OS (Linux)') }}
+                {%- elif classification == 'package' %}{{ _('Package') }}
+                {%- elif classification == 'dast' %}{{ _('DAST (Dynamic)') }}
+                {%- elif classification == 'secret' %}{{ _('Secret') }}
+                {%- elif classification == 'license' %}{{ _('License') }}
+                {%- else %}{{ classification|title or _('Unclassified') }}{% endif -%}
+              </span>
+              {% endif %}
+            {% endcall %}
+            {% if classification == 'license' and finding.license_confidence is not none %}{% call tc_field(_('Confidence')) %}
+              <span class="m text-body" style="font-size: 12.5px;">{{ '%.0f'|format(finding.license_confidence * 100) }}%</span>
+            {% endcall %}{% endif %}
+            {# Not a rule id: parsers build it differently (SARIF fingerprint or
+               rule|path|line, Trivy path|rule|line). It is what a re-import
+               matches on, so it is named for that. #}
+            {# SAST-06: Fortify's InstanceID, the value a fortify-filter.txt line takes. Only a real 32-hex id; the
+               parser's class|file|line fallback stays a plain Scanner ID, since no filter accepts it. #}
+            {% if finding.fortify_instance_id %}{% call tc_field(_('Fortify instance ID'), _("Fortify's InstanceID for this issue. A line with it in fortify-filter.txt filters this one issue out of later scans."), cols='col-12 col-sm-8') %}
+              <span data-fortify-instance-id>{{ ui.copy_id(_('Fortify instance'), finding.fortify_instance_id, show_label=False) }}</span>
+              <span class="text-muted" style="font-size: 11px;">{{ _('Mark it false positive here first, then add it to the filter: an open finding that disappears from a scan is closed as mitigated.') }}</span>
+            {% endcall %}
+            {% elif classification in ('sast', 'secret') and finding.unique_id_from_tool %}{% call tc_field(_('Scanner ID'), _("The scanner's identity for this finding; a re-import matches on it.")) %}
+              <span class="m text-muted text-break" style="font-size: 12px;">{{ finding.unique_id_from_tool }}</span>
+            {% endcall %}{% endif %}
+            {# Fortify Priority Order (internal plan): the severity of a Fortify
+               finding is Fortify's own priority; its inputs are shown so a reader can hold the finding next to
+               Fortify's report. Rule metadata missing: the old InstanceSeverity thresholds, and the line says so. #}
+            {% if finding.fortify_priority %}{% set fp = finding.fortify_priority %}{% call tc_field(_('Fortify priority'), _('Fortify Priority Order: Critical when impact and likelihood are both 2.5 or more, High when only impact is, Medium when only likelihood is, Low when neither is.'), cols='col-12 col-sm-8') %}
+              <span class="d-flex flex-column gap-1" data-fortify-priority="{{ fp.source }}">
+              {% if fp.source == 'priority_order' %}
+                <span class="d-flex align-items-center gap-2 flex-wrap">
+                  {{ ui.severity_chip(fp.priority) }}
+                  <span class="m text-body" style="font-size: 12.5px;">{{ _('Impact %(impact)s, likelihood %(likelihood)s', impact=fp.impact, likelihood=fp.likelihood) }}</span>
+                </span>
+                <span class="m text-muted" style="font-size: 11px;">{{ _('Likelihood = accuracy %(accuracy)s × confidence %(confidence)s × probability %(probability)s / 25', accuracy=fp.accuracy, confidence=fp.confidence, probability=fp.probability) }}</span>
+                {% if fp.instance_severity is not none and fp.instance_severity_rating %}
+                <span class="text-muted" style="font-size: 11px;">{{ _('InstanceSeverity %(value)s, which earlier imports read as %(severity)s.', value=fp.instance_severity, severity=fp.instance_severity_rating|enum_label('severity')) }}</span>
+                {% endif %}
+              {% else %}
+                {% set input_names = {'impact': _('Impact'), 'accuracy': _('Accuracy'), 'confidence': _('Confidence'), 'probability': _('Probability')} %}
+                {% set names = namespace(text=[]) %}{% for name in fp.missing if name in input_names %}{% set names.text = names.text + [input_names[name]|string] %}{% endfor %}
+                {% if names.text %}<span class="text-body" style="font-size: 12.5px;">{{ _('Not available: the report gives no %(inputs)s for this issue.', inputs=names.text|join(', ')) }}</span>{% endif %}
+                <span class="text-muted" style="font-size: 11px;">
+                  {%- if fp.instance_severity is not none %}{{ _('The severity comes from InstanceSeverity %(value)s instead.', value=fp.instance_severity) }}
+                  {%- else %}{{ _('The severity comes from InstanceSeverity instead.') }}{% endif -%}
+                </span>
+              {% endif %}
+              </span>
+            {% endcall %}{% endif %}
+          </div>
+
+          {# Where and how it was found (layout E, 2026-09-27): the environment and
+             build moved here from under the description, verification from
+             Change Status — facts about the finding, not controls. #}
+          <div class="row g-3">
+            {% if finding.engagement_id %}{% call tc_field(_('Environment')) %}
+            <span style="font-size: 12.5px;"><a href="/project/{{ finding.product_id }}?environment_id={{ finding.engagement_id }}" class="text-decoration-none" style="color: var(--accent);">{{ finding.engagement_name or _('Environment') }}</a> <span class="m text-muted">#{{ finding.engagement_id }}</span></span>
+            {% endcall %}{% endif %}
+            {% if finding.build_id %}{% call tc_field(_('Build ID')) %}
+            <span class="m text-body text-break" style="font-size: 12.5px;">{{ finding.build_id }}</span>
+            {% endcall %}{% endif %}
+            {# Stacked: the stale label is long, and putting it beside the date
+               wrapped it mid-phrase with the date orphaned below. #}
+            <div class="col-12 col-sm-4 d-flex flex-column gap-1" data-verification-row style="font-size: 12.5px; line-height: 1.4;">
+              <span class="u text-muted">{{ _('Verification') }}</span>
+              {% if finding.verified %}
+                {% set v = finding.verification %}
+                {% if v and v.is_stale %}
+                <span class="d-flex align-items-start gap-1 text-warning fw-semibold">{{ icon('triangle-alert', size=13, cls='flex-shrink-0 mt-0.5') }}<span>{{ v|verification_label }}</span></span>
+                {% else %}
+                <span class="d-flex align-items-start gap-1 text-success fw-semibold">{{ icon('circle-check', size=13, cls='flex-shrink-0 mt-0.5') }}<span>{{ v|verification_label if v else _('Verified') }}</span></span>
+                {% endif %}
+                {% if v and (v.verified_by or v.verified_at) %}
+                <span class="text-muted" style="font-size: 11px;">
+                  {{- v.verified_by or '' -}}
+                  {{- ' · ' if v.verified_by and v.verified_at else '' -}}
+                  {{- v.verified_at.strftime('%Y-%m-%d') if v.verified_at else '' -}}
+                </span>
+                {% endif %}
+              {% else %}
+              <span class="d-flex align-items-center gap-1 text-muted">{{ icon('circle', size=13, cls='flex-shrink-0') }}<span>{{ _('Unverified') }}</span></span>
+              {% endif %}
+            </div>
+          </div>
+
+          {% if location and classification != 'sast' %}
+          <div class="d-flex flex-column gap-1 pt-2 border-top" style="border-color: var(--line-2) !important;">
+            <div class="d-flex align-items-center justify-content-between">
+              <span class="u text-muted">{% if classification == 'dast' %}{{ _('Target URL / Endpoint') }}{% else %}{{ _('File Location') }}{% endif %}</span>
+              {% if finding.cwe %}
+              {# CVP-09: the CWE number opens the in-app CWE page; a value that is not a CWE number stays text. #}
+              {% set cwe_n = cwe_page_number(finding.cwe) %}
+              <span class="small text-muted">{{ _('Taxonomy:') }} {% if cwe_n %}<a href="{{ url_for('cwe.cwe_detail', n=cwe_n) }}" class="text-decoration-none text-primary fw-medium" data-cwe-link>CWE-{{ cwe_n }}</a>{% else %}<span class="fw-medium">{{ finding.cwe }}</span>{% endif %}</span>
+              {% endif %}
+            </div>
+            <div class="m d-flex align-items-center justify-content-between gap-2 px-3 py-2 rounded border bg-sunken" style="font-size: 12px; border-color: var(--line-2) !important;">
+              <span class="text-break"><code class="text-body fw-medium">{{ location }}</code></span>
+              {% if finding.line %}
+              <span class="chip" style="font-size: 11px;">{{ _('Line %(num)s', num=finding.line) }}</span>
+              {% endif %}
+            </div>
+            {% if code_link %}
+            <div class="d-flex align-items-center gap-2 flex-wrap">{{ ui.code_link(code_link) }}{{ ui.code_revision(code_link) }}</div>
+            {% endif %}
+            {% if classification == 'dast' and de.get('uri') and de.get('uri') != location %}
+            <span class="m text-muted text-break" style="font-size: 11.5px;">{{ _('Request: %(method)s %(uri)s', method=de.get('method') or '', uri=de.get('uri')) }}</span>
+            {% endif %}
+          </div>
+          {% endif %}
+
+          {# The scanner's own record of the exchange, escaped by Jinja: attack and
+             response evidence side by side in the wide column. #}
+          {% if classification == 'dast' and (de.get('attack') or de.get('evidence') or de.get('otherinfo') or de.get('request') or de.get('response')) %}
+          <div class="d-flex flex-column gap-2 pt-2 border-top" style="border-color: var(--line-2) !important;" data-dast-evidence>
+            <div class="row g-3">
+              {% if de.get('attack') %}
+              <div class="col-12 col-md-6">
+                <span class="u text-muted d-block mb-1">{{ _('Attack') }}</span>
+                <pre class="m-0 p-2 rounded border bg-sunken text-body" style="white-space: pre-wrap; overflow-wrap: anywhere; border-color: var(--line-2) !important; font-size: 11.5px;">{{ de.get('attack') }}</pre>
+              </div>
+              {% endif %}
+              {% if de.get('evidence') %}
+              <div class="col-12 col-md-6">
+                <span class="u text-muted d-block mb-1">{{ _('Evidence') }}</span>
+                <pre class="m-0 p-2 rounded border bg-sunken text-body" style="white-space: pre-wrap; overflow-wrap: anywhere; border-color: var(--line-2) !important; font-size: 11.5px;">{{ de.get('evidence') }}</pre>
+              </div>
+              {% endif %}
+            </div>
+            {% if de.get('otherinfo') %}
+            <details>
+              <summary class="u text-muted" style="cursor: pointer;">{{ _('Additional scanner context') }}</summary>
+              <div class="mt-1 p-2 rounded border bg-sunken text-body" style="white-space: pre-wrap; overflow-wrap: anywhere; border-color: var(--line-2) !important; font-size: 11.5px;">{{ de.get('otherinfo') }}</div>
+            </details>
+            {% endif %}
+            {# DAST-10: the exchange the scanner recorded (Burp, Nuclei, GitLab DAST), masked and bounded by the parser.
+               Closed by default; escaped text in <pre>, never a link. #}
+            {% if de.get('request') or de.get('response') %}
+            <details data-dast-exchange>
+              <summary class="u text-muted" style="cursor: pointer;">{{ _('Request / Response') }}</summary>
+              <div class="row g-3 mt-0">
+                {% if de.get('request') %}
+                <div class="col-12 col-lg-6">
+                  <span class="u text-muted d-block mb-1">{{ _('Request') }}</span>
+                  <pre class="m-0 p-2 rounded border bg-sunken text-body" style="white-space: pre-wrap; overflow-wrap: anywhere; border-color: var(--line-2) !important; font-size: 11.5px;" data-dast-request>{{ de.get('request') }}</pre>
+                </div>
+                {% endif %}
+                {% if de.get('response') %}
+                <div class="col-12 col-lg-6">
+                  <span class="u text-muted d-block mb-1">{{ _('Response') }}</span>
+                  <pre class="m-0 p-2 rounded border bg-sunken text-body" style="white-space: pre-wrap; overflow-wrap: anywhere; border-color: var(--line-2) !important; font-size: 11.5px;" data-dast-response>{{ de.get('response') }}</pre>
+                </div>
+                {% endif %}
+              </div>
+            </details>
+            {% endif %}
+          </div>
+          {% endif %}
+        </div>
+      </section>
+
+      {# Threat Analysis (layout E, 2026-09-27): explains the finding and asks for
+         no decision, so it reads after the technical facts instead of sitting
+         in the decision column. #}
+      {{ ui.threat_block(threat_assessment, intel_feed_refreshed_at, portfolio,
+                         (url_for('dashboard.all_findings', cve=finding_cve or advisory_identity.advisory_id) if (finding_cve or advisory_identity) else None)) }}
+
+      {# OWASP Standards (SAST only). Restored from the pre-FDI Threat Intel card,
+         where it lived before the layout revision dropped it. First-party code
+         has no CVE feed to lean on, so the OWASP category and its guide are the
+         remediation context; the Threat block's OWASP row links here. #}
+      {% if classification == 'sast' %}
+      {% set owasp_items_2025 = [] %}
+      {% set owasp_items_other = [] %}
+      {% for t in finding.tags or [] %}
+        {% if 'OWASP' in t and resolve_taxonomy(t) %}
+          {% if '2025' in t %}{% set _discard = owasp_items_2025.append(t) %}{% else %}{% set _discard = owasp_items_other.append(t) %}{% endif %}
+        {% endif %}
+      {% endfor %}
+      {% set owasp_items = owasp_items_2025 + owasp_items_other %}
+      {% if not owasp_items and finding.cwe %}
+        {% set cwe_tax = resolve_taxonomy("CWE-" ~ finding.cwe) %}
+        {% if cwe_tax and cwe_tax.code %}
+          {% set _discard = owasp_items.append("OWASP-" ~ cwe_tax.code ~ ":" ~ (cwe_tax.version or "2025")) %}
+        {% endif %}
+      {% endif %}
+      {% if owasp_items %}
+      <section id="owasp-standards" class="scroll-mt-5 card border rounded-3 overflow-hidden shadow-none bg-surface" style="border-color: var(--line-2) !important;">
+        <div class="card-header bg-transparent d-flex align-items-center justify-content-between px-3 py-2 border-bottom" style="min-height: 44px; border-color: var(--line-2) !important;">
+          <h2 class="mb-0 text-body" style="font-size: 13.5px; font-weight: 600; letter-spacing: -0.01em;">{{ _('OWASP Standards') }}</h2>
+          <div class="d-flex align-items-center gap-1 flex-wrap justify-content-end">
+            {# OWASP-07: 2025 codes only; a 2021 tag shows as its 2025 category, with the 2021 code noted on the card. #}
+            {% set header_codes = [] %}
+            {% for ot in owasp_items %}
+              {% set h_tax = resolve_taxonomy(ot) %}
+              {% set h_code = ((h_tax.canonical_tag if h_tax and h_tax.canonical_tag else ot)).replace('OWASP-', '') %}
+              {% if h_code not in header_codes %}{% set _discard = header_codes.append(h_code) %}{% endif %}
+            {% endfor %}
+            {% for h_code in header_codes %}
+            <span class="badge text-bg-primary bg-opacity-10 text-primary border border-primary-subtle font-monospace" style="font-size: 10px;">{{ h_code }}</span>
+            {% endfor %}
+          </div>
+        </div>
+        <div class="card-body p-3 d-flex flex-column gap-2">
+          {# One card per canonical concept (OWASP-03): A02:2025 and A05:2021 are
+             the same category and merge into one 2025 card with an edition note. #}
+          {% set shown_concepts = [] %}
+          {% for ot in owasp_items %}
+            {% set tax = resolve_taxonomy(ot) %}
+            {% if tax %}
+              {% set concept_key = tax.canonical_key or (tax.standard ~ ":" ~ tax.code) %}
+              {% if concept_key not in shown_concepts %}
+                {% set _discard = shown_concepts.append(concept_key) %}
+                {% set card_tax = tax %}
+                {% if tax.version != '2025' and tax.canonical_tag %}
+                  {% set c_tax = resolve_taxonomy(tax.canonical_tag) %}
+                  {% if c_tax %}{% set card_tax = c_tax %}{% endif %}
+                {% endif %}
+                {% set sec_equivs = [] %}
+                {% for eq in card_tax.edition_equivalents or [] %}
+                  {% if eq.tag in (finding.tags or []) %}{% set _discard = sec_equivs.append(_('%(version)s: %(code)s', version=eq.version, code=eq.code)) %}{% endif %}
+                {% endfor %}
+                {% set claim_verif = verify_owasp_claim(finding.cwe, ot) %}
+                {# OWASP-09: every OWASP link on the card goes to our own guide page; none leaves the app. #}
+                {% set guide_url = url_for('standards.owasp_detail', version=card_tax.version or '2025', code=card_tax.code) %}
+                <div class="p-2.5 rounded border bg-sunken" style="border-color: var(--line-2) !important; font-size: 12px; line-height: 1.5;">
+                  <div class="fw-semibold text-body mb-1 d-flex align-items-center justify-content-between flex-wrap gap-1">
+                    <span class="d-flex align-items-center gap-1.5">
+                      {{ icon('shield-alert', size=13, cls='text-primary') }}
+                      <a href="{{ guide_url }}" class="text-body text-decoration-none" data-owasp-guide-link>{{ card_tax.code }}: {{ card_tax.name }}</a>
+                      {% if sec_equivs %}<span class="text-muted fw-normal" style="font-size: 11px;">({{ sec_equivs | join(', ') }})</span>{% endif %}
+                    </span>
+                    <span class="d-flex align-items-center gap-1">
+                      {% if claim_verif %}<span class="{{ claim_verif.badge_cls }} py-0 px-1" style="font-size: 10px;" title="{{ claim_verif.tooltip }}">{{ claim_verif.label }}</span>{% endif %}
+                      {% if card_tax.version %}<span class="badge bg-primary-subtle text-primary border border-primary-subtle py-0 px-1 font-monospace" style="font-size: 10px;">{{ _('%(version)s Standard', version=card_tax.version) }}</span>{% endif %}
+                    </span>
+                  </div>
+                  {# OWASP-09b: the guide page's summary, in the reader's language; n_taxonomy.description only when the catalog lacks the category. #}
+                  {% set card_summary = owasp_summary(card_tax.version, card_tax.code) or card_tax.description %}
+                  {% if card_summary %}<div style="color: var(--ink-2);" data-owasp-summary>{{ card_summary }}</div>
+                  {# The category name is OWASP's (CC BY-SA 4.0); the summary is our own. "OWASP Top 10" goes to our own guide page's licence note, so the card still sends nobody to owasp.org. #}
+                  {% set card_source_link %}<a href="{{ guide_url }}#owasp-licence" class="text-muted">OWASP Top 10</a>{% endset %}
+                  {% set card_licence_link %}<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer" class="text-muted">CC BY-SA 4.0</a>{% endset %}
+                  <div class="text-muted mt-1" style="font-size: 10.5px;" data-owasp-summary-source>{% trans source=card_source_link, licence=card_licence_link %}Category name: {{ source }} ({{ licence }}){% endtrans %}</div>
+                  {% endif %}
+                  <div class="mt-2 pt-1.5 border-top d-flex align-items-center justify-content-between" style="border-color: var(--line-2) !important;">
+                    <a href="{{ guide_url }}" class="text-decoration-none fw-medium d-inline-flex align-items-center gap-1" style="font-size: 11.5px; color: var(--accent);" data-owasp-guide-link>
+                      <span>{{ _('Security Guide') }}</span>{{ icon('arrow-right', size=12) }}
+                    </a>
+                  </div>
+                </div>
+              {% endif %}
+            {% endif %}
+          {% endfor %}
+        </div>
+      </section>
+      {% endif %}
+      {% endif %}
+
+      <!-- Mitigation Section -->
+      {# A mitigation that is only a version stays inline in Technical Context.
+         Real remediation prose follows the technical facts it acts on. #}
+      {% if finding.mitigation and not fix_version %}
+      <section class="card border rounded-3 overflow-hidden shadow-none bg-surface" style="border-color: var(--line-2) !important;">
+        <div class="card-header bg-transparent d-flex align-items-center justify-content-between px-3 py-2 border-bottom" style="min-height: 44px; border-color: var(--line-2) !important;">
+          <h2 class="mb-0 text-success d-flex align-items-center gap-2" style="font-size: 13.5px; font-weight: 600; letter-spacing: -0.01em;">
+            {{ icon('shield', size=14, cls='text-success') }} {{ _('Mitigation') }}
+          </h2>
+        </div>
+        <div class="card-body p-3">
+          <div id="finding-mitigation" class="text-body" style="font-size: 13px; line-height: 1.65; word-break: break-word;">
+            {{ finding.mitigation|safe_html }}
+          </div>
+        </div>
+      </section>
+      {% endif %}
+
+      <!-- Remediation & Resolution Guide Section -->
+      <section class="card border rounded-3 overflow-hidden shadow-none bg-surface" style="border-color: var(--line-2) !important;">
+        <div class="card-header bg-transparent d-flex align-items-center justify-content-between px-3 py-2 border-bottom" style="min-height: 44px; border-color: var(--line-2) !important;">
+          <div class="d-flex align-items-center gap-2">
+            <h2 class="mb-0 text-body" style="font-size: 13.5px; font-weight: 600; letter-spacing: -0.01em;">
+              {{ icon('circle-check', size=14, cls='text-primary') }} {{ _('How to Resolve This Vulnerability') }}
+            </h2>
+          </div>
+          <button type="button" class="btn btn-link btn-sm p-0 text-muted opacity-75 hover-opacity-100" data-bs-toggle="modal" data-bs-target="#statusHelpModal" title="{{ _('Full lifecycle guide') }}">
+            {{ icon('circle-help', size=14) }} {{ _('Lifecycle guide') }}
+          </button>
+        </div>
+        <div class="card-body p-3 d-flex flex-column gap-3">
+          {% if finding.active %}
+          <div class="row g-2">
+            <div class="col-12 col-md-4">
+              <div class="p-2.5 rounded border h-100 bg-sunken" style="border-color: var(--line-2) !important;">
+                <div class="d-flex align-items-center gap-2 mb-1">
+                  <span class="rounded d-flex align-items-center justify-content-center text-primary fw-bold" style="width: 20px; height: 20px; font-size: 11px; background: var(--surface); border: 1px solid var(--line);">1</span>
+                  {# The first step is what this kind of finding needs: "patch vulnerable
+                     code in <METADATA file>" was wrong for a licence, and a leaked
+                     secret is fixed by rotating it, not by editing the file. #}
+                  <span class="fw-semibold text-body" style="font-size: 12px;">{% if classification == 'secret' %}{{ _('Revoke & Rotate') }}{% elif classification == 'license' %}{{ _('Keep, Replace or Accept') }}{% else %}{{ _('Apply Fix') }}{% endif %}</span>
+                </div>
+                <p class="small text-muted mb-0" style="font-size: 11.5px; line-height: 1.45; word-break: break-word;" data-resolve-step="fix">
+                  {% set where = (finding.file_path ~ (':' ~ finding.line if finding.line else '')) if finding.file_path else '' %}
+                  {% set comp_code %}<code class="text-body fw-medium">{{ finding.component_name }}</code>{% endset %}
+                  {% if classification == 'secret' %}
+                  {% if where %}{% set where_code %}<code class="text-body fw-medium">{{ where }}</code>{% endset %}{% trans where=where_code %}Revoke and rotate the credential, then remove it from {{ where }} and from git history.{% endtrans %}{% else %}{{ _('Revoke and rotate the credential, then remove it from git history.') }}{% endif %}
+                  {% elif classification == 'license' %}
+                  {% if finding.component_name %}{% trans package=comp_code %}Check {{ package }} against the open-source policy: replace it, or request risk acceptance to keep it.{% endtrans %}{% else %}{{ _('Check the package against the open-source policy: replace it, or request risk acceptance to keep it.') }}{% endif %}
+                  {% elif classification == 'dast' %}
+                  {% set de_fix = finding.dast_evidence or {} %}
+                  {% if finding.file_path %}{% set target %}<code class="text-body fw-medium">{{ finding.file_path }}</code>{% endset %}{% else %}{% set target = _('the endpoint') %}{% endif %}
+                  {% if de_fix.get('param') %}{% set input %}<code class="text-body fw-medium">{{ de_fix.get('param') }}</code>{% endset %}{% else %}{% set input = _('its input') %}{% endif %}
+                  {% trans target=target, input=input %}Fix how {{ target }} handles {{ input }}.{% endtrans %}
+                  {% elif fix_version_inline %}
+                  {% set fixed_code %}<code class="text-success fw-bold">{{ fix_version_inline }}</code>{% endset %}
+                  {% trans package=comp_code, fixed=fixed_code %}Upgrade {{ package }} to {{ fixed }}.{% endtrans %}
+                  {% elif classification in ('package', 'os') and finding.component_name and finding.mitigation %}
+                  {% trans package=comp_code %}Update {{ package }} as the Mitigation above describes.{% endtrans %}
+                  {% elif classification in ('package', 'os') and finding.component_name %}
+                  {% trans package=comp_code %}No fixed version is recorded for {{ package }}; upgrade once one is released, or request risk acceptance.{% endtrans %}
+                  {% elif finding.file_path %}
+                  {% set where_code %}<code class="text-body fw-medium">{{ where }}</code>{% endset %}
+                  {% trans where=where_code %}Patch vulnerable code in {{ where }}.{% endtrans %}
+                  {% else %}
+                  {{ _('Update affected library or resolve vulnerability in source code.') }}
+                  {% endif %}
+                </p>
+              </div>
+            </div>
+            <div class="col-12 col-md-4">
+              <div class="p-2.5 rounded border h-100 bg-sunken" style="border-color: var(--line-2) !important;">
+                <div class="d-flex align-items-center gap-2 mb-1">
+                  <span class="rounded d-flex align-items-center justify-content-center text-primary fw-bold" style="width: 20px; height: 20px; font-size: 11px; background: var(--surface); border: 1px solid var(--line);">2</span>
+                  <span class="fw-semibold text-body" style="font-size: 12px;">{{ _('Run CI/CD Scan') }}</span>
+                </div>
+                <p class="small text-muted mb-0" style="font-size: 11.5px; line-height: 1.45;">
+                  {% set env_name %}<span class="fw-medium text-body">{{ finding.engagement_name or _('target environment') }}</span>{% endset %}
+                  {% trans env=env_name %}Push fix to branch and execute scan on {{ env }}.{% endtrans %}
+                </p>
+              </div>
+            </div>
+            <div class="col-12 col-md-4">
+              <div class="p-2.5 rounded border h-100 bg-sunken" style="border-color: var(--line-2) !important;">
+                <div class="d-flex align-items-center gap-2 mb-1">
+                  <span class="rounded d-flex align-items-center justify-content-center text-success fw-bold" style="width: 20px; height: 20px; font-size: 11px; background: var(--surface); border: 1px solid var(--line);">3</span>
+                  <span class="fw-semibold text-success" style="font-size: 12px;">{{ _('Auto-Mitigated') }}</span>
+                </div>
+                <p class="small text-muted mb-0" style="font-size: 11.5px; line-height: 1.45;">
+                  {{ _('%(site)s confirms scanner no longer reports this issue and marks it Mitigated.', site=site_name) }}
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div class="p-2.5 rounded border d-flex align-items-start gap-2" style="background: color-mix(in oklab, var(--accent) 4%, var(--surface)); border-color: var(--accent-line) !important; font-size: 11.5px; line-height: 1.5;">
+            {{ icon('info', size=14, cls='text-primary mt-0.5 flex-shrink-0') }}
+            <div>
+              <strong class="text-body">{{ _('Why is there no manual "Mark Fixed" button?') }}</strong>
+              <span class="text-muted">
+                {% trans %}Findings are verified by automated scans. A manual close without scanner verification would simply be reopened on the next pipeline execution. If this is a false alarm or cannot be fixed right now, use <strong>Mark false positive</strong> or <strong>Request risk acceptance</strong> in the sidebar.{% endtrans %}
+              </span>
+            </div>
+          </div>
+          {% else %}
+          <div class="p-3 rounded border bg-sunken d-flex align-items-center gap-3" style="border-color: var(--line-2) !important;">
+            <div class="rounded d-flex align-items-center justify-content-center text-success bg-surface border flex-shrink-0" style="width: 32px; height: 32px; border-color: var(--line) !important;">
+              {{ icon('circle-check', size=18) }}
+            </div>
+            <div class="d-flex flex-column">
+              <span class="fw-semibold text-body" style="font-size: 13px;">{{ _('Finding is Inactive (%(state)s)', state=(_('Mitigated') if finding.mitigated_date else (_('Risk Accepted') if finding.risk_accepted else (_('False Positive') if finding.false_p else _('Closed'))))) }}</span>
+              <span class="text-muted" style="font-size: 12px;">
+                {# The finding dict exposes the mitigation timestamp as
+                   `mitigated_date` (dojo_service.get_finding_by_id); there is no
+                   `mitigated` key, and reading one silently renders every
+                   mitigated finding as a dateless "Closed". #}
+                {% if finding.mitigated_date %}
+                {{ _('Resolved and verified by scanner re-scan on %(date)s.', date=finding.mitigated_date|utc_to_ist|ldate('yMMMd')) }}
+                {% elif finding.false_p %}
+                {{ _('Marked as a False Positive and excluded from active risk metrics.') }}
+                {% elif finding.risk_accepted %}
+                {{ _('Risk has been accepted under an approved Risk Acceptance container.') }}
+                {% else %}
+                {{ _('This finding is inactive and does not impact active risk metrics.') }}
+                {% endif %}
+              </span>
+            </div>
+          </div>
+          {% endif %}
+        </div>
+      </section>
+
+      <!-- Steps to Reproduce Section (if present) -->
+      {% if finding.steps_to_reproduce %}
+      <section class="card border rounded-3 overflow-hidden shadow-none bg-surface" style="border-color: var(--line-2) !important;">
+        <div class="card-header bg-transparent d-flex align-items-center justify-content-between px-3 py-2 border-bottom" style="min-height: 44px; border-color: var(--line-2) !important;">
+          <h2 class="mb-0 text-body" style="font-size: 13.5px; font-weight: 600; letter-spacing: -0.01em;">{{ _('Steps to Reproduce') }}</h2>
+        </div>
+        <div class="card-body p-3">
+          <div id="finding-reproduce" class="m text-body p-3 rounded border bg-sunken" style="font-size: 12px; line-height: 1.6; border-color: var(--line-2) !important;">
+            {{ finding.steps_to_reproduce|safe_html }}
+          </div>
+        </div>
+      </section>
+      {% endif %}
+
+      <!-- References Section (if present) -->
+      {# Collapsed to a fixed height: over half of all findings carry more
+         than ten lines of references (max seen: 1169), which pushed Notes &
+         Activity below the fold. Expanding scrolls inside the card rather
+         than growing the page, so the sections below never move. #}
+      {% if finding.refs %}
+      {% set ref_count = finding.refs.strip().splitlines()|reject('equalto', '')|list|length %}
+      <section class="card border rounded-3 overflow-hidden shadow-none bg-surface" style="border-color: var(--line-2) !important;">
+        <div class="card-header bg-transparent d-flex align-items-center justify-content-between px-3 py-2 border-bottom" style="min-height: 44px; border-color: var(--line-2) !important;">
+          <div class="d-flex align-items-center gap-2">
+            <h2 class="mb-0 text-body" style="font-size: 13.5px; font-weight: 600; letter-spacing: -0.01em;">{{ _('References') }}</h2>
+            <span class="m text-muted" style="font-size: 11px;">{{ ref_count }}</span>
+          </div>
+          <button type="button" class="btn btn-sm btn-light border d-none align-items-center gap-1 refs-toggle"
+                  data-refs-toggle style="height: 26px; font-size: 12px;" aria-expanded="false" aria-controls="finding-references">
+            <span data-refs-toggle-label>{{ _('Show all') }}</span>
+            {{ icon('chevron-down', size=12, cls='refs-chevron') }}
+          </button>
+        </div>
+        {# Without JS the toggle never appears, so the clip must not apply
+           either — otherwise references are cut off with no way to open them. #}
+        <noscript><style>
+          .refs-body { max-height: none !important; overflow: visible !important; }
+          .refs-fade { display: none !important; }
+        </style></noscript>
+        <div class="card-body p-0">
+          <div class="refs-shell" data-refs-shell>
+            <div id="finding-references" class="text-body small refs-body p-3" style="font-size: 12.5px; word-break: break-word;">
+              {{ finding.refs|linkify_refs }}
+            </div>
+            <div class="refs-fade" data-refs-fade aria-hidden="true"></div>
+          </div>
+        </div>
+        <div class="card-footer bg-sunken d-none align-items-center justify-content-between gap-2 px-3 py-2 border-top"
+             data-refs-footer style="border-color: var(--line-2) !important;">
+          <span class="text-muted" style="font-size: 11.5px;" data-refs-hint></span>
+          <button type="button" class="btn btn-sm btn-light border" data-refs-toggle style="height: 26px; font-size: 12px;">
+            <span data-refs-toggle-label>{{ _('Show all') }}</span>
+          </button>
+        </div>
+      </section>
+      {% endif %}
+
+      <!-- Notes & AI Review Section -->
+      <section id="activity" class="scroll-mt-5 card border rounded-3 overflow-hidden shadow-none bg-surface" style="border-color: var(--line-2) !important;">
+        <div class="card-header bg-transparent d-flex align-items-center justify-content-between px-3 py-2 border-bottom" style="min-height: 44px; border-color: var(--line-2) !important;">
+          <div class="d-flex align-items-center gap-2">
+            <h2 class="mb-0 text-body" style="font-size: 13.5px; font-weight: 600; letter-spacing: -0.01em;">{{ _('Notes & Activity') }}</h2>
+            <span class="m text-muted" style="font-size: 11px;">{{ (notes|length) if notes else 0 }}</span>
+          </div>
+        </div>
+
+        <div class="card-body p-3 d-flex flex-column gap-3">
+
+          <!-- Notes Timeline List -->
+          {% if notes %}
+            <div class="d-flex flex-column gap-3">
+              {% set ai_note_counter = namespace(value=0) %}
+              {% for note in notes %}
+                {% set is_ai = (note.username == 'AI-Review-Bot') %}
+                {# MUST be a namespace: a plain {% set %} inside the {% for %}
+                   below does not escape the loop in Jinja, so the content match
+                   was dead code and EVERY note fell through to the positional
+                   fallback -- ai_reviews[0], the NEWEST row. On a finding with
+                   17 failed retries after one successful review (#164824) that
+                   attached the completed review's note to a failed row: the
+                   wrong verdict chip, the wrong model, and the assessment
+                   buttons posting the failed row's id. #}
+                {% set rev = namespace(match=None) %}
+
+                {% if is_ai and ai_reviews %}
+                  {% for r in ai_reviews %}
+                    {% if r.reasoning and r.reasoning.strip()[:30] in note.entry %}
+                      {% set rev.match = r %}
+                    {% endif %}
+                  {% endfor %}
+                  {% if not rev.match and ai_note_counter.value < ai_reviews|length %}
+                    {% set rev.match = ai_reviews[ai_note_counter.value] %}
+                  {% endif %}
+                  {% set ai_note_counter.value = ai_note_counter.value + 1 %}
+                {% endif %}
+                {% set current_review = rev.match %}
+
+                {% set is_override = current_review and current_review.verdict in ('flagged', 'disagree') and not current_review.reverted and current_review.status_type != 'AUTO_TRIAGE' %}
+
+                <div class="p-3 rounded border" style="background: {% if is_ai and current_review and current_review.verdict in ('confirmed', 'agree') %}var(--ai-note-bg-agree){% elif is_ai and is_override %}var(--ai-note-bg-override){% elif is_ai and current_review and current_review.verdict in ('flagged', 'disagree') %}var(--ai-note-bg-disagree){% elif is_ai %}var(--accent-weak){% else %}var(--note-bg-default){% endif %}; border-color: {% if is_ai and current_review and current_review.verdict in ('confirmed', 'agree') %}var(--ai-note-border-agree){% elif is_ai and is_override %}var(--ai-note-border-override){% elif is_ai and current_review and current_review.verdict in ('flagged', 'disagree') %}var(--ai-note-border-disagree){% else %}var(--note-border-default){% endif %} !important;">
+                  
+                  <div class="d-flex justify-content-between align-items-center mb-2">
+                    <div class="d-flex align-items-center gap-2 flex-wrap">
+                      <div class="m rounded d-flex align-items-center justify-content-center fw-semibold text-muted" style="width: 22px; height: 22px; font-size: 10px; background: var(--surface); border: 1px solid var(--line);">
+                        {% if is_ai %}{{ icon('bot', size=11, cls='text-primary') }}
+                        {% else %}{{ (note.first_name or '?')[:1] }}{{ note.last_name[:1] if note.last_name else '' }}{% endif %}
+                      </div>
+
+                      <span class="fw-semibold text-body" style="font-size: 12.5px;">
+                        {% if is_ai %}{{ _('AI Review Bot') }}{% else %}{{ note.first_name }} {{ note.last_name }} (@{{ note.username }}){% endif %}
+                      </span>
+
+                      {% if current_review %}
+                        {# 'confirmed' on a false_p/risk_accepted review means the AI
+                           agreed with the DISMISSAL, not that the finding is valid --
+                           a green "CONFIRMED" there reads as the opposite. Only the
+                           AUTO_TRIAGE flow confirms the finding itself. #}
+                        {% if current_review.verdict in ('confirmed', 'agree') and current_review.status_type != 'AUTO_TRIAGE' %}
+                        <span class="u px-2 py-0.5 rounded text-muted" style="font-size: 9.5px; background: color-mix(in oklab, var(--ink-3) 10%, var(--surface)); border: 1px solid color-mix(in oklab, var(--ink-3) 22%, var(--surface));">
+                          {{ icon('check', size=10, cls='me-1') }}{{ _('DISMISSAL UPHELD') }}
+                        </span>
+                        {% elif current_review.verdict in ('confirmed', 'agree') %}
+                        <span class="u px-2 py-0.5 rounded text-success" style="font-size: 9.5px; background: color-mix(in oklab, var(--ok) 12%, var(--surface)); border: 1px solid color-mix(in oklab, var(--ok) 25%, var(--surface));">
+                          {{ icon('check', size=10, cls='me-1') }}{{ _('CONFIRMED') }}
+                        </span>
+                        {% elif current_review.verdict in ('flagged', 'disagree') and current_review.status_type == 'AUTO_TRIAGE' %}
+                        <span class="u px-2 py-0.5 rounded text-warning" style="font-size: 9.5px; background: color-mix(in oklab, var(--sev-high) 12%, var(--surface)); border: 1px solid color-mix(in oklab, var(--sev-high) 25%, var(--surface));">
+                          {{ icon('circle-alert', size=10, cls='me-1') }}{{ _('POTENTIAL FALSE POSITIVE') }}
+                        </span>
+                        {% elif current_review.verdict in ('flagged', 'disagree') and not current_review.reverted %}
+                        <span class="u px-2 py-0.5 rounded text-warning" style="font-size: 9.5px; background: color-mix(in oklab, var(--sev-high) 12%, var(--surface)); border: 1px solid color-mix(in oklab, var(--sev-high) 25%, var(--surface));">
+                          {{ icon('shield', size=10, cls='me-1') }}{{ _('RETAINED (SECADMIN OVERRIDE)') }}
+                        </span>
+                        {% elif current_review.verdict in ('flagged', 'disagree') %}
+                        <span class="u px-2 py-0.5 rounded text-danger" style="font-size: 9.5px; background: color-mix(in oklab, var(--sev-critical) 12%, var(--surface)); border: 1px solid color-mix(in oklab, var(--sev-critical) 25%, var(--surface));">
+                          {{ icon('gavel', size=10, cls='me-1') }}{{ _('REVERSED') }}
+                        </span>
+                        {% endif %}
+
+                        {# No model name on the finding page (user decision, 2026-09-27), as
+                           on the AI Assessment card; SecAdmin Brief still lists it. #}
+                      {% endif %}
+                    </div>
+
+                    <div class="d-flex align-items-center gap-2">
+                      <span class="m text-muted" style="font-size: 11px;">{{ note.date|utc_to_ist|ldate('yMMMdHm') }}</span>
+                      
+                      {% set n_cap = note_caps.get(note.id) if note_caps else none %}
+                      {% set can_edit_n = n_cap and n_cap.can_edit %}
+                      {% set can_del_n = n_cap and n_cap.can_delete %}
+                      {% if not is_ai and (can_edit_n or can_del_n) %}
+                      <div class="dropdown">
+                        <button class="btn btn-link btn-sm p-0 text-muted" type="button" data-bs-toggle="dropdown" aria-label="{{ _('Note options') }}">
+                          {{ icon('more-vertical', size=13) }}
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end shadow-sm border py-1" style="font-size: 12px; border-color: var(--line-2) !important;">
+                          {% if can_edit_n %}
+                          <li>
+                            <a class="dropdown-item py-1" href="#" data-bs-toggle="modal" data-bs-target="#editNoteModal" data-note-id="{{ note.id }}" data-note-entry="{{ note.entry }}">
+                              {{ icon('file-pen', size=12, cls='me-2 text-primary') }} {{ _('Edit') }}
+                            </a>
+                          </li>
+                          {% endif %}
+                          {% if can_edit_n and can_del_n %}
+                          <li><hr class="dropdown-divider my-1"></li>
+                          {% endif %}
+                          {% if can_del_n %}
+                          <li>
+                            <form action="/finding/{{ finding.id }}/note/{{ note.id }}/delete" method="POST" data-confirm-message="{{ _('Are you sure you want to delete this note?') }}" class="m-0">
+                              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                              <button type="submit" class="dropdown-item py-1 text-danger">
+                                {{ icon('trash', size=12, cls='me-2') }} {{ _('Delete') }}
+                              </button>
+                            </form>
+                          </li>
+                          {% endif %}
+                        </ul>
+                      </div>
+                      {% endif %}
+                    </div>
+                  </div>
+
+                  <!-- Note Entry Body -->
+                  <div class="text-body" style="font-size: 12.5px; line-height: 1.6;">
+                    {{ note.entry|markdown }}
+                  </div>
+
+                  <!-- Human Assessment Feedback for AI Review -->
+                  {% if is_ai and current_review and current_user.role in ['admin', 'sec_admin'] %}
+                  <div class="mt-2 pt-2 border-top d-flex justify-content-between align-items-center flex-wrap gap-2" style="border-color: var(--line-2) !important;">
+                    <div class="small text-muted" style="font-size: 11.5px;">
+                      {% if current_review.human_assessment %}
+                      <span class="chip {% if current_review.human_assessment == 'correct' %}text-success{% else %}text-danger{% endif %}" style="font-size: 11px;">
+                        {{ icon('thumbs-up' if current_review.human_assessment == 'correct' else 'thumbs-down', size=11, cls='me-1') }}{{ _('Assessment: %(verdict)s', verdict=(_('Correct') if current_review.human_assessment == 'correct' else _('Incorrect'))) }}
+                      </span>
+                      {% if current_review.assessed_by_email %}
+                      <span class="m text-muted ms-1" style="font-size: 11px;">{{ _('by %(name)s', name=assessor_names.get(current_review.assessed_by_email, current_review.assessed_by_email)) }}</span>
+                      {% endif %}
+                      {% else %}
+                      <span class="text-muted fst-italic">{{ _('Unassessed AI Verdict') }}</span>
+                      {% endif %}
+                    </div>
+
+                    <form action="/finding/{{ finding.id }}/ai-review/assess" method="POST" class="d-inline-flex gap-1 align-items-center mb-0">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      <input type="hidden" name="review_id" value="{{ current_review.id }}">
+                      <button type="submit" name="human_assessment" value="correct" class="btn btn-sm btn-light border text-success py-0 px-2" style="font-size: 11px; height: 22px;" title="{{ _('Mark AI verdict as correct') }}">
+                        {{ icon('thumbs-up', size=10, cls='me-1') }}{{ _('Correct') }}
+                      </button>
+                      <button type="submit" name="human_assessment" value="incorrect" class="btn btn-sm btn-light border text-danger py-0 px-2" style="font-size: 11px; height: 22px;" title="{{ _('Mark AI verdict as incorrect') }}">
+                        {{ icon('thumbs-down', size=10, cls='me-1') }}{{ _('Wrong') }}
+                      </button>
+                    </form>
+                  </div>
+                  {% endif %}
+
+                </div>
+              {% endfor %}
+            </div>
+          {% else %}
+            <div class="text-center py-4 rounded border bg-sunken text-muted" style="font-size: 12.5px; border-color: var(--line-2) !important;">
+              {{ icon('message-square-more', size=24, cls='d-block mx-auto mb-1 opacity-50') }}
+              <span>{{ _('No notes yet. Add one below!') }}</span>
+            </div>
+          {% endif %}
+
+          <!-- Add Note Form -->
+          {% if finding_caps.add_note %}
+          <form action="/finding/{{ finding.id }}/note" method="POST" class="mt-2">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="d-flex flex-column gap-2">
+              <textarea class="form-control" name="note" rows="2" placeholder="{{ _('Add a note or comment...') }}" required style="resize: vertical; font-size: 12.5px;"></textarea>
+              <div class="d-flex justify-content-end">
+                <button type="submit" class="btn btn-sm btn-primary px-3 fw-medium" style="height: 30px; font-size: 12px;">{{ _('Add Note') }}</button>
+              </div>
+            </div>
+          </form>
+          {% endif %}
+
+        </div>
+      </section>
+
+      <!-- Scan Observations Section -->
+      {% if observations %}
+      <section class="card border rounded-3 overflow-hidden shadow-none bg-surface" style="border-color: var(--line-2) !important;">
+        <div class="card-header bg-transparent d-flex align-items-center justify-content-between px-3 py-2 border-bottom" style="min-height: 44px; border-color: var(--line-2) !important;">
+          <div class="d-flex align-items-center gap-2">
+            <h2 class="mb-0 text-body" style="font-size: 13.5px; font-weight: 600; letter-spacing: -0.01em;">{{ _('Scan Observations') }}</h2>
+            <span class="m text-muted" style="font-size: 11px;">{{ observations|length }}</span>
+          </div>
+        </div>
+        <div class="card-body p-3">
+          <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0" style="font-size: 12px;">
+              <thead>
+                <tr class="text-muted border-bottom" style="border-color: var(--line-2) !important;">
+                  <th class="ps-1">{{ _('Outcome') }}</th>
+                  <th>{{ _('Scan Date') }}</th>
+                  <th>{{ _('Stream / Tool') }}</th>
+                  <th>{{ _('Commit / Build') }}</th>
+                  <th class="text-end pe-1">{{ _('Observed') }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for obs in observations %}
+                <tr class="border-bottom" style="border-color: var(--line-2) !important;">
+                  <td class="ps-1">
+                    {% if obs.outcome == 'new' %}
+                      <span class="badge bg-danger-subtle text-danger border border-danger-subtle">{{ _('new') }}</span>
+                    {% elif obs.outcome == 'reactivated' %}
+                      <span class="badge bg-warning-subtle text-warning border border-warning-subtle">{{ _('reactivated') }}</span>
+                    {% elif obs.outcome == 'closed' %}
+                      <span class="badge bg-success-subtle text-success border border-success-subtle">{{ _('closed') }}</span>
+                    {% elif obs.outcome == 'relocated' %}
+                      {% set is_latest_move = sast_relocation and sast_relocation.observation.id == obs.id %}
+                      {% if is_latest_move and sast_relocation.rejected %}
+                      <span class="badge bg-secondary-subtle text-muted border border-secondary-subtle" data-relocation-rejected title="{{ _('An import moved this finding here as the same rule, file and code line; a person said it is not the same finding.') }}">{{ _('move rejected') }}</span>
+                      {% else %}
+                      <span class="badge bg-info-subtle text-info border border-info-subtle" title="{{ _('Same rule, file and code line at a new line number; the decision on it was kept.') }}">{{ _('moved') }}</span>
+                      {% endif %}
+                      {% if is_latest_move and sast_relocation.can_reject %}
+                      <form method="POST" class="d-inline" action="{{ url_for('projects.reject_sast_relocation', finding_id=finding.id) }}" data-reject-relocation
+                            data-confirm-message="{{ _('Withdraw the false positive this import carried here, and never carry this code line to this finding again?') }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn btn-link btn-sm p-0 ms-1 text-muted" style="font-size: 11px;">{{ icon('rotate-ccw', size=11, cls='me-1') }}{{ _('Not the same finding') }}</button>
+                      </form>
+                      {% endif %}
+                    {% elif obs.outcome == 'seen_updated' %}
+                      <span class="badge bg-info-subtle text-info border border-info-subtle">{{ _('updated') }}</span>
+                    {% else %}
+                      <span class="badge bg-secondary-subtle text-muted border border-secondary-subtle">{{ _('unchanged') }}</span>
+                    {% endif %}
+                  </td>
+                  <td>{{ obs.scan_date.strftime('%Y-%m-%d') if obs.scan_date else '-' }}</td>
+                  <td>
+                    <span class="fw-medium text-body">{{ obs.tool_name or _('Generic') }}</span>
+                    {% if obs.is_run_scan %}{{ ui.run_scan_badge(obs.run_scan) }}{% endif %}
+                    {% if obs.display_title and (not obs.is_run_scan or obs.display_title != obs.tool_name) %}<span class="text-muted small d-block">{{ obs.display_title }}</span>{% endif %}
+                  </td>
+                  <td>
+                    {% if obs.commit_hash %}<code class="small">{{ obs.commit_hash[:8] }}</code>{% endif %}
+                    {% if obs.build_id %}<span class="text-muted small">#{{ obs.build_id }}</span>{% endif %}
+                    {% if not obs.commit_hash and not obs.build_id %}<span class="text-muted">-</span>{% endif %}
+                  </td>
+                  <td class="text-end pe-1 text-muted">
+                    {{ obs.observed_at|utc_to_ist|ldate('yMMMdHm') if obs.observed_at else '-' }}
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+      {% endif %}
+
+    </div>
+
+    <!-- RIGHT COLUMN (SIDEBAR) -->
+    {# Layout E (2026-09-27): every control lives in this column and it stays in
+       view however long the content column gets (.finding-rail, sticky). The
+       specific decisions come first because they record why — the package
+       identity verdict, the AI recommendation — and Change Status, which only
+       closes, comes last. #}
+    <div class="col-12 col-lg-4 d-flex flex-column gap-3 finding-rail">
+
+      {# FP-DECISION-CARD-01: one decision card instead of the three "mark false positive" forms (identity, CPE, AI);
+         their bodies are its collapsed Details. Drawn only for an open finding with a check that leans false positive. #}
+      {% if fp_decision %}
+      {{ fpdc.fp_decision_card(fp_decision, finding, advisory_verdict=advisory_verdict, cpe_check=cpe_check,
+                               cross_ecosystem=cross_ecosystem, completed_review=completed_review,
+                               ai_advisory_card=ai_advisory_card, ai_machine_verified=ai_machine_verified,
+                               finding_caps=finding_caps, csrf_token_value=csrf_token()) }}
+      {% endif %}
+
+      {% set ai_settings_url = url_for('config.settings', category='ai-review') if current_user.role in ('admin', 'sec_admin') else None %}
+      <!-- Assessment Section (FDI-03): compact decision support belongs beside the finding. -->
+      {{ ui.assessment_panel(
+          finding,
+          classification,
+          advisory_verdict=advisory_verdict,
+          relocated_findings=relocated_findings,
+          resolved_intel=resolved_intel,
+          ai_reviews=ai_reviews,
+          completed_review=completed_review,
+          completed_assessment=completed_assessment,
+          ai_unvalidated_decision=ai_unvalidated_decision,
+          ai_fp_candidate=ai_fp_candidate,
+          can_apply_ai_fp=can_apply_ai_fp,
+          can_retry_ai_review=can_retry_ai_review,
+          finding_caps=finding_caps,
+          triage_action_url=url_for('projects.triage_advisory_verdict', finding_id=finding.id),
+          apply_ai_fp_url=(url_for('projects.apply_ai_false_positive', finding_id=finding.id, review_id=completed_review.id) if completed_review else None),
+          retry_ai_review_url=url_for('projects.retry_ai_review', finding_id=finding.id),
+          assess_ai_review_url=url_for('projects.assess_ai_review', finding_id=finding.id),
+          review_queue_url=url_for('dashboard.review_queue'),
+          csrf_token_value=csrf_token(),
+          ai_advisory_card=ai_advisory_card,
+          ai_machine_verified=ai_machine_verified,
+          resolve_taxonomy=resolve_taxonomy,
+          signal_conflicts=signal_conflicts,
+          assessor_names=assessor_names,
+          include_ai=False,
+          cpe_check=cpe_check,
+          cross_ecosystem=cross_ecosystem,
+          licence_policy=licence_policy,
+          decision_card=fp_decision,
+          ai_state=ai_state,
+          ai_scope_allowed=ai_scope_allowed,
+          ai_settings_url=ai_settings_url
+      ) }}
+
+      {{ ui.ai_block(finding, classification=classification, ai_reviews=ai_reviews,
+                     completed_review=completed_review, completed_assessment=completed_assessment,
+                     ai_unvalidated_decision=ai_unvalidated_decision, ai_fp_candidate=ai_fp_candidate,
+                     can_apply_ai_fp=can_apply_ai_fp, can_retry_ai_review=can_retry_ai_review,
+                     finding_caps=finding_caps,
+                     apply_ai_fp_url=(url_for('projects.apply_ai_false_positive', finding_id=finding.id, review_id=completed_review.id) if completed_review else None),
+                     retry_ai_review_url=url_for('projects.retry_ai_review', finding_id=finding.id),
+                     review_queue_url=url_for('dashboard.review_queue'),
+                     csrf_token_value=csrf_token(),
+                     ai_advisory_card=ai_advisory_card,
+                     ai_machine_verified=ai_machine_verified,
+                     advisory_verdict=advisory_verdict,
+                     assess_ai_review_url=url_for('projects.assess_ai_review', finding_id=finding.id),
+                     assessor_names=assessor_names,
+                     ai_limit_reached=ai_limit_reached,
+                     ai_limit_resets_on=ai_limit_resets_on,
+                     decision_card=fp_decision,
+                     ai_state=ai_state,
+                     ai_scope_allowed=ai_scope_allowed,
+                     ai_settings_url=ai_settings_url,
+                     standalone=True) }}
+
+      {# INTG-12 part B: what the issue rules decided about this finding (the approved mock, 05a to 05d). #}
+      {% if issue_rules_card %}
+      {% with card=issue_rules_card %}{% include 'issue_rules/_finding_card.html' %}{% endwith %}
+      {% endif %}
+
+      <!-- Management & Triage Actions Card -->
+      <section class="card border rounded-3 overflow-hidden shadow-none bg-surface" style="border-color: var(--line-2) !important;">
+        <div class="card-header bg-transparent d-flex align-items-center justify-content-between px-3 py-2 border-bottom" style="min-height: 44px; border-color: var(--line-2) !important;">
+          <h2 class="mb-0 text-body" style="font-size: 13.5px; font-weight: 600; letter-spacing: -0.01em;">{{ _('Change Status') }}</h2>
+          <button class="btn btn-link btn-sm p-0 text-muted opacity-50 hover-opacity-100" data-bs-toggle="modal" data-bs-target="#statusHelpModal" title="{{ _('Understanding Statuses') }}">
+            {{ icon('circle-help', size=14) }}
+          </button>
+        </div>
+        <div class="card-body p-3 d-flex flex-column gap-2">
+
+          <!-- False Positive Controls -->
+          {% if finding.false_p %}
+          <div class="d-flex align-items-center justify-content-between p-2 rounded border bg-sunken" style="font-size: 12px; border-color: var(--line-2) !important;">
+            <span class="text-secondary fw-semibold">{{ icon('ghost', size=13, cls='me-1') }} {{ _('False Positive') }}</span>
+            <a href="{{ url_for('projects.false_positives_list') }}" class="text-secondary fw-semibold">{{ _('Manage') }} &rarr;</a>
+          </div>
+          {% if finding_caps.revert_false_positive %}
+          <form action="{{ url_for('projects.toggle_finding_status', finding_id=finding.id) }}" method="POST" data-confirm-message="{{ _('Revert false positive? The finding will become active again.') }}" class="m-0">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="type" value="false_p">
+            <input type="hidden" name="value" value="false">
+            <button type="submit" class="btn btn-sm btn-light border w-100 fw-medium" style="height: 32px; font-size: 12px;">
+              {{ icon('rotate-ccw', size=12, cls='me-1') }} {{ _('Revert False Positive') }}
+            </button>
+          </form>
+          {% endif %}
+          {% elif finding_caps.mark_false_positive %}
+          <button type="button" class="btn btn-sm btn-light border w-100 d-flex align-items-center justify-content-center gap-2 fw-medium text-body" style="height: 32px; font-size: 12.5px;" data-bs-toggle="modal" data-bs-target="#advancedFalsePositiveModal">
+            {{ icon('ghost', size=13, cls='text-muted') }} {{ _('Mark false positive') }}
+          </button>
+          {% endif %}
+
+          <!-- Risk Acceptance Controls -->
+          {% if finding.risk_accepted %}
+          <div class="d-flex align-items-center justify-content-between p-2 rounded border bg-sunken" style="font-size: 12px; border-color: var(--line-2) !important;">
+            <span class="text-warning fw-semibold">{{ icon('circle-check', size=13, cls='me-1') }} {{ _('Risk Accepted') }}</span>
+            {% if linked_ra_id %}
+            <a href="{{ url_for('projects.edit_risk_acceptance', ra_id=linked_ra_id) }}" class="text-warning fw-semibold">{{ _('Manage') }} &rarr;</a>
+            {% else %}
+            <a href="{{ url_for('projects.risk_acceptances_list') }}" class="text-warning fw-semibold">{{ _('Manage') }} &rarr;</a>
+            {% endif %}
+          </div>
+          {% if finding_caps.revert_risk_acceptance %}
+          <form action="{{ url_for('projects.toggle_finding_status', finding_id=finding.id) }}" method="POST" data-confirm-message="{{ _('Revert risk acceptance? The finding will become active again.') }}" class="m-0">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="type" value="risk_accepted">
+            <input type="hidden" name="value" value="false">
+            <button type="submit" class="btn btn-sm btn-light border w-100 fw-medium" style="height: 32px; font-size: 12px;">
+              {{ icon('rotate-ccw', size=12, cls='me-1') }} {{ _('Revert Risk Acceptance') }}
+            </button>
+          </form>
+          {% endif %}
+          {% elif pending_ra %}
+          <div class="d-flex align-items-center justify-content-between p-2 rounded border bg-sunken" style="font-size: 12px; border-color: var(--line-2) !important;">
+            <span class="text-info fw-semibold">{{ icon('hourglass', size=13, cls='me-1') }} {{ _('RA Pending') }}</span>
+            <a href="{{ url_for('projects.risk_acceptances_list', status='pending') }}" class="text-info fw-semibold">{{ _('Review') }} &rarr;</a>
+          </div>
+          {% if pending_ra_precheck %}
+          <div class="p-2 rounded border bg-sunken" style="font-size: 11px; border-color: var(--line-2) !important;">
+            <span class="u text-muted d-block mb-1">{{ _('AI pre-check · advisory only') }}</span>
+            {% if pending_ra_precheck.verdict == 'pending' %}
+            <span class="text-primary">{{ icon('loader-circle', size=11, cls='me-1') }}{{ _('Evaluation in progress') }}</span>
+            {% elif pending_ra_precheck.display_assessment %}
+            <span class="fw-semibold {% if pending_ra_precheck.display_assessment.tone == 'positive' %}text-success{% elif pending_ra_precheck.display_assessment.tone == 'negative' %}text-danger{% else %}text-warning{% endif %}">{{ pending_ra_precheck.display_assessment.label|enum_label('ai_assessment') }}</span>
+            {% else %}
+            <span class="text-warning">{{ _('Pre-check unavailable') }}</span>
+            {% endif %}
+            {% if pending_ra_precheck.reasoning and pending_ra_precheck.verdict != 'pending' %}
+            <span class="text-muted d-block mt-1">{{ pending_ra_precheck.reasoning }}</span>
+            {% endif %}
+          </div>
+          {% elif not (ai_state and ai_state.shows_as_off) %}
+          <small class="text-muted" style="font-size: 11px;">{{ _('AI pre-check was not queued or AI review is disabled for this finding.') }}</small>
+          {% endif %}
+          {% if not pending_ra_precheck and ai_state and ai_state.shows_as_off %}
+          <small class="text-muted" style="font-size: 11px;">{{ _('Awaiting approval from a maintainer or Security Admin.') }}</small>
+          {% else %}
+          <small class="text-muted" style="font-size: 11px;">{{ _('Awaiting approval from a maintainer or Security Admin. AI cannot approve or reject the request.') }}</small>
+          {% endif %}
+          {% elif not finding.active %}
+          {# A closed finding carries no live risk, so there is nothing to accept.
+             It reopens by itself if a later scan still reports it, and the button
+             comes back with it. #}
+          <small class="text-muted" style="font-size: 11px;">
+            {{ _('Closed finding — risk acceptance applies to active findings only.') }}
+          </small>
+          {% elif finding_caps.request_risk_acceptance %}
+          <button type="button" class="btn btn-sm btn-light border w-100 d-flex align-items-center justify-content-center gap-2 fw-medium text-body" style="height: 32px; font-size: 12.5px;" data-bs-toggle="modal" data-bs-target="#advancedRiskAcceptanceModal">
+            {{ icon('file-text', size=13, cls='text-muted') }} {{ _('Request risk acceptance') }}
+          </button>
+          {% endif %}
+
+          {% if finding.no_fix_auto_ra %}
+          {#- NOFIX-REV-01-F8: the line says what happened; the block under it says what it rests on. -#}
+          {% import 'partials/no_fix_evidence.html' as no_fix_ev %}
+          <div class="p-2 rounded border bg-sunken d-flex flex-column gap-2" data-no-fix-panel style="font-size: 11.5px; border-color: var(--line-2) !important;">
+            <div class="text-warning d-flex align-items-center gap-2">
+              {{ icon('bot', size=13) }}
+              <span>{{ _('Awaiting fix (%(version)s): risk accepted automatically until a fix is published', version=finding.no_fix_auto_ra.installed_version) }}</span>
+            </div>
+            {{ no_fix_ev.evidence_block(finding.no_fix_evidence, compact=True) }}
+          </div>
+          {% endif %}
+
+          {% if current_user.role in ['admin', 'sec_admin'] and not (ai_state and ai_state.shows_as_off) %}
+          <div class="p-2 rounded border mt-1" style="font-size: 11px; color: var(--ink-2); background: color-mix(in oklab, var(--accent) 4%, var(--surface)); border-color: var(--accent-line) !important;">
+            <strong>{{ _('Administrator privilege:') }}</strong> {{ _('Your False Positive and Risk Accepted decisions will be retained even if AI disagrees.') }}
+          </div>
+          {% endif %}
+
+          {% if ai_reviews and ai_reviews[0].verdict in ('flagged', 'disagree') and not ai_reviews[0].reverted %}
+          <div class="p-2 rounded border mt-1" style="font-size: 11px; color: var(--sev-high); background: color-mix(in oklab, var(--sev-high) 6%, var(--surface)); border-color: color-mix(in oklab, var(--sev-high) 20%, var(--surface)) !important;">
+            {% if ai_reviews[0].status_type == 'AUTO_TRIAGE' %}
+            <strong>{{ _('AI Auto-Triage Flag:') }}</strong> {{ _('Potential false positive flagged upon import.') }}
+            {% else %}
+            <strong>{{ _('AI Override Active:') }}</strong> {{ _('Decision retained because an administrator or Security Admin made it.') }}
+            {% endif %}
+          </div>
+          {% endif %}
+
+          <div class="pt-2 border-top text-muted mt-1" style="border-color: var(--line-2) !important; font-size: 11px; line-height: 1.45;">
+            {{ icon('circle-check', size=12, cls='me-1 text-success') }}
+            {% trans target=(finding.engagement_name or _('target branch')) %}<strong>Resolving findings:</strong> Push your code fix and run the CI/CD scan on <code>{{ target }}</code>. Findings close automatically once verified by the scanner.{% endtrans %}
+          </div>
+
+
+        </div>
+      </section>
+
+    </div>
+
+  </div>
+
+</div>
+
+{# CPE-02 part 8: the confirmation behind the CPE card's "Agree — mark false positive", outside the sticky rail. #}
+{% if not fp_decision %}{{ ui.cpe_fp_modal(cpe_check, csrf_token()) }}{% endif %}
+
+<!-- EDIT NOTE MODAL -->
+{% set has_editable_notes = (note_caps.values()|selectattr('can_edit')|list|length > 0) if note_caps else false %}
+{% if has_editable_notes %}
+<div class="modal fade" id="editNoteModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border shadow-none" style="border-color: var(--line) !important; border-radius: var(--radius-lg);">
+      <div class="modal-header px-4 py-3 bg-sunken border-bottom" style="border-color: var(--line-2) !important;">
+        <h5 class="modal-title fw-bold text-body" style="font-size: 15px;">{{ _('Edit Note') }}</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ _('Close') }}"></button>
+      </div>
+      <form id="editNoteForm" method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="modal-body p-4">
+          <div class="form-group">
+            <textarea class="form-control" id="editNoteEntry" name="note" rows="5" required style="resize: vertical; font-size: 13px;"></textarea>
+          </div>
+        </div>
+        <div class="modal-footer px-4 py-3 bg-sunken border-top" style="border-color: var(--line-2) !important;">
+          <button type="button" class="btn btn-sm btn-light border" data-bs-dismiss="modal">{{ _('Cancel') }}</button>
+          <button type="submit" class="btn btn-sm btn-primary px-3 fw-semibold">{{ _('Save Changes') }}</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<!-- CREATE ISSUE MODAL -->
+{% if show_issue_form and finding.active and finding_caps.create_issue %}
+<div class="modal fade" id="createIssueModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-content border shadow-none" style="border-color: var(--line) !important; border-radius: var(--radius-lg);">
+      <div class="modal-header px-4 py-3 bg-sunken border-bottom" style="border-color: var(--line-2) !important;">
+        <h5 class="modal-title fw-bold text-body d-flex align-items-center gap-2" style="font-size: 15px;">
+          {{ icon('bug', size=16, cls='text-warning') }}
+          <span>{{ _('Create Issue') }}</span>
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ _('Close') }}"></button>
+      </div>
+      <form action="/finding/{{ finding.id }}/issue" method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="modal-body p-4">
+          {# INTG-05 part A (K16 a): the project's bound target, or the bridge's legacy ones; nobody types a target.
+             The server checks the same rule. #}
+          {% set itf = issue_target_form %}
+          {% if itf.state == 'binding' %}
+          <input type="hidden" name="issue_target" value="{{ itf.target.value }}">
+          <div class="mb-3" data-issue-target-state="binding">
+            <label class="form-label u text-muted">{{ _('Issue target') }}</label>
+            <div class="d-flex align-items-center gap-2 p-2 rounded border bg-sunken flex-wrap" style="border-color: var(--line-2) !important;">
+              {{ icon('gitlab' if itf.target.tracker_type == 'gitlab' else ('github' if itf.target.tracker_type == 'github' else 'bug'), size=14, cls='text-muted') }}
+              <span class="fw-semibold small text-body">{{ itf.target.connection.name }} · <span class="text-nowrap">{{ itf.target.connection.host }}</span></span>
+              <code class="text-nowrap">{{ itf.target.ref }}</code>
+              {% if itf.layer == 'automatic' %}{{ ui.chip(_('From the repository address'), dot='var(--ok)') }}{% elif itf.layer == 'product' %}{{ ui.chip(_('From Product default'), dot='var(--sev-low)') }}{% elif itf.layer == 'installation' %}{{ ui.chip(_('From installation default'), dot='var(--sev-low)') }}{% else %}{{ ui.chip(_('Bound target'), dot='var(--ok)') }}{% endif %}
+            </div>
+            {% if itf.layer == 'automatic' %}
+            <div class="form-text text-muted small">{{ _("Derived from this project's repository address. An administrator, the security team or the project owner can choose another target in the project's settings.") }}</div>
+            {% elif itf.layer in ('product', 'installation') %}
+            <div class="form-text text-muted small">{{ _("The default issue target this project inherits. An administrator, the security team or the project owner can choose another target in the project's settings.") }}</div>
+            {% else %}
+            <div class="form-text text-muted small">{{ _("The target bound to this project. An administrator, the security team or the project owner can change it in the project's settings.") }}</div>
+            {% endif %}
+          </div>
+          {% elif itf.state == 'legacy' %}
+          <div class="mb-3" data-issue-target-state="legacy">
+            <label class="form-label u text-muted" for="issueTargetSelect">{{ _('Issue target') }}</label>
+            {% if itf.legacy|length == 1 %}
+            <input type="hidden" name="issue_target" value="{{ itf.legacy[0].value }}">
+            <div class="d-flex align-items-center gap-2 p-2 rounded border bg-sunken flex-wrap" style="border-color: var(--line-2) !important;">
+              {{ icon('gitlab' if itf.legacy[0].tracker_type == 'gitlab' else 'bug', size=14, cls='text-muted') }}
+              <span class="fw-semibold small text-body">{{ itf.labels.get(itf.legacy[0].tracker_type, itf.legacy[0].tracker_type) }}</span>
+              <code class="text-nowrap">{{ itf.legacy[0].ref }}</code>
+              {{ ui.chip(_('Legacy target'), dot='var(--sev-medium)') }}
+            </div>
+            {% else %}
+            <select class="form-select" name="issue_target" id="issueTargetSelect" required>
+              {% for choice in issue_target_choices %}
+              <optgroup label="{{ choice.label }}">
+                {% for ref in choice.refs %}
+                <option value="{{ choice.tracker_type }}::{{ ref }}">{{ ref }}</option>
+                {% endfor %}
+              </optgroup>
+              {% endfor %}
+            </select>
+            {% endif %}
+            <div class="form-text text-muted small">{{ _('From the project mapping or an environment\'s repository address; not yet a binding.') }}
+              {% if itf.may_bind %}{% set bind_url = url_for('projects.project_page', project_id=finding.product_id, _anchor='issue-tracker') %}{% trans url=bind_url %}<a href="{{ url }}">Bind it as the project's target</a> in the project's settings.{% endtrans %}{% endif %}</div>
+          </div>
+          {% else %}
+          <div class="alert alert-warning small mb-3 d-flex align-items-start gap-2" role="status" data-issue-target-state="{{ itf.state }}">
+            {{ icon('triangle-alert', size=14, cls='flex-shrink-0 mt-0.5') }}
+            <div>
+              {% if itf.state == 'disabled' %}
+                {{ _('The issue tracker target of this project is disabled, so issues cannot be opened for its findings.') }}
+              {% else %}
+                {{ _('No issue tracker target is bound to this project. Issues cannot be opened for its findings until an administrator, the security team or the project owner binds one.') }}
+              {% endif %}
+              {% if itf.may_bind %}
+              <div class="mt-2"><a href="{{ url_for('projects.project_page', project_id=finding.product_id, _anchor='issue-tracker') }}" class="btn btn-sm btn-light border d-inline-flex align-items-center gap-1.5">{{ icon('plus', size=13) }} {{ _('Bind a target') }}</a></div>
+              {% endif %}
+            </div>
+          </div>
+          {% endif %}
+
+          <div class="mb-3">
+            <label class="form-label u text-muted">{{ _('Title') }}</label>
+            <input type="text" class="form-control m" name="title" value="[Vuln] {{ finding.title }}" required>
+          </div>
+
+          <div class="mb-1">
+            <label class="form-label u text-muted">{{ _('Description') }}</label>
+            <textarea class="form-control m" name="description" rows="8" required style="font-size: 12px;">
+### {{ _('Vulnerability Report') }}
+
+**{{ _('Title:') }}** {{ finding.title }}
+**{{ _('Severity:') }}** {{ finding.severity|enum_label('severity') }}
+**{{ _('Status:') }}** {{ _('Active') if finding.active else _('Inactive') }}
+**{{ _('Date Found:') }}** {{ finding.date|utc_to_ist|strftime('%Y-%m-%d') }}
+
+**{{ _('Description:') }}**
+{{ finding.description | striptags }}
+
+**{{ _('Mitigation:') }}**
+{{ finding.mitigation | striptags }}
+
+**{{ _('Link:') }}**
+[{{ _('View in Dashboard') }}]({{ dashboard_url ~ '/finding/' ~ finding.id if dashboard_url else request.url }})
+            </textarea>
+          </div>
+        </div>
+        <div class="modal-footer px-4 py-3 bg-sunken border-top" style="border-color: var(--line-2) !important;">
+          <button type="button" class="btn btn-sm btn-light border" data-bs-dismiss="modal">{{ _('Cancel') }}</button>
+          <button type="submit" class="btn btn-sm btn-primary px-3 fw-semibold"{% if issue_target_form.state not in ('binding', 'legacy') %} disabled{% endif %}>{{ _('Create Issue') }}</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<!-- STATUS & REMEDIATION LIFECYCLE MODAL -->
+<div class="modal fade" id="statusHelpModal" tabindex="-1" aria-labelledby="statusHelpModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-content border shadow-none" style="border-color: var(--line) !important; border-radius: var(--radius-lg, 8px);">
+      <div class="modal-header px-4 py-3 bg-sunken border-bottom" style="border-color: var(--line-2) !important;">
+        <div class="d-flex align-items-center gap-2">
+          <div class="rounded d-flex align-items-center justify-content-center text-primary bg-surface border" style="width: 32px; height: 32px; border-color: var(--line) !important;">
+            {{ icon('circle-help', size=16) }}
+          </div>
+          <div>
+            <h5 class="modal-title fw-bold text-body mb-0" id="statusHelpModalLabel" style="font-size: 15px;">{{ _('Finding Lifecycle & Status Guide') }}</h5>
+            <span class="text-muted" style="font-size: 11.5px;">{{ _('How vulnerabilities are resolved, verified, and managed') }}</span>
+          </div>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ _('Close') }}"></button>
+      </div>
+      <div class="modal-body p-4 d-flex flex-column gap-4" style="max-height: 75vh; overflow-y: auto;">
+
+        <!-- Section 1: Automated Remediation -->
+        <div class="d-flex flex-column gap-2">
+          <div class="d-flex align-items-center gap-2">
+            <span class="rounded d-inline-flex align-items-center justify-content-center text-success bg-sunken border" style="width: 24px; height: 24px;">
+              {{ icon('circle-check', size=14) }}
+            </span>
+            <h6 class="fw-bold mb-0 text-body" style="font-size: 13.5px;">{{ _('How Does a Finding Get Closed? (Mitigated)') }}</h6>
+          </div>
+          <div class="p-3 rounded border bg-surface" style="border-color: var(--line-2) !important;">
+            <div class="row g-2 mb-3">
+              <div class="col-12 col-md-4">
+                <div class="p-2.5 rounded border h-100 bg-sunken" style="border-color: var(--line-2) !important;">
+                  <div class="d-flex align-items-center gap-1.5 mb-1">
+                    <span class="badge bg-primary text-white" style="font-size: 10px;">1</span>
+                    <strong class="text-body" style="font-size: 12px;">{{ _('Fix in Code / Dep') }}</strong>
+                  </div>
+                  <span class="text-muted small" style="font-size: 11.5px; line-height: 1.4; display: block;">
+                    {{ _('Update package to the recommended version or patch vulnerable source lines.') }}
+                  </span>
+                </div>
+              </div>
+              <div class="col-12 col-md-4">
+                <div class="p-2.5 rounded border h-100 bg-sunken" style="border-color: var(--line-2) !important;">
+                  <div class="d-flex align-items-center gap-1.5 mb-1">
+                    <span class="badge bg-primary text-white" style="font-size: 10px;">2</span>
+                    <strong class="text-body" style="font-size: 12px;">{{ _('Run CI/CD Scan') }}</strong>
+                  </div>
+                  <span class="text-muted small" style="font-size: 11.5px; line-height: 1.4; display: block;">
+                    {% trans env=(finding.engagement_name or _('target environment')) %}Push changes and run scanner on <code>{{ env }}</code>.{% endtrans %}
+                  </span>
+                </div>
+              </div>
+              <div class="col-12 col-md-4">
+                <div class="p-2.5 rounded border h-100 bg-sunken" style="border-color: var(--line-2) !important;">
+                  <div class="d-flex align-items-center gap-1.5 mb-1">
+                    <span class="badge bg-success text-white" style="font-size: 10px;">3</span>
+                    <strong class="text-success" style="font-size: 12px;">{{ _('Auto-Mitigated') }}</strong>
+                  </div>
+                  <span class="text-muted small" style="font-size: 11.5px; line-height: 1.4; display: block;">
+                    {{ _('Scanner confirms absence; %(site)s automatically marks finding as Mitigated.', site=site_name) }}
+                  </span>
+                </div>
+              </div>
+            </div>
+            <div class="p-2.5 rounded border" style="background: color-mix(in oklab, var(--accent) 4%, var(--surface)); border-color: var(--accent-line) !important; font-size: 11.5px; line-height: 1.5;">
+              <strong>{{ _('Why is there no manual "Mark Fixed" button?') }}</strong>
+              <span class="text-muted">
+                {% trans %}Findings are verified by automated scans. A manual close without scanner verification would simply be reopened on the next pipeline execution. If an issue is not applicable or cannot be patched now, use <strong>False Positive</strong> or <strong>Risk Acceptance</strong>.{% endtrans %}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Section 2: Status Definitions -->
+        <div class="d-flex flex-column gap-2">
+          <div class="d-flex align-items-center gap-2">
+            <span class="rounded d-inline-flex align-items-center justify-content-center text-primary bg-sunken border" style="width: 24px; height: 24px;">
+              {{ icon('file-text', size=14) }}
+            </span>
+            <h6 class="fw-bold mb-0 text-body" style="font-size: 13.5px;">{{ _('Finding Status Definitions') }}</h6>
+          </div>
+          <div class="p-3 rounded border bg-surface d-flex flex-column gap-3" style="border-color: var(--line-2) !important;">
+
+            <div class="d-flex gap-3">
+              <div class="rounded d-flex align-items-center justify-content-center text-success bg-sunken border flex-shrink-0" style="width: 32px; height: 32px; border-color: var(--line-2) !important;">
+                {{ icon('circle-check', size=16) }}
+              </div>
+              <div>
+                <h6 class="fw-semibold mb-1 text-body" style="font-size: 13px;">{{ _('Mitigated (Fixed)') }}</h6>
+                <p class="small text-muted mb-0" style="font-size: 12px; line-height: 1.5;">
+                  {{ _('Vulnerability was resolved in code and confirmed absent on subsequent scanner imports. Contributes positively to MTTR (Mean Time to Remediation) metrics.') }}
+                </p>
+              </div>
+            </div>
+
+            <div class="d-flex gap-3 pt-3 border-top" style="border-color: var(--line-2) !important;">
+              <div class="rounded d-flex align-items-center justify-content-center text-secondary bg-sunken border flex-shrink-0" style="width: 32px; height: 32px; border-color: var(--line-2) !important;">
+                {{ icon('ghost', size=16) }}
+              </div>
+              <div>
+                <h6 class="fw-semibold mb-1 text-body" style="font-size: 13px;">{{ _('False Positive') }}</h6>
+                <p class="small text-muted mb-1" style="font-size: 12px; line-height: 1.5;">
+                  {{ _("Use when the scanner reported a vulnerability that isn't actually present or exploitable (e.g. dead/unreachable code, mock test fixture, or scanner hallucination).") }}
+                </p>
+                <ul class="small text-muted mb-0 ps-3" style="font-size: 11.5px;">
+                  <li>{{ _('Removes finding from active vulnerability counts and SLA breaches.') }}</li>
+                  <li>{{ _('Future scan imports will automatically remember and ignore this finding.') }}</li>
+                </ul>
+              </div>
+            </div>
+
+            <div class="d-flex gap-3 pt-3 border-top" style="border-color: var(--line-2) !important;">
+              <div class="rounded d-flex align-items-center justify-content-center text-warning bg-sunken border flex-shrink-0" style="width: 32px; height: 32px; border-color: var(--line-2) !important;">
+                {{ icon('file-text', size=16) }}
+              </div>
+              <div>
+                <h6 class="fw-semibold mb-1 text-body" style="font-size: 13px;">{{ _('Risk Accepted') }}</h6>
+                <p class="small text-muted mb-1" style="font-size: 12px; line-height: 1.5;">
+                  {{ _('Use when the finding is real, but cannot be patched immediately due to business constraints or lack of vendor patches.') }}
+                </p>
+                <ul class="small text-muted mb-0 ps-3" style="font-size: 11.5px;">
+                  <li>{{ _('Requires business justification and documented compensating controls (e.g. WAF rules, network isolation).') }}</li>
+                  <li>{{ _('Reviewed by a Project Maintainer or Security Admin (dual-control approval).') }}</li>
+                  <li>{% trans %}Carries an expiration date. Unless the acceptance was created with <em>Auto-reactivate findings on expiry</em> turned off, the finding reopens by itself once that date passes.{% endtrans %}</li>
+                </ul>
+              </div>
+            </div>
+
+            <div class="d-flex gap-3 pt-3 border-top" style="border-color: var(--line-2) !important;">
+              <div class="rounded d-flex align-items-center justify-content-center text-info bg-sunken border flex-shrink-0" style="width: 32px; height: 32px; border-color: var(--line-2) !important;">
+                {{ icon('bot', size=16) }}
+              </div>
+              <div>
+                <h6 class="fw-semibold mb-1 text-body" style="font-size: 13px;">{{ _('Awaiting-fix acceptance') }}</h6>
+                <p class="small text-muted mb-0" style="font-size: 12px; line-height: 1.5;">
+                  {{ _('A dependency finding (PyPI, npm, Maven, NuGet) is risk-accepted automatically while there is nothing to upgrade to: a fresh advisory covers the installed version and names no patched version, and the package registry has no newer release. A nightly check repeats this and reopens the finding when a fix the advisory names is published. A newer release alone does not reopen it, and a check that cannot decide neither accepts nor ends anything. Registries that keep failing are retried less often rather than every day.') }}
+                </p>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- Section 3: Environments & Scan Scope -->
+        <div class="d-flex flex-column gap-2">
+          <div class="d-flex align-items-center gap-2">
+            <span class="rounded d-inline-flex align-items-center justify-content-center text-primary bg-sunken border" style="width: 24px; height: 24px;">
+              {{ icon('git-branch', size=14) }}
+            </span>
+            <h6 class="fw-bold mb-0 text-body" style="font-size: 13.5px;">{{ _('Environment Scope') }}</h6>
+          </div>
+          <div class="p-3 rounded border bg-surface small text-muted" style="border-color: var(--line-2) !important; font-size: 12px; line-height: 1.55;">
+            {% trans env=(finding.engagement_name or _('Default')) %}This finding belongs to environment: <strong class="text-body">{{ env }}</strong>.{% endtrans %}
+            {% trans %}If your team maintains separate scan streams (e.g. <code>Master</code> vs <code>Tag Release</code>), fixing and scanning in <code>Master</code> will resolve master findings, but the release environment finding will only close when that release stream is re-scanned.{% endtrans %}
+          </div>
+        </div>
+
+      </div>
+      <div class="modal-footer px-4 py-3 bg-sunken border-top" style="border-color: var(--line-2) !important;">
+        <button type="button" class="btn btn-sm btn-light border w-100" data-bs-dismiss="modal">{{ _('Close') }}</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PRIORITY & RISK SCORE GUIDE MODAL -->
+<div class="modal fade" id="priorityGuideModal" tabindex="-1" aria-labelledby="priorityGuideModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-content border shadow-none" style="border-color: var(--line) !important; border-radius: var(--radius-lg, 8px);">
+      <div class="modal-header px-4 py-3 bg-sunken border-bottom" style="border-color: var(--line-2) !important;">
+        <div class="d-flex align-items-center gap-2">
+          <div class="rounded d-flex align-items-center justify-content-center text-danger bg-surface border" style="width: 32px; height: 32px; border-color: var(--line) !important;">
+            {{ icon('shield', size=16) }}
+          </div>
+          <div>
+            <h5 class="modal-title fw-bold text-body mb-0" id="priorityGuideModalLabel" style="font-size: 15px;">{{ _('Understanding Priority & Risk Score') }}</h5>
+            <span class="text-muted" style="font-size: 11.5px;">{{ _('Why risk score matters and how the 0–1000 score is computed') }}</span>
+          </div>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ _('Close') }}"></button>
+      </div>
+      <div class="modal-body p-4 d-flex flex-column gap-4" style="max-height: 75vh; overflow-y: auto;">
+
+        {# FDI-12: this finding's own itemised score. It used to be the sidebar
+           Prioritisation card; the Threat block shows the three largest items
+           and links here for the rest. #}
+        {% if priority_breakdown %}
+        <div class="d-flex flex-column gap-2" data-priority-breakdown>
+          <div class="d-flex align-items-baseline justify-content-between">
+            <h6 class="fw-bold text-body mb-0" style="font-size: 13.5px;">{{ _('This finding') }}</h6>
+            <span style="font-size: 12px; color: var(--ink-2);"><span class="m fw-semibold text-body">{{ finding.priority }}</span><span class="m text-muted"> / 1000</span>{% if finding.risk_level %} · {{ finding.risk_level|enum_label('risk_level', finding.risk_level|replace('_', ' ')|capitalize) }}{% endif %}</span>
+          </div>
+          <div class="d-flex flex-column">
+            {% for c in priority_breakdown %}
+            <div class="d-flex align-items-center justify-content-between gap-3 py-1.5{% if not loop.last %} border-bottom{% endif %}" style="font-size: 12px; border-color: var(--line-2) !important;">
+              <span><span class="text-body">{{ c.label }}</span>{% if c.detail %} <span class="text-muted">· {{ c.detail }}</span>{% endif %}</span>
+              <span class="m text-body fw-semibold flex-shrink-0">+{{ c.contribution }}</span>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+        {% endif %}
+
+        <!-- Why Risk Score Matters -->
+        <div class="p-3 rounded border" style="background: color-mix(in oklab, var(--sev-critical) 4%, var(--surface)); border-color: color-mix(in oklab, var(--sev-critical) 20%, var(--surface)) !important;">
+          <h6 class="fw-bold text-body mb-1" style="font-size: 13.5px;">{{ _('Why Focus on Risk Score Rather Than Raw Severity?') }}</h6>
+          <p class="small text-muted mb-0" style="font-size: 12px; line-height: 1.55;">
+            {% trans site=site_name %}Traditional scanners only report isolated CVSS ratings. A "High" severity issue in a local developer tool has very little real-world impact, whereas a vulnerability actively targeted by attackers (CISA KEV) on an internet-facing production application represents an urgent crisis. {{ site }}'s <strong>0–1000 Priority Score</strong> accounts for actual exploitability and deployment context so you fix what matters first.{% endtrans %}
+          </p>
+        </div>
+
+        <!-- 9 Factors Breakdown -->
+        <div class="d-flex flex-column gap-2">
+          <h6 class="fw-bold mb-0 text-body" style="font-size: 13.5px;">{{ _('Key Scoring Factors') }}</h6>
+          <div class="row g-2">
+            <div class="col-12 col-md-6">
+              <div class="p-2.5 rounded border bg-sunken h-100" style="border-color: var(--line-2) !important; font-size: 12px;">
+                <strong class="text-danger d-block mb-1">{{ icon('circle-alert', size=12, cls='me-1 text-danger') }}{{ _('CISA KEV (Active Exploitation)') }}</strong>
+                <span class="text-muted" style="font-size: 11.5px; line-height: 1.45; display: block;">
+                  {% trans %}If a CVE appears on CISA's Known Exploited Vulnerabilities catalog, it is forced to <strong>Urgent</strong> unconditionally.{% endtrans %}
+                </span>
+              </div>
+            </div>
+            <div class="col-12 col-md-6">
+              <div class="p-2.5 rounded border bg-sunken h-100" style="border-color: var(--line-2) !important; font-size: 12px;">
+                <strong class="text-warning d-block mb-1">{{ icon('globe', size=12, cls='me-1 text-warning') }}{{ _('Internet Accessibility (%(weight)s%% weight)', weight=scoring_policy.weights.internet_accessible) }}</strong>
+                <span class="text-muted" style="font-size: 11.5px; line-height: 1.45; display: block;">
+                  {{ _('Internet-facing services are exposed to automated scans and external attackers worldwide, heavily increasing the score.') }}
+                </span>
+              </div>
+            </div>
+            <div class="col-12 col-md-6">
+              <div class="p-2.5 rounded border bg-sunken h-100" style="border-color: var(--line-2) !important; font-size: 12px;">
+                <strong class="text-primary d-block mb-1">{{ icon('key', size=12, cls='me-1 text-primary') }}{{ _('Authentication & Data Classification') }}</strong>
+                <span class="text-muted" style="font-size: 11.5px; line-height: 1.45; display: block;">
+                  {{ _('Services handling credentials, PII, financial, or secret data carry higher impact weights in the event of a breach.') }}
+                </span>
+              </div>
+            </div>
+            <div class="col-12 col-md-6">
+              <div class="p-2.5 rounded border bg-sunken h-100" style="border-color: var(--line-2) !important; font-size: 12px;">
+                <strong class="text-body d-block mb-1">{{ icon('trending-up', size=12, cls='me-1') }}{{ _('EPSS Exploit Prediction') }}</strong>
+                <span class="text-muted" style="font-size: 11.5px; line-height: 1.45; display: block;">
+                  {{ _("FIRST.org's EPSS model predicts the real probability of weaponization in the next 30 days.") }}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Risk Level Tiers -->
+        <div class="d-flex flex-column gap-2">
+          <h6 class="fw-bold mb-0 text-body" style="font-size: 13.5px;">{{ _('Risk Level Tiers') }}</h6>
+          <div class="table-responsive rounded border" style="border-color: var(--line-2) !important;">
+            <table class="table table-sm align-middle mb-0" style="font-size: 12px;">
+              <thead class="bg-sunken u" style="font-size: 10px;">
+                <tr>
+                  <th class="ps-3 py-2">{{ _('Risk Level') }}</th>
+                  <th class="py-2">{{ _('Score Threshold') }}</th>
+                  <th class="pe-3 py-2">{{ _('Remediation Expectation') }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {# Thresholds are per-engine configurable; quoting the shipped
+                   defaults here would make this table wrong for any product
+                   whose engine was retuned. scoring_policy comes from the same
+                   engine that scored this finding. #}
+                <tr>
+                  <td class="ps-3"><span class="chip text-danger fw-bold">{{ _('Urgent') }}</span></td>
+                  <td class="m fw-semibold text-danger">&ge; {{ scoring_policy.thresholds.urgent }} {{ _('or CISA KEV') }}</td>
+                  <td class="pe-3 text-muted">{{ _('Immediate action required. Escalate and patch right away.') }}</td>
+                </tr>
+                <tr>
+                  <td class="ps-3"><span class="chip text-warning fw-bold">{{ _('Needs Action') }}</span></td>
+                  <td class="m fw-semibold text-warning">&ge; {{ scoring_policy.thresholds.needs_action }}</td>
+                  <td class="pe-3 text-muted">{{ _('High priority. Remediate within active SLA window.') }}</td>
+                </tr>
+                <tr>
+                  <td class="ps-3"><span class="chip text-secondary fw-semibold">{{ _('Medium') }}</span></td>
+                  <td class="m">&ge; {{ scoring_policy.thresholds.medium }}</td>
+                  <td class="pe-3 text-muted">{{ _('Moderate priority. Address in normal sprint planning.') }}</td>
+                </tr>
+                <tr>
+                  <td class="ps-3"><span class="chip text-muted">{{ _('Low') }}</span></td>
+                  <td class="m">&lt; {{ scoring_policy.thresholds.medium }}</td>
+                  <td class="pe-3 text-muted">{{ _('Low risk. Address during regular maintenance cycles.') }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+      <div class="modal-footer px-4 py-3 bg-sunken border-top" style="border-color: var(--line-2) !important;">
+        <button type="button" class="btn btn-sm btn-light border w-100" data-bs-dismiss="modal">{{ _('Close') }}</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ADVANCED RISK ACCEPTANCE MODAL -->
+{% if finding_caps.request_risk_acceptance %}
+<div class="modal fade" id="advancedRiskAcceptanceModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border shadow-none" style="border-color: var(--line) !important; border-radius: var(--radius-lg);">
+      <form action="/finding/{{ finding.id }}/risk-acceptance" method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="modal-header px-4 py-3 bg-sunken border-bottom" style="border-color: var(--line-2) !important;">
+          <h5 class="modal-title fw-bold text-warning d-flex align-items-center gap-2" style="font-size: 15px;">
+            {{ icon('file-text', size=16, cls='text-warning') }} {{ _('Request Risk Acceptance') }}
+          </h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ _('Close') }}"></button>
+        </div>
+        <div class="modal-body p-4">
+          <p class="small text-muted mb-3" style="font-size: 12px;">{{ _('Submits a request with automated expiration enforcement. Finding stays active until approved.') }}</p>
+
+          <div class="mb-3">
+            <label class="form-label u text-muted">{{ _('Justification / Proof') }} <span class="text-danger">*</span></label>
+            <textarea class="form-control" name="justification" rows="3" placeholder="{{ _('Why is this risk acceptable at this time?') }}" required style="resize: vertical; font-size: 12.5px;"></textarea>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label u text-muted">{{ _('Security Mitigations / Compensating Controls') }}</label>
+            <textarea class="form-control" name="security_recommendation" rows="2" placeholder="{{ _('E.g., WAF rules applied, network restrictions, etc.') }}" style="resize: vertical; font-size: 12.5px;"></textarea>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label u text-muted">{{ _('Expiration Date') }}</label>
+            <input type="date" class="form-control" name="expiration_date" id="findingRaExpirationInput" min="{{ now().strftime('%Y-%m-%d') }}" required style="font-size: 12.5px;">
+            <div class="form-check form-switch mt-2">
+              <input class="form-check-input" type="checkbox" id="findingRaPermanentCheck">
+              <label class="form-check-label small text-body" for="findingRaPermanentCheck" style="font-size: 12px;">
+                {{ _('Permanent — accept indefinitely') }}
+              </label>
+            </div>
+          </div>
+
+          <div class="form-check form-switch mb-2">
+            <input class="form-check-input" type="checkbox" name="reactivate_expired" id="reactivate_expired" value="1" checked>
+            <label class="form-check-label small text-body" for="reactivate_expired" style="font-size: 12px;">{{ _('Auto-reactivate finding on expiry') }}</label>
+          </div>
+          <div class="form-check form-switch mb-1">
+            <input class="form-check-input" type="checkbox" name="restart_sla_expired" id="restart_sla_expired" value="1">
+            <label class="form-check-label small text-body" for="restart_sla_expired" style="font-size: 12px;">{{ _('Restart SLA clock on expiry') }}</label>
+          </div>
+        </div>
+        <div class="modal-footer px-4 py-3 bg-sunken border-top d-flex gap-2" style="border-color: var(--line-2) !important;">
+          <button type="button" class="btn btn-sm btn-light border flex-grow-1" data-bs-dismiss="modal">{{ _('Cancel') }}</button>
+          <button type="submit" class="btn btn-sm btn-primary flex-grow-1 fw-semibold">{{ _('Submit Request') }}</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<!-- ADVANCED FALSE POSITIVE MODAL -->
+{% if finding_caps.mark_false_positive %}
+<div class="modal fade" id="advancedFalsePositiveModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border shadow-none" style="border-color: var(--line) !important; border-radius: var(--radius-lg);">
+      <form action="/finding/{{ finding.id }}/false-positive" method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="modal-header px-4 py-3 bg-sunken border-bottom" style="border-color: var(--line-2) !important;">
+          <h5 class="modal-title fw-bold text-body d-flex align-items-center gap-2" style="font-size: 15px;">
+            {{ icon('ghost', size=16, cls='text-muted') }} {{ _('Mark False Positive') }}
+          </h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ _('Close') }}"></button>
+        </div>
+        <div class="modal-body p-4">
+          <p class="small text-muted mb-3" style="font-size: 12px;">{{ _('Mark this finding as a false positive with proper justification and tracking.') }}</p>
+
+          {% if not finding.active %}
+          <div class="p-2 rounded border mb-3 text-warning" style="font-size: 11.5px; background: color-mix(in oklab, var(--sev-medium) 6%, var(--surface)); border-color: color-mix(in oklab, var(--sev-medium) 20%, var(--surface)) !important;">
+            {% if finding.mitigated_date %}{{ _('This finding is already closed (fixed %(date)s). Mark it a false positive only to correct the record — it will not change what is open today.', date=finding.mitigated_date|utc_to_ist|ldate('yMMMd')) }}{% else %}{{ _('This finding is already closed. Mark it a false positive only to correct the record — it will not change what is open today.') }}{% endif %}
+          </div>
+          {% endif %}
+
+          <div class="mb-3">
+            <label class="form-label u text-muted">{{ _('Bundle Name (Optional)') }}</label>
+            <input type="text" class="form-control" name="fp_name" placeholder="{{ _('e.g. FP for Finding #%(id)s', id=finding.id) }}" style="font-size: 12.5px;">
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label u text-muted">{{ _('Justification / Reasoning') }} <span class="text-danger">*</span></label>
+            <textarea class="form-control" name="justification" rows="3" placeholder="{{ _('Why is this finding a false positive? Be specific.') }}" required style="resize: vertical; font-size: 12.5px;"></textarea>
+          </div>
+
+          <div class="mb-1">
+            <label class="form-label u text-muted">{{ _('Review Date (Optional)') }}</label>
+            <input type="date" class="form-control" name="review_date" min="{{ now().strftime('%Y-%m-%d') }}" style="font-size: 12.5px;">
+            <div class="form-text text-muted" style="font-size: 11px;">{{ _('If provided, sets a reminder to re-evaluate this false positive later.') }}</div>
+          </div>
+        </div>
+        <div class="modal-footer px-4 py-3 bg-sunken border-top d-flex gap-2" style="border-color: var(--line-2) !important;">
+          <button type="button" class="btn btn-sm btn-light border flex-grow-1" data-bs-dismiss="modal">{{ _('Cancel') }}</button>
+          <button type="submit" class="btn btn-sm btn-secondary flex-grow-1 fw-semibold">{{ _('Mark False Positive') }}</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  {% if ai_reviews and ai_reviews[0].verdict == 'pending' %}
+  setTimeout(function() {
+    window.location.reload();
+  }, 10000);
+  {% endif %}
+
+  const findingRaDateInput = document.getElementById('findingRaExpirationInput');
+  const findingRaPermanentCheck = document.getElementById('findingRaPermanentCheck');
+  if (findingRaDateInput && findingRaPermanentCheck) {
+    findingRaPermanentCheck.addEventListener('change', function () {
+      if (this.checked) {
+        findingRaDateInput.value = '';
+        findingRaDateInput.required = false;
+        findingRaDateInput.disabled = true;
+      } else {
+        findingRaDateInput.required = true;
+        findingRaDateInput.disabled = false;
+      }
+    });
+  }
+
+  const editNoteModal = document.getElementById('editNoteModal');
+  if (editNoteModal) {
+    editNoteModal.addEventListener('show.bs.modal', function (event) {
+      const button = event.relatedTarget;
+      if (!button) return;
+      const noteId = button.getAttribute('data-note-id');
+      const noteEntry = button.getAttribute('data-note-entry');
+      const form = document.getElementById('editNoteForm');
+      const textarea = document.getElementById('editNoteEntry');
+      if (form && noteId) {
+        form.action = `/finding/{{ finding.id }}/note/${noteId}/edit`;
+      }
+      if (textarea && noteEntry) {
+        textarea.value = noteEntry;
+      }
+    });
+  }
+
+  // Tags Management
+  window.showAddTagInput = function() {
+    const grp = document.getElementById('add-tag-input-group');
+    if (grp) {
+      grp.classList.replace('d-none', 'd-flex');
+      const inp = document.getElementById('new-tag-input');
+      if (inp) inp.focus();
+    }
+  };
+
+  window.cancelAddTag = function() {
+    const grp = document.getElementById('add-tag-input-group');
+    if (grp) {
+      grp.classList.replace('d-flex', 'd-none');
+      const inp = document.getElementById('new-tag-input');
+      if (inp) inp.value = '';
+    }
+  };
+
+  window.addTag = function() {
+    const tagInput = document.getElementById('new-tag-input');
+    if (!tagInput) return;
+    const tag = tagInput.value.trim();
+    if (!tag) return;
+
+    const formData = new FormData();
+    formData.append('action', 'add');
+    formData.append('tag', tag);
+    const csrfMeta = document.querySelector('meta[name="csrf-token"]');
+    if (csrfMeta) {
+      formData.append('csrf_token', csrfMeta.getAttribute('content'));
+    }
+
+    fetch("{{ url_for('projects.update_finding_tags', finding_id=finding.id) }}", {
+      method: 'POST',
+      body: formData,
+      headers: {
+        'X-Requested-With': 'XMLHttpRequest'
+      }
+    })
+    .then(response => response.json())
+    .then(data => {
+      if (data.success) {
+        location.reload();
+      } else {
+        alert(data.error || {{ _('Failed to add tag')|tojson }});
+      }
+    })
+    .catch(error => {
+      console.error('Error adding tag:', error);
+      alert({{ _('An error occurred while adding the tag.')|tojson }});
+    });
+  };
+
+  window.removeTag = function(tag) {
+    if (!confirm({{ _('Are you sure you want to remove tag "%(tag)s"?', tag='{tag}')|tojson }}.replace('{tag}', tag))) return;
+
+    const formData = new FormData();
+    formData.append('action', 'remove');
+    formData.append('tag', tag);
+    const csrfMeta = document.querySelector('meta[name="csrf-token"]');
+    if (csrfMeta) {
+      formData.append('csrf_token', csrfMeta.getAttribute('content'));
+    }
+
+    fetch("{{ url_for('projects.update_finding_tags', finding_id=finding.id) }}", {
+      method: 'POST',
+      body: formData,
+      headers: {
+        'X-Requested-With': 'XMLHttpRequest'
+      }
+    })
+    .then(response => response.json())
+    .then(data => {
+      if (data.success) {
+        location.reload();
+      } else {
+        alert(data.error || {{ _('Failed to remove tag')|tojson }});
+      }
+    })
+    .catch(error => {
+      console.error('Error removing tag:', error);
+      alert({{ _('An error occurred while removing the tag.')|tojson }});
+    });
+  };
+
+  // Wired here, not inline: a tag is free text, and interpolating it into an
+  // inline onclick string let a quote in a tag break out of that string — the
+  // browser decodes &#39; back to a quote before the handler is parsed.
+  // Reading it from a data attribute keeps it data.
+  document.querySelectorAll('[data-tag-remove]').forEach((btn) => {
+    btn.addEventListener('click', () => window.removeTag(btn.dataset.tagRemove));
+  });
+  document.getElementById('add-tag-open')?.addEventListener('click', window.showAddTagInput);
+  document.getElementById('add-tag-submit')?.addEventListener('click', window.addTag);
+  document.getElementById('add-tag-cancel')?.addEventListener('click', window.cancelAddTag);
+  document.getElementById('new-tag-input')?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); window.addTag(); }
+    if (e.key === 'Escape') { window.cancelAddTag(); }
+  });
+
+  // Back returns to where the reader came from when that was this app;
+  // otherwise the href (the project page) is followed as a normal link.
+  document.getElementById('finding-back')?.addEventListener('click', (e) => {
+    if (document.referrer && new URL(document.referrer).origin === window.location.origin) {
+      e.preventDefault();
+      history.back();
+    }
+  });
+});
+</script>
+{% endblock %}

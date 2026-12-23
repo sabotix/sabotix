@@ -1,0 +1,3 @@
+# Fixture allow list.
+Two-person rule  # fixture: a concept in bold, allowed on purpose
+İki kişi kuralı  # fixture: the same in Turkish

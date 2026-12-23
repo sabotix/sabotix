@@ -1,0 +1,12 @@
+{
+  "version": "15.0.7",
+  "vulnerabilities": [],
+  "scan": {
+    "analyzer": {"id": "semgrep", "name": "Semgrep", "version": "5.0.0", "vendor": {"name": "GitLab"}},
+    "scanner": {"id": "semgrep", "name": "Semgrep", "version": "1.60.0", "vendor": {"name": "GitLab"}},
+    "type": "sast",
+    "start_time": "2026-09-29T08:00:00",
+    "end_time": "2026-09-29T08:02:10",
+    "status": "success"
+  }
+}

@@ -1,0 +1,17 @@
+<?xml version="1.0"?>
+<report tool="demo" version="3">
+  <host name="app.example.invalid" ip="10.0.0.5">
+    <issue id="101" risk="High">
+      <name>Missing security header</name>
+      <details>Clickjacking risk</details>
+      <location url="https://app.example.invalid/login" method="GET"/>
+      <cwe>CWE-1021</cwe>
+    </issue>
+    <issue id="102" risk="Informational">
+      <name>Server banner</name>
+      <details>Version disclosed</details>
+      <location url="https://app.example.invalid/" method="GET"/>
+      <cwe/>
+    </issue>
+  </host>
+</report>

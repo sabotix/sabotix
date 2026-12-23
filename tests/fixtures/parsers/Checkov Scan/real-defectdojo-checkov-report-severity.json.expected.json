@@ -1,0 +1,69 @@
+{
+  "source": "https://github.com/DefectDojo/django-DefectDojo/blob/8b12d80ae30904fed44f5a84ff71f28da14bebaf/unittests/scans/checkov/checkov-report-severity.json",
+  "license": "BSD-3-Clause (DefectDojo)",
+  "retrieved": "2026-09-29",
+  "checked": "Count and severity distribution re-derived from the raw report by a separate reader that does not use services/parsers (the tool's own severity field: riskcode, severity attribute, CVSS score, ...), and the values DefectDojo's unit test asserts for this file compared field by field. 2026-09-29, ea.",
+  "defectdojo": {
+    "test": "https://github.com/DefectDojo/django-DefectDojo/blob/8b12d80ae30904fed44f5a84ff71f28da14bebaf/unittests/tools/test_checkov_parser.py",
+    "count": 4,
+    "notes": [
+      "Same count and the same severities (Medium, Medium, Low, High in report order)."
+    ]
+  },
+  "parser_key": "Checkov Scan",
+  "format_valid": true,
+  "scan_complete": true,
+  "count": 4,
+  "severities": {
+    "High": 1,
+    "Medium": 2,
+    "Low": 1
+  },
+  "uids_sha256": "ba20b1505ff5bbfd08e788dd17176515396691a44b31f1fe5562779434ead4bf",
+  "first_findings_by_uid": [
+    {
+      "unique_id_from_tool": "CKV_GCP_28|/gcs.tf|google_storage_bucket_iam_binding.allow_public_read",
+      "title": "Ensure that Cloud Storage bucket is not anonymously or publicly accessible",
+      "severity": "High",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "/gcs.tf",
+      "line": 17
+    },
+    {
+      "unique_id_from_tool": "CKV_GCP_29|/gcs.tf|google_storage_bucket.terragoat_website",
+      "title": "Ensure that Cloud Storage buckets have uniform bucket-level access enabled",
+      "severity": "Medium",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "/gcs.tf",
+      "line": 1
+    },
+    {
+      "unique_id_from_tool": "CKV_GCP_62|/gcs.tf|google_storage_bucket.terragoat_website",
+      "title": "Bucket should log access",
+      "severity": "Medium",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "/gcs.tf",
+      "line": 1
+    },
+    {
+      "unique_id_from_tool": "CKV_GCP_78|/gcs.tf|google_storage_bucket.terragoat_website",
+      "title": "Ensure Cloud storage has versioning enabled",
+      "severity": "Low",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "/gcs.tf",
+      "line": 1
+    }
+  ]
+}

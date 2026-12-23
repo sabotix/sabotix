@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% import 'partials/components.html' as ui %}
+{% from 'partials/icons.html' import icon %}
+{% from 'onboarding/_macros.html' import stepper %}
+
+{#- ONB-01 step 4: the Project's CI token. Scope `scan`, one row for this Project and no other. The raw value is on this
+    page once, in the answer to the POST that made it (`Cache-Control: no-store`); it is not in the audit row, the log,
+    the session or a URL, and the API Tokens page never shows it again. -#}
+
+{% block title %}{{ project.name }} | {{ _('Scan token') }} | {{ site_name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column gap-3 mb-4" data-onboarding-step="token" data-project-id="{{ project.id }}">
+  <a href="{{ url_for('onboarding.result', project_id=project.id) }}" class="btn btn-sm btn-outline-secondary rounded-pill px-3 align-self-start">
+    {{ icon('arrow-left', size=13, cls='me-1') }} {{ _('Back to the checklist') }}
+  </a>
+  {{ ui.page_head(_('Scan token'), subtitle=_('The token your CI uses to start scans of %(project)s. It starts scans and does nothing else.', project=project.name)) }}
+  {{ stepper('token') }}
+  {% if error %}{{ ui.status_band(error, tone='danger', kind='onboarding-error') }}{% endif %}
+
+  {% if issued %}
+  <div class="card" data-token-issued>
+    <div class="card-body d-flex flex-column gap-2">
+      <div class="fw-semibold">{{ _('Token %(name)s created. Copy it now: it is shown only once.', name=issued.name) }}</div>
+      <div class="d-flex align-items-start gap-2">
+        <span class="cig-token-once flex-grow-1" data-token-value>{{ issued.raw }}</span>
+        <button type="button" class="chip copy-id m flex-shrink-0" data-copy="{{ issued.raw }}" aria-label="{{ _('Copy the token') }}">{{ icon('copy', size=11) }}<span>{{ _('Copy') }}</span></button>
+      </div>
+      <div class="small">{{ _('Store it in your CI as a masked CI/CD variable named %(variable)s. This page will not show it again, and neither will the API Tokens page.', variable=token_variable) }}</div>
+      <div class="small text-muted">{{ _('Scope: scan. Covers only %(project)s.', project=project.name) }}</div>
+      <div>
+        <a href="{{ next_url }}" class="btn btn-sm btn-primary px-3" data-onboarding-continue>{{ _('Continue: %(step)s', step=_('CI snippet')) }} {{ icon('arrow-right', size=12, cls='ms-1') }}</a>
+      </div>
+    </div>
+  </div>
+  {% else %}
+  <div class="small text-muted" data-token-variable-note>{{ _('Put the token in a masked CI/CD variable named %(variable)s (GitLab: Settings > CI/CD > Variables, tick "Mask variable"). It is shown once, when it is created.', variable=token_variable) }}</div>
+
+  {% if covering %}
+  <div class="card" data-token-coverage>
+    <div class="card-header fw-semibold">{{ _('Live tokens with the scan scope that already cover this Project') }}</div>
+    <ul class="list-group list-group-flush">
+      {% for token_id, token_name, token_prefix in covering %}
+      <li class="list-group-item"><span class="fw-semibold">{{ token_name }}</span> <span class="m text-muted" style="font-size: 11px;">{{ token_prefix }}…</span></li>
+      {% endfor %}
+    </ul>
+    <div class="card-body small text-muted">{{ _('A token\'s value cannot be shown again. If you do not have one of these in your CI, make a new token below; you may also skip this step.') }}</div>
+  </div>
+  {% endif %}
+
+  <form method="POST" action="{{ url_for('onboarding.token', project_id=project.id) }}" class="card" data-onboarding-token-form>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="card-body d-flex flex-column gap-3">
+      <div>
+        <label for="onb-token-name" class="form-label small fw-semibold">{{ _('Token name') }}</label>
+        <input id="onb-token-name" name="token_name" value="{{ name }}" maxlength="100" class="form-control form-control-sm"
+               style="max-width: 420px;" autocomplete="off" required>
+      </div>
+      <div class="d-flex gap-2 align-items-center">
+        <button type="submit" class="btn btn-sm btn-primary px-3">{{ _('Create the token') }}</button>
+        <a href="{{ next_url }}" class="btn btn-sm btn-light border">{{ _('Skip to the CI snippet') }}</a>
+      </div>
+    </div>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}

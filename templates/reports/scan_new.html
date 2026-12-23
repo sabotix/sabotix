@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% import 'partials/components.html' as ui %}
+{% from 'partials/icons.html' import icon %}
+
+{#- RPT-01 part 4: the scan report request form (plan 5.1). One environment of one project; the file is made in the
+    background and the requester gets an e-mail with a link to the report's page. Plain form, no filter bar: nothing is
+    applied until "Queue report" is pressed. -#}
+
+{% block title %}{{ _('New scan report') }} · {{ site_name }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4" data-scan-report-form>
+    <nav aria-label="{{ _('breadcrumb') }}" class="mb-2">
+        <ol class="breadcrumb mb-0 small">
+            <li class="breadcrumb-item"><a href="{{ url_for('projects.project_page', project_id=project.id) }}">{{ project.name }}</a></li>
+            <li class="breadcrumb-item"><a href="{{ url_for('reports.scan_reports') }}">{{ _('Scan reports') }}</a></li>
+            <li class="breadcrumb-item active" aria-current="page">{{ _('New scan report') }}</li>
+        </ol>
+    </nav>
+
+    {{ ui.page_head(
+        _('New scan report'),
+        subtitle=_('A report for one environment, as a PDF, a Word or a CSV file, to hand to a customer or an auditor. It is made in the background; you get an e-mail with a link to its page when it is ready.')
+    ) }}
+
+    {% if error %}
+    <div class="alert alert-danger border-0 shadow-sm mb-3" role="alert" data-scan-report-error>{{ error }}</div>
+    {% endif %}
+
+    {% if environment is none %}
+    <div class="card border-0 shadow-sm mb-3">
+        <div class="card-body">
+            {% if environment_options.environments %}
+            <form method="GET" action="{{ url_for('reports.scan_report_new', project_id=project.id) }}" class="d-flex flex-wrap align-items-end gap-2">
+                <div style="min-width: 260px;">
+                    {{ ui.scope_select(environment_options, mode='environment', kind='action', name='environment_id', id='scanReportEnvironment',
+                                       label=_('Environment'), placeholder=_('Select environment…'), project_id=project.id) }}
+                </div>
+                <button type="submit" class="btn btn-primary btn-sm d-inline-flex align-items-center gap-1">
+                    {{ icon('arrow-right', size=14) }} {{ _('Continue') }}
+                </button>
+            </form>
+            {% else %}
+            {{ ui.empty_state(icon='layers', title=_('No environments'), message=_('This project has no environment to report on yet.')) }}
+            {% endif %}
+        </div>
+    </div>
+    {% else %}
+    <form method="POST" action="{{ url_for('reports.scan_report_create', project_id=project.id) }}" class="card border-0 shadow-sm mb-3">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="environment_id" value="{{ environment.id }}">
+        <div class="card-header bg-white py-3 border-0 d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div>
+                <div class="u text-muted">{{ _('Environment') }}</div>
+                <div class="fw-semibold">{{ project.name }} › {{ environment.name or _('Untitled Environment') }}</div>
+            </div>
+            {% if environment_options.total > 1 %}
+            <a href="{{ url_for('reports.scan_report_new', project_id=project.id) }}" class="small">{{ _('Choose another environment') }}</a>
+            {% endif %}
+        </div>
+        <div class="card-body">
+            <div class="row g-3">
+                {% set format_csv_help = _('one line per finding with its state, location, component, standards categories and the decisions behind it, up to %(n)d findings.', n=max_rows_csv) %}
+                {% include 'partials/scan_report_format.html' %}
+                {% include 'partials/scan_report_options.html' %}
+            </div>
+        </div>
+        <div class="card-footer bg-white border-0 d-flex flex-wrap justify-content-between align-items-center gap-2 pb-3">
+            <span class="text-muted small">{{ _('A PDF lists up to %(n)d findings, with large tables in Appendix D; Word lists up to %(word)d and CSV up to %(csv)d. Larger scopes are refused at once.', n=max_rows, word=max_rows_word, csv=max_rows_csv) }}</span>
+            <button type="submit" class="btn btn-primary btn-sm d-inline-flex align-items-center gap-1">
+                {{ icon('file-text', size=14) }} {{ _('Queue report') }}
+            </button>
+        </div>
+    </form>
+    {% endif %}
+
+    {% include 'partials/scan_report_what_you_get.html' %}
+</div>
+{% endblock %}

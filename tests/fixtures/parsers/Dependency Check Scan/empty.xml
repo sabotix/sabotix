@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<analysis xmlns="https://jeremylong.github.io/DependencyCheck/dependency-check.4.1.xsd">
+  <scanInfo><engineVersion>12.1.0</engineVersion></scanInfo>
+  <projectInfo><name>demo-app</name></projectInfo>
+  <dependencies>
+    <dependency isVirtual="false">
+      <fileName>safe-lib-1.0.0.jar</fileName>
+      <filePath>/src/lib/safe-lib-1.0.0.jar</filePath>
+    </dependency>
+  </dependencies>
+</analysis>

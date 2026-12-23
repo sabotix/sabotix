@@ -1,0 +1,18 @@
+{% extends 'errors/_card.html' %}
+{% block title %}{{ pgettext('error page label', 'Access denied') }}{% endblock %}
+{% block eyebrow %}{{ pgettext('error page label', 'Access denied') }}{% endblock %}
+{% block heading %}{{ _('Least privilege, working as intended.') }}{% endblock %}
+{% block lead %}{{ _("You're signed in, but this page needs a role or project access you don't have.") }}{% endblock %}
+{#- KC-03: the read-only guard's fixed sentence (services/read_only_guard.py); no other 403 passes a note. -#}
+{% block note %}{% if note %}<p class="error-note">{{ icon('info', size=14) }}<span>{{ note }}</span></p>{% endif %}{% endblock %}
+{% block actions %}
+<a class="error-btn error-btn-primary" href="{{ url_for('dashboard.index') }}">{{ icon('house', size=16) }}<span>{{ _('Back to overview') }}</span></a>
+<button type="button" class="error-btn error-btn-outline" data-error-back hidden>{{ icon('arrow-left', size=16) }}<span>{{ _('Go back') }}</span></button>
+{% endblock %}
+{% block sev %}{{ _('Medium') }}{% endblock %}
+{% block card_title %}{{ _('Access denied') }}{% endblock %}
+{% block rows %}
+<div class="error-row"><dt>{{ _('Status') }}</dt><dd>{{ _('Working as intended') }}</dd></div>
+<div class="error-row"><dt>{{ _('Remediation') }}</dt><dd>{{ _('Ask a project owner or an admin for access.') }}</dd></div>
+{% endblock %}
+{% block foot %}{{ _('Not a bug. A control.') }}{% endblock %}

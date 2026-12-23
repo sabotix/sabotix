@@ -1,0 +1,27 @@
+{# WN-06 hint card: the POST /hints/next fragment. initHints inserts it and wires the buttons (no inline JS).
+   It does not take focus; Esc closes it while focus is inside. #}
+{% from 'partials/icons.html' import icon %}
+<aside class="hint-card" data-hint="{{ hint.key }}" aria-labelledby="hintTitle">
+    <div class="d-flex align-items-start gap-2">
+        <span class="hint-card-icon flex-shrink-0 mt-1">{{ icon(hint.icon, size=16) }}</span>
+        <div class="hint-card-text flex-grow-1">
+            <div class="hint-card-kind text-muted small fw-semibold">{{ _('Hint') }} · {{ kind_label }}</div>
+            <div class="fw-semibold" id="hintTitle">{{ hint.title }}</div>
+            <div class="small text-muted">{{ hint.body }}</div>
+            {% if hint.link_endpoint %}
+            <a class="small" href="{{ url_for(hint.link_endpoint) }}">{{ _('Go to page') }}</a>
+            {% endif %}
+            {% if hint.doc and doc_page_url(hint.doc) %}
+            <a class="small ms-2" href="{{ doc_page_url(hint.doc) }}">{{ _('Learn more') }}</a>
+            {% endif %}
+            <div class="d-flex flex-wrap align-items-center column-gap-2 row-gap-1 mt-2 small">
+                <button type="button" class="btn btn-link btn-sm p-0" data-hint-dismiss
+                        data-url="{{ url_for('hints.dismiss', key=hint.key) }}">{{ _("Don't show this again") }}</button>
+                <button type="button" class="btn btn-link btn-sm p-0" data-hint-off
+                        data-url="{{ url_for('hints.turn_off') }}">{{ _('Turn off hints') }}</button>
+                <a href="{{ url_for('profile.index') }}#hints">{{ _('Settings') }}</a>
+            </div>
+        </div>
+        <button type="button" class="btn-close flex-shrink-0" data-hint-close aria-label="{{ _('Close') }}"></button>
+    </div>
+</aside>

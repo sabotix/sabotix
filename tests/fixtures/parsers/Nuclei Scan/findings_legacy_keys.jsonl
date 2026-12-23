@@ -1,0 +1,2 @@
+{"templateID": "tech-detect", "info": {"name": "Wappalyzer Technology Detection", "severity": "info"}, "type": "http", "host": "https://legacy.example.com", "matched": "https://legacy.example.com/", "matcher_name": "apache", "timestamp": "2022-01-01T00:00:00.000000000Z"}
+{"templateID": "git-config", "info": {"name": "Git Config File", "severity": "medium"}, "type": "http", "host": "https://legacy.example.com", "matched": "https://legacy.example.com/.git/config", "timestamp": "2022-01-01T00:00:01.000000000Z"}

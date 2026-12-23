@@ -1,0 +1,46 @@
+{{- if .Values.scheduler.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "dashboard.fullname" . }}-scheduler
+  labels:
+    {{- include "dashboard.labels" (dict "root" $ "component" "scheduler") | nindent 4 }}
+spec:
+  # One process. During an update two run for a moment; the lock in Valkey lets one of them lead.
+  replicas: 1
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  selector:
+    matchLabels:
+      {{- include "dashboard.selectorLabels" (dict "root" $ "component" "scheduler") | nindent 6 }}
+  template:
+    metadata:
+      {{- include "dashboard.podMeta" (dict "root" $ "component" "scheduler") | nindent 6 }}
+    spec:
+      {{- include "dashboard.podSpec" . | nindent 6 }}
+      containers:
+        - name: scheduler
+          args: [scheduler]
+          {{- include "dashboard.containerCommon" . | nindent 10 }}
+          resources:
+            {{- toYaml .Values.scheduler.resources | nindent 12 }}
+          # 503 while it stops or when a leader's own watchdog is stale.
+          startupProbe:
+            httpGet: {path: /health, port: http}
+            periodSeconds: 5
+            timeoutSeconds: 5
+            failureThreshold: 120
+          readinessProbe:
+            httpGet: {path: /health, port: http}
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+          livenessProbe:
+            httpGet: {path: /health, port: http}
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 6
+{{- end }}

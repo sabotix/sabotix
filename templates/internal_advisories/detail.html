@@ -1,0 +1,241 @@
+{% extends "base.html" %}
+{% from 'partials/icons.html' import icon %}
+{% import 'partials/components.html' as ui %}
+{#- INV-03 part 2 (K6 a): one internal advisory (internal_advisory_view_service.detail). The title, description and
+    rows are stored as typed and escaped here; reference addresses go through |safe_href. The forms post with the CSRF
+    token; the confirm text is read by static/js/secops.js (data-confirm-message), no inline script. -#}
+{% block title %}{{ page.advisory.advisory_id }} · {{ page.advisory.title }} | {{ site_name }}{% endblock %}
+
+{% macro card_head(title, icon_name, aside=None) %}
+<div class="card-header bg-transparent d-flex align-items-center justify-content-between gap-2 flex-wrap px-3 py-2 border-bottom" style="min-height: 44px; border-color: var(--line-2) !important;">
+  <h2 class="mb-0 text-body d-flex align-items-center gap-2" style="font-size: 13.5px; font-weight: 600; letter-spacing: -0.01em;">
+    <span style="color: var(--accent); display: inline-flex;">{{ icon(icon_name, size=15) }}</span>{{ title }}
+  </h2>
+  {% if aside %}<span class="text-muted" style="font-size: 11.5px;">{{ aside }}</span>{% endif %}
+</div>
+{% endmacro %}
+
+{% block content %}
+{% set a = page.advisory %}
+{% set close_labels = {
+  'package_gone': _('Version changed or package gone'),
+  'scanner_verified': _('Taken over by the scanner'),
+  'record_changed': _('Advisory withdrawn or narrowed'),
+  'not_confirmed': _('Not confirmed by the scanner'),
+  'person_false_positive': _('A person\'s decision: false positive'),
+  'person_risk_accepted': _('A person\'s decision: risk accepted'),
+  'person_out_of_scope': _('A person\'s decision: out of scope'),
+  'person_mitigated': _('A person\'s decision: mitigated'),
+  'person_duplicate': _('A person\'s decision: duplicate'),
+  'withdrawn': _('Taken back by an administrator'),
+  'other': _('Other'),
+} %}
+{% set status_labels = {'draft': pgettext('internal advisory status', 'Draft'), 'published': pgettext('internal advisory status', 'Published'), 'withdrawn': pgettext('internal advisory status', 'Withdrawn')} %}
+<div class="container-fluid px-3 px-lg-4 py-3 d-flex flex-column gap-3" data-internal-advisory="{{ a.id }}" data-advisory-status="{{ a.status }}">
+
+  <nav aria-label="{{ _('breadcrumb') }}">
+    <ol class="breadcrumb mb-0" style="font-size: 12px;">
+      <li class="breadcrumb-item"><a href="{{ url_for('dashboard.index') }}" class="text-decoration-none text-muted">{{ _('Home') }}</a></li>
+      <li class="breadcrumb-item"><a href="{{ url_for('internal_advisories.index') }}" class="text-decoration-none text-muted">{{ _('Internal advisories') }}</a></li>
+      <li class="breadcrumb-item active text-body fw-medium m" aria-current="page">{{ a.advisory_id }}</li>
+    </ol>
+  </nav>
+
+  <section class="d-flex flex-column flex-lg-row align-items-start justify-content-between gap-3">
+    <div class="d-flex flex-column gap-1.5" style="min-width: 0;">
+      <span class="u text-muted" style="font-size: 10.5px;">{{ _('Internal advisory') }}</span>
+      <h1 class="mb-0" style="font-size: 24px; font-weight: 700; letter-spacing: -0.02em; color: var(--ink); overflow-wrap: anywhere;">
+        <span class="m">{{ a.advisory_id }}</span> <span aria-hidden="true">·</span> <span data-advisory-title>{{ a.title }}</span>
+      </h1>
+      <div class="d-flex align-items-center gap-1.5 flex-wrap mt-1">
+        {{ ui.chip(status_labels.get(a.status, a.status), tone='accent' if a.status == 'published' else 'default') }}
+        {% if a.severity %}{{ ui.severity_chip(a.severity) }}{% endif %}
+        {% if a.cvss_score is not none %}<span class="chip m">{{ _('CVSS %(score)s', score=a.cvss_score) }}</span>{% endif %}
+        {% if a.cve %}{{ ui.cve_link(a.cve) }}{% endif %}
+      </div>
+    </div>
+    {% if page.can_write %}
+    <div class="d-flex align-items-center gap-2 flex-wrap" data-advisory-actions>
+      {% if a.status != 'withdrawn' %}
+      <a href="{{ url_for('internal_advisories.edit', internal_id=a.id) }}" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1.5">{{ icon('file-pen', size=14) }}{{ _('Edit') }}</a>
+      <a href="{{ url_for('internal_advisories.preview', internal_id=a.id) }}" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1.5" data-preview-link>{{ icon('eye', size=14) }}{{ _('Preview matches') }}</a>
+      {% endif %}
+      {% if a.status == 'draft' %}
+      <form method="post" action="{{ url_for('internal_advisories.publish', internal_id=a.id) }}" class="d-inline" data-confirm-message="{{ _('Publish this advisory? Inventory Watch starts matching it against the component lists; with Inventory Watch switched on, its findings open at once.') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() if csrf_token else '' }}">
+        <button type="submit" class="btn btn-sm btn-primary d-inline-flex align-items-center gap-1.5" data-publish>{{ icon('send', size=14) }}{{ _('Publish') }}</button>
+      </form>
+      {% endif %}
+    </div>
+    {% endif %}
+  </section>
+
+  {% if a.status == 'draft' and page.can_write %}
+  {{ ui.status_band(_('This is a draft: it affects nothing until it is published. Preview the matches first.'), tone='info', kind='internal-advisory-draft') }}
+  {% elif a.status == 'withdrawn' %}
+  {{ ui.status_band(_('This advisory was withdrawn. Its Inventory Watch findings were closed as out of scope.'), tone='warning', kind='internal-advisory-withdrawn') }}
+  {% endif %}
+
+  <div class="row g-3">
+    <div class="col-lg-8 d-flex flex-column gap-3">
+      <section class="card border rounded-3 overflow-hidden shadow-none bg-surface" style="border-color: var(--line-2) !important;">
+        {{ card_head(_('Description'), 'file-text') }}
+        <div class="card-body p-3" style="font-size: 13px;">
+          {% if a.description %}<p class="mb-0" style="white-space: pre-wrap; overflow-wrap: anywhere;" data-advisory-description>{{ a.description }}</p>
+          {% else %}<p class="mb-0 text-muted">{{ _('No description.') }}</p>{% endif %}
+        </div>
+      </section>
+
+      <section class="card border rounded-3 overflow-hidden shadow-none bg-surface" style="border-color: var(--line-2) !important;">
+        {{ card_head(_('Affected packages'), 'boxes', ngettext('%(num)d row', '%(num)d rows', page.affected|length)) }}
+        {% if page.affected %}
+        <div class="table-responsive">
+          <table class="table align-middle mb-0" style="font-size: 12.5px;" data-affected-table>
+            <thead><tr><th scope="col">{{ _('Ecosystem') }}</th><th scope="col">{{ _('Package') }}</th><th scope="col">{{ _('Version range') }}</th><th scope="col">{{ _('Fixed in') }}</th></tr></thead>
+            <tbody>
+              {% for r in page.affected %}
+              <tr>
+                <td class="m">{{ r.ecosystem }}</td>
+                <td class="m" style="overflow-wrap: anywhere;">{{ r.name_as_typed or r.package_name }}</td>
+                <td class="m">{% if r.vulnerable_version_range %}{{ r.vulnerable_version_range }}{% elif not r.first_patched_version %}{{ _('All versions') }}{% else %}<span class="text-muted">&mdash;</span>{% endif %}</td>
+                <td class="m">{{ r.first_patched_version or '' }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <div class="card-body p-3 text-muted" style="font-size: 12.5px;">{{ _('No affected package yet. Add one before publishing.') }}</div>
+        {% endif %}
+      </section>
+
+      {% if a.status != 'draft' %}
+      {% if page.can_write and a.status == 'published' %}
+      <div hidden data-pending-matches data-pending-url="{{ url_for('internal_advisories.pending', internal_id=a.id) }}">
+        {{ ui.status_band(_('Checking for matches Inventory Watch has not opened.'), tone='warning', href=url_for('internal_advisories.preview', internal_id=a.id), link_label=_('Open the preview'), kind='internal-advisory-pending') }}
+      </div>
+      {% endif %}
+      <div data-findings-summary>
+        {{ ui.kpi_strip([
+          {'label': _('Opened'), 'value': page.findings},
+          {'label': _('Open'), 'value': page.open},
+          {'label': _('Closed'), 'value': page.closed},
+        ]) }}
+      </div>
+      {% endif %}
+
+      <section class="card border rounded-3 overflow-hidden shadow-none bg-surface" style="border-color: var(--line-2) !important;" data-advisory-findings>
+        {{ card_head(_('Findings'), 'shield-alert', ngettext('%(num)d open', '%(num)d open', page.open)) }}
+        {% if page.projects %}
+        {% if page.closed_reasons %}
+        <div class="px-3 py-2 border-bottom d-flex align-items-center gap-2 flex-wrap" style="font-size: 12px; border-color: var(--line-2) !important;" data-closed-reasons>
+          <span class="u text-muted" style="font-size: 10.5px;">{{ _('Closed because') }}</span>
+          {% for code, count in page.closed_reasons %}
+          <span data-closed-reason="{{ code }}">{{ ui.chip(close_labels.get(code, close_labels['other']) ~ ' · ' ~ count) }}</span>
+          {% endfor %}
+        </div>
+        {% endif %}
+        <div class="table-responsive">
+          <table class="table align-middle mb-0" style="font-size: 12.5px;">
+            <thead><tr><th scope="col">{{ _('Project') }}</th><th scope="col">{{ _('Environment') }}</th><th scope="col" class="text-end">{{ _('Open findings') }}</th><th scope="col" class="text-end">{{ _('Closed') }}</th><th scope="col" class="text-end">{{ _('All findings') }}</th><th scope="col">{{ _('Last change') }}</th></tr></thead>
+            <tbody>
+              {% for p in page.projects %}{% for e in p.environments %}
+              <tr data-affected-environment="{{ e.environment_id }}">
+                <td>{% if loop.first %}<a href="{{ url_for('projects.project_page', project_id=p.project_id) }}" class="text-decoration-none">{{ p.project }}</a>{% endif %}</td>
+                <td>{{ e.environment }}</td>
+                <td class="text-end m">{{ e.open }}</td>
+                <td class="text-end m" data-env-closed>{{ e.closed }}</td>
+                <td class="text-end m">{{ e.findings }}</td>
+                <td class="text-nowrap" data-env-last-change>{% if e.last_change %}{{ e.last_change|utc_to_ist|ldate('yMMMd') }}{% else %}<span class="text-muted">&mdash;</span>{% endif %}</td>
+              </tr>
+              {% endfor %}{% endfor %}
+            </tbody>
+          </table>
+        </div>
+        <div class="card-footer bg-transparent px-3 py-2" style="font-size: 12px; border-color: var(--line-2) !important;">
+          <a href="{{ url_for('dashboard.all_findings', cve=a.cve or a.advisory_id) }}" class="text-decoration-none">{{ _('Open these findings in the findings list') }}{{ icon('arrow-right', size=12, cls='ms-1') }}</a>
+        </div>
+        {% else %}
+        <div class="card-body p-3 text-muted" style="font-size: 12.5px;">{{ _('Inventory Watch has opened no finding for this advisory.') }}</div>
+        {% endif %}
+      </section>
+    </div>
+
+    <div class="col-lg-4 d-flex flex-column gap-3">
+      <section class="card border rounded-3 overflow-hidden shadow-none bg-surface" style="border-color: var(--line-2) !important;">
+        {{ card_head(_('Record'), 'scroll') }}
+        <div class="card-body p-3" style="font-size: 12.5px;">
+          <dl class="row mb-0 g-2">
+            {% if page.reads_all %}
+            <dt class="col-5 fw-normal text-muted">{{ _('Created') }}</dt>
+            <dd class="col-7 mb-0">{{ a.created_at|utc_to_ist|ldate('yMMMd') if a.created_at else '' }}{% if page.created_by %} · {{ page.created_by }}{% endif %}</dd>
+            {% endif %}
+            {% if a.published_at %}
+            <dt class="col-5 fw-normal text-muted">{{ _('Published') }}</dt>
+            <dd class="col-7 mb-0" data-published>{{ a.published_at|utc_to_ist|ldate('yMMMd') }}{% if page.published_by %} · {{ page.published_by }}{% endif %}</dd>
+            {% endif %}
+            {% if a.withdrawn_at and page.reads_all %}
+            <dt class="col-5 fw-normal text-muted">{{ _('Withdrawn') }}</dt>
+            <dd class="col-7 mb-0">{{ a.withdrawn_at|utc_to_ist|ldate('yMMMd') }}{% if page.withdrawn_by %} · {{ page.withdrawn_by }}{% endif %}</dd>
+            <dt class="col-5 fw-normal text-muted">{{ _('Reason') }}</dt>
+            <dd class="col-7 mb-0" style="white-space: pre-wrap; overflow-wrap: anywhere;" data-withdraw-reason>{{ a.withdraw_reason or '' }}</dd>
+            {% endif %}
+            {% if a.cvss_vector %}
+            <dt class="col-5 fw-normal text-muted">{{ _('CVSS vector') }}</dt>
+            <dd class="col-7 mb-0 m" style="overflow-wrap: anywhere;">{{ a.cvss_vector }}</dd>
+            {% endif %}
+          </dl>
+        </div>
+      </section>
+
+      <section class="card border rounded-3 overflow-hidden shadow-none bg-surface" style="border-color: var(--line-2) !important;">
+        {{ card_head(_('References'), 'link') }}
+        <div class="card-body p-3" style="font-size: 12.5px;">
+          {% if page.references %}
+          <ul class="list-unstyled mb-0 d-flex flex-column gap-1" data-advisory-references>
+            {% for url in page.references %}
+            <li style="overflow-wrap: anywhere;"><a href="{{ url|safe_href }}" target="_blank" rel="noopener noreferrer" class="text-decoration-none">{{ url }}</a></li>
+            {% endfor %}
+          </ul>
+          {% else %}<p class="mb-0 text-muted">{{ _('No references.') }}</p>{% endif %}
+        </div>
+      </section>
+
+      {% if page.can_write and a.status == 'published' and not a.cve %}
+      <section class="card border rounded-3 overflow-hidden shadow-none bg-surface" style="border-color: var(--line-2) !important;" data-link-cve-card>
+        {{ card_head(_('Link a CVE'), 'link') }}
+        <div class="card-body p-3" style="font-size: 12.5px;">
+          <form method="post" action="{{ url_for('internal_advisories.link_cve', internal_id=a.id) }}" class="d-flex flex-column gap-2" data-confirm-message="{{ _('Link this CVE? The Inventory Watch findings of this advisory take it; where a finding of the CVE is already there, they close as its duplicates. A linked CVE cannot be changed.') }}" data-link-cve-form>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() if csrf_token else '' }}">
+            <label for="link-cve" class="form-label mb-0 text-muted">{{ _('The CVE this vulnerability was given') }}</label>
+            <input id="link-cve" name="cve" type="text" class="form-control form-control-sm m" maxlength="50" placeholder="{{ _('CVE-YYYY-NNNN') }}" required>
+            <div><button type="submit" class="btn btn-sm btn-outline-secondary">{{ _('Link CVE') }}</button></div>
+          </form>
+        </div>
+      </section>
+      {% endif %}
+
+      {% if page.can_write and a.status == 'published' %}
+      <section class="card border rounded-3 overflow-hidden shadow-none bg-surface" style="border-color: var(--line-2) !important;">
+        {{ card_head(_('Withdraw'), 'rotate-ccw') }}
+        <div class="card-body p-3" style="font-size: 12.5px;">
+          <form method="post" action="{{ url_for('internal_advisories.withdraw', internal_id=a.id) }}" class="d-flex flex-column gap-2" data-confirm-message="{{ _('Withdraw this advisory? Its Inventory Watch findings close as out of scope; a finding a person reopened stays open.') }}" data-withdraw-form>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() if csrf_token else '' }}">
+            <label for="withdraw-reason" class="form-label mb-0 text-muted">{{ _('Reason (required)') }}</label>
+            <textarea id="withdraw-reason" name="reason" class="form-control form-control-sm" rows="3" maxlength="2000" required></textarea>
+            <div><button type="submit" class="btn btn-sm btn-outline-danger">{{ _('Withdraw advisory') }}</button></div>
+          </form>
+        </div>
+      </section>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if page.can_write and page.advisory.status == 'published' %}
+{#- INV-10: the pending-matches band is filled by this static file after the page is drawn (the matcher is not run by the page). -#}
+<script src="{{ asset_url('js/internal_advisory_pending.js') }}"></script>
+{% endif %}
+{% endblock %}

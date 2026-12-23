@@ -1,0 +1,92 @@
+{% import 'partials/components.html' as ui %}
+{#- CIH-01: the Project x scanner table, shared by `/operations/uploads` (show_project) and `/project/<id>/uploads`
+    (one project, no project column). Expects `rows` (services/ci_upload_health_service.rows), `show_project`,
+    `windows`, `warning_window`, `import_window`. Every value that a CI job sent (scan_type, names, refusal text) is
+    autoescaped. A warning row holds a kind only, shown with its label. -#}
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead>
+                <tr>
+                    {% if show_project %}<th scope="col">{{ _('Project') }}</th>{% endif %}
+                    <th scope="col">{{ _('Scanner') }}</th>
+                    <th scope="col">{{ _('Status') }}</th>
+                    <th scope="col">{{ _('Last accepted upload') }}</th>
+                    <th scope="col">{{ _('Last attempt') }}</th>
+                    <th scope="col" class="text-end">{{ _('Uploads, %(days)s days', days=import_window) }}</th>
+                    <th scope="col" class="text-end">{{ _('Refused, %(a)s / %(b)s days', a=windows[0], b=windows[1]) }}</th>
+                    <th scope="col">{{ _('Last refusal') }}</th>
+                    <th scope="col">{{ _('Warnings, %(days)s days', days=warning_window) }}</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for row in rows %}
+                <tr data-cih-row data-project-id="{{ row.project_id or '' }}" data-scan-tool-id="{{ row.scan_tool_id or '' }}" data-status="{{ row.status }}">
+                    {% if show_project %}
+                    <td class="fw-semibold">
+                        {% if row.project_id %}
+                        <a href="{{ url_for('projects.project_page', project_id=row.project_id) }}" class="text-decoration-none">{{ row.project_name }}</a>
+                        {% else %}
+                        <span class="text-muted" data-cih-unresolved>{{ _('Project not resolved') }}</span>
+                        {% if row.sent %}<div class="small text-muted fw-normal">{{ row.sent }}</div>{% endif %}
+                        {% endif %}
+                    </td>
+                    {% endif %}
+                    <td class="small">
+                        {% if row.unknown_scanner %}
+                        <span data-cih-unknown-scanner>{{ _('Unknown scanner') }}</span>
+                        {% if row.scanner %}<div class="m text-muted" lang="en">{{ row.scanner }}</div>{% endif %}
+                        {% else %}{{ row.scanner }}{% endif %}
+                    </td>
+                    <td>
+                        {% if row.status == 'failed' %}{{ ui.chip(_('Last attempt failed'), dot='var(--danger)') }}
+                        {% elif row.status == 'stale' %}{{ ui.chip(_('Stale'), dot='var(--warning)') }}
+                        {% elif row.status == 'none' %}{{ ui.chip(_('No accepted upload'), dot='var(--ink-3)') }}
+                        {% else %}{{ ui.chip(_('Current'), dot='var(--success)') }}{% endif %}
+                        {% if not row.unknown_scanner %}
+                        <div class="small text-muted mt-1">{{ _('Stale after %(days)s days', days=row.stale_days) }}</div>
+                        {% endif %}
+                        {% if row.late_streams %}
+                        <div class="small mt-1" data-cih-late style="color: var(--warning);">{{ ngettext('%(num)s stream is late', '%(num)s streams are late', row.late_streams) }}</div>
+                        {% endif %}
+                    </td>
+                    <td class="small text-muted">{% if row.last_ok_at %}{{ row.last_ok_at|ldate('yMMMd') }}{% else %}-{% endif %}</td>
+                    <td class="small">
+                        {% if row.last_attempt_at %}
+                        <span class="text-muted">{{ row.last_attempt_at|ldate('yMMMd') }}</span>
+                        {% set attempt = row.last_attempt_status %}
+                        <div>
+                            {% if attempt == 'ok' %}{{ _('Accepted') }}
+                            {% elif attempt == 'unknown' %}{{ _('Accepted') }} ({{ ('inventory_only' if row.last_attempt_inventory_only else 'unknown')|enum_label('import_status') }})
+                            {% elif attempt == 'legacy' %}{{ _('Accepted, before completeness checks') }}
+                            {% elif attempt == 'format_invalid' %}<span style="color: var(--danger);">{{ _('Not the format of this scanner') }}</span>
+                            {% elif attempt == 'incomplete' %}<span style="color: var(--danger);">{{ _('Scan did not finish') }}</span>
+                            {% else %}<span style="color: var(--danger);">{{ _('Could not be verified') }}</span>{% endif %}
+                        </div>
+                        {% else %}-{% endif %}
+                    </td>
+                    <td class="small text-end">{{ row.imports_30d }}</td>
+                    <td class="small text-end">{{ row.rejections_7d }} / {{ row.rejections_30d }}</td>
+                    <td class="small">
+                        {% set last = row.last_rejection %}
+                        {% if last %}
+                        <span class="m" lang="en">{{ last.status }} {{ last.code }}</span>
+                        <span class="text-muted">{{ last.at|ldate('yMMMd') }}</span>
+                        {% if last.environment %}<div class="text-muted">{{ last.environment }}</div>{% endif %}
+                        {% if last.detail %}<div class="text-muted" style="max-width: 28rem;">{{ last.detail }}</div>{% endif %}
+                        {% if reads_everything %}
+                        <a href="{{ url_for('dashboard.metrics_operations') }}#rejectionsHeading" class="text-decoration-none">{{ _('All refused uploads') }}</a>
+                        {% endif %}
+                        {% else %}-{% endif %}
+                    </td>
+                    <td class="small" data-cih-warnings="{{ row.warnings_7d }}">
+                        {% if row.warnings_7d %}
+                        {% for kind, n in row.warning_kinds %}
+                        <div>{{ warning_label('warning:' ~ kind) }} <span class="text-muted">({{ n }})</span></div>
+                        {% endfor %}
+                        {% else %}-{% endif %}
+                    </td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>

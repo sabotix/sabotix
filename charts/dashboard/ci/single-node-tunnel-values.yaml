@@ -1,0 +1,24 @@
+# One node with 2 CPUs and 8 GiB, published through the tunnel of the dashboard-deps chart.
+image: {repository: registry.example.com/dashboard}
+config:
+  dashboardUrl: https://dashboard.example.com
+  keycloak: {url: https://auth.example.com}
+  gunicorn: {workers: 2, threads: 4}
+  dbPool: {size: 4, maxOverflow: 6}
+web:
+  replicas: 1
+  resources:
+    requests: {cpu: 250m, memory: 640Mi}
+    limits: {cpu: 1000m, memory: 1280Mi}
+scheduler:
+  resources:
+    requests: {cpu: 100m, memory: 384Mi}
+    limits: {cpu: 1000m, memory: 1024Mi}
+hostAliases:
+  - {ip: 10.43.0.60, hostnames: [auth.example.com]}
+extraCA: {existingConfigMap: gateway-ca}
+networkPolicy:
+  enabled: true
+  ingressFrom:
+    - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: dashboard-deps}}
+      podSelector: {matchLabels: {app.kubernetes.io/component: tunnel-gateway}}

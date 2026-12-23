@@ -1,0 +1,289 @@
+{% extends "base.html" %}
+{% import 'partials/components.html' as ui %}
+{% from 'partials/icons.html' import icon %}
+
+{#- ADV-14. One row per (scan, package the advisory names, version, CVE): the scanner reported the CVE on other
+    packages of that scan, and the advisory's own package is there with no finding of it. Then the derived findings
+    that exist, with the admin's Withdraw (phase 5). Rows are limited to the projects the viewer may see
+    (routes/relocated_risk.py). -#}
+
+{% from 'advisory/_withdraw.html' import withdraw_form %}
+
+{% block title %}{{ _('Relocated risk') }} | {{ site_name }}{% endblock %}
+
+{% block content %}
+{{ ui.page_head(_('Relocated risk'),
+                subtitle=_('CVEs a scanner reported on the wrong package: the package the advisory names is in the same scan, and no finding carries the CVE on it. The findings on the wrong package are the only record of that risk.')) }}
+
+{% if is_privileged %}
+{% if derived_on %}
+{{ ui.status_band(_('Derived findings are on: the nightly run and every import open a finding on the package the advisory names for the rows marked "Would be opened", and close it when the package is upgraded or the scanner reports the CVE there itself.'),
+                  tone='info', href=url_for('config_retro.index') ~ '#retro-advisory_derived',
+                  link_label=_('Retroactive actions'), kind='derived-preview') }}
+{% else %}
+{{ ui.status_band(_('Derived findings are off (Settings → Advisory): no new one is opened. The last column says which rows one would track on the package the advisory names; Retroactive actions previews them.'),
+                  tone='info', href=url_for('config_retro.index') ~ '#retro-advisory_derived',
+                  link_label=_('Preview on Retroactive actions'), kind='derived-preview') }}
+{% endif %}
+{% endif %}
+
+<div class="kpi-strip-responsive mb-3">
+{{ ui.kpi_strip([
+    {'label': _('Package versions'), 'value': totals.rows, 'tone': 'default'},
+    {'label': _('Findings on the wrong package'), 'value': totals.wrong_findings, 'tone': 'default'},
+    {'label': _('Derived finding would be opened'), 'value': totals.would_create, 'tone': 'default'},
+    {'label': _('Derived finding exists'), 'value': totals.exists, 'tone': 'default'},
+    {'label': _('Not derived'), 'value': totals.refused, 'tone': 'default'}
+]) }}
+</div>
+
+{% if projects %}
+{% call ui.filter_bar(id='relocatedRiskFilter', method='GET', action=url_for('relocated_risk.index')) %}
+    {#- SELECTOR-STD-01 P9: the Projects with a row in the viewer's scope. Field `product_id`. Flat: the rows carry no Product. -#}
+    {{ ui.scope_select(project_options, mode='project', kind='filter', name='product_id', id='relocatedRiskProject',
+                       value=current_project_id, label=_('Project'), hide_label=True) }}
+    <label class="visually-hidden" for="relocatedFindingId">{{ _('Finding number') }}</label>
+    <input type="number" min="1" name="finding_id" id="relocatedFindingId" class="form-control form-control-sm"
+           value="{{ current_finding_id if current_finding_id is not none else '' }}" placeholder="{{ _('Finding number') }}">
+    <button type="submit" class="btn btn-sm btn-primary">{{ icon('funnel', size=13) }} {{ _('Apply') }}</button>
+    {% if current_project_id or current_finding_id is not none %}
+    <a href="{{ url_for('relocated_risk.index') }}" class="btn btn-sm btn-light border">{{ _('Clear') }}</a>
+    {% endif %}
+{% endcall %}
+{% endif %}
+
+{% if rows %}
+<div class="card" id="relocatedRisk">
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead>
+                <tr>
+                    <th scope="col">{{ _('Project') }}</th>
+                    <th scope="col">{{ _('Scan') }}</th>
+                    <th scope="col">{{ _('Package the advisory names') }}</th>
+                    <th scope="col">{{ _('CVE') }}</th>
+                    <th scope="col">{{ _('Findings on the wrong package') }}</th>
+                    <th scope="col">{{ _('Derived finding') }}</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for row in rows %}
+                <tr data-relocated-row data-test-id="{{ row.test_id }}" data-derived-status="{{ row.derived_status }}">
+                    <td>
+                        <a href="{{ url_for('projects.project_page', project_id=row.project_id) }}" class="fw-semibold text-decoration-none">{{ row.project_name }}</a>
+                        <div class="small text-muted">{{ row.environment_name }}</div>
+                    </td>
+                    <td class="small">
+                        <span class="m">#{{ row.test_id }}</span>{% if row.scanner %} · {{ row.scanner }}{% endif %}
+                        {% if row.scan_date %}<div class="text-muted">{{ row.scan_date|ldate('yMMMd') }}</div>{% endif %}
+                    </td>
+                    <td>
+                        <span class="fw-semibold">{{ row.package }}</span> <span class="m">{{ row.version or _('(version unknown)') }}</span>
+                        <div class="small text-muted">
+                            {% if row.affected is sameas true %}{{ _('Affected') }}{% else %}{{ _('Not shown to be patched') }}{% endif %}{% if row.fixed_in %} · {{ _('fixed in %(versions)s', versions=row.fixed_in|join(', ')) }}{% endif %}
+                        </div>
+                    </td>
+                    <td>{{ ui.cve_link(row.key) }}</td>
+                    <td class="small">
+                        <div class="d-flex flex-column gap-1">
+                        {% for f in row.shown_findings %}
+                            <a href="{{ url_for('projects.finding_details', finding_id=f.id) }}" class="text-decoration-none" data-wrong-finding="{{ f.id }}">
+                                <span class="m">#{{ f.id }}</span> {{ f.component_name }}{% if f.component_version %} {{ f.component_version }}{% endif %}
+                            </a>
+                        {% endfor %}
+                        {% if row.finding_count > row.shown_findings|length %}
+                            <a href="{{ url_for('dashboard.all_findings', cve=row.key, project_id=row.project_id, preset='advisory_mismatch') }}#results" class="text-muted">
+                                {% trans num=row.finding_count - row.shown_findings|length %}and {{ num }} more{% endtrans %}
+                            </a>
+                        {% endif %}
+                        </div>
+                    </td>
+                    <td>
+                        {% if row.derived_status == 'withdrawn' %}
+                            {{ ui.chip(_('Withdrawn: #%(id)s', id=row.derived_id)) }}
+                        {% elif row.derived_status == 'exists' %}
+                            <a href="{{ url_for('projects.finding_details', finding_id=row.derived_id) }}" class="text-decoration-none">{{ ui.chip(_('Derived: #%(id)s', id=row.derived_id), tone='accent') }}</a>
+                        {% elif row.derived_status == 'would_create' %}
+                            {{ ui.chip(_('Would be opened')) }}
+                        {% else %}
+                            {{ ui.chip(_('Not derived')) }}
+                            {% if row.reason %}<div class="small text-muted mt-1">{{ reason_label(row.reason) }}</div>{% endif %}
+                        {% endif %}
+                    </td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% else %}
+{{ ui.empty_state(icon='shield-check', title=_('No relocated risk'),
+                  message=_('No open finding in the projects you can see carries a CVE that belongs to another package of its scan.')) }}
+{% endif %}
+
+{% if derived_rows %}
+<div class="card mt-4" id="derivedFindings">
+    <div class="card-header d-flex flex-wrap align-items-center justify-content-between gap-2">
+        <span class="fw-semibold">{{ _('Derived findings') }}</span>
+        {% if can_withdraw %}
+        <form id="withdrawSelected" action="{{ url_for('relocated_risk.withdraw') }}" method="POST" class="d-flex align-items-center gap-2 m-0"
+              data-selected-confirm="{{ _('Withdraw %(num)s selected derived finding(s)? Open ones close as out of scope and none is opened again for this package version.', num='__count__') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() if csrf_token else '' }}">
+            <input type="hidden" name="scope" value="selected">
+            <input type="hidden" name="next" value="{{ request.full_path }}#derivedFindings">
+            <button type="submit" class="btn btn-sm btn-primary" data-withdraw-selected>{{ _('Withdraw selected') }}</button>
+            <span class="small text-muted" data-selected-count aria-live="polite"></span>
+        </form>
+        {% endif %}
+    </div>
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead>
+                <tr>
+                    {% if can_withdraw %}
+                    <th scope="col"><input type="checkbox" class="form-check-input" data-select-derived-all
+                        aria-label="{{ _('Select all visible derived findings') }}"></th>
+                    {% endif %}
+                    <th scope="col">{{ _('Project') }}</th>
+                    <th scope="col">{{ _('Finding') }}</th>
+                    <th scope="col">{{ _('CVE') }}</th>
+                    <th scope="col">{{ _('State') }}</th>
+                    {% if can_withdraw %}<th scope="col"><span class="visually-hidden">{{ _('Actions') }}</span></th>{% endif %}
+                </tr>
+            </thead>
+            <tbody>
+            {% for d in derived_rows %}
+                <tr data-derived-row data-derived-id="{{ d.id }}" data-derived-state="{{ d.state }}" data-derived-kind="{{ 'inventory_match' if d.inventory_match else ('absent_package' if d.absent_package else 'relocation') }}">
+                    {% if can_withdraw %}
+                    <td>{% if not d.withdrawn %}<input type="checkbox" class="form-check-input" name="finding_id" value="{{ d.id }}"
+                        form="withdrawSelected" data-select-derived aria-label="{{ _('Select finding #%(id)s', id=d.id) }}">{% endif %}</td>
+                    {% endif %}
+                    <td>
+                        <a href="{{ url_for('projects.project_page', project_id=d.project_id) }}" class="fw-semibold text-decoration-none">{{ d.project_name }}</a>
+                        <div class="small text-muted">{{ d.environment_name }}</div>
+                    </td>
+                    <td>
+                        <a href="{{ url_for('projects.finding_details', finding_id=d.id) }}" class="text-decoration-none"><span class="m">#{{ d.id }}</span> {{ d.package }} <span class="m">{{ d.version }}</span></a>
+                        {% if d.inventory_match %}
+                        <div class="small text-muted" data-derived-kind-label>{{ ui.chip(_('Inventory Watch')) }} {{ _('from a kept component list') }}</div>
+                        {% elif d.absent_package %}
+                        <div class="small text-muted">{% trans num=d.sources %}in no scan of the project; from {{ num }} finding(s) closed by the content check{% endtrans %}</div>
+                        {% else %}
+                        <div class="small text-muted">{% trans num=d.sources %}from {{ num }} finding(s) on the wrong package{% endtrans %}</div>
+                        {% endif %}
+                    </td>
+                    <td>{{ ui.cve_link(d.key) }}</td>
+                    <td>
+                        {% if d.state == 'open' %}{{ ui.chip(_('Open'), tone='accent') }}{% elif d.state == 'withdrawn' %}{{ ui.chip(_('Withdrawn')) }}{% else %}{{ ui.chip(_('Closed')) }}{% endif %}
+                    </td>
+                    {% if can_withdraw %}
+                    <td class="text-end">
+                        {% if not d.withdrawn %}
+                        {{ withdraw_form(d.id, d.inventory_match, request.full_path ~ '#derivedFindings') }}
+                        {% endif %}
+                    </td>
+                    {% endif %}
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+
+{% if can_withdraw and withdraw_all_count %}
+<div class="d-flex justify-content-end mt-2">
+    <form action="{{ url_for('relocated_risk.withdraw') }}" method="POST" class="m-0"
+          data-confirm-message="{{ _('Withdraw all %(num)s relocation-derived findings across every Project, including those outside the current filters? Open ones close as out of scope, none is opened again, and findings on the wrong package become the only record of their CVE again. Inventory Watch findings are excluded.', num=withdraw_all_count) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() if csrf_token else '' }}">
+        <input type="hidden" name="scope" value="all">
+        <input type="hidden" name="next" value="{{ request.full_path }}#derivedFindings">
+        <button type="submit" class="btn btn-sm btn-link text-muted" data-withdraw-all>{{ _('Withdraw all') }} ({{ withdraw_all_count }})</button>
+    </form>
+</div>
+{% endif %}
+
+{#- ADV-28 part 7: the advisory names a package that no scan of the project reports, in another group than the closed
+    finding's, so no version can be taken and no derived finding is opened. The closed findings are the only record. -#}
+{% if not_in_scan %}
+<div class="card mt-4" id="notInScan">
+    <div class="card-header">
+        <span class="fw-semibold">{{ _('Package in no scan, version unknown') }}</span>
+        <div class="small text-muted">{{ _('The advisory names these packages and no scan of the project reports them. They are in another group than the finding the content check closed, so their version is unknown and no derived finding is opened.') }}</div>
+    </div>
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead>
+                <tr>
+                    <th scope="col">{{ _('Project') }}</th>
+                    <th scope="col">{{ _('Package the advisory names') }}</th>
+                    <th scope="col">{{ _('CVE') }}</th>
+                    <th scope="col">{{ _('Closed findings') }}</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for row in not_in_scan %}
+                <tr data-not-in-scan-row data-not-in-scan-package="{{ row.package }}">
+                    <td><a href="{{ url_for('projects.project_page', project_id=row.project_id) }}" class="fw-semibold text-decoration-none">{{ row.project_name }}</a></td>
+                    <td>
+                        <span class="fw-semibold">{{ row.package }}</span> <span class="m">{{ _('(version unknown)') }}</span>
+                        <div class="small text-muted">
+                            {% if row.reason == 'no_group' %}{{ _('The closed finding names no group to compare with.') }}{% elif row.reason == 'no_version' %}{{ _('The closed finding names no version to take.') }}{% else %}{{ _('Another group than the closed finding.') }}{% endif %}
+                        </div>
+                    </td>
+                    <td>{{ ui.cve_link(row.key) }}</td>
+                    <td class="small">
+                        <div class="d-flex flex-column gap-1">
+                        {% for f in row.shown_findings %}
+                            <a href="{{ url_for('projects.finding_details', finding_id=f.id) }}" class="text-decoration-none" data-closed-finding="{{ f.id }}">
+                                <span class="m">#{{ f.id }}</span> {{ f.component_name }}{% if f.component_version %} {{ f.component_version }}{% endif %}
+                            </a>
+                        {% endfor %}
+                        {% if row.finding_count > row.shown_findings|length %}
+                            <span class="text-muted">{% trans num=row.finding_count - row.shown_findings|length %}and {{ num }} more{% endtrans %}</span>
+                        {% endif %}
+                        </div>
+                    </td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{{ super() }}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const form = document.getElementById('withdrawSelected');
+    if (!form) return;
+    const boxes = Array.from(document.querySelectorAll('[data-select-derived]'));
+    const selectAll = document.querySelector('[data-select-derived-all]');
+    const button = form.querySelector('[data-withdraw-selected]');
+    const count = form.querySelector('[data-selected-count]');
+    const selectedCount = () => boxes.filter(box => box.checked).length;
+    const update = () => {
+        const selected = selectedCount();
+        count.textContent = String(selected);
+        button.disabled = selected === 0;
+        selectAll.checked = selected > 0 && selected === boxes.length;
+        selectAll.indeterminate = selected > 0 && selected < boxes.length;
+        selectAll.disabled = boxes.length === 0;
+    };
+    selectAll.addEventListener('change', () => {
+        boxes.forEach(box => { box.checked = selectAll.checked; });
+        update();
+    });
+    boxes.forEach(box => box.addEventListener('change', update));
+    form.addEventListener('submit', event => {
+        const selected = selectedCount();
+        if (!selected || !window.confirm(form.dataset.selectedConfirm.replace('__count__', String(selected)))) {
+            event.preventDefault();
+        }
+    });
+    update();
+});
+</script>
+{% endblock %}

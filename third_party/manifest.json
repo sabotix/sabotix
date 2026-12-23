@@ -1,0 +1,2142 @@
+{
+ "schema": 1,
+ "about": "Data for scripts/third_party_notices.py (PROD-02-F2). Facts here come from the PROD-02-F2 licence inventory (an internal plan, not part of this repository); anything marked unverified was not confirmed against the shipped files. A component added to an image belongs here, the generator and its test fail otherwise.",
+ "product": {
+  "name": "Sabotix",
+  "doc_dir": "secops-center",
+  "contact": "contact@sabotix.app"
+ },
+ "licence_texts": {
+  "Apache-2.0.txt": {
+   "name": "Apache License 2.0",
+   "source": "https://raw.githubusercontent.com/spdx/license-list-data/main/text/Apache-2.0.txt",
+   "origin": "Copy from the first pass (a Java application licence directory). Compared with the SPDX list text on 2026-10-11: same wording."
+  },
+  "CDDL-1.1.txt": {
+   "name": "Common Development and Distribution License 1.1",
+   "source": "https://raw.githubusercontent.com/javaee/glassfish/master/LICENSE",
+   "origin": "LICENSE of the GlassFish project (Oracle), which holds the CDDL 1.1 followed by the GPL-2.0 with Classpath Exception. Only the CDDL part is kept, up to and including the Section 9 notice, because the CDDL is the licence used here. Compared with the SPDX list text on 2026-10-11: same wording."
+  },
+  "CPL-1.0.txt": {
+   "name": "Common Public License 1.0",
+   "source": "https://www.eclipse.org/legal/cpl-v10.html",
+   "origin": "The Eclipse Foundation page (the agreement steward since 2009) converted to plain text; only line breaks changed, the steward note of the page is kept. Compared with the SPDX list text on 2026-10-11: same wording below that note."
+  },
+  "CWE-Terms-of-Use.txt": {
+   "name": "CWE Terms of Use",
+   "source": "https://cwe.mitre.org/about/termsofuse.html",
+   "origin": "The Terms of Use text of that page and the copyright line of its footer, read on 2026-12-20 (the page says it was last updated 2023-07-20), copied word for word including the typographic quotes, under the heading 'CWE Terms of Use'. Nothing was added or reworded."
+  },
+  "Cyrus-SASL.txt": {
+   "name": "Cyrus SASL licence (Carnegie Mellon University)",
+   "source": "https://raw.githubusercontent.com/cyrusimap/cyrus-sasl/cyrus-sasl-2.1.28/COPYING",
+   "origin": "COPYING of Cyrus SASL 2.1.28."
+  },
+  "EPL-1.0.txt": {
+   "name": "Eclipse Public License 1.0",
+   "source": "https://www.eclipse.org/legal/epl-v10.html",
+   "origin": "The Eclipse Foundation page converted to plain text; only line breaks changed. Compared with the SPDX list text on 2026-10-11: same wording."
+  },
+  "EPL-2.0.txt": {
+   "name": "Eclipse Public License 2.0",
+   "source": "https://www.eclipse.org/org/documents/epl-2.0/EPL-2.0.txt",
+   "origin": "The Eclipse Foundation plain-text file, unchanged. Compared with the SPDX list text on 2026-10-11: same wording (SPDX uses typographic quotes)."
+  },
+  "FTL.txt": {
+   "name": "FreeType Licence",
+   "source": "https://raw.githubusercontent.com/spdx/license-list-data/main/text/FTL.txt",
+   "origin": "Copy of the FTL.TXT section of the Pillow LICENSE (first pass). Compared with the SPDX list text on 2026-10-11: same wording, only the underline rules of the headings differ."
+  },
+  "GCC-exception-3.1.txt": {
+   "name": "GCC Runtime Library Exception 3.1",
+   "source": "https://raw.githubusercontent.com/gcc-mirror/gcc/releases/gcc-11.5.0/COPYING.RUNTIME",
+   "origin": "COPYING.RUNTIME of GCC 11.5.0 (the GitHub mirror of the GCC repository), unchanged. It is an additional permission to the GPL-3.0 (GPL-3.0.txt)."
+  },
+  "GPL-2.0.txt": {
+   "name": "GNU General Public License 2.0",
+   "source": "https://raw.githubusercontent.com/spdx/license-list-data/main/text/GPL-2.0-only.txt",
+   "origin": "Copy from the first pass (a Java application licence directory). Compared with the SPDX list text on 2026-10-11: same terms; the appendix wording and some punctuation differ."
+  },
+  "GPL-3.0.txt": {
+   "name": "GNU General Public License 3.0",
+   "source": "https://raw.githubusercontent.com/spdx/license-list-data/main/text/GPL-3.0-only.txt",
+   "origin": "COPYING of python-bidi (first pass). Compared with the SPDX list text on 2026-10-11: same terms; the SPDX copy writes https:// and the copyright sign where this one has http:// and (C)."
+  },
+  "LGPL-2.1.txt": {
+   "name": "GNU Lesser General Public License 2.1",
+   "source": "https://raw.githubusercontent.com/spdx/license-list-data/main/text/LGPL-2.1-only.txt",
+   "origin": "COPYING-LGPL-2.1 of cairo (first pass). Compared with the SPDX list text on 2026-10-11: same terms; the FSF address line is the older one (Suite 500) where the SPDX copy has the Fifth Floor address."
+  },
+  "LGPL-3.0.txt": {
+   "name": "GNU Lesser General Public License 3.0",
+   "source": "https://raw.githubusercontent.com/spdx/license-list-data/main/text/LGPL-3.0-only.txt",
+   "origin": "COPYING.LESSER of python-bidi (first pass); it refers to GPL-3.0.txt, which ships beside it. Compared with the SPDX list text on 2026-10-11: same wording as the LGPL part of that text."
+  },
+  "MPL-2.0.txt": {
+   "name": "Mozilla Public License 2.0",
+   "source": "https://raw.githubusercontent.com/spdx/license-list-data/main/text/MPL-2.0.txt",
+   "origin": "LICENSE of an npm package (first pass). Compared with the SPDX list text on 2026-10-11: same wording."
+  },
+  "OpenLDAP-2.8.txt": {
+   "name": "OpenLDAP Public License 2.8",
+   "source": "https://raw.githubusercontent.com/openldap/openldap/OPENLDAP_REL_ENG_2_6_9/LICENSE",
+   "origin": "LICENSE of OpenLDAP 2.6.9 followed by its COPYRIGHT file (https://raw.githubusercontent.com/openldap/openldap/OPENLDAP_REL_ENG_2_6_9/COPYRIGHT)."
+  },
+  "PostgreSQL.txt": {
+   "name": "PostgreSQL Licence",
+   "source": "https://raw.githubusercontent.com/postgres/postgres/REL_17_6/COPYRIGHT",
+   "origin": "COPYRIGHT of PostgreSQL 17.6, the release libpq in the psycopg2-binary wheel is built from."
+  },
+  "antlr4-LICENSE.txt": {
+   "name": "ANTLR 4 licence (BSD-3-Clause)",
+   "source": "https://raw.githubusercontent.com/antlr/antlr4/4.7.2/LICENSE.txt",
+   "origin": "LICENSE.txt at tag 4.7.2 of ANTLR 4 (\"Copyright (c) 2012-2017 The ANTLR Project\"). The antlr4-runtime-4.7.2 archive carries no licence file; its POM names http://www.antlr.org/license.html."
+  },
+  "asm-LICENSE.txt": {
+   "name": "ASM licence (BSD-3-Clause)",
+   "source": "https://gitlab.ow2.org/asm/asm/-/raw/ASM_9_8/LICENSE.txt",
+   "origin": "LICENSE.txt at tag ASM_9_8 of the ASM repository (OW2): \"Copyright (c) 2000-2011 INRIA, France Telecom\". The file at tag ASM_9_9_1 is identical byte for byte (compared 2026-10-17). The asm, asm-commons and asm-tree 9.8 archives and asm 9.9.1 carry no licence file."
+  },
+  "bouncycastle-LICENSE.txt": {
+   "name": "Bouncy Castle licence (MIT)",
+   "source": "https://repo1.maven.org/maven2/org/bouncycastle/bcprov-jdk18on/1.85/bcprov-jdk18on-1.85.jar",
+   "origin": "META-INF/LICENSE.md inside bcprov-jdk18on-1.85.jar, as the archive carries it (\"Copyright (c) 2000-2026 The Legion of the Bouncy Castle Inc.\"). The file inside bcpg-jdk18on-1.85 and bcutil-jdk18on-1.85 is identical (compared 2026-10-17)."
+  },
+  "bsh-asm-1.3.6-LICENSE.txt": {
+   "name": "ASM 1.3.6 licence as repackaged in BeanShell (BSD-3-Clause)",
+   "source": "https://repo1.maven.org/maven2/org/apache-extras/beanshell/bsh/2.0b6/bsh-2.0b6-src.zip",
+   "origin": "BeanShell-2.0b6/asm/LICENSE of bsh-2.0b6-src.zip (Maven Central): the licence of the ASM 1.3.6 classes repackaged under bsh/org/objectweb/asm/, \"Copyright (c) 2000-2011 INRIA, France Telecom\". The bsh jar holds no licence file (its META-INF has only MANIFEST.MF and the script engine service file)."
+  },
+  "curl-COPYING.txt": {
+   "name": "curl licence",
+   "source": "https://raw.githubusercontent.com/curl/curl/curl-7_76_1/COPYING",
+   "origin": "COPYING of curl 7.76.1."
+  },
+  "dd-plist-LICENSE.txt": {
+   "name": "dd-plist licence (MIT)",
+   "source": "https://raw.githubusercontent.com/3breadt/dd-plist/v1.27.0/LICENSE.txt",
+   "origin": "LICENSE.txt at tag v1.27.0 of dd-plist (\"Copyright (C) 2016 Daniel Dreibrodt\"). The dd-plist-1.27 archive carries no licence file; its POM names the MIT License."
+  },
+  "dotnet-sdk-LICENSE.txt": {
+   "name": ".NET SDK licence (MIT)",
+   "source": "https://builds.dotnet.microsoft.com/dotnet/Sdk/10.0.402/dotnet-sdk-10.0.402-linux-x64.tar.gz",
+   "origin": "LICENSE.txt at the root of dotnet-sdk-10.0.402-linux-x64.tar.gz, as the archive carries it (\"Copyright (c) .NET Foundation and Contributors\"). The files in dotnet-sdk-8.0.426 and dotnet-sdk-9.0.319 are identical (SHA-256 cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310, compared 2026-10-22)."
+  },
+  "e2fsprogs-libcom_err-NOTICE.txt": {
+   "name": "e2fsprogs libcom_err licences (MIT SIPB permission notice; BSD-3-Clause of com_right.c)",
+   "source": "https://mirrors.edge.kernel.org/pub/linux/kernel/people/tytso/e2fsprogs/v1.42.9/e2fsprogs-1.42.9.tar.gz",
+   "archive_sha256": "23c08b067ffc055963956e19b2342aca821a8231c2bf8e6f598b672cdb54badb",
+   "origin": "The headers of lib/et/com_err.c, error_message.c, init_et.c, et_name.c (the MIT Student Information Processing Board permission paragraph, identical in the four; their copyright lines are listed) and lib/et/com_right.c (Copyright 2003 Theodore Ts'o and 1997, 1998, 2001 Kungliga Tekniska Hogskolan, the three-clause BSD notice, verbatim) of the e2fsprogs 1.42.9 source release, downloaded on 2026-10-16 with the approval of the user; the SHA-256 above is that of the archive that was read (kernel.org publishes no checksum next to the file). Only those files were extracted and nothing from the archive was run. com_right.c is Latin-1 in the archive (the o with diaeresis of Hogskolan is one byte); it is written here as UTF-8. 1.42.9 is the release the CentOS 7 build image of the psycopg2 wheel most likely carries (not confirmed from the wheel); the lib/et headers of the 1.46.5 release in the Semgrep wheel were not read."
+  },
+  "hamcrest-core-1.3-LICENSE.txt": {
+   "name": "Hamcrest licence (BSD-3-Clause)",
+   "source": "https://repo1.maven.org/maven2/org/hamcrest/hamcrest-core/1.3/hamcrest-core-1.3.jar",
+   "origin": "LICENSE.txt inside hamcrest-core-1.3.jar, as the archive carries it (\"Copyright (c) 2000-2006, www.hamcrest.org\"). The Gradle LICENSE file quotes a 2000-2015 line for the same project; the text of the archive is the one given here."
+  },
+  "ivy-LICENSE.txt": {
+   "name": "Licences of the third-party code inside Apache Ivy (JSch BSD, jQuery MIT, ganymed BSD)",
+   "source": "https://repo1.maven.org/maven2/org/apache/ivy/ivy/2.5.3/ivy-2.5.3.jar",
+   "origin": "META-INF/LICENSE inside ivy-2.5.3.jar from the first separator line on: the BSD licence of JSch, the MIT licence of jQuery and the BSD licence of the ganymed ssh library. The Apache License 2.0 part that opens the file is Apache-2.0.txt."
+  },
+  "jgit-about.txt": {
+   "name": "Eclipse Distribution License 1.0 and SHA-1 UbcCheck MIT licence (JGit)",
+   "source": "https://repo1.maven.org/maven2/org/eclipse/jgit/org.eclipse.jgit/5.13.5.202508271544-r/org.eclipse.jgit-5.13.5.202508271544-r.jar",
+   "origin": "about.html inside org.eclipse.jgit-5.13.5.202508271544-r.jar converted to plain text (tags removed, line breaks changed, list items marked with a hyphen). It carries the EDL v1.0 with its line \"Copyright (c) 2007, Eclipse Foundation, Inc. and its licensors.\" and the MIT licence of the SHA-1 UbcCheck code (Marc Stevens, Dan Shumow). org.eclipse.jgit.ssh.apache carries the same page (compared 2026-10-17). The LICENSE file of the JGit repository has the EDL without the copyright line, so the archive page is used."
+  },
+  "jmustache-LICENSE.txt": {
+   "name": "JMustache licence (BSD-3-Clause)",
+   "source": "https://raw.githubusercontent.com/samskivert/jmustache/jmustache-1.16/LICENSE",
+   "origin": "LICENSE at tag jmustache-1.16 (\"Copyright (c) 2010, Michael Bayne\"). The jar carries no licence file."
+  },
+  "jsch-JZlib-LICENSE.txt": {
+   "name": "JZlib licence (BSD, JCraft; inside JSch)",
+   "source": "https://repo1.maven.org/maven2/com/github/mwiede/jsch/0.2.16/jsch-0.2.16.jar",
+   "origin": "META-INF/LICENSE.JZlib.txt inside jsch-0.2.16.jar, as the archive carries it."
+  },
+  "jsch-LICENSE.txt": {
+   "name": "JSch licence (Revised BSD, JCraft)",
+   "source": "https://repo1.maven.org/maven2/com/github/mwiede/jsch/0.2.16/jsch-0.2.16.jar",
+   "origin": "META-INF/LICENSE.txt inside jsch-0.2.16.jar, as the archive carries it (\"Copyright (c) 2002-2015 Atsuhiko Yamanaka, JCraft,Inc.\")."
+  },
+  "jsch-jBCrypt-LICENSE.txt": {
+   "name": "jBCrypt licence (ISC-style, Damien Miller; inside JSch)",
+   "source": "https://repo1.maven.org/maven2/com/github/mwiede/jsch/0.2.16/jsch-0.2.16.jar",
+   "origin": "META-INF/LICENSE.jBCrypt.txt inside jsch-0.2.16.jar, as the archive carries it (\"Copyright (c) 2006 Damien Miller\")."
+  },
+  "jsoup-LICENSE.txt": {
+   "name": "jsoup licence (MIT)",
+   "source": "https://repo1.maven.org/maven2/org/jsoup/jsoup/1.23.2/jsoup-1.23.2.jar",
+   "origin": "META-INF/jsoup/LICENSE inside jsoup-1.23.2.jar, as the archive carries it (\"Copyright (c) 2009-2026 Jonathan Hedley\"). The file inside jsoup-1.22.2.jar (scan runner) is identical (compared 2026-10-17)."
+  },
+  "krb5-1.15.1-NOTICE.txt": {
+   "name": "MIT Kerberos 5 NOTICE (release 1.15.1)",
+   "source": "https://raw.githubusercontent.com/krb5/krb5/krb5-1.15.1-final/NOTICE",
+   "origin": "NOTICE of MIT Kerberos 1.15.1: the MIT licence and the third-party notices of that release."
+  },
+  "krb5-1.21.1-NOTICE.txt": {
+   "name": "MIT Kerberos 5 NOTICE (release 1.21.1)",
+   "source": "https://raw.githubusercontent.com/krb5/krb5/krb5-1.21.1-final/NOTICE",
+   "origin": "NOTICE of MIT Kerberos 1.21.1: the MIT licence and the third-party notices of that release."
+  },
+  "kryo-LICENSE.txt": {
+   "name": "Esoteric Software licence (BSD-3-Clause: Kryo, ReflectASM, MinLog)",
+   "source": "https://raw.githubusercontent.com/EsotericSoftware/kryo/kryo-2.24.0/license.txt",
+   "origin": "license.txt at tag kryo-2.24.0: \"Copyright (c) 2008, Nathan Sweet\". The files at the tags reflectasm 1.09, minlog 1.2 and minlog-1.3.1 of the EsotericSoftware repositories are identical byte for byte (compared 2026-10-17); the Kryo, ReflectASM and MinLog 1.2 archives and the MinLog 1.3.1 jar carry no licence file."
+  },
+  "libev-LICENSE.txt": {
+   "name": "libev licence (BSD-2-Clause, GPL-2.0-or-later alternative)",
+   "source": "https://conda.anaconda.org/conda-forge/osx-arm64/libev-4.33-h93a5062_2.conda",
+   "origin": "The licence header of ev.h of libev 4.33 (EV_VERSION_MAJOR 4, EV_VERSION_MINOR 33; copyright 2007-2020 Marc Alexander Lehmann), read from the conda-forge package libev-4.33-h93a5062_2 installed on the machine that prepared this change (its conda-meta record names that URL and the licence BSD-2-Clause). The comment markers were removed, the words and the line breaks (including the hyphenation) are the header's. Upstream: http://software.schmorp.de/pkg/libev.html. It is the version the Semgrep wheel carries (4.33); libev's separate LICENSE file was not read."
+  },
+  "libselinux-LICENSE.txt": {
+   "name": "libselinux public-domain notice",
+   "source": "https://raw.githubusercontent.com/SELinuxProject/selinux/3.6/libselinux/LICENSE",
+   "origin": "libselinux/LICENSE of the SELinux userspace at tag 3.6. The file at tag libselinux-2.5 has the same size and content as far as read (1034 bytes)."
+  },
+  "libunwind-COPYING.txt": {
+   "name": "libunwind licence (MIT)",
+   "source": "https://raw.githubusercontent.com/libunwind/libunwind/v1.8.0/COPYING",
+   "origin": "COPYING of libunwind 1.8.0."
+  },
+  "nghttp2-COPYING.txt": {
+   "name": "nghttp2 licence (MIT)",
+   "source": "https://raw.githubusercontent.com/nghttp2/nghttp2/v1.43.0/COPYING",
+   "origin": "COPYING of nghttp2 1.43.0."
+  },
+  "Gitleaks-LICENSE.txt": {
+   "name": "Gitleaks licence (MIT)",
+   "source": "https://raw.githubusercontent.com/gitleaks/gitleaks/v8.30.1/LICENSE",
+   "origin": "LICENSE of Gitleaks v8.30.1 (SCANCFG-01 phase 3), fetched 2026-10-23: the standard MIT text, Copyright (c) 2019 Zachary Rice."
+  },
+  "Grype-LICENSE.txt": {
+   "name": "Grype licence (Apache-2.0)",
+   "source": "https://raw.githubusercontent.com/anchore/grype/v0.122.1/LICENSE",
+   "origin": "LICENSE of Grype v0.122.1 (MS-GRYPE-01), fetched 2026-12-11: the standard Apache License 2.0 text (identical to Apache-2.0.txt apart from white space)."
+  },
+  "ordered-set-MIT-LICENSE.txt": {
+   "name": "ordered-set licence (MIT)",
+   "source": "https://raw.githubusercontent.com/rspeer/ordered-set/master/MIT-LICENSE",
+   "origin": "MIT-LICENSE of ordered-set. Identical to the MIT-LICENSE inside the ordered-set 4.1.0 sdist on PyPI. The installed wheel carries no licence file."
+  },
+  "packageurl-java-LICENSE.txt": {
+   "name": "packageurl-java licence (MIT)",
+   "source": "https://raw.githubusercontent.com/package-url/packageurl-java/packageurl-java-1.5.0/LICENSE",
+   "origin": "LICENSE at tag packageurl-java-1.5.0. The project's licence file and the header of its source files carry no copyright line, so none is shown. The jar carries no licence file."
+  },
+  "pcre-8.32-LICENCE.txt": {
+   "name": "PCRE 8.x licence (BSD)",
+   "source": "https://sourceforge.net/projects/pcre/files/pcre/8.32/pcre-8.32.tar.gz/download",
+   "archive_sha256": "d5d8634b36baf3d08be442a627001099583b397f456bc795304a013383b6423a",
+   "origin": "LICENCE of PCRE 8.32, verbatim, from the source release downloaded on 2026-10-16 with the approval of the user; the SHA-256 above is that of the archive that was read. Only that file was extracted and nothing from the archive was run. 8.32 is the version string (\"8.32 2012-11-30\") found in the libpcre of the psycopg2 wheel."
+  },
+  "pcre2-LICENCE.txt": {
+   "name": "PCRE2 licence (BSD)",
+   "source": "https://raw.githubusercontent.com/PhilipHazel/pcre2/pcre2-10.40/LICENCE",
+   "origin": "LICENCE of PCRE2 10.40."
+  },
+  "rlPyCairo-LICENSE.txt": {
+   "name": "rlPyCairo licence (BSD-3-Clause)",
+   "source": "https://raw.githubusercontent.com/MrBitBucket/rlPyCairo-mirror/master/rlPyCairo/LICENSE.txt",
+   "origin": "LICENSE.txt of rlPyCairo from the GitHub mirror of ReportLab's Mercurial repository (hg.reportlab.com/hg-public/rlPyCairo). The 0.4.0 sdist on PyPI does not carry it and the mirror has no release tag, so this is the master file: it says 2000-2021 where the 0.4.0 metadata says 2000-2022."
+  },
+  "semver4j-LICENSE.txt": {
+   "name": "semver4j licence (MIT)",
+   "source": "https://raw.githubusercontent.com/semver4j/semver4j/v5.8.0/LICENSE",
+   "origin": "LICENSE at tag v5.8.0 of semver4j (\"Copyright (c) 2022-present Semver4j contributors\"). The jar carries no licence file."
+  },
+  "slf4j-LICENSE.txt": {
+   "name": "SLF4J licence (MIT)",
+   "source": "https://repo1.maven.org/maven2/org/slf4j/slf4j-api/2.0.17/slf4j-api-2.0.17.jar",
+   "origin": "META-INF/LICENSE.txt inside slf4j-api-2.0.17.jar, as the archive carries it (\"Copyright (c) 2004-2022 QOS.ch Sarl (Switzerland)\"). The file inside jul-to-slf4j-2.0.17 and jcl-over-slf4j-2.0.17 is identical, and /opt/maven/lib/slf4j-api.license (the licence file of the Maven distribution for slf4j-api 1.7.36) has the same words (compared 2026-10-17)."
+  },
+  "toml4j-LICENSE.txt": {
+   "name": "toml4j licence (MIT)",
+   "source": "https://raw.githubusercontent.com/mwanji/toml4j/toml4j-0.7.2/LICENSE",
+   "origin": "LICENSE at tag toml4j-0.7.2 (\"Copyright (c) 2013-2015 Moandji Ezana\"). The jar carries no licence file."
+  },
+  "tree-sitter-LICENSE.txt": {
+   "name": "tree-sitter licence (MIT)",
+   "source": "https://raw.githubusercontent.com/tree-sitter/tree-sitter/v0.22.6/LICENSE",
+   "origin": "LICENSE of tree-sitter 0.22.6, the release the Semgrep tree-sitter binding repository names on its main branch."
+  },
+  "webencodings-LICENSE.txt": {
+   "name": "webencodings licence (BSD-3-Clause)",
+   "source": "https://raw.githubusercontent.com/gsnedders/python-webencodings/v0.5.1/LICENSE",
+   "origin": "LICENSE of webencodings at tag v0.5.1 (the same file is at master and in SimonSapin/python-webencodings). The 0.5.1 sdist on PyPI carries no licence file."
+  },
+  "xml-apis-dom-documentation-LICENSE.txt": {
+   "name": "W3C Document License (DOM bindings in xml-apis)",
+   "source": "https://repo1.maven.org/maven2/xml-apis/xml-apis/1.4.01/xml-apis-1.4.01.jar",
+   "origin": "license/LICENSE.dom-documentation.txt inside xml-apis-1.4.01.jar, as the archive carries it (ISO-8859-1 in the archive, shown here as UTF-8)."
+  },
+  "xml-apis-dom-software-LICENSE.txt": {
+   "name": "W3C Software Notice and License (DOM bindings in xml-apis)",
+   "source": "https://repo1.maven.org/maven2/xml-apis/xml-apis/1.4.01/xml-apis-1.4.01.jar",
+   "origin": "license/LICENSE.dom-software.txt inside xml-apis-1.4.01.jar, as the archive carries it (ISO-8859-1 in the archive, shown here as UTF-8)."
+  },
+  "zstd-BSD-LICENSE.txt": {
+   "name": "Zstandard BSD licence",
+   "source": "https://raw.githubusercontent.com/facebook/zstd/v1.5.5/LICENSE",
+   "origin": "LICENSE (BSD) of zstd 1.5.5. zstd is dual licensed; the BSD licence is the one used here."
+  }
+ },
+ "frontend_assets": [
+  {
+   "path": "static/vendor/bootstrap-5.3.0",
+   "name": "Bootstrap",
+   "version": "5.3.0",
+   "licence": "MIT",
+   "url": "https://github.com/twbs/bootstrap",
+   "licence_files": [
+    "LICENSE"
+   ],
+   "notes": "bootstrap.bundle.min.js includes Popper (MIT)."
+  },
+  {
+   "path": "static/vendor/chart.js-4.5.1",
+   "name": "Chart.js",
+   "version": "4.5.1",
+   "licence": "MIT",
+   "url": "https://github.com/chartjs/Chart.js",
+   "licence_files": [
+    "LICENSE.md"
+   ],
+   "notes": "chart.umd.min.js includes @kurkle/color 0.3.2 (MIT)."
+  },
+  {
+   "path": "static/vendor/ibm-plex",
+   "name": "IBM Plex Sans and IBM Plex Mono (@fontsource packages)",
+   "version": "5.3.0",
+   "licence": "SIL Open Font License 1.1",
+   "url": "https://github.com/IBM/plex",
+   "licence_files": [
+    "LICENSE-ibm-plex-sans",
+    "LICENSE-ibm-plex-mono"
+   ],
+   "notes": ""
+  },
+  {
+   "path": "static/fonts",
+   "name": "DejaVu Sans and DejaVu Sans Mono",
+   "version": "2.37",
+   "licence": "Bitstream Vera Fonts licence; the DejaVu changes are in the public domain",
+   "url": "https://dejavu-fonts.github.io/",
+   "licence_files": [
+    "LICENSE-dejavu.txt"
+   ],
+   "notes": "Used for the PDF reports. Modified or redistributed fonts keep this notice; the fonts are not sold by themselves."
+  },
+  {
+   "path": "static/icons",
+   "name": "Lucide icons (the lucide.svg sprite is a subset)",
+   "version": "",
+   "licence": "ISC; the icons derived from Feather are MIT",
+   "url": "https://lucide.dev/",
+   "licence_files": [
+    "LICENSE-lucide.txt"
+   ],
+   "notes": ""
+  },
+  {
+   "path": "userdocs/assets/vendor/mermaid-11.17.2",
+   "name": "Mermaid",
+   "version": "11.17.2",
+   "licence": "MIT",
+   "url": "https://github.com/mermaid-js/mermaid",
+   "licence_files": [
+    "LICENSE"
+   ],
+   "optional": true,
+   "notes": "mermaid.min.js is a bundle of mermaid's dependencies: MIT for most, ISC for the d3 family, BSD-3-Clause for d3-ease, d3-sankey and rw, Apache-2.0 for @chevrotain/types, Unlicense for robust-predicates, and dompurify under MPL-2.0 OR Apache-2.0 (the Apache-2.0 licence is chosen)."
+  },
+  {
+   "path": "userdocs/assets/vendor/iframe-worker-1.0.4",
+   "name": "iframe-worker",
+   "version": "1.0.4",
+   "licence": "MIT",
+   "url": "https://github.com/squidfunk/iframe-worker",
+   "licence_files": [
+    "LICENSE"
+   ],
+   "optional": true,
+   "notes": ""
+  }
+ ],
+ "generated_site_notes": {
+  "when_path_exists": "userdocs",
+  "text": "The user guide site (userdocs/site) is built with MkDocs and the Material for MkDocs theme (MIT), with lunr (MIT, Copyright (C) 2020 Oliver Nightingale), lunr-languages (MIT), Pygments styles (BSD-2-Clause), Material Design Icons (Apache-2.0) and Octicons (MIT). Its stylesheet embeds Font Awesome Free icons: Font Awesome Free by @fontawesome, https://fontawesome.com. Licence: https://fontawesome.com/license/free (icons: CC BY 4.0, fonts: SIL OFL 1.1, code: MIT). Icons are used in the form embedded in the stylesheet, which keeps the attribution comment."
+ },
+ "bundled_files": [
+  {
+   "name": "MITRE CWE catalogue",
+   "version": "4.20 (2026-04-30)",
+   "path": "services/data/cwe_catalog.json",
+   "licence": "CWE Terms of Use (royalty-free; the copyright designation and the terms must be reproduced in any copy)",
+   "copyright": "Copyright (c) 2006-2026, The MITRE Corporation. CWE, CWSS, CWRAF and the CWE logo are trademarks of The MITRE Corporation.",
+   "url": "https://cwe.mitre.org/about/termsofuse.html",
+   "texts": [
+    "CWE-Terms-of-Use.txt"
+   ],
+   "notes": "Weakness names and descriptions, converted by scripts/build_cwe_catalog.py from MITRE's CWE XML into one data file that the application reads. Used under the CWE Terms of Use, which are reproduced in section 7."
+  },
+  {
+   "name": "Keycloak login template (keycloak.v2 template.ftl)",
+   "version": "26.5.3, modified",
+   "path": "keycloak-theme/theme/secops/login/template.ftl",
+   "shipped_as": "deploy/compose/keycloak/login-theme.jar",
+   "licence": "Apache-2.0",
+   "copyright": "Keycloak and its contributors (the upstream file carries no copyright line of its own; Keycloak 26.5.3 has no NOTICE file at the root of its repository)",
+   "url": "https://github.com/keycloak/keycloak/blob/26.5.3/themes/src/main/resources/theme/keycloak.v2/login/template.ftl",
+   "texts": [
+    "Apache-2.0.txt"
+   ],
+   "notes": "A modified copy of Keycloak's keycloak.v2 login frame, used by the Sabotix login theme (keycloak-theme/). The file's own header says it was changed and lists the changes, and that the whole file, with its changes, stays under the Apache License, Version 2.0. The theme JAR also carries Keycloak's LICENSE.txt as META-INF/LICENSE-Apache-2.0-keycloak.txt. The application image carries the built JAR (shipped_as, for an installation with a Keycloak of its own) and not the theme sources; the product's Keycloak image carries the same JAR in /opt/keycloak/providers."
+  }
+ ],
+ "package_extra_files": {
+  "reportlab": [
+   "reportlab/fonts/bitstream-vera-license.txt"
+  ],
+  "matplotlib": [
+   "matplotlib/mpl-data/fonts/ttf/LICENSE_DEJAVU",
+   "matplotlib/mpl-data/fonts/ttf/LICENSE_STIX"
+  ]
+ },
+ "supplemental_packages": {
+  "pycairo": {
+   "licence": "LGPL-2.1-only OR MPL-1.1; the LGPL-2.1 alternative is used here",
+   "url": "https://github.com/pygobject/pycairo",
+   "texts": [
+    "LGPL-2.1.txt"
+   ],
+   "note": "The distribution carries no licence file. Python bindings for cairo, linked dynamically to the system libcairo."
+  },
+  "rlpycairo": {
+   "licence": "BSD-3-Clause; Copyright (c) 2000-2021, ReportLab Inc. (the 0.4.0 package metadata says 2000-2022)",
+   "url": "https://github.com/MrBitBucket/rlPyCairo-mirror",
+   "texts": [
+    "rlPyCairo-LICENSE.txt"
+   ],
+   "note": "The distribution carries no licence file. The text below is the LICENSE.txt of the upstream repository (ReportLab publishes it as a Mercurial repository at hg.reportlab.com/hg-public/rlPyCairo; this is its GitHub mirror)."
+  },
+  "webencodings": {
+   "licence": "BSD-3-Clause; Copyright (c) 2012 by Simon Sapin",
+   "url": "https://github.com/gsnedders/python-webencodings",
+   "texts": [
+    "webencodings-LICENSE.txt"
+   ],
+   "note": "The distribution carries no licence file. The text below is the LICENSE of the upstream repository at the tag of this release (v0.5.1)."
+  },
+  "ordered-set": {
+   "licence": "MIT; Copyright (c) 2012-2022 Elia Robyn Lake",
+   "url": "https://github.com/rspeer/ordered-set",
+   "texts": [
+    "ordered-set-MIT-LICENSE.txt"
+   ],
+   "note": "The distribution carries no licence file. The text below is the MIT-LICENSE of the upstream repository, identical to the one in the sdist of this release (4.1.0) on PyPI."
+  }
+ },
+ "wheel_native_libraries": [
+  {
+   "package": "psycopg2-binary",
+   "libraries": "libpq, libssl and libcrypto (OpenSSL), libldap and liblber (OpenLDAP), libsasl2, libgssapi_krb5, libkrb5, libk5crypto, libkrb5support, libcom_err, libkeyutils, libpcre, libselinux (14 files; versions and sources below)",
+   "licences": "see each library below",
+   "verified": true,
+   "wheel": {
+    "file": "psycopg2_binary-2.9.11-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+    "sha256": "5c6ff3335ce08c75afaed19e08699e8aacf95d4a260b495a4a8545244fe2ceb3",
+    "file_count": 14,
+    "for_version": "2.9.11",
+    "note": "The file list and the versions below were read from this wheel (its SHA-256 is the one poetry.lock pins for this file). Wheels for other platforms bundle other libraries."
+   },
+   "components": [
+    {
+     "name": "libpq (PostgreSQL)",
+     "files": [
+      "libpq-9b38f5e3.so.5.17"
+     ],
+     "version": "17.6",
+     "licence": "PostgreSQL Licence",
+     "source": "https://github.com/postgres/postgres/tree/REL_17_6 (release files: https://www.postgresql.org/ftp/source/v17.6/)",
+     "evidence": "Built from source by the wheel build of psycopg2 2.9.11 (scripts/build/build_libpq.sh and .github/workflows/packages.yml at https://github.com/psycopg/psycopg2/tree/2.9.11): LIBPQ_VERSION 17.6. The file's library version 5.17 is the libpq of PostgreSQL 17.",
+     "texts": [
+      "PostgreSQL.txt"
+     ]
+    },
+    {
+     "name": "OpenSSL (libssl, libcrypto)",
+     "files": [
+      "libssl-81ffa89e.so.3",
+      "libcrypto-2e26a48f.so.3"
+     ],
+     "version": "3.5.4",
+     "licence": "Apache-2.0",
+     "source": "https://github.com/openssl/openssl/tree/openssl-3.5.4 (release files: https://www.openssl.org/source/)",
+     "evidence": "The string \"OpenSSL 3.5.4 30 Sep 2025\" is in libcrypto; the wheel build of psycopg2 2.9.11 (scripts/build/build_libpq.sh and .github/workflows/packages.yml at https://github.com/psycopg/psycopg2/tree/2.9.11) builds OPENSSL_VERSION 3.5.4 from source.",
+     "texts": [
+      "Apache-2.0.txt"
+     ]
+    },
+    {
+     "name": "OpenLDAP (libldap, liblber)",
+     "files": [
+      "libldap-2974a1ba.so.2.0.200",
+      "liblber-1c9097e2.so.2.0.200"
+     ],
+     "version": "2.6.9",
+     "licence": "OpenLDAP Public License 2.8",
+     "source": "https://github.com/openldap/openldap/tree/OPENLDAP_REL_ENG_2_6_9 (release files: https://www.openldap.org/software/download/)",
+     "evidence": "Built from source by the wheel build of psycopg2 2.9.11 (scripts/build/build_libpq.sh and .github/workflows/packages.yml at https://github.com/psycopg/psycopg2/tree/2.9.11): ldap_version 2.6.9. The 2.0.200 in the file names is the library version, not the OpenLDAP release.",
+     "texts": [
+      "OpenLDAP-2.8.txt"
+     ]
+    },
+    {
+     "name": "Cyrus SASL (libsasl2)",
+     "files": [
+      "libsasl2-883649fd.so.3.0.0"
+     ],
+     "version": "2.1.28",
+     "licence": "BSD-style (Carnegie Mellon University)",
+     "source": "https://github.com/cyrusimap/cyrus-sasl/tree/cyrus-sasl-2.1.28",
+     "evidence": "The string 2.1.28 is in the library, and libldap names it as the SASL version it was built against; the wheel build of psycopg2 2.9.11 (scripts/build/build_libpq.sh and .github/workflows/packages.yml at https://github.com/psycopg/psycopg2/tree/2.9.11) builds sasl_version 2.1.28 from source.",
+     "texts": [
+      "Cyrus-SASL.txt"
+     ]
+    },
+    {
+     "name": "MIT Kerberos (libgssapi_krb5, libkrb5, libk5crypto, libkrb5support)",
+     "files": [
+      "libgssapi_krb5-497db0c6.so.2.2",
+      "libkrb5-fcafa220.so.3.3",
+      "libk5crypto-b1f99d5c.so.3.1",
+      "libkrb5support-d0bcff84.so.0.1"
+     ],
+     "version": "1.15.1",
+     "licence": "MIT-style (the krb5 NOTICE file)",
+     "source": "https://github.com/krb5/krb5/tree/krb5-1.15.1-final (release files: https://kerberos.org/dist/krb5/1.15/)",
+     "evidence": "The string krb5-1.15.1-final is in libkrb5. the wheel build of psycopg2 2.9.11 (scripts/build/build_libpq.sh and .github/workflows/packages.yml at https://github.com/psycopg/psycopg2/tree/2.9.11) does not build Kerberos on this platform: it installs the build image's krb5-devel package (manylinux2014, CentOS 7), so the exact source is that distribution's krb5 1.15.1 source package.",
+     "texts": [
+      "krb5-1.15.1-NOTICE.txt"
+     ]
+    },
+    {
+     "name": "libcom_err (e2fsprogs)",
+     "files": [
+      "libcom_err-2abe824b.so.2.1"
+     ],
+     "version": "not shown in the file",
+     "licence": "MIT SIPB permission notice (lib/et), BSD-3-Clause for com_right.c (Kungliga Tekniska Hogskolan)",
+     "source": "https://github.com/tytso/e2fsprogs (release files: https://e2fsprogs.sourceforge.net/)",
+     "evidence": "A system library of the build image (CentOS 7, e2fsprogs); the file carries no version string, and the build does not pin it. Checked on 2026-10-16 in the psycopg2-binary 2.9.11 files of the locally built application image: the .libs file is byte-identical to the wheel (its SHA-256 equals the RECORD entry), so the image holds no information the wheel lacks. Its strings carry only the object names (libcom_err.so.2, libcom_err.so.2.1.debug) and no e2fsprogs release, GCC or package string; its exported symbols (add_error_table, com_err, com_err_va, error_message, set_com_err_hook, ...) are the same across the 1.4x releases. The only local copy of the psycopg2 wheel besides that is the macOS one, which has no libcom_err.",
+     "texts": [
+      "e2fsprogs-libcom_err-NOTICE.txt"
+     ],
+     "note": "The text is the lib/et notices of e2fsprogs 1.42.9, the release a CentOS 7 image most likely carries. Its sibling libraries in the same wheel are the CentOS 7 releases (krb5 1.15.1, PCRE 8.32, keyutils 1.5.8), which supports 1.42.9 but does not prove it; the version is not confirmed from the wheel (the library carries no version string). If the real version differs, compare its lib/et headers with this text."
+    },
+    {
+     "name": "libkeyutils (keyutils)",
+     "files": [
+      "libkeyutils-dfe70bd6.so.1.5"
+     ],
+     "version": "1.5.8",
+     "licence": "LGPL-2.1-or-later",
+     "source": "https://git.kernel.org/pub/scm/linux/kernel/git/dhowells/keyutils.git (release files: https://people.redhat.com/~dhowells/keyutils/)",
+     "evidence": "The string keyutils-1.5.8 is in the library. A system library of the build image (CentOS 7).",
+     "texts": [
+      "LGPL-2.1.txt"
+     ]
+    },
+    {
+     "name": "PCRE (libpcre)",
+     "files": [
+      "libpcre-9513aab5.so.1.2.0"
+     ],
+     "version": "8.32",
+     "licence": "BSD-3-Clause (PCRE licence)",
+     "source": "https://sourceforge.net/projects/pcre/files/pcre/8.32/",
+     "evidence": "The string \"8.32 2012-11-30\" is in the library. A system library of the build image (CentOS 7).",
+     "texts": [
+      "pcre-8.32-LICENCE.txt"
+     ]
+    },
+    {
+     "name": "libselinux",
+     "files": [
+      "libselinux-0922c95c.so.1"
+     ],
+     "version": "not shown in the file",
+     "licence": "public domain",
+     "source": "https://github.com/SELinuxProject/selinux (tag libselinux-2.5 exists; the CentOS 7 build image ships libselinux 2.5, which fits the sibling libraries but is not confirmed from the file)",
+     "evidence": "A system library of the build image (CentOS 7); the only version-like string in the file is a kernel version (2.6.22), not the library's. Checked on 2026-10-16 in the psycopg2-binary 2.9.11 files of the locally built application image: the .libs file is byte-identical to the wheel (its SHA-256 equals the RECORD entry), so the image holds no information the wheel lacks. Its strings carry the object names (libselinux.so.1, libselinux.so.1.debug), the dependencies (libpcre.so.1, libsepol.so.1) and GLIBC symbol versions up to 2.14, and no libselinux release, GCC or package string. It links libpcre (not PCRE2), so it predates libselinux 3.5; that does not narrow it further. The only local copy of the psycopg2 wheel besides that is the macOS one, which has no libselinux.",
+     "texts": [
+      "libselinux-LICENSE.txt"
+     ]
+    }
+   ]
+  },
+  {
+   "package": "numpy",
+   "libraries": "libscipy_openblas64_, libgfortran, libquadmath",
+   "licences": "OpenBLAS: BSD-3-Clause; libgfortran: GPL-3.0-or-later WITH GCC-exception-3.1; libquadmath: LGPL-2.1-or-later. numpy's own licence text, shipped above, lists them.",
+   "verified": true
+  },
+  {
+   "package": "pillow",
+   "libraries": "libXau, libavif, brotli, freetype, harfbuzz, libjpeg, lcms2, liblzma, openjp2, libpng16, libsharpyuv, libtiff, libwebp, libxcb, libzstd",
+   "licences": "listed with their licence texts in Pillow's own LICENSE file, shipped above (FreeType is used under the FreeType Licence)",
+   "verified": true
+  },
+  {
+   "package": "lxml",
+   "libraries": "libxml2 2.14.6, libxslt 1.1.43 (statically linked)",
+   "licences": "MIT",
+   "verified": true
+  },
+  {
+   "package": "freetype-py",
+   "libraries": "libfreetype",
+   "licences": "FreeType Licence (FTL) is chosen over GPL-2.0; see the FreeType credit below",
+   "verified": false
+  },
+  {
+   "package": "cffi",
+   "libraries": "libffi (statically linked)",
+   "licences": "MIT",
+   "verified": false
+  },
+  {
+   "package": "pycairo",
+   "libraries": "libcairo2 (system library from the operating system, linked dynamically)",
+   "licences": "LGPL-2.1 or MPL-1.1",
+   "verified": false
+  }
+ ],
+ "freetype_credit": "Portions of this software are copyright (c) The FreeType Project (www.freetype.org). All rights reserved. FreeType is used under the FreeType Licence (FTL), whose text is in this file.",
+ "copyleft_items": [
+  {
+   "id": "C-1",
+   "package": "psycopg2-binary",
+   "licence": "LGPL-3.0-or-later with the OpenSSL linking exception",
+   "upstream": "https://github.com/psycopg/psycopg2",
+   "use": "imported by the application (SQLAlchemy dialect)",
+   "texts": [
+    "LGPL-3.0.txt",
+    "GPL-3.0.txt"
+   ],
+   "also": "Its wheel embeds 14 shared libraries (libkeyutils is LGPL-2.1-or-later); their versions and where their source is are listed below. The libraries are loaded by psycopg2 and are not modified.",
+   "wheel_components_of": "psycopg2-binary"
+  },
+  {
+   "id": "C-2",
+   "package": "python-bidi",
+   "licence": "LGPL-3.0",
+   "upstream": "https://github.com/MeirKriheli/python-bidi",
+   "use": "imported by xhtml2pdf (PDF reports)",
+   "texts": [
+    "LGPL-3.0.txt",
+    "GPL-3.0.txt"
+   ],
+   "also": ""
+  },
+  {
+   "id": "C-3",
+   "package": "svglib",
+   "licence": "LGPL-3.0-or-later",
+   "upstream": "https://github.com/deeplook/svglib",
+   "use": "imported by xhtml2pdf (PDF reports)",
+   "texts": [
+    "LGPL-3.0.txt",
+    "GPL-3.0.txt"
+   ],
+   "also": ""
+  },
+  {
+   "id": "C-4",
+   "package": "pycairo",
+   "licence": "LGPL-2.1-only OR MPL-1.1 (LGPL-2.1 used here)",
+   "upstream": "https://github.com/pygobject/pycairo",
+   "use": "imported through rlPyCairo by xhtml2pdf; links the operating system's libcairo2",
+   "texts": [
+    "LGPL-2.1.txt"
+   ],
+   "also": "libcairo2 is an operating system package (LGPL-2.1 or MPL-1.1); its source is covered by the operating system source offer below."
+  },
+  {
+   "id": "C-5",
+   "package": "numpy",
+   "licence": "BSD-3-Clause and others; its wheel embeds libgfortran (GPL-3.0-or-later with the GCC Runtime Library Exception) and libquadmath (LGPL-2.1-or-later)",
+   "upstream": "https://github.com/numpy/numpy",
+   "use": "imported on demand by the report charts",
+   "texts": [
+    "GPL-3.0.txt",
+    "LGPL-2.1.txt"
+   ],
+   "also": "libgfortran and libquadmath are parts of GCC: https://gcc.gnu.org/ (source of the GCC release numpy's wheel was built with; numpy's LICENSE.txt names the origin)."
+  },
+  {
+   "id": "C-6",
+   "package": "certifi",
+   "licence": "MPL-2.0",
+   "upstream": "https://github.com/certifi/python-certifi",
+   "use": "CA bundle (data), not modified",
+   "texts": [
+    "MPL-2.0.txt"
+   ],
+   "also": ""
+  }
+ ],
+ "operating_system_note": "Operating system packages (the base image and, in the application image, libcairo2 and their dependencies; the base image is Debian-family, Ubuntu in the build checked) are distributed under their own licences, GPL and LGPL among them; each package's licence file is under /usr/share/doc/<package>/copyright. The file OS_PACKAGES.txt next to this notice lists every installed package with the version, the source package and the source version.",
+ "runner": {
+  "name": "Sabotix scan runner",
+  "dockerfile": "scan-runner/Dockerfile",
+  "apt_packages": [
+   "ca-certificates",
+   "curl",
+   "git",
+   "jq",
+   "openjdk-17-jre-headless",
+   "python3",
+   "python3-pip",
+   "unzip"
+  ],
+  "components": [
+   {
+    "name": "Trivy",
+    "arg": "TRIVY_VERSION",
+    "licence": "Apache-2.0",
+    "url": "https://github.com/aquasecurity/trivy",
+    "source": "https://github.com/aquasecurity/trivy/archive/refs/tags/v{version}.tar.gz",
+    "path": "/opt/tools/trivy",
+    "texts": [
+     "Apache-2.0.txt"
+    ],
+    "kind": "statically linked Go program (separate process)"
+   },
+   {
+    "name": "OSV-Scanner",
+    "arg": "OSV_SCANNER_VERSION",
+    "licence": "Apache-2.0",
+    "url": "https://github.com/google/osv-scanner",
+    "source": "https://github.com/google/osv-scanner/archive/refs/tags/v{version}.tar.gz",
+    "path": "/opt/tools/osv-scanner",
+    "texts": [
+     "Apache-2.0.txt"
+    ],
+    "kind": "statically linked Go program (separate process)"
+   },
+   {
+    "name": "Syft",
+    "arg": "SYFT_VERSION",
+    "licence": "Apache-2.0",
+    "url": "https://github.com/anchore/syft",
+    "source": "https://github.com/anchore/syft/archive/refs/tags/v{version}.tar.gz",
+    "path": "/opt/tools/syft",
+    "texts": [
+     "Apache-2.0.txt"
+    ],
+    "kind": "statically linked Go program (separate process)"
+   },
+   {
+    "name": "Gitleaks",
+    "arg": "GITLEAKS_VERSION",
+    "licence": "MIT",
+    "url": "https://github.com/gitleaks/gitleaks",
+    "source": "https://github.com/gitleaks/gitleaks/archive/refs/tags/v{version}.tar.gz",
+    "path": "/opt/tools/gitleaks",
+    "texts": [
+     "Gitleaks-LICENSE.txt"
+    ],
+    "kind": "statically linked Go program (separate process)"
+   },
+   {
+    "name": "Grype",
+    "arg": "GRYPE_VERSION",
+    "licence": "Apache-2.0",
+    "url": "https://github.com/anchore/grype",
+    "source": "https://github.com/anchore/grype/archive/refs/tags/v{version}.tar.gz",
+    "path": "/opt/tools/grype",
+    "texts": [
+     "Grype-LICENSE.txt"
+    ],
+    "kind": "statically linked Go program (separate process)"
+   },
+   {
+    "name": "OWASP Dependency-Check",
+    "arg": "DEPENDENCY_CHECK_VERSION",
+    "licence": "Apache-2.0",
+    "url": "https://github.com/dependency-check/DependencyCheck",
+    "source": "https://github.com/dependency-check/DependencyCheck/archive/refs/tags/v{version}.tar.gz",
+    "path": "/opt/tools/dependency-check",
+    "texts": [
+     "Apache-2.0.txt"
+    ],
+    "kind": "Java program (separate JVM process); its own LICENSE.txt and NOTICE.txt stay in its directory"
+   },
+   {
+    "name": "Semgrep",
+    "arg": "SEMGREP_VERSION",
+    "licence": "LGPL-2.1-or-later",
+    "url": "https://github.com/semgrep/semgrep",
+    "source": "https://github.com/semgrep/semgrep/archive/refs/tags/v{version}.tar.gz",
+    "path": "Python package semgrep (command semgrep) with semgrep/bin/semgrep-core",
+    "texts": [
+     "LGPL-2.1.txt"
+    ],
+    "kind": "separate process started by run-scanner; its wheel carries no licence file"
+   }
+  ],
+  "go_note": "Trivy, OSV-Scanner, Syft and Grype are statically linked Go programs. Their dependencies are the Go modules recorded in the go.mod and go.sum of each release tag above; most are Apache-2.0, MIT, BSD or ISC. Modules under MPL-2.0 (file-level copyleft; the programs use them unmodified), with the version each program links: ",
+  "go_mpl_modules": {
+   "read_for": {
+    "Trivy": [
+     "TRIVY_VERSION",
+     "0.77.0"
+    ],
+    "OSV-Scanner": [
+     "OSV_SCANNER_VERSION",
+     "2.6.0"
+    ],
+    "Syft": [
+     "SYFT_VERSION",
+     "1.52.0"
+    ],
+    "Grype": [
+     "GRYPE_VERSION",
+     "0.122.1"
+    ]
+   },
+   "how": "Read on 2026-10-11 (Trivy again on 2026-12-10 for 0.77.0, RUNSCAN-06b; Grype 0.122.1 on 2026-12-11, MS-GRYPE-01) from the Go build information embedded in the release binaries that scan-runner/Dockerfile downloads (the \"dep\" lines of \"go version -m\"; the files had the SHA-256 the Dockerfile pins). The versions equal those in the go.mod of each release tag. Modules not listed for a program are not linked into it.",
+   "modules": [
+    {
+     "module": "github.com/anchore/go-version",
+     "versions": {
+      "Syft": "v1.2.2-0.20200701162849-18adb9c92b9b",
+      "Grype": "v1.2.2-0.20210903204242-51efa5b487c4"
+     }
+    },
+    {
+     "module": "github.com/cyphar/filepath-securejoin",
+     "versions": {
+      "Trivy": "v0.7.0",
+      "OSV-Scanner": "v0.7.0",
+      "Syft": "v0.6.1",
+      "Grype": "v0.7.0"
+     }
+    },
+    {
+     "module": "github.com/hashicorp/aws-sdk-go-base/v2",
+     "versions": {
+      "Trivy": "v2.0.0-beta.74",
+      "Syft": "v2.0.0-beta.74",
+      "Grype": "v2.0.0-beta.74"
+     }
+    },
+    {
+     "module": "github.com/hashicorp/errwrap",
+     "versions": {
+      "Trivy": "v1.1.0",
+      "Syft": "v1.1.0",
+      "Grype": "v1.1.0"
+     }
+    },
+    {
+     "module": "github.com/hashicorp/go-cleanhttp",
+     "versions": {
+      "Trivy": "v0.5.2",
+      "Syft": "v0.5.2",
+      "Grype": "v0.5.2"
+     }
+    },
+    {
+     "module": "github.com/hashicorp/go-getter",
+     "versions": {
+      "Trivy": "v1.8.10",
+      "Syft": "v1.8.9",
+      "Grype": "v1.8.10"
+     }
+    },
+    {
+     "module": "github.com/hashicorp/go-multierror",
+     "versions": {
+      "Trivy": "v1.1.1",
+      "Syft": "v1.1.1",
+      "Grype": "v1.1.1"
+     }
+    },
+    {
+     "module": "github.com/hashicorp/go-uuid",
+     "versions": {
+      "Trivy": "v1.0.4"
+     }
+    },
+    {
+     "module": "github.com/hashicorp/go-version",
+     "versions": {
+      "Trivy": "v1.9.0",
+      "Syft": "v1.9.0",
+      "Grype": "v1.9.0"
+     }
+    },
+    {
+     "module": "github.com/hashicorp/golang-lru/v2",
+     "versions": {
+      "Trivy": "v2.0.7",
+      "Syft": "v2.0.7",
+      "Grype": "v2.0.7"
+     }
+    },
+    {
+     "module": "github.com/hashicorp/hcl/v2",
+     "versions": {
+      "Trivy": "v2.25.0",
+      "Syft": "v2.24.0",
+      "Grype": "v2.25.0"
+     }
+    },
+    {
+     "module": "modernc.org/sqlite",
+     "versions": {
+      "Trivy": "v1.62.0",
+      "Grype": "v1.61.1"
+     }
+    }
+   ]
+  },
+  "dependency_check_jars": [
+   {
+    "jar": "h2 2.4.240",
+    "licence": "MPL-2.0 or EPL-1.0 (dual)",
+    "texts": [
+     "MPL-2.0.txt",
+     "EPL-1.0.txt"
+    ],
+    "evidence": "MANIFEST.MF Bundle-License points to h2database.com/html/license.html"
+   },
+   {
+    "jar": "logback-classic and logback-core 1.5.32",
+    "licence": "EPL-2.0 or LGPL-2.1 (dual); EPL is used",
+    "texts": [
+     "EPL-2.0.txt",
+     "LGPL-2.1.txt"
+    ],
+    "evidence": "MANIFEST.MF Bundle-License names the EPL v2.0 and the LGPL 2.1"
+   },
+   {
+    "jar": "jakarta.json 1.1.7, jakarta.transaction-api 1.3.3",
+    "licence": "EPL-2.0 or GPL-2.0 with Classpath Exception; EPL is used",
+    "texts": [
+     "EPL-2.0.txt"
+    ],
+    "evidence": "MANIFEST.MF Bundle-License names the EPL 2.0 and the GPL 2.0 with Classpath Exception"
+   },
+   {
+    "jar": "javax.activation-api 1.2.0, javax.ws.rs-api 2.0.1, jaxb-api 2.3.1",
+    "licence": "CDDL-1.1 or GPL-2.0 with Classpath Exception; CDDL is used",
+    "texts": [
+     "CDDL-1.1.txt"
+    ],
+    "evidence": "MANIFEST.MF Bundle-License names CDDL+GPL 1.1; javax.activation-api and jaxb-api carry META-INF/LICENSE.txt"
+   },
+   {
+    "jar": "packager-core and packager-rpm 0.21.0",
+    "licence": "EPL-2.0",
+    "texts": [
+     "EPL-2.0.txt"
+    ],
+    "evidence": "packager-core MANIFEST.MF Bundle-License names the EPL 2.0; packager-rpm names none (same project)"
+   },
+   {
+    "jar": "pecoff4j 0.4.1",
+    "licence": "Common Public License 1.0",
+    "texts": [
+     "CPL-1.0.txt"
+    ],
+    "evidence": "pom.xml in the jar names \"Common Public 1.0\""
+   },
+   {
+    "jar": "spotbugs-annotations 4.9.8",
+    "licence": "LGPL-2.1 (annotation classes only, not loaded at run time)",
+    "texts": [
+     "LGPL-2.1.txt"
+    ],
+    "evidence": "the jar names no licence; LGPL-2.1 is the SpotBugs project licence"
+   },
+   {
+    "jar": "json 20251224, xz 1.9",
+    "licence": "public domain"
+   },
+   {
+    "jar": "jsoup 1.22.2",
+    "licence": "MIT",
+    "texts": [
+     "jsoup-LICENSE.txt"
+    ],
+    "evidence": "META-INF/jsoup/LICENSE inside the jar"
+   },
+   {
+    "jar": "slf4j-api 2.0.17, jul-to-slf4j 2.0.17, jcl-over-slf4j 2.0.17",
+    "licence": "MIT",
+    "texts": [
+     "slf4j-LICENSE.txt"
+    ],
+    "evidence": "META-INF/LICENSE.txt inside each jar (identical)"
+   },
+   {
+    "jar": "packageurl-java 1.5.0",
+    "licence": "MIT",
+    "texts": [
+     "packageurl-java-LICENSE.txt"
+    ],
+    "evidence": "the POM names MIT; the jar carries no licence file"
+   },
+   {
+    "jar": "semver4j 5.8.0",
+    "licence": "MIT",
+    "texts": [
+     "semver4j-LICENSE.txt"
+    ],
+    "evidence": "the POM names The MIT License; the jar carries no licence file"
+   },
+   {
+    "jar": "toml4j 0.7.2",
+    "licence": "MIT",
+    "texts": [
+     "toml4j-LICENSE.txt"
+    ],
+    "evidence": "the POM names The MIT License; the jar carries no licence file"
+   },
+   {
+    "jar": "jmustache 1.16",
+    "licence": "BSD-3-Clause",
+    "texts": [
+     "jmustache-LICENSE.txt"
+    ],
+    "evidence": "the POM names The (New) BSD License; the jar carries no licence file"
+   },
+   {
+    "jar": "minlog 1.3.1",
+    "licence": "BSD-3-Clause",
+    "texts": [
+     "kryo-LICENSE.txt"
+    ],
+    "evidence": "the POM names 3-Clause BSD License; the jar carries no licence file"
+   },
+   {
+    "jar": "all other jars (commons-*, jackson-*, lucene-*, guava, gson, httpclient5, velocity, snakeyaml, joda-time, ant and similar)",
+    "licence": "Apache-2.0"
+   }
+  ],
+  "dependency_check_note": "The jars are the unmodified contents of the release zip; each carries its own licence files where its project provided them, and the release's NOTICE.txt and LICENSE.txt stay in /opt/tools/dependency-check. The sources of every jar are on Maven Central as <artifact>-<version>-sources.jar (unverified for six small jars of the Dependency-Check, Sonatype and retire.js projects). The licence of the jars that need a licence text was checked on 2026-10-11 against the MANIFEST.MF and pom.xml inside the jars of the pinned release zip (the \"evidence\" of each entry); the texts of the licences those jars name are in section 7.",
+  "semgrep_python": [
+   {
+    "name": "annotated-types",
+    "version": "0.8.0",
+    "licence": "MIT"
+   },
+   {
+    "name": "anyio",
+    "version": "4.15.1",
+    "licence": "MIT"
+   },
+   {
+    "name": "attrs",
+    "version": "26.1.0",
+    "licence": "MIT"
+   },
+   {
+    "name": "boltons",
+    "version": "21.0.0",
+    "licence": "BSD-3-Clause"
+   },
+   {
+    "name": "bracex",
+    "version": "3.0.1",
+    "licence": "MIT"
+   },
+   {
+    "name": "certifi",
+    "version": "2026.7.22",
+    "licence": "MPL-2.0"
+   },
+   {
+    "name": "cffi",
+    "version": "2.1.1",
+    "licence": "MIT-0"
+   },
+   {
+    "name": "charset-normalizer",
+    "version": "3.5.2",
+    "licence": "MIT"
+   },
+   {
+    "name": "click",
+    "version": "8.4.2",
+    "licence": "BSD-3-Clause"
+   },
+   {
+    "name": "click-option-group",
+    "version": "0.5.9",
+    "licence": "BSD-3-Clause"
+   },
+   {
+    "name": "colorama",
+    "version": "0.4.6",
+    "licence": "BSD-3-Clause"
+   },
+   {
+    "name": "cryptography",
+    "version": "50.0.1",
+    "licence": "Apache-2.0 OR BSD-3-Clause"
+   },
+   {
+    "name": "exceptiongroup",
+    "version": "1.2.2",
+    "licence": "MIT"
+   },
+   {
+    "name": "face",
+    "version": "26.0.1",
+    "licence": "BSD-3-Clause"
+   },
+   {
+    "name": "glom",
+    "version": "25.12.0",
+    "licence": "BSD-3-Clause"
+   },
+   {
+    "name": "googleapis-common-protos",
+    "version": "1.75.5",
+    "licence": "Apache-2.0"
+   },
+   {
+    "name": "h11",
+    "version": "0.16.0",
+    "licence": "MIT"
+   },
+   {
+    "name": "httpcore",
+    "version": "1.0.9",
+    "licence": "BSD-3-Clause"
+   },
+   {
+    "name": "httpx",
+    "version": "0.28.1",
+    "licence": "BSD-3-Clause"
+   },
+   {
+    "name": "httpx-sse",
+    "version": "0.4.3",
+    "licence": "MIT"
+   },
+   {
+    "name": "idna",
+    "version": "3.20",
+    "licence": "BSD-3-Clause"
+   },
+   {
+    "name": "importlib-metadata",
+    "version": "8.7.1",
+    "licence": "Apache-2.0"
+   },
+   {
+    "name": "jsonschema",
+    "version": "4.25.1",
+    "licence": "MIT"
+   },
+   {
+    "name": "jsonschema-specifications",
+    "version": "2025.9.1",
+    "licence": "MIT"
+   },
+   {
+    "name": "markdown-it-py",
+    "version": "4.2.0",
+    "licence": "MIT"
+   },
+   {
+    "name": "mcp",
+    "version": "1.29.0",
+    "licence": "MIT"
+   },
+   {
+    "name": "mdurl",
+    "version": "0.1.2",
+    "licence": "MIT"
+   },
+   {
+    "name": "opentelemetry-api",
+    "version": "1.37.0",
+    "licence": "Apache-2.0"
+   },
+   {
+    "name": "opentelemetry-exporter-otlp-proto-common",
+    "version": "1.37.0",
+    "licence": "Apache-2.0"
+   },
+   {
+    "name": "opentelemetry-exporter-otlp-proto-http",
+    "version": "1.37.0",
+    "licence": "Apache-2.0"
+   },
+   {
+    "name": "opentelemetry-instrumentation",
+    "version": "0.58b0",
+    "licence": "Apache-2.0"
+   },
+   {
+    "name": "opentelemetry-instrumentation-requests",
+    "version": "0.58b0",
+    "licence": "Apache-2.0"
+   },
+   {
+    "name": "opentelemetry-instrumentation-threading",
+    "version": "0.58b0",
+    "licence": "Apache-2.0"
+   },
+   {
+    "name": "opentelemetry-proto",
+    "version": "1.37.0",
+    "licence": "Apache-2.0"
+   },
+   {
+    "name": "opentelemetry-sdk",
+    "version": "1.37.0",
+    "licence": "Apache-2.0"
+   },
+   {
+    "name": "opentelemetry-semantic-conventions",
+    "version": "0.58b0",
+    "licence": "Apache-2.0"
+   },
+   {
+    "name": "opentelemetry-util-http",
+    "version": "0.58b0",
+    "licence": "Apache-2.0"
+   },
+   {
+    "name": "packaging",
+    "version": "26.3",
+    "licence": "Apache-2.0 OR BSD-2-Clause"
+   },
+   {
+    "name": "peewee",
+    "version": "3.19.0",
+    "licence": "MIT"
+   },
+   {
+    "name": "protobuf",
+    "version": "6.33.6",
+    "licence": "BSD-3-Clause"
+   },
+   {
+    "name": "pycparser",
+    "version": "3.0",
+    "licence": "BSD-3-Clause"
+   },
+   {
+    "name": "pydantic",
+    "version": "2.13.5",
+    "licence": "MIT"
+   },
+   {
+    "name": "pydantic-core",
+    "version": "2.46.5",
+    "licence": "MIT"
+   },
+   {
+    "name": "pydantic-settings",
+    "version": "2.15.0",
+    "licence": "MIT"
+   },
+   {
+    "name": "pygments",
+    "version": "2.21.0",
+    "licence": "BSD-2-Clause"
+   },
+   {
+    "name": "pyjwt",
+    "version": "2.13.0",
+    "licence": "MIT"
+   },
+   {
+    "name": "python-dotenv",
+    "version": "1.2.3",
+    "licence": "BSD-3-Clause"
+   },
+   {
+    "name": "python-multipart",
+    "version": "0.0.32",
+    "licence": "Apache-2.0"
+   },
+   {
+    "name": "referencing",
+    "version": "0.37.0",
+    "licence": "MIT"
+   },
+   {
+    "name": "requests",
+    "version": "2.34.2",
+    "licence": "Apache-2.0"
+   },
+   {
+    "name": "rich",
+    "version": "15.0.0",
+    "licence": "MIT"
+   },
+   {
+    "name": "rpds-py",
+    "version": "2026.6.3",
+    "licence": "MIT"
+   },
+   {
+    "name": "ruamel-yaml",
+    "version": "0.19.1",
+    "licence": "MIT"
+   },
+   {
+    "name": "ruamel-yaml-clib",
+    "version": "0.2.15",
+    "licence": "MIT"
+   },
+   {
+    "name": "semantic-version",
+    "version": "2.10.0",
+    "licence": "BSD-2-Clause"
+   },
+   {
+    "name": "sse-starlette",
+    "version": "3.5.0",
+    "licence": "BSD-3-Clause"
+   },
+   {
+    "name": "starlette",
+    "version": "1.7.0",
+    "licence": "BSD-3-Clause"
+   },
+   {
+    "name": "tomli",
+    "version": "2.4.1",
+    "licence": "MIT"
+   },
+   {
+    "name": "typing-extensions",
+    "version": "4.16.0",
+    "licence": "PSF-2.0"
+   },
+   {
+    "name": "typing-inspection",
+    "version": "0.4.4",
+    "licence": "MIT"
+   },
+   {
+    "name": "urllib3",
+    "version": "2.8.0",
+    "licence": "MIT"
+   },
+   {
+    "name": "uvicorn",
+    "version": "0.54.0",
+    "licence": "BSD-3-Clause"
+   },
+   {
+    "name": "wcmatch",
+    "version": "8.5.2",
+    "licence": "MIT"
+   },
+   {
+    "name": "wrapt",
+    "version": "1.17.3",
+    "licence": "BSD-2-Clause"
+   },
+   {
+    "name": "zipp",
+    "version": "4.1.0",
+    "licence": "MIT"
+   }
+  ],
+  "semgrep_python_note": "Installed from the hash lock scan-runner/semgrep-requirements.txt. Each package keeps its own licence files in its dist-info directory; the build also gathers them into licenses/semgrep-python-licences.txt.",
+  "bundled_rules": [
+   "scan-runner/rules/bundled/elttam",
+   "scan-runner/rules/bundled/0xdea"
+  ],
+  "semgrep_rules_note": "The image carries two MIT-licensed Semgrep rule sets (above, each with its LICENSE and SOURCE). Rules from the Semgrep Registry (Semgrep Rules License v1.0) are not part of the image; a scan downloads them at run time only when an administrator has turned on the setting MANUAL_SCAN_SEMGREP_REGISTRY_ENABLED and MANUAL_SCAN_SEMGREP_RULESET names a Registry pack (or is empty, which then means p/default). By default the bundled rules above are what Semgrep runs.",
+  "debian_note": "The base layer is Debian 12 (bookworm-slim, pinned by digest in the Dockerfile) plus the apt packages listed above with their dependencies. Debian packages are distributed under GPL, LGPL and other licences; each package's licence file is /usr/share/doc/<package>/copyright. OS_PACKAGES.txt lists every installed package with its version, source package and source version, so the exact source can be obtained (see the written offer).",
+  "semgrep_wheel_libraries": {
+   "read_for": [
+    "SEMGREP_VERSION",
+    "1.177.0"
+   ],
+   "wheel": "semgrep-1.177.0-cp310.cp311.cp312.cp313.cp314.py310.py311.py312.py313.py314-none-manylinux_2_34_x86_64.whl",
+   "wheel_sha256_arg": "SEMGREP_SHA256",
+   "arm64_wheel": "semgrep-1.177.0-cp310.cp311.cp312.cp313.cp314.py310.py311.py312.py313.py314-none-manylinux_2_34_aarch64.whl",
+   "arm64_sha256_arg": "SEMGREP_SHA256_ARM64",
+   "arm64_note": "That wheel's semgrep/bin/libs holds the same 26 file names (compared on 2026-12-21 with the PyPI file; its OpenSSL and curl libraries carry the same versions, 3.5.5 and 7.76.1). The versions of the other libraries in it were not read separately, so the table below is the amd64 wheel's and is taken to hold for the aarch64 one.",
+   "file_count": 26,
+   "how": "Read on 2026-10-11 from semgrep/bin/libs/ in the wheel scan-runner/Dockerfile installs (26 files; the wheel had the SHA-256 the Dockerfile pins). The versions are the \"version-release\" parts of each library's debug-link name and strings inside the files. The wheel is built on AlmaLinux 9, so the libraries are AlmaLinux builds of the upstream versions named here and may carry that distribution's patches; their source packages are AlmaLinux's (for example https://vault.almalinux.org/ and https://repo.almalinux.org/).",
+   "components": [
+    {
+     "name": "OpenSSL (libssl, libcrypto)",
+     "files": [
+      "libssl.so.3",
+      "libcrypto.so.3"
+     ],
+     "version": "3.5.5",
+     "licence": "Apache-2.0",
+     "source": "https://github.com/openssl/openssl/tree/openssl-3.5.5 (release files: https://www.openssl.org/source/)",
+     "evidence": "AlmaLinux 9 package, version-release 3.5.5-6.el9_8, from the debug-link names; \"OpenSSL 3.5.5 27 Jan 2026\" is a string in libcrypto.",
+     "texts": [
+      "Apache-2.0.txt"
+     ]
+    },
+    {
+     "name": "curl (libcurl)",
+     "files": [
+      "libcurl.so.4"
+     ],
+     "version": "7.76.1",
+     "licence": "curl licence (MIT-style)",
+     "source": "https://github.com/curl/curl/tree/curl-7_76_1 (release files: https://curl.se/download/)",
+     "evidence": "AlmaLinux 9 package, version-release 7.76.1-40.el9_8.5, from the debug-link name (a libcurl-minimal build); 7.76.1 is also a string in the library.",
+     "texts": [
+      "curl-COPYING.txt"
+     ]
+    },
+    {
+     "name": "nghttp2 (libnghttp2)",
+     "files": [
+      "libnghttp2.so.14"
+     ],
+     "version": "1.43.0",
+     "licence": "MIT",
+     "source": "https://github.com/nghttp2/nghttp2/tree/v1.43.0",
+     "evidence": "AlmaLinux 9 package, version-release 1.43.0-6.el9_8.2, from the debug-link name; 1.43.0 is also a string in the library.",
+     "texts": [
+      "nghttp2-COPYING.txt"
+     ]
+    },
+    {
+     "name": "zlib (libz)",
+     "files": [
+      "libz.so.1"
+     ],
+     "version": "1.2.11",
+     "licence": "zlib licence (no notice is required in binary distributions)",
+     "source": "https://github.com/madler/zlib/tree/v1.2.11",
+     "evidence": "AlmaLinux 9 package, version-release 1.2.11-40.el9, from the debug-link name; 1.2.11 is also a string in the library.",
+     "texts": [],
+     "note": "No licence text is included: the zlib licence asks for no notice in binary distributions."
+    },
+    {
+     "name": "bzip2 (libbz2)",
+     "files": [
+      "libbz2.so.1"
+     ],
+     "version": "1.0.8",
+     "licence": "bzip2 licence (BSD-style, no notice is required in binary distributions)",
+     "source": "https://sourceware.org/bzip2/ (tag bzip2-1.0.8; GitHub mirror https://github.com/libarchive/bzip2/tree/bzip2-1.0.8)",
+     "evidence": "AlmaLinux 9 package, version-release 1.0.8-11.el9, from the debug-link name; \"1.0.8, 13-Jul-2019\" is also a string in the library.",
+     "texts": [],
+     "note": "No licence text is included: the bzip2 licence asks for no notice in binary distributions.",
+     "no_notice_required": "The bzip2 licence has no condition on binary distributions (its conditions are for source redistribution and altered source versions)."
+    },
+    {
+     "name": "XZ Utils (liblzma)",
+     "files": [
+      "liblzma.so.5"
+     ],
+     "version": "5.2.5",
+     "licence": "public domain",
+     "source": "https://github.com/tukaani-project/xz/tree/v5.2.5 (release files: https://tukaani.org/xz/)",
+     "evidence": "AlmaLinux 9 package, version-release 5.2.5-8.el9_0, from the debug-link name; 5.2.5 is also a string in the library.",
+     "texts": []
+    },
+    {
+     "name": "Zstandard (libzstd)",
+     "files": [
+      "libzstd.so.1"
+     ],
+     "version": "1.5.5",
+     "licence": "BSD-3-Clause (zstd is dual licensed with GPL-2.0; the BSD licence is used)",
+     "source": "https://github.com/facebook/zstd/tree/v1.5.5",
+     "evidence": "AlmaLinux 9 package, version-release 1.5.5-1.el9, from the debug-link name; 1.5.5 is also a string in the library.",
+     "texts": [
+      "zstd-BSD-LICENSE.txt"
+     ]
+    },
+    {
+     "name": "PCRE2 (libpcre2-8)",
+     "files": [
+      "libpcre2-8.so.0"
+     ],
+     "version": "10.40",
+     "licence": "BSD-3-Clause",
+     "source": "https://github.com/PCRE2Project/pcre2/tree/pcre2-10.40",
+     "evidence": "AlmaLinux 9 package, version-release 10.40-6.el9, from the debug-link name; \"10.40 2022-04-14\" is also a string in the library.",
+     "texts": [
+      "pcre2-LICENCE.txt"
+     ]
+    },
+    {
+     "name": "libselinux",
+     "files": [
+      "libselinux.so.1"
+     ],
+     "version": "3.6",
+     "licence": "public domain",
+     "source": "https://github.com/SELinuxProject/selinux/tree/3.6",
+     "evidence": "AlmaLinux 9 package, version-release 3.6-3.el9, from the debug-link name.",
+     "texts": [
+      "libselinux-LICENSE.txt"
+     ]
+    },
+    {
+     "name": "MIT Kerberos (libgssapi_krb5, libkrb5, libk5crypto, libkrb5support)",
+     "files": [
+      "libgssapi_krb5.so.2",
+      "libkrb5.so.3",
+      "libk5crypto.so.3",
+      "libkrb5support.so.0"
+     ],
+     "version": "1.21.1",
+     "licence": "MIT-style (the krb5 NOTICE file)",
+     "source": "https://github.com/krb5/krb5/tree/krb5-1.21.1-final (release files: https://kerberos.org/dist/krb5/1.21/)",
+     "evidence": "AlmaLinux 9 package, version-release 1.21.1-10.el9_8, from the debug-link names.",
+     "texts": [
+      "krb5-1.21.1-NOTICE.txt"
+     ]
+    },
+    {
+     "name": "libcom_err (e2fsprogs)",
+     "files": [
+      "libcom_err.so.2"
+     ],
+     "version": "1.46.5",
+     "licence": "MIT SIPB permission notice (lib/et), BSD-3-Clause for com_right.c (Kungliga Tekniska Hogskolan)",
+     "source": "https://github.com/tytso/e2fsprogs/tree/v1.46.5 (release files: https://e2fsprogs.sourceforge.net/)",
+     "evidence": "AlmaLinux 9 package, version-release 1.46.5-8.el9, from the debug-link name.",
+     "texts": [
+      "e2fsprogs-libcom_err-NOTICE.txt"
+     ],
+     "note": "The text is the lib/et notices of e2fsprogs 1.42.9, not of release 1.46.5, whose lib/et headers were not read."
+    },
+    {
+     "name": "libkeyutils (keyutils)",
+     "files": [
+      "libkeyutils.so.1"
+     ],
+     "version": "1.6.3",
+     "licence": "LGPL-2.1-or-later",
+     "source": "https://git.kernel.org/pub/scm/linux/kernel/git/dhowells/keyutils.git (release files: https://people.redhat.com/~dhowells/keyutils/)",
+     "evidence": "AlmaLinux 9 package, version-release 1.6.3-1.el9, from the debug-link name; keyutils-1.6.3 is also a string in the library.",
+     "texts": [
+      "LGPL-2.1.txt"
+     ]
+    },
+    {
+     "name": "elfutils (libdw, libelf)",
+     "files": [
+      "libdw.so.1",
+      "libelf.so.1"
+     ],
+     "version": "0.194",
+     "licence": "LGPL-3.0-or-later or GPL-2.0-or-later (dual)",
+     "source": "https://sourceware.org/git/elfutils.git (tag elfutils-0.194; release files: https://sourceware.org/elfutils/ftp/0.194/)",
+     "evidence": "AlmaLinux 9 package, version-release 0.194-1.el9.alma.1, from the debug-link names; 0.194 is also a string in libdw.",
+     "texts": [
+      "LGPL-3.0.txt",
+      "GPL-3.0.txt",
+      "GPL-2.0.txt"
+     ]
+    },
+    {
+     "name": "libev",
+     "files": [
+      "libev.so.4"
+     ],
+     "version": "4.33",
+     "licence": "BSD-2-Clause or GPL-2.0-or-later (dual)",
+     "source": "http://software.schmorp.de/pkg/libev.html",
+     "evidence": "AlmaLinux 9 package, version-release 4.33-6.el9, from the debug-link name.",
+     "texts": [
+      "libev-LICENSE.txt",
+      "GPL-2.0.txt"
+     ]
+    },
+    {
+     "name": "GMP (libgmp)",
+     "files": [
+      "libgmp.so.10"
+     ],
+     "version": "6.2.0",
+     "licence": "LGPL-3.0-or-later or GPL-2.0-or-later (dual)",
+     "source": "https://gmplib.org/download/gmp-6.2.0/",
+     "evidence": "AlmaLinux 9 package, version-release 6.2.0-13.el9, from the debug-link name; 6.2.0 is also a string in the library.",
+     "texts": [
+      "LGPL-3.0.txt",
+      "GPL-3.0.txt",
+      "GPL-2.0.txt"
+     ]
+    },
+    {
+     "name": "GCC runtime (libgcc_s, libstdc++)",
+     "files": [
+      "libgcc_s.so.1",
+      "libstdc++.so.6"
+     ],
+     "version": "11.5.0",
+     "licence": "GPL-3.0-or-later with the GCC Runtime Library Exception 3.1",
+     "source": "https://github.com/gcc-mirror/gcc/tree/releases/gcc-11.5.0 (release files: https://ftp.gnu.org/gnu/gcc/gcc-11.5.0/)",
+     "evidence": "AlmaLinux 9 package, version-release 11.5.0-14.el9.alma.1, from the debug-link names; libstdc++ is 6.0.29.",
+     "texts": [
+      "GPL-3.0.txt",
+      "GCC-exception-3.1.txt"
+     ]
+    },
+    {
+     "name": "GNU C Library (libm, libresolv)",
+     "files": [
+      "libm.so.6",
+      "libresolv.so.2"
+     ],
+     "version": "2.34",
+     "licence": "LGPL-2.1-or-later",
+     "source": "https://sourceware.org/git/glibc.git (tag glibc-2.34; release files: https://ftp.gnu.org/gnu/glibc/)",
+     "evidence": "AlmaLinux 9 package, version-release 2.34-275.el9_8, from the debug-link names.",
+     "texts": [
+      "LGPL-2.1.txt"
+     ]
+    },
+    {
+     "name": "libunwind",
+     "files": [
+      "libunwind.so.8"
+     ],
+     "version": "1.8.0",
+     "licence": "MIT",
+     "source": "https://github.com/libunwind/libunwind/tree/v1.8.0",
+     "evidence": "AlmaLinux 9 package, version-release 1.8.0-4.el9, from the debug-link name.",
+     "texts": [
+      "libunwind-COPYING.txt"
+     ]
+    },
+    {
+     "name": "tree-sitter (libtree-sitter)",
+     "files": [
+      "libtree-sitter.so.0.22"
+     ],
+     "version": "0.22.x (release not shown in the file)",
+     "licence": "MIT",
+     "source": "https://github.com/tree-sitter/tree-sitter/tree/v0.22.6",
+     "evidence": "Not an AlmaLinux package: the library has no debug-link name. Its file name says 0.22; the repository semgrep/ocaml-tree-sitter-core names 0.22.6 on its main branch (not checked against the commit Semgrep 1.177.0 was built with).",
+     "texts": [
+      "tree-sitter-LICENSE.txt"
+     ]
+    }
+   ]
+  },
+  "semgrep_python_texts_in_dist_info": {
+   "checked": "2026-10-17, in the image secops-scan-runner:f6f1-local: every package named here has its licence file in its dist-info directory, and the build gathers the files into /opt/scan-runner/licenses/semgrep-python-licences.txt",
+   "packages": [
+    "annotated-types",
+    "anyio",
+    "attrs",
+    "boltons",
+    "bracex",
+    "cffi",
+    "charset-normalizer",
+    "click",
+    "click-option-group",
+    "colorama",
+    "cryptography",
+    "exceptiongroup",
+    "face",
+    "glom",
+    "h11",
+    "httpcore",
+    "httpx",
+    "httpx-sse",
+    "idna",
+    "jsonschema",
+    "jsonschema-specifications",
+    "markdown-it-py",
+    "mcp",
+    "mdurl",
+    "packaging",
+    "peewee",
+    "protobuf",
+    "pycparser",
+    "pydantic",
+    "pydantic-core",
+    "pydantic-settings",
+    "pygments",
+    "pyjwt",
+    "python-dotenv",
+    "referencing",
+    "rich",
+    "rpds-py",
+    "ruamel-yaml",
+    "ruamel-yaml-clib",
+    "semantic-version",
+    "sse-starlette",
+    "starlette",
+    "tomli",
+    "typing-inspection",
+    "urllib3",
+    "uvicorn",
+    "wcmatch",
+    "wrapt",
+    "zipp"
+   ]
+  }
+ },
+ "sandbox": {
+  "name": "Sabotix build sandbox",
+  "dockerfile": "scan-build-sandbox/Dockerfile",
+  "jar_inventory": "third_party/sandbox_jars.json",
+  "apt_packages": [
+   "ca-certificates",
+   "python3"
+  ],
+  "components": [
+   {
+    "name": "Eclipse Temurin JDK",
+    "arg": "TEMURIN_VERSION",
+    "build_arg": "TEMURIN_BUILD",
+    "licence": "GPL-2.0 with the Classpath Exception",
+    "url": "https://adoptium.net/temurin/",
+    "source": "https://github.com/adoptium/jdk17u at commit 79597447bd94 (the SOURCE line of /opt/java/openjdk/release); build scripts https://github.com/adoptium/temurin-build at commit e6ba7dec3d07654074559310376a3ae89da5f4ac (BUILD_SOURCE); the unmodified binary is https://github.com/adoptium/temurin17-binaries/releases/download/jdk-{version}%2B{build}/OpenJDK17U-jdk_x64_linux_hotspot_{version}_{build}.tar.gz",
+    "path": "/opt/java/openjdk",
+    "texts": [
+     "GPL-2.0.txt"
+    ],
+    "kind": "Java runtime and compiler (separate processes: the build tools start it)",
+    "files": "The licence file with the Classpath Exception is /opt/java/openjdk/legal/java.base/LICENSE (with ADDITIONAL_LICENSE_INFO and ASSEMBLY_EXCEPTION next to it); /opt/java/openjdk/NOTICE is the Temurin notice."
+   },
+   {
+    "name": "Apache Maven",
+    "arg": "MAVEN_VERSION",
+    "licence": "Apache-2.0",
+    "url": "https://maven.apache.org/",
+    "source": "",
+    "path": "/opt/maven",
+    "texts": [
+     "Apache-2.0.txt"
+    ],
+    "kind": "Java program (separate process)",
+    "files": "The distribution's own /opt/maven/LICENSE and /opt/maven/NOTICE (the NOTICE reproduces the notices of the libraries Maven bundles) apply to it."
+   },
+   {
+    "name": "Gradle",
+    "arg": "GRADLE_VERSION",
+    "licence": "Apache-2.0",
+    "url": "https://gradle.org/",
+    "source": "",
+    "path": "/opt/gradle",
+    "texts": [
+     "Apache-2.0.txt"
+    ],
+    "kind": "Java program (separate process)",
+    "files": "The distribution's own /opt/gradle/LICENSE and /opt/gradle/NOTICE apply to it and to the libraries in /opt/gradle/lib."
+   },
+   {
+    "name": ".NET SDK 8",
+    "arg": "DOTNET_SDK_8_VERSION",
+    "licence": "MIT",
+    "url": "https://dotnet.microsoft.com/",
+    "source": "https://github.com/dotnet/dotnet (the virtual monolithic repository the SDK is built from) and https://github.com/dotnet/sdk; the unmodified binary is https://builds.dotnet.microsoft.com/dotnet/Sdk/{version}/dotnet-sdk-{version}-linux-x64.tar.gz",
+    "path": "/opt/dotnet",
+    "texts": [
+     "dotnet-sdk-LICENSE.txt"
+    ],
+    "kind": "SDK and runtime (separate processes: resolve-deps starts `dotnet restore`)",
+    "files": "/opt/dotnet/LICENSE.txt is the SDK's licence; /opt/dotnet/ThirdPartyNotices.txt carries the notices of the components the SDK bundles (the three SDKs share /opt/dotnet; the file of the last one unpacked, SDK 10, is the one that stays)."
+   },
+   {
+    "name": ".NET SDK 9",
+    "arg": "DOTNET_SDK_9_VERSION",
+    "licence": "MIT",
+    "url": "https://dotnet.microsoft.com/",
+    "source": "https://github.com/dotnet/dotnet (the virtual monolithic repository the SDK is built from) and https://github.com/dotnet/sdk; the unmodified binary is https://builds.dotnet.microsoft.com/dotnet/Sdk/{version}/dotnet-sdk-{version}-linux-x64.tar.gz",
+    "path": "/opt/dotnet",
+    "texts": [
+     "dotnet-sdk-LICENSE.txt"
+    ],
+    "kind": "SDK and runtime (separate processes: resolve-deps starts `dotnet restore`)",
+    "files": "/opt/dotnet/LICENSE.txt is the SDK's licence; /opt/dotnet/ThirdPartyNotices.txt carries the notices of the components the SDK bundles (the three SDKs share /opt/dotnet; the file of the last one unpacked, SDK 10, is the one that stays)."
+   },
+   {
+    "name": ".NET SDK 10",
+    "arg": "DOTNET_SDK_10_VERSION",
+    "licence": "MIT",
+    "url": "https://dotnet.microsoft.com/",
+    "source": "https://github.com/dotnet/dotnet (the virtual monolithic repository the SDK is built from) and https://github.com/dotnet/sdk; the unmodified binary is https://builds.dotnet.microsoft.com/dotnet/Sdk/{version}/dotnet-sdk-{version}-linux-x64.tar.gz",
+    "path": "/opt/dotnet",
+    "texts": [
+     "dotnet-sdk-LICENSE.txt"
+    ],
+    "kind": "SDK and runtime (separate processes: resolve-deps starts `dotnet restore`)",
+    "files": "/opt/dotnet/LICENSE.txt is the SDK's licence; /opt/dotnet/ThirdPartyNotices.txt carries the notices of the components the SDK bundles (the three SDKs share /opt/dotnet; the file of the last one unpacked, SDK 10, is the one that stays)."
+   }
+  ],
+  "jdk_legal_notes": [
+   "java.base/aes.md",
+   "java.base/asm.md",
+   "java.base/c-libutl.md",
+   "java.base/cldr.md",
+   "java.base/gcc.md",
+   "java.base/icu.md",
+   "java.base/public_suffix.md",
+   "java.base/siphash.md",
+   "java.base/unicode.md",
+   "java.base/zlib.md",
+   "java.desktop/colorimaging.md",
+   "java.desktop/freetype.md",
+   "java.desktop/giflib.md",
+   "java.desktop/harfbuzz.md",
+   "java.desktop/jpeg.md",
+   "java.desktop/lcms.md",
+   "java.desktop/libpng.md",
+   "java.desktop/mesa3d.md",
+   "java.desktop/pipewire.md",
+   "java.desktop/xwd.md",
+   "java.smartcardio/pcsclite.md",
+   "java.xml.crypto/santuario.md",
+   "java.xml/bcel.md",
+   "java.xml/dom.md",
+   "java.xml/jcup.md",
+   "java.xml/xalan.md",
+   "java.xml/xerces.md",
+   "jdk.crypto.cryptoki/pkcs11cryptotoken.md",
+   "jdk.crypto.cryptoki/pkcs11wrapper.md",
+   "jdk.dynalink/dynalink.md",
+   "jdk.internal.le/jline.md",
+   "jdk.internal.opt/jopt-simple.md",
+   "jdk.javadoc/jquery.md",
+   "jdk.javadoc/jqueryUI.md",
+   "jdk.localedata/cldr.md",
+   "jdk.localedata/thaidict.md"
+  ],
+  "jdk_legal_note": "The JDK ships third-party notes under /opt/java/openjdk/legal/<module>/. Each file states the licence of the component it names (among them ASM, BCEL, the CLDR, ICU and Unicode data, xalan, xerces, FreeType under the FreeType Licence or GPL-2.0, HarfBuzz, giflib, libjpeg, lcms, libpng, Mesa3D, PipeWire, pcsclite, libgcc and libstdc++ under GPL-3.0 with the GCC Runtime Library Exception, and zlib). The files are part of the image and are not repeated here.",
+  "jar_notes": [
+   {
+    "jars": [
+     [
+      "junit",
+      "4.13.2",
+      "/opt/gradle/lib/junit-4.13.2.jar"
+     ]
+    ],
+    "licence": "EPL-1.0",
+    "texts": [
+     "EPL-1.0.txt"
+    ],
+    "note": "Found in /opt/gradle/lib. A separate file; you can replace it."
+   },
+   {
+    "jars": [
+     [
+      "junit-platform-commons",
+      "1.8.2",
+      "/opt/gradle/lib/plugins/junit-platform-commons-1.8.2.jar"
+     ],
+     [
+      "junit-platform-engine",
+      "1.8.2",
+      "/opt/gradle/lib/plugins/junit-platform-engine-1.8.2.jar"
+     ],
+     [
+      "junit-platform-launcher",
+      "1.8.2",
+      "/opt/gradle/lib/plugins/junit-platform-launcher-1.8.2.jar"
+     ]
+    ],
+    "licence": "EPL-2.0",
+    "texts": [
+     "EPL-2.0.txt"
+    ],
+    "note": "Found in /opt/gradle/lib/plugins. Separate files; you can replace them."
+   },
+   {
+    "jars": [
+     [
+      "org.eclipse.sisu.inject",
+      "1.0.0",
+      "/opt/maven/lib/org.eclipse.sisu.inject-1.0.0.jar"
+     ],
+     [
+      "org.eclipse.sisu.plexus",
+      "1.0.0",
+      "/opt/maven/lib/org.eclipse.sisu.plexus-1.0.0.jar"
+     ]
+    ],
+    "licence": "EPL-2.0",
+    "texts": [
+     "EPL-2.0.txt"
+    ],
+    "note": "Found in /opt/maven/lib. Separate files; you can replace them."
+   },
+   {
+    "jars": [
+     [
+      "javax.annotation-api",
+      "1.3.2",
+      "/opt/maven/lib/javax.annotation-api-1.3.2.jar"
+     ]
+    ],
+    "licence": "CDDL-1.1 or GPL-2.0 with the Classpath Exception (dual; the archive names only the address https://github.com/javaee/javax.annotation/blob/master/LICENSE, which is that pair)",
+    "texts": [
+     "CDDL-1.1.txt",
+     "GPL-2.0.txt"
+    ],
+    "note": "Found in /opt/maven/lib. A separate file; you can replace it. Upstream: https://github.com/javaee/javax.annotation"
+   },
+   {
+    "jars": [
+     [
+      "jcifs",
+      "1.3.17",
+      "/opt/gradle/lib/jcifs-1.3.17.jar"
+     ]
+    ],
+    "licence": "LGPL-2.1",
+    "texts": [
+     "LGPL-2.1.txt"
+    ],
+    "note": "Found in /opt/gradle/lib. A separate, unmodified file, so you can replace it with a modified version of your own. Upstream: https://jcifs.samba.org/"
+   },
+   {
+    "jars": [
+     [
+      "trove4j",
+      "1.0.20200330",
+      "/opt/gradle/lib/trove4j-1.0.20200330.jar"
+     ]
+    ],
+    "licence": "LGPL-2.1 (stated by /opt/gradle/LICENSE, which also says two classes, HashFunctions and PrimeFinder, carry the CERN permission notice)",
+    "texts": [
+     "LGPL-2.1.txt"
+    ],
+    "note": "Found in /opt/gradle/lib. A separate file, as the Gradle distribution ships it (/opt/gradle/LICENSE calls it a modified GNU Trove and gives its source) and unchanged by us, so you can replace it with a modified version of your own. Upstream: https://github.com/JetBrains/intellij-deps-trove4j. The licence is the Gradle distribution's own statement, not the archive's."
+   },
+   {
+    "jars": [
+     [
+      "javaparser-core",
+      "3.17.0",
+      "/opt/gradle/lib/javaparser-core-3.17.0.jar"
+     ]
+    ],
+    "licence": "Apache-2.0 or LGPL-3.0 (dual, both named by the archive); Apache-2.0 is used",
+    "texts": [
+     "Apache-2.0.txt",
+     "LGPL-3.0.txt"
+    ],
+    "note": "Found in /opt/gradle/lib. A separate file; you can replace it. Upstream: https://github.com/javaparser/javaparser"
+   }
+  ],
+  "windows_binaries_note": "Maven carries three Windows-only native libraries (/opt/maven/lib/jansi-native/Windows/{arm64,x86,x86_64}/jansi.dll, the jansi project, Apache-2.0). They are never loaded on Linux.",
+  "inventory_note": "Syft 1.52.0 read the image scan-build-sandbox built from this Dockerfile on 2026-10-16 (image ID in third_party/sandbox_jars.json): 373 Java archives, 112 Debian packages, the JDK and the three Windows libraries. The Java archives are listed in the next three sections, split by who says under which licence the archive is distributed: the archive itself (Syft's reading of POM licences, manifest entries and licence files; six archives Syft read nothing from were read by hand and are marked), the licence file of the Gradle, Maven or JDK distribution it came with, or nobody. It is an inventory, not a licence review.",
+  "no_licence_note": "This archive carries no licence information in its own files, and the licence files of the Gradle, Maven and JDK distributions (previous section) state none for it either: it is not covered by anything in the image. Its own files were checked by hand on 2026-10-16 (no licence or notice file, none named in META-INF/MANIFEST.MF or in an embedded META-INF/maven pom.xml, no nested archive that does). The licence under which it is distributed has not been established, and a licence is not inferred from an archive's name.",
+  "debian_note": "The base layer is Debian 12 (bookworm-slim, pinned by digest in the Dockerfile) plus ca-certificates and python3 with their dependencies (curl and unzip are added for the build and removed in the same step). Debian packages are distributed under GPL, LGPL and other licences; each package's licence file is /usr/share/doc/<package>/copyright. OS_PACKAGES.txt lists every installed package with its version, source package and source version, so the exact source can be obtained (see the written offer).",
+  "distribution_licence_note": "These archives have no licence information of their own. Each is covered by the licence that the Gradle, Maven or JDK distribution it came with states in its own licence file (/opt/gradle/LICENSE and NOTICE, /opt/maven/LICENSE and NOTICE and lib/*.license, /opt/java/openjdk/NOTICE): the file is named per group below, with what it says and the path prefix it applies to. This is the distribution's statement, taken as stated; it was not checked archive by archive, and no licence is taken from an archive's name beyond the names the files list themselves. An archive a distribution file does not cover is in the next section.",
+  "replace_note": "The LGPL libraries (jcifs, trove4j) and the dual-licensed library (javaparser-core) are separate, unmodified files in /opt/gradle/lib, so you can replace them with a modified version of your own and run the image with it.",
+  "jar_texts": [
+   {
+    "archives": [
+     [
+      "asm",
+      "9.8"
+     ],
+     [
+      "asm-commons",
+      "9.8"
+     ],
+     [
+      "asm-tree",
+      "9.8"
+     ],
+     [
+      "asm",
+      "9.9.1"
+     ]
+    ],
+    "texts": [
+     "asm-LICENSE.txt"
+    ],
+    "evidence": "BSD-3-Clause named by the POM; the archives carry no licence file"
+   },
+   {
+    "archives": [
+     [
+      "bsh",
+      "2.0b6"
+     ]
+    ],
+    "texts": [
+     "bsh-asm-1.3.6-LICENSE.txt"
+    ],
+    "evidence": "the ASM 1.3.6 classes repackaged under bsh/org/objectweb/asm/; text from bsh-2.0b6-src.zip, asm/LICENSE"
+   },
+   {
+    "archives": [
+     [
+      "hamcrest-core",
+      "1.3"
+     ]
+    ],
+    "texts": [
+     "hamcrest-core-1.3-LICENSE.txt"
+    ],
+    "evidence": "LICENSE.txt inside the archive"
+   },
+   {
+    "archives": [
+     [
+      "org.eclipse.jgit",
+      "5.13.5.202508271544-r"
+     ],
+     [
+      "org.eclipse.jgit.ssh.apache",
+      "5.13.5.202508271544-r"
+     ]
+    ],
+    "texts": [
+     "jgit-about.txt"
+    ],
+    "evidence": "about.html inside each archive (EDL v1.0 and the MIT licence of the SHA-1 UbcCheck code)"
+   },
+   {
+    "archives": [
+     [
+      "bcpg-jdk18on",
+      "1.85"
+     ],
+     [
+      "bcprov-jdk18on",
+      "1.85"
+     ],
+     [
+      "bcutil-jdk18on",
+      "1.85"
+     ]
+    ],
+    "texts": [
+     "bouncycastle-LICENSE.txt"
+    ],
+    "evidence": "META-INF/LICENSE.md inside each archive (identical)"
+   },
+   {
+    "archives": [
+     [
+      "kryo",
+      "2.24.0"
+     ],
+     [
+      "reflectasm",
+      "1.09"
+     ],
+     [
+      "minlog",
+      "1.2"
+     ]
+    ],
+    "texts": [
+     "kryo-LICENSE.txt"
+    ],
+    "evidence": "BSD named by the POMs; the archives carry no licence file; the same text is in the upstream repositories at the version tags"
+   },
+   {
+    "archives": [
+     [
+      "jsch",
+      "0.2.16"
+     ]
+    ],
+    "texts": [
+     "jsch-LICENSE.txt",
+     "jsch-JZlib-LICENSE.txt",
+     "jsch-jBCrypt-LICENSE.txt"
+    ],
+    "evidence": "META-INF/LICENSE.txt, LICENSE.JZlib.txt and LICENSE.jBCrypt.txt inside the archive"
+   },
+   {
+    "archives": [
+     [
+      "dd-plist",
+      "1.27"
+     ]
+    ],
+    "texts": [
+     "dd-plist-LICENSE.txt"
+    ],
+    "evidence": "MIT named by the POM; the archive carries no licence file"
+   },
+   {
+    "archives": [
+     [
+      "antlr4-runtime",
+      "4.7.2"
+     ]
+    ],
+    "texts": [
+     "antlr4-LICENSE.txt"
+    ],
+    "evidence": "BSD named by the POM (address only); the archive carries no licence file"
+   },
+   {
+    "archives": [
+     [
+      "jsoup",
+      "1.23.2"
+     ]
+    ],
+    "texts": [
+     "jsoup-LICENSE.txt"
+    ],
+    "evidence": "META-INF/jsoup/LICENSE inside the archive"
+   },
+   {
+    "archives": [
+     [
+      "slf4j-api",
+      "1.7.36"
+     ],
+     [
+      "jul-to-slf4j",
+      "1.7.36"
+     ]
+    ],
+    "texts": [
+     "slf4j-LICENSE.txt"
+    ],
+    "evidence": "MIT stated by the Gradle and Maven distribution licence files (section 6); the same words as the 2.0.17 archives carry"
+   },
+   {
+    "archives": [
+     [
+      "ivy",
+      "2.5.3"
+     ]
+    ],
+    "texts": [
+     "ivy-LICENSE.txt"
+    ],
+    "evidence": "META-INF/LICENSE inside the archive: the Apache License 2.0 and the BSD and MIT licences of the code bundled in it"
+   },
+   {
+    "archives": [
+     [
+      "xml-apis",
+      "1.4.01"
+     ]
+    ],
+    "texts": [
+     "xml-apis-dom-software-LICENSE.txt",
+     "xml-apis-dom-documentation-LICENSE.txt"
+    ],
+    "evidence": "license/LICENSE.dom-software.txt and LICENSE.dom-documentation.txt inside the archive"
+   }
+  ]
+ }
+}

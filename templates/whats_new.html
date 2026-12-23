@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% import 'partials/components.html' as ui %}
+{% from 'partials/whats_new_list.html' import release_list, highlight_item with context %}
+
+{% block title %}{{ _("What's new") }} | {{ site_name }}{% endblock %}
+
+{% block content %}
+{{ ui.page_head(_("What's new"), subtitle=_('Changes you can see in the app, by release. Running version: %(version)s', version=current_version)) }}
+<div class="card">
+    <div class="card-body" style="max-width: 760px;">
+        {% if releases %}
+        {{ release_list(releases, heading_level='h2') }}
+        {% else %}
+        {{ ui.empty_state(icon='sparkles', title=_('Nothing new yet')) }}
+        {% endif %}
+        {% if highlights %}
+        <section class="mt-4" data-you-might-have-missed>
+            <h2 class="whats-new-heading text-muted small fw-semibold mb-2">{{ _('You might have missed') }}</h2>
+            <div class="d-flex flex-column gap-2">
+                {% for h in highlights %}{{ highlight_item(h) }}{% endfor %}
+            </div>
+        </section>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

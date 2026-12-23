@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<FVDL xmlns="xmlns://www.fortifysoftware.com/schema/fvdl" version="1.26">
+  <Build>
+    <BuildID>demo-app</BuildID>
+    <NumberFiles>12</NumberFiles>
+    <LOC type="Fortify">1200</LOC>
+    <SourceBasePath>/src</SourceBasePath>
+  </Build>
+  <Vulnerabilities>
+    <Vulnerability>
+      <ClassInfo>
+        <ClassID>00000000-0000-0000-0000-00000000c001</ClassID>
+        <Kingdom>Input Validation and Representation</Kingdom>
+        <Type>SQL Injection</Type>
+        <AnalyzerName>dataflow</AnalyzerName>
+        <DefaultSeverity>4.0</DefaultSeverity>
+      </ClassInfo>
+      <InstanceInfo>
+        <InstanceID>00000000000000000000000000000A01</InstanceID>
+        <InstanceSeverity>4.0</InstanceSeverity>
+        <Confidence>5.0</Confidence>
+      </InstanceInfo>
+      <AnalysisInfo>
+        <Unified>
+          <Trace><Primary><Entry><Node>
+            <SourceLocation path="src/main/java/demo/UserDao.java" line="55" colStart="0" colEnd="0" snippet="S1"/>
+          </Node></Entry></Primary></Trace>
+        </Unified>
+      </AnalysisInfo>
+    </Vulnerability>
+    <Vulnerability>
+      <ClassInfo>
+        <ClassID>00000000-0000-0000-0000-00000000c001</ClassID>
+        <Kingdom>Input Validation and Representation</Kingdom>
+        <Type>SQL Injection</Type>
+        <AnalyzerName>dataflow</AnalyzerName>
+        <DefaultSeverity>4.0</DefaultSeverity>
+      </ClassInfo>
+      <InstanceInfo>
+        <InstanceID>00000000000000000000000000000A02</InstanceID>
+        <InstanceSeverity>3.0</InstanceSeverity>
+        <Confidence>4.0</Confidence>
+      </InstanceInfo>
+      <AnalysisInfo>
+        <Unified>
+          <Trace><Primary><Entry><Node>
+            <SourceLocation path="src/main/java/demo/ReportDao.java" line="101" colStart="0" colEnd="0" snippet="S2"/>
+          </Node></Entry></Primary></Trace>
+        </Unified>
+      </AnalysisInfo>
+    </Vulnerability>
+  </Vulnerabilities>
+  <Description classID="00000000-0000-0000-0000-00000000c001" contentType="preformatted">
+    <Abstract>&lt;Content&gt;&lt;Paragraph&gt;Untrusted input reaches a SQL query.&lt;/Paragraph&gt;&lt;/Content&gt;</Abstract>
+    <Explanation>&lt;Content&gt;&lt;Paragraph&gt;SQL injection lets an attacker change the query.&lt;/Paragraph&gt;&lt;/Content&gt;</Explanation>
+    <Recommendations>&lt;Content&gt;&lt;Paragraph&gt;Use parameterized queries.&lt;/Paragraph&gt;&lt;/Content&gt;</Recommendations>
+  </Description>
+  <EngineData>
+    <EngineVersion>24.2.0</EngineVersion>
+    <RuleInfo>
+      <Rule id="00000000-0000-0000-0000-00000000c001">
+        <MetaInfo>
+          <Group name="altcategoryCWE">CWE ID 89</Group>
+        </MetaInfo>
+      </Rule>
+    </RuleInfo>
+  </EngineData>
+</FVDL>

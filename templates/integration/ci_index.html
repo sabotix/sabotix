@@ -1,0 +1,28 @@
+{#- CIGEN-03: every CI tool the wizard offers, as links to their documentation pages. -#}
+{% extends "base.html" %}
+{% import 'partials/components.html' as ui %}
+{% from 'partials/icons.html' import icon %}
+
+{% block title %}{{ _('CI tools') }} | {{ _('CI integration') }} | {{ site_name }}{% endblock %}
+
+{% block content %}
+{% set actions %}<a href="{{ url_for('integration.wizard') }}" class="btn btn-sm btn-primary d-inline-flex align-items-center gap-1.5" style="height: 32px; font-size: 12px;">{{ icon('zap', size=14) }} {{ _('Get a pipeline') }}</a>{% endset %}
+<div class="d-flex flex-column gap-3 mb-4" data-integration-doc="ci-index">
+  {{ ui.page_head(_('CI tools'), subtitle=_('Where the token goes, which variables exist and how the generated code behaves, for each CI tool.'), actions=actions) }}
+  <div class="row g-3">
+    {% for t in targets %}
+    <div class="col-12 col-md-6 col-xl-4">
+      <a href="{{ url_for('integration.ci_doc', target=t.key) }}" class="cig-choice h-100 p-3 d-flex flex-column gap-2 text-decoration-none">
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+          {{ icon(t.icon, size=16, cls='text-primary') }}
+          <span class="fw-semibold text-body cig-sm"{% if t.key != 'shell' %} lang="en"{% endif %}>{{ t.label }}</span>
+          {% if t.status %}{{ ui.chip(t.status|enum_label('ci_status'), tone=('accent' if t.status == 'recommended' else 'default')) }}{% endif %}
+        </div>
+        <div class="text-muted cig-xs" style="line-height: 1.5;">{{ t.description }}</div>
+        <div class="d-flex gap-1.5 align-items-center text-muted cig-xs mt-auto">{{ icon('key-round', size=11) }}<span>{{ _('Token: %(place)s', place=t.token_place) }}</span></div>
+      </a>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,21 @@
+{
+  "openapi": "3.1.0",
+  "info": {"title": "Users API", "version": "2.0.0"},
+  "servers": [
+    {"url": "/api/users"},
+    {"url": "https://{region}.example.com/api/users", "variables": {"region": {"enum": ["eu", "us"]}}}
+  ],
+  "paths": {
+    "/{id}": {
+      "get": {
+        "summary": "One user",
+        "responses": {"200": {"description": "OK", "content": {"application/json": {"example": {"token": "CANARY-EXAMPLE-44aa"}}}}}
+      }
+    },
+    "/{id}/roles": {"get": {"responses": {"200": {"description": "OK"}}}},
+    "/search": {"get": {"responses": {"200": {"description": "OK"}}}}
+  },
+  "components": {
+    "securitySchemes": {"bearer": {"type": "http", "scheme": "bearer", "x-canary": "CANARY-OPENAPI-BEARER-22bb"}}
+  }
+}

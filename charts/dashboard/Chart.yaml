@@ -1,0 +1,8 @@
+apiVersion: v2
+name: dashboard
+description: The dashboard - a web Deployment and a scheduler Deployment. PostgreSQL, Keycloak and Valkey are not part of it.
+type: application
+version: 0.1.0
+# The application version this chart was written for; the default image tag.
+appVersion: "0.9.16"
+kubeVersion: ">=1.30.0-0"

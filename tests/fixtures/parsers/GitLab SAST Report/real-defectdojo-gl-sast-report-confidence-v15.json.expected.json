@@ -1,0 +1,111 @@
+{
+  "source": "https://github.com/DefectDojo/django-DefectDojo/blob/8b12d80ae30904fed44f5a84ff71f28da14bebaf/unittests/scans/gitlab_sast/gl-sast-report-confidence_v15.json",
+  "license": "BSD-3-Clause (DefectDojo)",
+  "retrieved": "2026-09-29",
+  "checked": "Count and severity distribution re-derived from the raw report by a separate reader that does not use services/parsers (the tool's own severity field: riskcode, severity attribute, CVSS score, ...), and the values DefectDojo's unit test asserts for this file compared field by field. 2026-09-29, ea.",
+  "defectdojo": {
+    "test": "https://github.com/DefectDojo/django-DefectDojo/blob/8b12d80ae30904fed44f5a84ff71f28da14bebaf/unittests/tools/test_gitlab_sast_parser.py",
+    "count": 8,
+    "notes": [
+      "Same count. DefectDojo asserts only the count and an empty scanner confidence here."
+    ]
+  },
+  "parser_key": "GitLab SAST Report",
+  "format_valid": true,
+  "scan_complete": true,
+  "count": 8,
+  "severities": {
+    "High": 8
+  },
+  "uids_sha256": "43432ccc15405e641839ea0c19f3fa48620993f92f522d3af64a55d527197d7b",
+  "first_findings_by_uid": [
+    {
+      "unique_id_from_tool": "sast|njsscan_rule_type:A hardcoded username in plain text is identified. Store it properly in an environment variable.|data/datacreator.js|246",
+      "title": "node_username",
+      "severity": "High",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "data/datacreator.js",
+      "line": 246
+    },
+    {
+      "unique_id_from_tool": "sast|njsscan_rule_type:A hardcoded username in plain text is identified. Store it properly in an environment variable.|data/datacreator.js|250",
+      "title": "node_username",
+      "severity": "High",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "data/datacreator.js",
+      "line": 250
+    },
+    {
+      "unique_id_from_tool": "sast|njsscan_rule_type:Hardcoded JWT secret was found. Store it properly in an environment variable.|lib/insecurity.js|9",
+      "title": "hardcoded_jwt_secret",
+      "severity": "High",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "lib/insecurity.js",
+      "line": 9
+    },
+    {
+      "unique_id_from_tool": "sast|njsscan_rule_type:Untrusted input concatinated with raw SQL query can result in SQL Injection.|routes/login.js|29",
+      "title": "node_sqli_injection",
+      "severity": "High",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "routes/login.js",
+      "line": 29
+    },
+    {
+      "unique_id_from_tool": "sast|njsscan_rule_type:Untrusted input concatinated with raw SQL query can result in SQL Injection.|routes/search.js|12",
+      "title": "node_sqli_injection",
+      "severity": "High",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "routes/search.js",
+      "line": 12
+    },
+    {
+      "unique_id_from_tool": "sast|njsscan_rule_type:Untrusted user input in findOne() function can result in NoSQL Injection.|routes/likeProductReviews.js|13",
+      "title": "node_nosqli_injection",
+      "severity": "High",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "routes/likeProductReviews.js",
+      "line": 13
+    },
+    {
+      "unique_id_from_tool": "sast|njsscan_rule_type:User controlled URL in http client libraries can result in Server Side Request Forgery (SSRF).|routes/profileImageUrlUpload.js|15",
+      "title": "node_ssrf",
+      "severity": "High",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "routes/profileImageUrlUpload.js",
+      "line": 15
+    },
+    {
+      "unique_id_from_tool": "sast|njsscan_rule_type:User controlled URL in http client libraries can result in Server Side Request Forgery (SSRF).|routes/profileImageUrlUpload.js|17",
+      "title": "node_ssrf",
+      "severity": "High",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "routes/profileImageUrlUpload.js",
+      "line": 17
+    }
+  ]
+}

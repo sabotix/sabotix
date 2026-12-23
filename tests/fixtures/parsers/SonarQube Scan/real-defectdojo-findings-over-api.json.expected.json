@@ -1,0 +1,43 @@
+{
+  "parser": "SonarQube Scan",
+  "source": "DefectDojo unittests/scans/sonarqube/findings_over_api.json@8b12d80ae30904fed44f5a84ff71f28da14bebaf (BSD-3-Clause)",
+  "checked_by_hand": "Web API issues export: 3 VULNERABILITY, 1 BUG, 1 CODE_SMELL. The two last VULNERABILITY issues share key fjioefjwoefisdfjo (fabricated sample) and are one finding, the CRITICAL one. Issues-only file, so not complete (Q6).",
+  "format_valid": true,
+  "scan_complete": null,
+  "count": 2,
+  "severities": {
+    "High": 1,
+    "Medium": 1
+  },
+  "findings": [
+    {
+      "unique_id_from_tool": "OWASP:UsingComponentWithKnownVulnerability|fjioefjwoefijo",
+      "title": "OWASP:UsingComponentWithKnownVulnerability: Filename: package:1.1.2 | Reference: CVE-2024-2529 | CVSS Score: 6.4 | Category: CWE-120 | Versions of the package vulndescription .",
+      "severity": "Medium",
+      "cve": "",
+      "cwe": "120",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "testapplication",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "OWASP:UsingComponentWithKnownVulnerability|fjioefjwoefisdfjo",
+      "title": "OWASP:UsingComponentWithKnownVulnerability: Filename: nimbus-jose-jwt-9.24.4.jar | Highest CVSS Score: 7.5 | Amount of CVSS: 1 | References: CVE-2023-52428 (7.5)",
+      "severity": "High",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "testapplication",
+      "line": null
+    }
+  ],
+  "defectdojo": {
+    "test": "unittests/tools/test_sonarqube_parser.py::test_parse_json_file_from_api_with_multiple_findings_json",
+    "count": 5,
+    "notes": [
+      "2 vs 5: BUG and CODE_SMELL are skipped and counted (organizer decision Q5); the repeated key is merged."
+    ]
+  }
+}

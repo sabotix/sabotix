@@ -1,0 +1,10 @@
+Repository: https://github.com/elttam/semgrep-rules
+Commit: 244268562cc92d33f54b8a60a187df5520f91b26
+Tarball sha256: 4a1c064f24391ec8423e53b9d423c5ba2cdedd5b481a0c73237ca32d6cd9d748
+Included: rules/ (rule files only; test fixtures left out)
+License: MIT (LICENSE, unchanged)
+Note: Only rules/ (the repository's vulnerability rules). rules-audit/ is left out: by its README it enumerates entry points to augment manual review, which would read as findings.
+Note: The repository's LICENSE is MIT with the copyright line 'Copyright (c) 2020 Semgrep', the MIT template as copied into it; the grant is MIT. It is carried here unchanged.
+Excluded file: rules/generic/jsp-likely-xss.yaml: a join-mode rule; Semgrep crashes on it (AttributeError in join_rule.py) and the whole scan fails
+Excluded rule: UnsafeHttpInvokerServiceExporter-extends: its Java pattern does not parse (Stdlib.Parsing.Parse_error); the file's other two rules are kept
+Modified from upstream: rules/java/spring/security/audit/remoting/UnsafeHttpInvokerServiceExporter.yml (the excluded rules removed, the others unchanged in content)

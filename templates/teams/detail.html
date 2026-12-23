@@ -1,0 +1,338 @@
+{% extends "base.html" %}
+{% import 'partials/components.html' as ui %}
+{% from 'partials/icons.html' import icon %}
+
+{% block title %}{{ team.name }} | {{ site_name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column gap-3 mb-4">
+
+  <!-- Breadcrumb & Back Action -->
+  <div class="d-flex align-items-center justify-content-between mb-1 flex-wrap gap-2">
+    <nav aria-label="{{ _('breadcrumb') }}">
+      <ol class="breadcrumb small mb-0">
+        <li class="breadcrumb-item"><a href="{{ url_for('teams.list_teams') }}" class="text-decoration-none text-muted">{{ _('Teams') }}</a></li>
+        <li class="breadcrumb-item active text-body" aria-current="page">{{ team.name }}</li>
+      </ol>
+    </nav>
+    <div>
+      <a href="{{ url_for('teams.list_teams') }}" class="btn btn-sm btn-light border py-1 px-2.5 d-inline-flex align-items-center gap-1.5 fs-11-5">
+        {{ icon('arrow-left', size=12) }}
+        <span>{{ _('Back to Teams') }}</span>
+      </a>
+    </div>
+  </div>
+
+  {{ ui.page_head(team.name, subtitle=(team.description or _('No description provided.'))|e) }}
+
+  <!-- Panels Grid -->
+  <div class="row g-3">
+    <!-- Team Members Panel -->
+    <div class="col-lg-6">
+      <div class="card border rounded-3 overflow-hidden shadow-none bg-surface h-100 border-line-2">
+        <div class="card-header bg-transparent d-flex align-items-center justify-content-between px-3 py-2 border-bottom min-h-44 border-line-2">
+          <h2 class="mb-0 text-body d-flex align-items-center gap-2 panel-title">
+            {{ icon('users', size=14, cls='text-primary') }} {{ _('Team Members') }}
+          </h2>
+          {% if can_manage_team %}
+          <button class="btn btn-sm btn-primary py-0 px-2 fw-semibold d-inline-flex align-items-center gap-1 btn-xs-26" data-bs-toggle="modal" data-bs-target="#addMemberModal">
+            {{ icon('plus', size=11) }} <span>{{ _('Add Member') }}</span>
+          </button>
+          {% endif %}
+        </div>
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead class="bg-sunken">
+              <tr class="fs-10-5">
+                <th scope="col" class="ps-3">{{ _('Name / Email') }}</th>
+                <th scope="col">{{ _('Role') }}</th>
+                <th scope="col" class="text-end pe-3">{{ _('Actions') }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for m in members %}
+              <tr>
+                <td class="ps-3">
+                  <span class="fw-semibold text-body d-block fs-13">{{ m.name }}</span>
+                  <span class="text-muted fs-11">{{ m.email }}</span>
+                </td>
+                <td>
+                  {{ ui.chip(m.role|enum_label('team_role', default=m.role|capitalize)) }}
+                </td>
+                <td class="text-end pe-3">
+                  {% if can_manage_team %}
+                  <form action="{{ url_for('teams.remove_team_member', id=team.id) }}" method="POST" class="d-inline" data-confirm-message="{{ _('Remove user from team?') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="user_id" value="{{ m.user_id }}">
+                    <button type="submit" class="btn btn-sm btn-light border py-0 px-2 text-danger btn-xs-24" title="{{ _('Remove Member') }}">
+                      {{ icon('trash-2', size=12) }}
+                    </button>
+                  </form>
+                  {% endif %}
+                </td>
+              </tr>
+              {% else %}
+              <tr>
+                <td colspan="3" class="text-center py-4">
+                  {{ ui.empty_state(icon='users', title=_('No members yet'), message=_('Add users to this operational team.')) }}
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Assigned Projects Panel -->
+    <div class="col-lg-6">
+      <div class="card border rounded-3 overflow-hidden shadow-none bg-surface h-100 border-line-2">
+        <div class="card-header bg-transparent d-flex align-items-center justify-content-between px-3 py-2 border-bottom min-h-44 border-line-2">
+          <h2 class="mb-0 text-body d-flex align-items-center gap-2 panel-title">
+            {{ icon('folder', size=14, cls='text-primary') }} {{ _('Assigned Projects') }}
+          </h2>
+          {% if can_manage_team %}
+          <button class="btn btn-sm btn-primary py-0 px-2 fw-semibold d-inline-flex align-items-center gap-1 btn-xs-26" data-bs-toggle="modal" data-bs-target="#addProductModal">
+            {{ icon('plus', size=11) }} <span>{{ _('Assign Project') }}</span>
+          </button>
+          {% endif %}
+        </div>
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead class="bg-sunken">
+              <tr class="fs-10-5">
+                <th scope="col" class="ps-3">{{ _('Project') }}</th>
+                <th scope="col">{{ _('Access Level') }}</th>
+                <th scope="col" class="text-end pe-3">{{ _('Actions') }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for p in product_links %}
+              {# Owner decision t61: a team owner changes only the Projects they own; admin and sec_admin every one. #}
+              {% set can_edit_link = can_manage_team and (grantable_project_ids is none or p.product_id in grantable_project_ids) %}
+              <tr>
+                <td class="ps-3 fw-semibold text-body fs-13">
+                  <a href="/project/{{ p.product.id }}" class="text-body text-decoration-none hover-primary">{{ p.product.name }}</a>
+                </td>
+                <td>
+                  {{ ui.access_level_badge(p.access_level, editable=can_edit_link, change_url=url_for('teams.add_team_product', id=team.id), param_name='product_id', param_value=p.product_id) }}
+                </td>
+                <td class="text-end pe-3">
+                  {% if can_edit_link %}
+                  <form action="{{ url_for('teams.remove_team_product', id=team.id) }}" method="POST" class="d-inline" data-confirm-message="{{ _('Unassign project access?') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="product_id" value="{{ p.product_id }}">
+                    <button type="submit" class="btn btn-sm btn-light border py-0 px-2 text-danger btn-xs-24" title="{{ _('Unassign Project') }}">
+                      {{ icon('trash-2', size=12) }}
+                    </button>
+                  </form>
+                  {% endif %}
+                </td>
+              </tr>
+              {% else %}
+              <tr>
+                <td colspan="3" class="text-center py-4">
+                  {{ ui.empty_state(icon='folder', title=_('No projects assigned'), message=_('Grant this team access to specific projects.')) }}
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Assigned Top-Level Products Panel -->
+    <div class="col-12">
+      <div class="card border rounded-3 overflow-hidden shadow-none bg-surface border-line-2">
+        <div class="card-header bg-transparent d-flex align-items-center justify-content-between px-3 py-2 border-bottom min-h-44 border-line-2">
+          <h2 class="mb-0 text-body d-flex align-items-center gap-2 panel-title">
+            {{ icon('boxes', size=14, cls='text-primary') }} {{ _('Assigned Top-Level Products') }}
+          </h2>
+          {% if can_manage_team %}
+          <button class="btn btn-sm btn-primary py-0 px-2 fw-semibold d-inline-flex align-items-center gap-1 btn-xs-26" data-bs-toggle="modal" data-bs-target="#addProductTypeModal">
+            {{ icon('plus', size=11) }} <span>{{ _('Assign Product') }}</span>
+          </button>
+          {% endif %}
+        </div>
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead class="bg-sunken">
+              <tr class="fs-10-5">
+                <th scope="col" class="ps-3">{{ _('Product') }}</th>
+                <th scope="col">{{ _('Access Level') }}</th>
+                <th scope="col" class="text-end pe-3">{{ _('Actions') }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for pt in product_type_links %}
+              {% set can_edit_type_link = can_manage_team and (grantable_product_ids is none or pt.product_type_id in grantable_product_ids) %}
+              <tr>
+                <td class="ps-3 fw-semibold text-body fs-13">
+                  <a href="{{ url_for('dashboard.product_detail', product_type_id=pt.product_type.id) }}" class="text-body text-decoration-none hover-primary">{{ pt.product_type.name }}</a>
+                </td>
+                <td>
+                  {{ ui.access_level_badge(pt.access_level, editable=can_edit_type_link, change_url=url_for('teams.add_team_product_type', id=team.id), param_name='product_type_id', param_value=pt.product_type_id) }}
+                </td>
+                <td class="text-end pe-3">
+                  {% if can_edit_type_link %}
+                  <form action="{{ url_for('teams.remove_team_product_type', id=team.id) }}" method="POST" class="d-inline" data-confirm-message="{{ _('Unassign product access?') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="product_type_id" value="{{ pt.product_type_id }}">
+                    <button type="submit" class="btn btn-sm btn-light border py-0 px-2 text-danger btn-xs-24" title="{{ _('Unassign Product') }}">
+                      {{ icon('trash-2', size=12) }}
+                    </button>
+                  </form>
+                  {% endif %}
+                </td>
+              </tr>
+              {% else %}
+              <tr>
+                <td colspan="3" class="text-center py-4">
+                  {{ ui.empty_state(icon='boxes', title=_('No products assigned'), message=_('Grant this team inherited access to entire products.')) }}
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+{% if can_manage_team %}
+{#- UX-5 A6: the shared modal (ui.modal); the submit button sits in the footer and names its form. -#}
+<!-- Add Member Modal -->
+{% set addMemberFooter %}
+<button type="button" class="btn btn-sm btn-light border" data-bs-dismiss="modal">{{ _('Cancel') }}</button>
+<button type="submit" form="teamMemberForm" class="btn btn-sm btn-primary px-3 fw-semibold"{% if not can_change_members %} disabled{% endif %}>{{ _('Add Member(s)') }}</button>
+{% endset %}
+{% call ui.modal('addMemberModal', _('Add Team Member(s)'), footer=addMemberFooter) %}
+<form action="{{ url_for('teams.add_team_member', id=team.id) }}" method="POST" id="teamMemberForm">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {# Owner decision t61 applied to membership: a member gets every grant the team holds. #}
+    {% if not can_change_members %}
+    {{ ui.status_band(_('Only an administrator can add members to this team or change their roles: it holds access on Projects or Products you do not own.'), tone='info', kind='team-member-outside-authority') }}
+    {% else %}
+    <div class="mb-3">
+      <div class="d-flex justify-content-between align-items-center mb-1">
+        <label class="form-label fw-semibold small mb-0">{{ _('Select User(s)') }} <span class="text-danger">*</span></label>
+        <span class="chip fs-10-5" id="selectedTeamMemberCount">{{ ngettext('%(n)s selected', '%(n)s selected', 0, n=0) }}</span>
+      </div>
+
+      <!-- Filter search input -->
+      <div class="input-group input-group-sm mb-2">
+        <span class="input-group-text bg-sunken text-muted border-end-0">{{ icon('search', size=13) }}</span>
+        <input type="text" class="form-control border-start-0" id="teamMemberFilterInput" placeholder="{{ _('Filter by name, email, or role...') }}" autocomplete="off">
+        <button class="btn btn-light border border-start-0 text-muted d-none" type="button" id="clearTeamMemberFilterBtn" title="{{ _('Clear filter') }}">
+          {{ icon('x', size=12) }}
+        </button>
+      </div>
+
+      <!-- Selected Users Chip Strip -->
+      <div id="selectedTeamMemberChips" class="d-flex flex-wrap gap-1 mb-2 p-2 bg-sunken rounded border d-none scroll-80 border-line-2"></div>
+
+      <!-- Scrollable Checkbox List -->
+      <div class="border rounded bg-surface scroll-220 border-line-2" id="teamMemberCheckboxList">
+        <div class="list-group list-group-flush" id="teamMemberListGroup">
+          {% for u in all_users %}
+          <label class="list-group-item list-group-item-action d-flex align-items-center gap-2.5 py-2 px-3 team-user-row cursor-pointer"
+                
+                 data-user-id="{{ u.id }}"
+                 data-user-name="{{ u.name or u.email }}"
+                 data-label="{{ ((u.name or u.email) ~ ' ' ~ u.email ~ ' ' ~ u.role)|lower }}">
+            <input class="form-check-input flex-shrink-0 team-user-checkbox cursor-pointer" type="checkbox" name="user_id" value="{{ u.id }}" data-name="{{ u.name or u.email }}">
+            <div class="rounded-circle d-flex align-items-center justify-content-center fw-semibold text-white shadow-sm flex-shrink-0 avatar-28">
+              {{ (u.name or u.email)[:1]|upper_locale }}
+            </div>
+            <div class="flex-grow-1 overflow-hidden text-start">
+              <div class="fw-semibold text-body small text-truncate fs-12-5">{{ u.name or u.email }}</div>
+              <div class="text-muted d-flex align-items-center gap-2 fs-11">
+                <span class="text-truncate">{{ u.email }}</span>
+                <span class="chip py-0 px-1 fs-10">{{ u.role|enum_label('role') }}</span>
+              </div>
+            </div>
+          </label>
+          {% endfor %}
+        </div>
+        <div id="teamMemberListEmpty" class="p-3 text-center text-muted small d-none">
+          {{ icon('user-x', size=14, cls='me-1') }} {{ _('No matching users found.') }}
+        </div>
+      </div>
+      <div id="teamMemberSelectError" class="text-danger small mt-1 d-none fs-11">
+        {{ icon('alert-circle', size=12, cls='me-1') }} {{ _('Please select at least one user.') }}
+      </div>
+    </div>
+    <div class="mb-1">
+      <label class="form-label fw-semibold small">{{ _('Role in Team') }}</label>
+      <select name="role" class="form-select">
+        <option value="member">{{ 'member'|enum_label('team_role') }}</option>
+        <option value="owner">{{ _('Owner / Team Lead') }}</option>
+      </select>
+    </div>
+    {% endif %}
+</form>
+{% endcall %}
+
+<!-- Add Project Modal -->
+{# Owner decision t61: an empty set (not None, which is admin = every Project) means the team owner owns none. #}
+{% set no_grantable_project = grantable_project_ids is not none and grant_project_options.empty %}
+{% set addProductFooter %}
+<button type="button" class="btn btn-sm btn-light border" data-bs-dismiss="modal">{{ _('Cancel') }}</button>
+<button type="submit" form="addProductForm" class="btn btn-sm btn-primary px-3 fw-semibold"{% if no_grantable_project %} disabled{% endif %}>{{ _('Grant Access') }}</button>
+{% endset %}
+{% call ui.modal('addProductModal', _('Assign Project Access'), footer=addProductFooter) %}
+<form action="{{ url_for('teams.add_team_product', id=team.id) }}" method="POST" id="addProductForm">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {% if no_grantable_project %}
+    {{ ui.status_band(_('You can give this team access only to Projects you own, and you own none.'), tone='info', kind='team-grant-no-project') }}
+    {% else %}
+    <div class="mb-3">
+      {{ ui.scope_select(grant_project_options, mode='project', kind='action', name='product_id', id='productSelect',
+                         label=_('Select Project')) }}
+    </div>
+    <div class="mb-1">
+      <label class="form-label fw-semibold small">{{ _('Access Level') }}</label>
+      <select name="access_level" class="form-select">
+        <option value="viewer">{{ _('Viewer (Read-Only)') }}</option>
+        <option value="developer">{{ _('Developer (Remediation Workflows)') }}</option>
+        <option value="maintainer">{{ _('Maintainer (Full Access)') }}</option>
+        <option value="owner">{{ 'owner'|enum_label('access_level') }}</option>
+      </select>
+    </div>
+    {% endif %}
+</form>
+{% endcall %}
+
+<!-- Add Top-Level Product Modal -->
+{% set no_grantable_product = grantable_product_ids is not none and grant_product_options.empty %}
+{% set addProductTypeFooter %}
+<button type="button" class="btn btn-sm btn-light border" data-bs-dismiss="modal">{{ _('Cancel') }}</button>
+<button type="submit" form="addProductTypeForm" class="btn btn-sm btn-primary px-3 fw-semibold"{% if no_grantable_product %} disabled{% endif %}>{{ _('Grant Access') }}</button>
+{% endset %}
+{% call ui.modal('addProductTypeModal', _('Assign Top-Level Product Access'), footer=addProductTypeFooter) %}
+<form action="{{ url_for('teams.add_team_product_type', id=team.id) }}" method="POST" id="addProductTypeForm">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {% if no_grantable_product %}
+    {{ ui.status_band(_('You can give this team access only to Products you own, and you own none.'), tone='info', kind='team-grant-no-product') }}
+    {% else %}
+    <div class="mb-3">
+      {{ ui.scope_select(grant_product_options, mode='product', kind='action', name='product_type_id', id='productTypeSelect',
+                         label=_('Select Product')) }}
+    </div>
+    <div class="mb-1">
+      <label class="form-label fw-semibold small">{{ _('Access Level') }}</label>
+      <select name="access_level" class="form-select">
+        <option value="viewer">{{ _('Viewer (Read-Only)') }}</option>
+        <option value="developer">{{ _('Developer (Remediation Workflows)') }}</option>
+        <option value="maintainer">{{ _('Maintainer (Full Access)') }}</option>
+        <option value="owner">{{ 'owner'|enum_label('access_level') }}</option>
+      </select>
+    </div>
+    {% endif %}
+</form>
+{% endcall %}
+{% endif %}
+{% endblock %}

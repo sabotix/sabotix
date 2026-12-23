@@ -1,0 +1,42 @@
+{
+  "parser": "Gitleaks Scan",
+  "source": "gitleaks/gitleaks testdata/baseline/baseline.json@b58d3f102cf3a2c84cb7f923d05c25c9b1aed84b (MIT)",
+  "checked_by_hand": "Two pypi-upload-token results in detect/detect_test.go at lines 32 and 33; the secrets are already masked (****) in the published file.",
+  "format_valid": true,
+  "scan_complete": true,
+  "count": 2,
+  "severities": {
+    "High": 2
+  },
+  "findings": [
+    {
+      "unique_id_from_tool": "pypi-upload-token|detect/detect_test.go|32",
+      "title": "Hardcoded Secret: pypi-upload-token",
+      "severity": "High",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "detect/detect_test.go",
+      "line": 32
+    },
+    {
+      "unique_id_from_tool": "pypi-upload-token|detect/detect_test.go|33",
+      "title": "Hardcoded Secret: pypi-upload-token",
+      "severity": "High",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "detect/detect_test.go",
+      "line": 33
+    }
+  ],
+  "defectdojo": {
+    "test": null,
+    "count": null,
+    "notes": [
+      "Not a DefectDojo sample."
+    ]
+  }
+}

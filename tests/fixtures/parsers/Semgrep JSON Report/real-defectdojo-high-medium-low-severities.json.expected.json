@@ -1,0 +1,53 @@
+{
+  "parser": "Semgrep JSON Report",
+  "source": "DefectDojo unittests/scans/semgrep/high-medium-low-severities.json@8b12d80ae30904fed44f5a84ff71f28da14bebaf (BSD-3-Clause)",
+  "checked_by_hand": "Three results, all \"LOW\" in the report despite the file name; real fingerprints are the identity.",
+  "format_valid": true,
+  "scan_complete": true,
+  "count": 3,
+  "severities": {
+    "Low": 3
+  },
+  "findings": [
+    {
+      "unique_id_from_tool": "rules.sast.dev.generic.internal.detect-cdn-usage-react-express|d30b51e68d2d56fb34e5a87920208e0f18b71dbec62b2ad91d1b55e566c5796c64b1e161d7fd3c0f65834756474c0617c29b7c5bd76b76f14f2d3fc537a664b9_0",
+      "title": "Detect Cdn Usage React Express",
+      "severity": "Low",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "/Users/user.example/git/company/full-codebase/company/lead-magnet/src/templates/base.html.twig",
+      "line": 48
+    },
+    {
+      "unique_id_from_tool": "rules.sast.dev.generic.internal.detect-cdn-usage-react-express|d30b51e68d2d56fb34e5a87920208e0f18b71dbec62b2ad91d1b55e566c5796c64b1e161d7fd3c0f65834756474c0617c29b7c5bd76b76f14f2d3fc537a664b9_1",
+      "title": "Detect Cdn Usage React Express",
+      "severity": "Low",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "/Users/user.example/git/company/full-codebase/company/lead-magnet/src/templates/base.html.twig",
+      "line": 49
+    },
+    {
+      "unique_id_from_tool": "rules.sast.dev.generic.internal.detect-cdn-usage-react-express|d30b51e68d2d56fb34e5a87920208e0f18b71dbec62b2ad91d1b55e566c5796c64b1e161d7fd3c0f65834756474c0617c29b7c5bd76b76f14f2d3fc537a664b9_2",
+      "title": "Detect Cdn Usage React Express",
+      "severity": "Low",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "/Users/user.example/git/company/full-codebase/company/lead-magnet/src/templates/base.html.twig",
+      "line": 50
+    }
+  ],
+  "defectdojo": {
+    "test": "unittests/tools/test_semgrep_parser.py::test_parse_low_medium_high_severity",
+    "count": 3,
+    "notes": [
+      "Equal."
+    ]
+  }
+}

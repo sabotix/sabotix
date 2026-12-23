@@ -1,0 +1,344 @@
+{% extends "base.html" %}
+{% import 'partials/components.html' as ui %}
+{% from 'partials/icons.html' import icon %}
+
+{% block title %}{{ _('Security Flow') }} | {{ site_name }}{% endblock %}
+
+{% block head %}
+<script src="{{ asset_url('vendor/chart.js-4.5.1/chart.umd.min.js') }}"></script>
+<script src="{{ asset_url('js/charts.js') }}"></script>
+{% endblock %}
+
+{# MCON-03 (internal plan): "is it getting better?".
+   The only metrics page with a date range; the range applies to every number
+   on it. Definitions live in services/metrics_flow_service.py. #}
+
+{% macro num(n) -%}{{ '{:,}'.format(n) }}{%- endmacro %}
+{% macro signed(n) -%}{{ '{:+,}'.format(n) if n else '0' }}{%- endmacro %}
+{% macro days_fmt(v) -%}{{ _('%(days)s d', days=('%.1f'|format(v))) if v is not none else '—' }}{%- endmacro %}
+
+{% block content %}
+<div class="d-flex flex-column gap-3 mb-4">
+
+  <div class="d-flex justify-content-between align-items-end gap-3 flex-wrap">
+    <div>
+      <h1 class="mb-1 text-body" style="font-size: 24px; font-weight: 700; letter-spacing: -0.025em;">{{ _('Security Flow') }}</h1>
+      <p class="text-muted mb-0 small">{{ _('What came in and what went out, %(start)s – %(end)s. Every number on this page covers that range.', start=start_date|ldate('MMMd'), end=end_date|ldate('yMMMd')) }}</p>
+    </div>
+  </div>
+
+  {% set show_days = True %}
+  {% include 'partials/metrics_filters.html' %}
+
+  <div class="row g-3">
+    <div class="col-12 col-xl-8 kpi-strip-responsive" aria-label="{{ _('Risk flow in the range') }}">
+      {{ ui.kpi_strip([
+        {'label': _('New'), 'value': num(totals.new), 'value_color': 'var(--sev-high)' if totals.new else None},
+        {'label': _('Reopened'), 'value': num(totals.reopened)},
+        {'label': _('Fixed'), 'value': num(totals.technical_fix), 'value_color': 'var(--ok)' if totals.technical_fix else None},
+        {'label': _('Accepted'), 'value': num(totals.risk_accepted)},
+        {'label': _('False pos.'), 'value': num(totals.false_positive)},
+        {'label': _('Net'), 'value': signed(totals.net), 'value_color': 'var(--sev-critical)' if totals.net > 0 else None},
+      ]) }}
+    </div>
+    <div class="col-12 col-xl-4 kpi-strip-responsive" aria-label="{{ _('Visibility changes in the range') }}">
+      {{ ui.kpi_strip([
+        {'label': _('Onboarding'), 'value': num(totals.onboarding), 'value_color': 'var(--ink-3)'},
+        {'label': _('Retired'), 'value': num(totals.orphan_closed), 'value_color': 'var(--ink-3)'},
+      ]) }}
+    </div>
+  </div>
+  <p class="s text-muted mb-0" style="margin-top: -6px;">
+    {% trans %}<strong>Fixed</strong> is a technical fix (the scanner stopped reporting it). <strong>Net movement</strong> = new + reopened − fixed − accepted − false positive: operational queue movement in the range (administrative risk acceptances and false positives move findings out of the active queue without eliminating technical risk).{% endtrans %}
+    {% trans %}<strong>Onboarding</strong> is what a scan stream reported on its first import and <strong>Retired</strong> are closures by the stale-stream sweep. Both change what the dashboard can see, not the risk, so they are shown apart and left out of Net movement.{% endtrans %}
+  </p>
+
+  <p class="s text-muted mb-0" style="margin-top: -6px;" data-testid="metrics-scope-note">
+    {{ _('Licence findings, duplicates and projects left out of metrics (excluded portfolios, projects out of development) are not in these totals. The list behind New + Onboarding leaves them out too. The other movements have no list: the findings list has no filter for the day a change happened.') }}
+    {% if totals.new + totals.onboarding %}
+    <a href="{{ first_reported_url }}" data-first-reported-link>{{ ngettext('Open the %(num)s finding first reported in this range (New + Onboarding)', 'Open the %(num)s findings first reported in this range (New + Onboarding)', totals.new + totals.onboarding) }}</a>
+    {% endif %}
+  </p>
+
+  {% if comparison %}
+  {# The service returns a key for each warning ('partial', 'insufficient_prior'); the sentence is written here (I18N-12). #}
+  {% set partial_warning = _('Current period is ongoing (partial window); pace may not be directly comparable to the fully closed prior window.') if comparison.period_completion and comparison.period_completion.warning == 'partial' else '' %}
+  {% set sufficiency_warning = _('Prior window predates earliest recorded lifecycle data; zero counts may reflect lack of telemetry rather than true zero activity.') if comparison.data_sufficiency and comparison.data_sufficiency.warning == 'insufficient_prior' else '' %}
+  <div class="card border rounded-3 p-3 bg-surface shadow-none prior-period-comparison" style="font-size: 12.5px;">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2 pb-2 border-bottom">
+      <div class="d-flex align-items-center gap-2">
+        <span class="fw-semibold text-body">
+          {{ icon('history', size=14, cls='text-primary me-1') }}
+          {{ _('Prior Period Comparison:') }}
+        </span>
+        <span class="text-muted">
+          {{ _('vs %(start)s – %(end)s (prior %(days)s days)', start=comparison.prior_window.start_date|ldate('MMMd'), end=comparison.prior_window.end_date|ldate('yMMMd'), days=comparison.prior_window.days) }}
+        </span>
+        {% if comparison.period_completion and comparison.period_completion.is_partial %}
+          <span class="badge bg-warning-subtle text-warning border border-warning-subtle ms-1" title="{{ partial_warning }}" style="font-size: 10px;">{{ _('Partial / Ongoing Period') }}</span>
+        {% endif %}
+        {% if comparison.data_sufficiency and not comparison.data_sufficiency.is_sufficient %}
+          <span class="badge bg-secondary-subtle text-muted ms-1" title="{{ sufficiency_warning }}" style="font-size: 10px;">{{ _('Incomplete Prior Telemetry') }}</span>
+        {% endif %}
+      </div>
+      <span class="s text-muted">{{ _('Equal-length, non-overlapping prior window') }}</span>
+    </div>
+    {% if (comparison.period_completion and comparison.period_completion.is_partial and comparison.period_completion.warning) or (comparison.data_sufficiency and not comparison.data_sufficiency.is_sufficient and comparison.data_sufficiency.warning) %}
+    <div class="mb-2 d-flex flex-column gap-1 s">
+      {% if comparison.period_completion and comparison.period_completion.is_partial and comparison.period_completion.warning %}
+        <div class="text-warning d-flex align-items-center gap-1" data-testid="period-partial-warning">
+          {{ icon('circle-alert', size=13, cls='text-warning flex-shrink-0') }}
+          <span>{{ partial_warning }}</span>
+        </div>
+      {% endif %}
+      {% if comparison.data_sufficiency and not comparison.data_sufficiency.is_sufficient and comparison.data_sufficiency.warning %}
+        <div class="text-muted d-flex align-items-center gap-1" data-testid="period-sufficiency-warning">
+          {{ icon('info', size=13, cls='text-muted flex-shrink-0') }}
+          <span>{{ sufficiency_warning }}</span>
+        </div>
+      {% endif %}
+    </div>
+    {% endif %}
+    <div class="row g-3">
+      <div class="col-6 col-md-3">
+        <div class="u text-muted" style="font-size: 10px;">{{ _('Technical Fixes') }}</div>
+        <div class="d-flex align-items-baseline gap-2 mt-1">
+          <span class="m fw-bold" style="font-size: 16px;">{{ num(comparison.technical_fixes.curr) }}</span>
+          <span class="s {% if comparison.technical_fixes.tone == 'positive' %}text-success{% elif comparison.technical_fixes.tone == 'negative' %}text-danger{% else %}text-muted{% endif %}" title="{{ _('Prior: %(num)s', num=num(comparison.technical_fixes.prev)) }}">
+            {% if comparison.technical_fixes.diff is not none %}
+              {{ '+' if comparison.technical_fixes.diff > 0 else '' }}{{ comparison.technical_fixes.diff }}
+              {% if comparison.technical_fixes.pct is not none %}({{ '+' if comparison.technical_fixes.pct > 0 else '' }}{{ comparison.technical_fixes.pct }}%){% endif %}
+            {% else %}
+              —
+            {% endif %}
+          </span>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="u text-muted" style="font-size: 10px;">{{ _('Inflow (Opened)') }}</div>
+        <div class="d-flex align-items-baseline gap-2 mt-1">
+          <span class="m fw-bold" style="font-size: 16px;">{{ num(comparison.opened.curr) }}</span>
+          <span class="s {% if comparison.opened.tone == 'positive' %}text-success{% elif comparison.opened.tone == 'negative' %}text-warning{% else %}text-muted{% endif %}" title="{{ _('Prior: %(num)s', num=num(comparison.opened.prev)) }}">
+            {% if comparison.opened.diff is not none %}
+              {{ '+' if comparison.opened.diff > 0 else '' }}{{ comparison.opened.diff }}
+              {% if comparison.opened.pct is not none %}({{ '+' if comparison.opened.pct > 0 else '' }}{{ comparison.opened.pct }}%){% endif %}
+            {% else %}
+              —
+            {% endif %}
+          </span>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="u text-muted" style="font-size: 10px;">{{ _('Net Workload Delta') }}</div>
+        <div class="d-flex align-items-baseline gap-2 mt-1">
+          <span class="m fw-bold" style="font-size: 16px;">{{ signed(comparison.net_workload.curr) }}</span>
+          <span class="s text-muted" title="{{ _('Prior net: %(num)s', num=signed(comparison.net_workload.prev)) }}">
+            {% if comparison.net_workload.diff > 0 %}
+              <span class="text-danger fw-semibold">{{ _('%(num)s vs prior pace', num='+' ~ comparison.net_workload.diff) }}</span>
+            {% elif comparison.net_workload.diff < 0 %}
+              <span class="text-muted">{{ _('%(num)s vs prior pace', num=comparison.net_workload.diff) }}</span>
+            {% else %}
+              <span>{{ _('No delta') }}</span>
+            {% endif %}
+          </span>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="u text-muted" style="font-size: 10px;">{{ _('MTTR Median Speed') }}</div>
+        <div class="d-flex align-items-baseline gap-2 mt-1">
+          <span class="m fw-bold" style="font-size: 16px;">{{ days_fmt(comparison.mttr.curr_median) }}</span>
+          <span class="s {% if comparison.mttr.tone == 'positive' %}text-success{% elif comparison.mttr.tone == 'negative' %}text-danger{% else %}text-muted{% endif %}">
+            {% if comparison.mttr.diff_days is not none %}
+              {{ _('%(days)sd', days=('+' if comparison.mttr.diff_days > 0 else '') ~ comparison.mttr.diff_days) }}
+              {% if comparison.mttr.low_sample %}
+              <span class="badge bg-secondary-subtle text-muted" title="{{ _('Small sample: current n=%(curr)s, prior n=%(prev)s', curr=comparison.mttr.curr_count, prev=comparison.mttr.prev_count) }}" style="font-size: 9px;">{{ _('small n') }}</span>
+              {% endif %}
+            {% else %}
+              <span class="text-muted">—</span>
+            {% endif %}
+          </span>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  {% if governance %}
+  <div class="card border rounded-3 p-3 bg-surface shadow-none" style="font-size: 12.5px;">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+      <div>
+        <span class="fw-semibold text-body">{{ icon('shield-alert', size=14, cls='text-warning me-1') }}{{ _('Active accepted risk (current stock):') }}</span>
+        <span class="text-muted ms-1">
+          {{ _('%(findings)s findings across %(bundles)s approved risk acceptances.', findings=governance.active_findings, bundles=governance.active_containers) }}
+          {% if governance.expiring_findings %}
+          <span class="text-warning fw-semibold ms-1">{{ _('(%(findings)s findings in %(bundles)s bundles expiring within 30 days)', findings=governance.expiring_findings, bundles=governance.expiring_containers) }}</span>
+          {% endif %}
+        </span>
+      </div>
+      <a href="{{ url_for('projects.risk_acceptances_list', status='approved', product_type=selected_type, product_id=selected_product_id) }}" class="chip" style="font-size: 11px;">{{ _('View accepted risk') }} {{ icon('arrow-right', size=10) }}</a>
+    </div>
+  </div>
+  {% endif %}
+
+  <section class="card border rounded-3 overflow-hidden shadow-none bg-surface" aria-labelledby="flowChartHeading">
+    <div class="card-header bg-transparent d-flex flex-wrap align-items-center justify-content-between gap-1 px-3 py-2 border-bottom">
+      <h2 id="flowChartHeading" class="mb-0 text-body" style="font-size: 13.5px; font-weight: 600;">{{ icon('chart-area', size=14, cls='text-primary me-1') }}{{ _('In and out, by day') if flow.granularity == 'day' else _('In and out, by week') }}</h2>
+      <span class="s text-muted">{{ _('Onboarding and retired streams are not shown; click the legend to show them.') }}</span>
+    </div>
+    <div class="card-body p-3">
+      <div style="height: 300px; width: 100%;">
+        <canvas id="flowChart" data-flow-chart="flowChartData" role="img"
+                aria-label="{% if flow.granularity == 'day' %}{{ _('Findings in and out by day, %(start)s to %(end)s', start=start_date|ldate('MMMd'), end=end_date|ldate('yMMMd')) }}{% else %}{{ _('Findings in and out by week, %(start)s to %(end)s', start=start_date|ldate('MMMd'), end=end_date|ldate('yMMMd')) }}{% endif %}"></canvas>
+      </div>
+    </div>
+  </section>
+  <script type="application/json" id="flowChartData">{{ flow|tojson }}</script>
+
+  <div class="row g-3">
+    <section class="col-12 col-lg-6" aria-labelledby="mttrHeading">
+      <div class="card border rounded-3 h-100 shadow-none bg-surface">
+        <div class="card-header bg-transparent px-3 py-2 border-bottom">
+          <h2 id="mttrHeading" class="mb-0 text-body" style="font-size: 13.5px; font-weight: 600;">{{ icon('timer', size=14, cls='text-muted me-1') }}{{ _('Time to fix') }}</h2>
+        </div>
+        <div class="card-body p-3" style="font-size: 12.5px;">
+          <div class="d-flex gap-4 mb-3">
+            <div><div class="u text-muted" style="font-size: 10px;">{{ _('Median') }}</div><div class="m fw-bold" style="font-size: 22px;" data-mttr="median">{{ days_fmt(mttr.overall.median) }}</div></div>
+            <div><div class="u text-muted" style="font-size: 10px;">{{ _('Average') }}</div><div class="m fw-bold" style="font-size: 22px;">{{ days_fmt(mttr.overall.avg) }}</div></div>
+            <div><div class="u text-muted" style="font-size: 10px;">{{ _('90th percentile') }}</div><div class="m fw-bold" style="font-size: 22px;">{{ days_fmt(mttr.overall.p90) }}</div></div>
+          </div>
+          <table class="table table-sm mb-2 align-middle">
+            <thead><tr class="u text-muted" style="font-size: 10px;"><th scope="col">{{ _('Severity') }}</th><th scope="col" class="text-end">{{ _('Fixed') }}</th><th scope="col" class="text-end">{{ _('Median') }}</th><th scope="col" class="text-end">P90</th></tr></thead>
+            <tbody>
+              {% for sev in ['critical', 'high', 'medium', 'low'] %}{% set m = mttr.by_severity[sev] %}
+              <tr><td>{{ ui.severity_chip(sev|title) }}</td><td class="text-end m">{{ num(m.count) }}</td><td class="text-end m">{{ days_fmt(m.median) }}</td><td class="text-end m">{{ days_fmt(m.p90) }}</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+          <p class="s text-muted mb-0">{{ _('Found-to-closed for the %(num)s technical fixes closed in the range. Retired-stream closures are not fixes and are left out.', num=num(mttr.overall.count)) }}</p>
+        </div>
+      </div>
+    </section>
+
+    {# Decision #8: only deadlines that have passed are in the denominator. The
+       old rate divided by every open finding, so a fresh import raised it. #}
+    <section class="col-12 col-lg-6" aria-labelledby="slaHeading">
+      <div class="card border rounded-3 h-100 shadow-none bg-surface">
+        <div class="card-header bg-transparent px-3 py-2 border-bottom">
+          <h2 id="slaHeading" class="mb-0 text-body" style="font-size: 13.5px; font-weight: 600;">{{ icon('clock', size=14, cls='text-muted me-1') }}{{ _('SLA deadlines in the range') }}</h2>
+        </div>
+        <div class="card-body p-3" style="font-size: 12.5px;">
+          <div class="d-flex gap-4 mb-3">
+            <div><div class="u text-muted" style="font-size: 10px;">{{ _('Fixed on time') }}</div>
+              <div class="m fw-bold" style="font-size: 22px;" data-sla="rate">{{ (sla.overall.rate ~ '%') if sla.overall.rate is not none else '—' }}</div></div>
+            <div><div class="u text-muted" style="font-size: 10px;">{{ _('Deadlines') }}</div><div class="m fw-bold" style="font-size: 22px;">{{ num(sla.overall.due) }}</div></div>
+            <div><div class="u text-muted" style="font-size: 10px;">{{ _('Missed') }}</div><div class="m fw-bold {% if sla.overall.missed %}text-danger{% endif %}" style="font-size: 22px;">{{ num(sla.overall.missed) }}</div></div>
+          </div>
+          <table class="table table-sm mb-2 align-middle">
+            <thead><tr class="u text-muted" style="font-size: 10px;"><th scope="col">{{ _('Severity') }}</th><th scope="col" class="text-end">{{ _('Due') }}</th><th scope="col" class="text-end">{{ _('On time') }}</th><th scope="col" class="text-end">{{ _('Missed') }}</th></tr></thead>
+            <tbody>
+              {% for sev in ['critical', 'high', 'medium', 'low'] %}{% set o = sla.by_severity[sev] %}
+              <tr><td>{{ ui.severity_chip(sev|title) }}</td><td class="text-end m">{{ num(o.due) }}</td><td class="text-end m">{{ num(o.met) }}</td><td class="text-end m {% if o.missed %}text-danger{% endif %}">{{ num(o.missed) }}</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+          <p class="s text-muted mb-0">{{ _('Findings whose SLA deadline passed in the range (policy enabled; dismissed and retired-stream findings excluded), and whether a fix landed by that day.') }}</p>
+          {% if sla.history %}
+            {% if sla.history.not_frozen_on_deadline and sla.history.not_frozen_on_deadline > 0 and sla.history.first_frozen_on %}
+              <div class="s text-muted mt-2 pt-2 border-top d-flex align-items-center gap-1" data-testid="sla-history-reconstructed">
+                {{ icon('info', size=12, cls='text-muted flex-shrink-0') }}
+                <span>{{ _('SLA outcomes prior to %(date)s (%(num)s deadlines) were reconstructed during initial freeze.', date=sla.history.first_frozen_on|ldate('yMMMd'), num=num(sla.history.not_frozen_on_deadline)) }}</span>
+              </div>
+            {% endif %}
+            {% if sla.history.provisional_from %}
+              <div class="s text-warning mt-1 d-flex align-items-center gap-1" data-testid="sla-history-provisional">
+                {{ icon('circle-alert', size=12, cls='text-warning flex-shrink-0') }}
+                <span>{{ _('SLA outcomes from %(date)s onward are provisional and pending daily freeze.', date=sla.history.provisional_from|ldate('yMMMd')) }}</span>
+              </div>
+            {% endif %}
+          {% endif %}
+        </div>
+      </div>
+    </section>
+  </div>
+
+  {% if rising %}
+  <section class="card border rounded-3 shadow-none bg-surface" aria-labelledby="risingHeading">
+    <div class="card-header bg-transparent px-3 py-2 border-bottom">
+      <h2 id="risingHeading" class="mb-0 text-body" style="font-size: 13.5px; font-weight: 600;">{{ icon('trending-up', size=14, cls='text-danger me-1') }}{{ _('Rising: more new %(severity)s than the previous %(days)s days', severity=(selected_severity|enum_label('severity') if selected_severity else _('Critical + High')), days=days) }}</h2>
+    </div>
+    <div class="card-body p-3 d-flex flex-column gap-2" style="font-size: 12.5px;">
+      {% for r in rising %}
+      <div class="d-flex justify-content-between gap-2" data-rising="{{ r.id }}">
+        <a href="/project/{{ r.id }}" class="text-body fw-semibold text-decoration-none hover-primary">{{ r.name }}</a>
+        <span class="m"><span class="text-muted">{{ num(r.previous) }} →</span> <span class="text-danger fw-semibold">{{ num(r.new) }}</span></span>
+      </div>
+      {% endfor %}
+      <p class="s text-muted mb-0">{{ _("New findings only: a scan stream's first import is onboarding and does not count as rising risk.") }}</p>
+    </div>
+  </section>
+  {% endif %}
+
+  <section class="card border rounded-3 overflow-hidden shadow-none bg-surface" aria-labelledby="flowTableHeading">
+    <div class="card-header bg-transparent d-flex align-items-center justify-content-between px-3 py-2 border-bottom">
+      <h2 id="flowTableHeading" class="mb-0 text-body" style="font-size: 13.5px; font-weight: 600;">
+        {{ icon('table', size=14, cls='text-primary me-1') }}{{ _('Environments') if group_by == 'environment' else _('Projects') }}
+        <span class="text-muted fw-normal">{{ _('· highest net first') }}</span>
+      </h2>
+      <span class="chip" style="font-size: 11px;">{{ _('%(num)s with movement in the range', num=rows|length) }}</span>
+    </div>
+    <div class="table-responsive">
+      <table id="flowTable" class="table table-hover align-middle mb-0">
+        <thead class="bg-sunken">
+          <tr style="font-size: 10.5px;">
+            {{ ui.sortable_th(_('Environment') if group_by == 'environment' else _('Project'), column_idx=0, extra_class='ps-3') }}
+            {{ ui.sortable_th(_('New'), column_idx=1, is_number=True, extra_class='text-end') }}
+            {{ ui.sortable_th(_('Reopened'), column_idx=2, is_number=True, extra_class='text-end') }}
+            {{ ui.sortable_th(_('Fixed'), column_idx=3, is_number=True, extra_class='text-end') }}
+            {{ ui.sortable_th(_('Accepted'), column_idx=4, is_number=True, extra_class='text-end') }}
+            {{ ui.sortable_th(_('False Pos.'), column_idx=5, is_number=True, extra_class='text-end') }}
+            {{ ui.sortable_th(_('Net'), column_idx=6, is_number=True, extra_class='text-end') }}
+            {{ ui.sortable_th(_('Median fix'), column_idx=7, is_number=True, extra_class='text-end') }}
+            {{ ui.sortable_th(_('Onboarding'), column_idx=8, is_number=True, extra_class='text-end pe-3') }}
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in rows %}
+          <tr>
+            <td class="ps-3" data-sort="{{ r.name|lower }}">
+              {% if group_by == 'environment' %}<span class="fw-semibold text-body" style="font-size: 13px;">{{ icon('server', size=12, cls='text-muted me-1') }}{{ r.name }}</span>
+              {% else %}<a href="/project/{{ r.id }}" class="text-body fw-semibold text-decoration-none hover-primary" style="font-size: 13px;">{{ r.name }}</a>{% endif %}
+            </td>
+            <td class="text-end m" data-sort="{{ r.new }}">{{ num(r.new) }}</td>
+            <td class="text-end m" data-sort="{{ r.reopened }}">{{ num(r.reopened) }}</td>
+            <td class="text-end m {% if r.technical_fix %}text-success{% endif %}" data-sort="{{ r.technical_fix }}">{{ num(r.technical_fix) }}</td>
+            <td class="text-end m" data-sort="{{ r.risk_accepted }}">{{ num(r.risk_accepted) }}</td>
+            <td class="text-end m" data-sort="{{ r.false_positive }}">{{ num(r.false_positive) }}</td>
+            <td class="text-end m fw-semibold {% if r.net > 0 %}text-danger{% endif %}" data-sort="{{ r.net }}">{{ signed(r.net) }}</td>
+            <td class="text-end m" data-sort="{{ r.mttr_median_days if r.mttr_median_days is not none else -1 }}">{{ days_fmt(r.mttr_median_days) }}</td>
+            <td class="text-end m text-muted pe-3" data-sort="{{ r.onboarding }}">{{ num(r.onboarding) }}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="9" class="text-center py-4 text-muted small">{{ _('No findings came in or went out in this range.') }}</td></tr>
+          {% endfor %}
+        </tbody>
+        {% if rows|length > 1 %}
+        <tfoot class="bg-sunken fw-semibold" style="font-size: 12.5px;">
+          <tr>
+            <td class="ps-3 text-body">{{ _('Total') }}</td>
+            <td class="text-end m">{{ num(totals.new) }}</td>
+            <td class="text-end m">{{ num(totals.reopened) }}</td>
+            <td class="text-end m">{{ num(totals.technical_fix) }}</td>
+            <td class="text-end m">{{ num(totals.risk_accepted) }}</td>
+            <td class="text-end m">{{ num(totals.false_positive) }}</td>
+            <td class="text-end m">{{ signed(totals.net) }}</td>
+            <td class="text-end m">{{ days_fmt(mttr.overall.median) }}</td>
+            <td class="text-end m text-muted pe-3">{{ num(totals.onboarding) }}</td>
+          </tr>
+        </tfoot>
+        {% endif %}
+      </table>
+    </div>
+  </section>
+
+</div>
+{% endblock %}

@@ -1,0 +1,130 @@
+{
+  "parser": "Snyk Scan",
+  "source": "DefectDojo unittests/scans/snyk/snykcontainer_issue_9270.json@8b12d80ae30904fed44f5a84ff71f28da14bebaf (BSD-3-Clause)",
+  "checked_by_hand": "Container report: 25 entries, 13 distinct advisory/package-version pairs; Snyk lists a package once per dependency path.",
+  "format_valid": true,
+  "scan_complete": true,
+  "count": 13,
+  "severities": {
+    "Low": 13
+  },
+  "findings": [
+    {
+      "unique_id_from_tool": "SNYK-DEBIAN11-GCC10-5901313|gcc-10@10.2.1-6|sarim04/juiceshop:latest/juiceshop",
+      "title": "gcc-10 - CVE-2023-4039",
+      "severity": "Low",
+      "cve": "CVE-2023-4039",
+      "cwe": "",
+      "component_name": "gcc-10",
+      "component_version": "10.2.1-6",
+      "file_path": "sarim04/juiceshop:latest/juiceshop",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "SNYK-DEBIAN11-GLIBC-532215|glibc@2.31-13+deb11u7|sarim04/juiceshop:latest/juiceshop",
+      "title": "glibc - Resource Management Errors",
+      "severity": "Low",
+      "cve": "CVE-2010-4756",
+      "cwe": "",
+      "component_name": "glibc",
+      "component_version": "2.31-13+deb11u7",
+      "file_path": "sarim04/juiceshop:latest/juiceshop",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "SNYK-DEBIAN11-GLIBC-5894105|glibc@2.31-13+deb11u7|sarim04/juiceshop:latest/juiceshop",
+      "title": "glibc - Use After Free",
+      "severity": "Low",
+      "cve": "CVE-2023-4806",
+      "cwe": "",
+      "component_name": "glibc",
+      "component_version": "2.31-13+deb11u7",
+      "file_path": "sarim04/juiceshop:latest/juiceshop",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "SNYK-DEBIAN11-GLIBC-5894112|glibc@2.31-13+deb11u7|sarim04/juiceshop:latest/juiceshop",
+      "title": "glibc - Use After Free",
+      "severity": "Low",
+      "cve": "CVE-2023-4813",
+      "cwe": "",
+      "component_name": "glibc",
+      "component_version": "2.31-13+deb11u7",
+      "file_path": "sarim04/juiceshop:latest/juiceshop",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "SNYK-DEBIAN11-GLIBC-521063|glibc@2.31-13+deb11u7|sarim04/juiceshop:latest/juiceshop",
+      "title": "glibc - Out-of-Bounds",
+      "severity": "Low",
+      "cve": "CVE-2019-1010022",
+      "cwe": "",
+      "component_name": "glibc",
+      "component_version": "2.31-13+deb11u7",
+      "file_path": "sarim04/juiceshop:latest/juiceshop",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "SNYK-DEBIAN11-GLIBC-521199|glibc@2.31-13+deb11u7|sarim04/juiceshop:latest/juiceshop",
+      "title": "glibc - Uncontrolled Recursion",
+      "severity": "Low",
+      "cve": "CVE-2019-9192",
+      "cwe": "",
+      "component_name": "glibc",
+      "component_version": "2.31-13+deb11u7",
+      "file_path": "sarim04/juiceshop:latest/juiceshop",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "SNYK-DEBIAN11-GLIBC-522385|glibc@2.31-13+deb11u7|sarim04/juiceshop:latest/juiceshop",
+      "title": "glibc - Use of Insufficiently Random Values",
+      "severity": "Low",
+      "cve": "CVE-2019-1010025",
+      "cwe": "",
+      "component_name": "glibc",
+      "component_version": "2.31-13+deb11u7",
+      "file_path": "sarim04/juiceshop:latest/juiceshop",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "SNYK-DEBIAN11-GLIBC-529848|glibc@2.31-13+deb11u7|sarim04/juiceshop:latest/juiceshop",
+      "title": "glibc - Information Exposure",
+      "severity": "Low",
+      "cve": "CVE-2019-1010024",
+      "cwe": "",
+      "component_name": "glibc",
+      "component_version": "2.31-13+deb11u7",
+      "file_path": "sarim04/juiceshop:latest/juiceshop",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "SNYK-DEBIAN11-GLIBC-531451|glibc@2.31-13+deb11u7|sarim04/juiceshop:latest/juiceshop",
+      "title": "glibc - CVE-2019-1010023",
+      "severity": "Low",
+      "cve": "CVE-2019-1010023",
+      "cwe": "",
+      "component_name": "glibc",
+      "component_version": "2.31-13+deb11u7",
+      "file_path": "sarim04/juiceshop:latest/juiceshop",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "SNYK-DEBIAN11-GLIBC-531492|glibc@2.31-13+deb11u7|sarim04/juiceshop:latest/juiceshop",
+      "title": "glibc - Uncontrolled Recursion",
+      "severity": "Low",
+      "cve": "CVE-2018-20796",
+      "cwe": "",
+      "component_name": "glibc",
+      "component_version": "2.31-13+deb11u7",
+      "file_path": "sarim04/juiceshop:latest/juiceshop",
+      "line": null
+    }
+  ],
+  "defectdojo": {
+    "test": "unittests/tools/test_snyk_parser.py::test_snykcontainer_issue_9270",
+    "count": 25,
+    "notes": [
+      "13 vs 25: DefectDojo keeps one finding per dependency path; we keep one per advisory in one package version (D10)."
+    ]
+  }
+}

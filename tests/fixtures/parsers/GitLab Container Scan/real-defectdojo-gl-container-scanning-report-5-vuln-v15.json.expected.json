@@ -1,0 +1,79 @@
+{
+  "source": "https://github.com/DefectDojo/django-DefectDojo/blob/8b12d80ae30904fed44f5a84ff71f28da14bebaf/unittests/scans/gitlab_container_scan/gl-container-scanning-report-5-vuln_v15.json",
+  "license": "BSD-3-Clause (DefectDojo)",
+  "retrieved": "2026-09-29",
+  "checked": "Count and severity distribution re-derived from the raw report by a separate reader that does not use services/parsers (the tool's own severity field: riskcode, severity attribute, CVSS score, ...), and the values DefectDojo's unit test asserts for this file compared field by field. 2026-09-29, ea.",
+  "defectdojo": {
+    "test": "https://github.com/DefectDojo/django-DefectDojo/blob/8b12d80ae30904fed44f5a84ff71f28da14bebaf/unittests/tools/test_gitlab_container_scan_parser.py",
+    "count": 5,
+    "notes": [
+      "Same count; component libc6 2.28-10 on the CVE-2019-25013 finding as in the report."
+    ]
+  },
+  "parser_key": "GitLab Container Scan",
+  "format_valid": true,
+  "scan_complete": true,
+  "count": 5,
+  "severities": {
+    "High": 4,
+    "Medium": 1
+  },
+  "uids_sha256": "a801824c39283b94ebab0e6ab90b95ec1f13e59c4bbc6a4cbf3fb23add3041e9",
+  "first_findings_by_uid": [
+    {
+      "unique_id_from_tool": "container_scanning|cve:CVE-2019-25013|registry/vulnerable-project|libc6",
+      "title": "CVE-2019-25013",
+      "severity": "Medium",
+      "cve": "CVE-2019-25013",
+      "cwe": "",
+      "component_name": "libc6",
+      "component_version": "2.28-10",
+      "file_path": "registry/vulnerable-project:latest",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "container_scanning|cve:CVE-2020-1751|registry/vulnerable-project|libc6",
+      "title": "CVE-2020-1751",
+      "severity": "High",
+      "cve": "CVE-2020-1751",
+      "cwe": "",
+      "component_name": "libc6",
+      "component_version": "2.28-10",
+      "file_path": "registry/vulnerable-project:latest",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "container_scanning|cve:CVE-2020-1752|registry/vulnerable-project|libc6",
+      "title": "CVE-2020-1752",
+      "severity": "High",
+      "cve": "CVE-2020-1752",
+      "cwe": "",
+      "component_name": "libc6",
+      "component_version": "2.28-10",
+      "file_path": "registry/vulnerable-project:latest",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "container_scanning|cve:CVE-2021-3326|registry/vulnerable-project|libc6",
+      "title": "CVE-2021-3326",
+      "severity": "High",
+      "cve": "CVE-2021-3326",
+      "cwe": "",
+      "component_name": "libc6",
+      "component_version": "2.28-10",
+      "file_path": "registry/vulnerable-project:latest",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "container_scanning|cve:CVE-2021-33574|registry/vulnerable-project|libc6",
+      "title": "CVE-2021-33574",
+      "severity": "High",
+      "cve": "CVE-2021-33574",
+      "cwe": "",
+      "component_name": "libc6",
+      "component_version": "2.28-10",
+      "file_path": "registry/vulnerable-project:latest",
+      "line": null
+    }
+  ]
+}

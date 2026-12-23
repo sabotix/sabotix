@@ -1,0 +1,164 @@
+# `kubectl get ingress,secret,configmap -n shop -o yaml` as nginx-ingress produces it (a List), with the canaries the
+# parser must never read: annotations (last-applied-configuration included), tls[].secretName, a Secret's data and a
+# ConfigMap's data. Nine routing rows, one wildcard host and one host-less rule skipped.
+apiVersion: v1
+kind: List
+metadata:
+  resourceVersion: ""
+items:
+- apiVersion: networking.k8s.io/v1
+  kind: Ingress
+  metadata:
+    name: shop-public
+    namespace: shop
+    annotations:
+      kubernetes.io/ingress.class: nginx
+      nginx.ingress.kubernetes.io/auth-secret: CANARY-ANNOTATION-7f3e
+      kubectl.kubernetes.io/last-applied-configuration: '{"apiVersion":"networking.k8s.io/v1","kind":"Ingress","metadata":{"annotations":{"token":"CANARY-LAST-APPLIED-c0de"}}}'
+    creationTimestamp: "2026-09-28T11:03:00Z"
+  spec:
+    ingressClassName: nginx
+    tls:
+    - hosts:
+      - app.example.com
+      - console.example.com
+      secretName: CANARY-SECRET-NAME-91ab
+    rules:
+    - host: app.example.com
+      http:
+        paths:
+        - path: /api/users
+          pathType: Prefix
+          backend:
+            service:
+              name: users-service
+              port:
+                number: 8080
+        - path: /api/billing
+          pathType: Prefix
+          backend:
+            service:
+              name: shop-billing
+              port:
+                number: 80
+        - path: /home
+          pathType: Prefix
+          backend:
+            service:
+              name: cdn-proxy
+              port:
+                name: http
+        - path: /legacy/(.*)
+          pathType: ImplementationSpecific
+          backend:
+            service:
+              name: shop-gateway
+              port:
+                number: 80
+    - host: console.example.com
+      http:
+        paths:
+        - path: /
+          pathType: Prefix
+          backend:
+            service:
+              name: console-svc
+              port:
+                number: 8443
+        - path: /login
+          pathType: Exact
+          backend:
+            service:
+              name: console-svc
+              port:
+                number: 8443
+  status:
+    loadBalancer:
+      ingress:
+      - ip: 10.0.0.5
+- apiVersion: networking.k8s.io/v1
+  kind: Ingress
+  metadata:
+    name: pay-public
+    namespace: shop
+  spec:
+    rules:
+    - host: pay.example.com
+      http:
+        paths:
+        - path: /
+          pathType: Prefix
+          backend:
+            service:
+              name: shop-billing
+              port:
+                number: 80
+- apiVersion: networking.k8s.io/v1
+  kind: Ingress
+  metadata:
+    name: wiki
+    namespace: docs
+  spec:
+    rules:
+    - host: other.example.com
+      http:
+        paths:
+        - path: /
+          pathType: Prefix
+          backend:
+            service:
+              name: wiki
+              port:
+                number: 80
+    - host: '*.example.com'
+      http:
+        paths:
+        - path: /
+          pathType: Prefix
+          backend:
+            service:
+              name: wiki
+              port:
+                number: 80
+    - http:
+        paths:
+        - path: /
+          pathType: Prefix
+          backend:
+            service:
+              name: wiki
+              port:
+                number: 80
+- apiVersion: networking.k8s.io/v1
+  kind: Ingress
+  metadata:
+    name: shop-static
+    namespace: shop
+  spec:
+    rules:
+    - host: static.example.com
+      http:
+        paths:
+        - path: /assets
+          pathType: Prefix
+          backend:
+            service:
+              name: shop-gateway
+              port:
+                number: 80
+- apiVersion: v1
+  kind: Secret
+  metadata:
+    name: tls-cert
+    namespace: shop
+  type: kubernetes.io/tls
+  data:
+    tls.crt: CANARY-SECRET-DATA-55cd
+    tls.key: CANARY-SECRET-KEY-66de
+- apiVersion: v1
+  kind: ConfigMap
+  metadata:
+    name: nginx-config
+    namespace: shop
+  data:
+    token: CANARY-CONFIGMAP-77ef

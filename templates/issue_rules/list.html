@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% from 'partials/icons.html' import icon %}
+{% import 'partials/components.html' as ui %}
+{% import 'issue_rules/_macros.html' as m %}
+
+{#- INTG-12 part B: routes/issue_rules.py, the approved mock (user approval 2026-10-10, K61 a). Administrators and the
+    security team see every rule; a Project's owner reaches their rules from the Project Settings window. -#}
+{% block title %}{{ _('Issue rules') }} | {{ site_name }}{% endblock %}
+
+{% block content %}
+{% set add_button %}<a href="{{ url_for('issue_rules.new_rule') }}" class="btn btn-sm btn-primary d-inline-flex align-items-center gap-1.5 text-nowrap" data-add-rule>{{ icon('plus', size=14) }} {{ _('Add rule') }}</a>{% endset %}
+{{ ui.page_head(_('Issue rules'),
+                subtitle=_('A rule opens an issue for the findings that match it, in the issue tracker each project is bound to. Nothing opens without a rule, and a new rule starts in dry run.')|e,
+                actions=add_button) }}
+
+{% if not switch_on %}{{ m.switch_band(admin=current_user.role in ('admin', 'sec_admin'), href=url_for('config.connected_features', _anchor='automatic-issues')) }}{% endif %}
+
+<div class="card mb-3" data-rules>
+    <div class="card-header d-flex align-items-center justify-content-between gap-2 flex-wrap">
+        <h2 class="h6 mb-0 d-flex align-items-center gap-2">{{ icon('list-checks', size=14, cls='text-primary') }} {{ _('Rules') }}</h2>
+        {{ ui.chip(_('%(live)s live · %(dry)s dry run · %(off)s off', live=counts.get('live', 0), dry=counts.get('dry', 0), off=counts.get('off', 0))) }}
+    </div>
+
+    {% if not rows %}
+    <div class="p-4 text-center text-muted small" data-no-rules>
+        {{ icon('list-checks', size=22, cls='mb-2') }}
+        <div>{{ _('No rule yet. Nothing opens issues automatically until one is written.') }}</div>
+    </div>
+    {% else %}
+    <div class="table-responsive d-none d-md-block">
+        <table class="table align-middle mb-0 rules-table">
+            <thead>
+                <tr>
+                    <th scope="col">{{ _('Rule') }}</th>
+                    <th scope="col">{{ _('Criteria') }}</th>
+                    <th scope="col">{{ _('Mode') }}</th>
+                    <th scope="col">{{ _('Last run') }}</th>
+                    <th scope="col">{{ _('Opened / would open') }}</th>
+                    <th scope="col" class="text-end">{{ _('Actions') }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for r in rows %}
+                <tr data-rule-row="{{ r.id }}" data-enabled="{{ '1' if r.enabled else '0' }}">
+                    <td class="rule-col">
+                        <a href="{{ url_for('issue_rules.rule_detail', rule_id=r.id) }}" class="rule-name text-decoration-none">{{ r.name }}</a>
+                        <div class="mt-1">{{ m.scope_cell(r.scope_type, r.scope_name, r.scope_projects) }}</div>
+                    </td>
+                    <td class="criteria-col">{{ m.criteria_chips(r.criteria) }}</td>
+                    <td>
+                        <div class="d-flex flex-column align-items-start gap-1">{{ m.mode_chip(r.mode) }}{{ m.enabled_chip(r.enabled) }}</div>
+                    </td>
+                    <td>
+                        {% if r.last_run %}
+                        <div class="count-cell"><span class="m">{{ r.last_run.at|utc_to_ist|ldate('MMMdHm') }}</span>
+                            <span>{{ _('%(matched)s matched · %(skipped)s skipped', matched=r.last_run.matched, skipped=r.last_run.skipped_total) }}</span></div>
+                        {% else %}<span class="text-muted small">{{ _('Never run') }}</span>{% endif %}
+                    </td>
+                    <td>
+                        {% if r.last_run %}
+                        <div class="run-counts"><span class="m">{{ r.last_run.written }}</span></div>
+                        <div class="settings-help mt-0">{{ _('%(used)s of %(cap)s today', used=r.used_today, cap=r.daily_cap) if r.mode == 'live' else _('A dry run opens nothing') }}</div>
+                        {% else %}<span class="text-muted">—</span>
+                        <div class="settings-help mt-0">{{ _('Daily limit %(cap)s', cap=r.daily_cap) }}</div>{% endif %}
+                    </td>
+                    <td class="text-end text-nowrap">
+                        <a href="{{ url_for('issue_rules.rule_detail', rule_id=r.id) }}" class="btn btn-sm btn-light border" title="{{ _('Open rule') }}" aria-label="{{ _('Open rule') }}">{{ icon('eye', size=13) }}</a>
+                        <a href="{{ url_for('issue_rules.edit_rule', rule_id=r.id) }}" class="btn btn-sm btn-light border" title="{{ _('Edit') }}" aria-label="{{ _('Edit') }}">{{ icon('edit-3', size=13) }}</a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="d-md-none p-2" data-rules-cards>
+        {% for r in rows %}
+        <div class="rule-card" data-rule-card="{{ r.id }}">
+            <div class="rule-card-head">
+                <div class="min-w-0">
+                    <a href="{{ url_for('issue_rules.rule_detail', rule_id=r.id) }}" class="rule-name text-decoration-none">{{ r.name }}</a>
+                    <div class="mt-1">{{ m.scope_cell(r.scope_type, r.scope_name, r.scope_projects) }}</div>
+                </div>
+                <div class="d-flex flex-column align-items-end gap-1">{{ m.mode_chip(r.mode) }}{{ m.enabled_chip(r.enabled) }}</div>
+            </div>
+            <div class="mt-2">{{ m.criteria_chips(r.criteria) }}</div>
+            <dl class="rule-card-meta">
+                <dt>{{ _('Last run') }}</dt>
+                <dd>{% if r.last_run %}{{ r.last_run.at|utc_to_ist|ldate('MMMdHm') }}{% else %}{{ _('Never run') }}{% endif %}</dd>
+                <dt>{{ _('Opened / would open') }}</dt>
+                <dd>{% if r.last_run %}<span class="m">{{ r.last_run.written }}</span>{% else %}—{% endif %}</dd>
+                <dt>{{ _('Daily limit') }}</dt>
+                <dd class="m">{{ r.daily_cap }}</dd>
+            </dl>
+            <div class="d-flex gap-2 mt-2">
+                <a href="{{ url_for('issue_rules.rule_detail', rule_id=r.id) }}" class="btn btn-sm btn-light border">{{ _('Open rule') }}</a>
+                <a href="{{ url_for('issue_rules.edit_rule', rule_id=r.id) }}" class="btn btn-sm btn-light border">{{ _('Edit') }}</a>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+    <div class="card-footer settings-help m-0">
+        {{ _('Product rules apply to every project in the product that has an issue tracker target; rules for all projects apply to every project that has one. Project owners write rules for their own projects in Project Settings.') }}
+    </div>
+</div>
+{% endblock %}

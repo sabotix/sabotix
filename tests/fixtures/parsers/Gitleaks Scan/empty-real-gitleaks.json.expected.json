@@ -1,0 +1,17 @@
+{
+  "parser": "Gitleaks Scan",
+  "source": "gitleaks/gitleaks testdata/expected/report/empty.json@b58d3f102cf3a2c84cb7f923d05c25c9b1aed84b (MIT)",
+  "checked_by_hand": "Gitleaks writes [] for a clean run; valid, no findings, completeness \"cannot tell\" by design (a clean Gitleaks run carries no run metadata).",
+  "format_valid": true,
+  "scan_complete": null,
+  "count": 0,
+  "severities": {},
+  "findings": [],
+  "defectdojo": {
+    "test": null,
+    "count": null,
+    "notes": [
+      "Not a DefectDojo sample."
+    ]
+  }
+}

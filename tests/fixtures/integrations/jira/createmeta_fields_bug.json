@@ -1,0 +1,22 @@
+{"maxResults": 50, "startAt": 0, "total": 9, "fields": [
+ {"fieldId": "summary", "key": "summary", "name": "Summary", "required": true, "hasDefaultValue": false, "operations": ["set"], "schema": {"type": "string", "system": "summary"}},
+ {"fieldId": "issuetype", "key": "issuetype", "name": "Issue Type", "required": true, "hasDefaultValue": false, "operations": [], "schema": {"type": "issuetype", "system": "issuetype"}},
+ {"fieldId": "project", "key": "project", "name": "Project", "required": true, "hasDefaultValue": false, "operations": ["set"], "schema": {"type": "project", "system": "project"}},
+ {"fieldId": "reporter", "key": "reporter", "name": "Reporter", "required": true, "hasDefaultValue": true, "operations": ["set"], "schema": {"type": "user", "system": "reporter"}},
+ {"fieldId": "description", "key": "description", "name": "Description", "required": false, "hasDefaultValue": false, "operations": ["set"], "schema": {"type": "string", "system": "description"}},
+ {"fieldId": "labels", "key": "labels", "name": "Labels", "required": false, "hasDefaultValue": false, "operations": ["add", "set", "remove"], "schema": {"type": "array", "items": "string", "system": "labels"}},
+ {"fieldId": "duedate", "key": "duedate", "name": "Due date", "required": false, "hasDefaultValue": false, "operations": ["set"], "schema": {"type": "date", "system": "duedate"}},
+ {"fieldId": "priority", "key": "priority", "name": "Priority", "required": false, "hasDefaultValue": true, "operations": ["set"], "schema": {"type": "priority", "system": "priority"},
+  "allowedValues": [
+   {"self": "https://acme.atlassian.net/rest/api/3/priority/1", "iconUrl": "https://acme.atlassian.net/images/icons/priorities/highest.svg", "name": "Highest", "id": "1"},
+   {"self": "https://acme.atlassian.net/rest/api/3/priority/2", "iconUrl": "https://acme.atlassian.net/images/icons/priorities/high.svg", "name": "High", "id": "2"},
+   {"self": "https://acme.atlassian.net/rest/api/3/priority/3", "iconUrl": "https://acme.atlassian.net/images/icons/priorities/medium.svg", "name": "Medium", "id": "3"},
+   {"self": "https://acme.atlassian.net/rest/api/3/priority/4", "iconUrl": "https://acme.atlassian.net/images/icons/priorities/low.svg", "name": "Low", "id": "4"},
+   {"self": "https://acme.atlassian.net/rest/api/3/priority/5", "iconUrl": "https://acme.atlassian.net/images/icons/priorities/lowest.svg", "name": "Lowest", "id": "5"}
+  ], "defaultValue": {"name": "Medium", "id": "3"}},
+ {"fieldId": "security", "key": "security", "name": "Security Level", "required": false, "hasDefaultValue": false, "operations": ["set"], "schema": {"type": "securitylevel", "system": "security"},
+  "allowedValues": [
+   {"self": "https://acme.atlassian.net/rest/api/3/securitylevel/10000", "id": "10000", "description": "Reporters and developers only", "name": "Reporter and Developers"},
+   {"self": "https://acme.atlassian.net/rest/api/3/securitylevel/10001", "id": "10001", "description": "The security team only", "name": "Security team only"}
+  ]}
+]}

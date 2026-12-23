@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+{% from 'partials/icons.html' import icon %}
+{% import 'partials/components.html' as ui %}
+
+{% block title %}{{ _('Scan streams') }} | {{ site_name }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    {% set head_actions %}
+    <form method="GET" class="d-flex align-items-center gap-2">
+            <label for="stale_days" class="text-muted small mb-0">{{ _('Staleness window') }}</label>
+            <input type="number" min="1" max="365" name="stale_days" id="stale_days"
+                   value="{{ stale_days }}" class="form-control form-control-sm" style="width: 6rem;">
+            <button type="submit" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+                {{ icon('funnel', size=12, cls='me-1') }} {{ _('Apply') }}
+            </button>
+        </form>
+    {% endset %}
+    {{ ui.page_head(_('Scan streams'),
+                    subtitle=_('Streams that stopped receiving imports while a sibling under the same environment and scan tool kept going. Their active findings are unreachable: close-old only evaluates findings inside the stream being imported, so no future scan can ever close them.'),
+                    actions=head_actions) }}
+
+    <div class="alert alert-info d-flex gap-2 align-items-start" role="alert">
+        {{ icon('info', size=16, cls='mt-1 flex-shrink-0') }}
+        <div class="small">
+            <strong>{{ _('Adoption moves findings; it never closes them.') }}</strong>
+            {% trans %}Adopting a stream rewrites its tests' stream identity so the findings become reachable again — then the <em>next real scan</em> of the target stream decides whether they close, exactly as it does for every other finding there. Two streams under one scan tool are usually two genuinely different scans (a container scan and its arm64 variant, say); only you can tell those apart from a stream that forked by accident.{% endtrans %}
+            <div class="mt-1">
+                {% trans %}<strong>Unambiguous renames are adopted automatically every day</strong> — a single successor that started after this stream stopped and has seen at least half of its components. What is listed here is what the evidence could not vouch for; the default choice is the candidate sharing the most components.{% endtrans %}
+            </div>
+        </div>
+    </div>
+
+    {% if report and report[0].orphan.truncated %}
+    <div class="alert alert-warning" role="alert">
+        {{ _('Result limit reached. More orphaned streams exist; this is not a complete inventory.') }}
+    </div>
+    {% endif %}
+    {% if not report %}
+    <div class="card border-0 shadow-sm">
+        <div class="card-body text-center py-5">
+            {{ icon('circle-check', size=40, cls='text-success opacity-75 mb-3') }}
+            <h5 class="fw-semibold mb-1">{{ _('No orphaned scan streams') }}</h5>
+            <p class="text-muted small mb-0">
+                {{ _('Every stream holding active findings is still receiving imports, or its whole environment went quiet together — which is a stopped pipeline, not a fork.') }}
+            </p>
+        </div>
+    </div>
+    {% else %}
+    <div class="card border-0 shadow-sm">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>{{ _('Project / Environment') }}</th>
+                        <th>{{ _('Scan tool') }}</th>
+                        <th>{{ _('Orphaned stream') }}</th>
+                        <th class="text-end">{{ _('Active findings') }}</th>
+                        <th class="text-end">{{ _('Already in default target') }}</th>
+                        <th>{{ _('Last import') }}</th>
+                        <th>{{ _('Adopt into') }}</th>
+                        <th class="text-end">{{ _('Behind') }}</th>
+                        <th class="text-end">{{ _('Action') }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in report %}
+                    {% set orphan = row.orphan %}
+                    <tr>
+                        <td>
+                            <div class="fw-semibold">{{ row.product_name or '—' }}</div>
+                            <div class="text-muted small">{{ row.environment_name or _('environment %(id)s', id=orphan.environment_id) }}</div>
+                        </td>
+                        <td class="small">{{ row.scan_tool_name or '—' }}</td>
+                        <td>
+                            <code class="small">{{ orphan.stream.key.label|stream_label }}</code>
+                            <div class="text-muted small">{{ ngettext('%(num)s test', '%(num)s tests', orphan.stream.test_count) }}</div>
+                            {% for path in row.source_sample_paths %}
+                            <div class="text-muted small text-truncate" style="max-width: 320px;" title="{{ path }}">{{ path }}</div>
+                            {% endfor %}
+                        </td>
+                        <td class="text-end">
+                            <span class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill px-3 py-2">
+                                {{ orphan.stream.active_findings }}
+                            </span>
+                        </td>
+                        <td class="text-end small">
+                            {% if row.colliding_identities %}
+                            <span class="text-warning-emphasis"
+                                  title="{{ _('The live stream already re-recorded these vulnerabilities under its own rows. The next scan will keep one row per identity and close the other — a duplicate being reconciled, not a fix.') }}">
+                                {{ row.colliding_identities }}
+                            </span>
+                            {% else %}
+                            <span class="text-muted">0</span>
+                            {% endif %}
+                        </td>
+                        <td class="small text-muted">
+                            {{ orphan.stream.last_seen.strftime('%Y-%m-%d') if orphan.stream.last_seen else '—' }}
+                        </td>
+                        <td>
+                            {# The most recent sibling is only a default. One tool can feed several
+                               real streams (Trivy Code vs Container), so the operator picks, with
+                               each candidate's file paths as the evidence. #}
+                            {% for cand in row.candidates %}
+                            <label class="d-block mb-2">
+                                <input type="radio" class="form-check-input me-1" name="target_token"
+                                       form="adopt-{{ row.source_token }}"
+                                       value="{{ cand.token }}" {% if cand.is_default %}checked{% endif %} required>
+                                <code class="small">{{ cand.label|stream_label }}</code>
+                                <span class="text-muted small ms-1">{{ cand.last_seen.strftime('%Y-%m-%d') if cand.last_seen else '—' }}</span>
+                                <span class="d-block small ms-4 {{ 'text-success' if (cand.component_overlap or 0) >= 0.5 else 'text-muted' }}">
+                                    {% if cand.component_overlap is none %}{{ _('no component evidence') }}{% else %}{{ _('%(shared)s/%(total)s components shared', shared=cand.shared_components, total=cand.orphan_components) }}{% endif %}{% if not cand.succeeded_orphan %} · {{ _('ran in parallel with this stream') }}{% endif %}
+                                </span>
+                                {% for path in cand.sample_paths %}
+                                <span class="d-block text-muted small text-truncate ms-4" style="max-width: 320px;" title="{{ path }}">{{ path }}</span>
+                                {% endfor %}
+                            </label>
+                            {% endfor %}
+                        </td>
+                        <td class="text-end small text-muted">{{ ngettext('%(num)s day', '%(num)s days', orphan.days_behind) }}</td>
+                        <td class="text-end">
+                            <form action="{{ url_for('config.adopt_scan_stream_route') }}" method="POST" class="d-inline"
+                                  id="adopt-{{ row.source_token }}"
+                                  data-confirm-message="{{ _("Adopt '%(stream)s' into the selected stream? This moves %(count)s active finding(s) into it. Nothing is closed — the next scan of that stream decides, so pick the stream that scans the same thing.", stream=orphan.stream.key.label|stream_label, count=orphan.stream.active_findings) }}">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <input type="hidden" name="source_token" value="{{ row.source_token }}">
+                                {% if not row.candidates %}
+                                <input type="hidden" name="target_token" value="{{ row.target_token }}">
+                                {% endif %}
+                                <button type="submit" class="btn btn-outline-primary btn-sm rounded-pill px-3">
+                                    {{ icon('git-merge', size=12, cls='me-1') }} {{ _('Adopt') }}
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,1608 @@
+{% extends "base.html" %}
+{% import 'partials/components.html' as ui %}
+{% from 'partials/icons.html' import icon %}
+
+{% block title %}{{ _('Project Details') }} | {{ project.info.name }} | {{ site_name }}{% endblock %}
+
+{% block head %}
+<script src="{{ asset_url('vendor/chart.js-4.5.1/chart.umd.min.js') }}"></script>
+{% endblock %}
+
+{% block content %}
+{# SCANS-10: a stream's interval, in hours below a day and a half, else in days. #}
+{% macro late_interval(hours) -%}
+{% if hours < 36 %}{{ _('%(n)s h', n='%.0f'|format(hours)) }}{% else %}{{ _('%(n)s d', n='%g'|format((hours / 24)|round(1))) }}{% endif %}
+{%- endmacro %}
+<!-- NAV HEADER & CONTEXT -->
+<div class="d-flex flex-column gap-3 mb-4">
+    <!-- Row 1: Breadcrumb & External Actions -->
+    <div class="d-flex flex-column flex-lg-row align-items-lg-center justify-content-between gap-3">
+        {# The breadcrumb takes the free width (.project-head-crumb); a long project name truncates and carries its full name. #}
+        <nav aria-label="{{ _('breadcrumb') }}" class="project-head-crumb">
+            <ol class="breadcrumb mb-0">
+                <li class="breadcrumb-item"><a href="{{ url_for('dashboard.list_products') }}">{{ _('Products') }}</a></li>
+                {% if product_type_id %}
+                <li class="breadcrumb-item"><a href="{{ url_for('dashboard.product_detail', product_type_id=product_type_id) }}" title="{{ project.info.type }}">{{ project.info.type }}</a></li>
+                {% endif %}
+                <li class="breadcrumb-item active" aria-current="page" title="{{ project.info.name }}" data-project-crumb>{{ project.info.name }}</li>
+            </ol>
+        </nav>
+        <div class="project-head-actions">
+            {#- Every scan action of this project in one menu, built as the Report menu is (a Bootstrap dropdown: Tab to
+                the button, Enter or Down opens it, arrows move, Escape closes). The toggle keeps the prominence "Run
+                scan" had: primary for someone who can run scans, secondary otherwise. Each item keeps the condition and
+                the link it had as a button, and "the selected environment" carries over as before. Scan definitions
+                (SCANCFG-01: everyone who opens the project may read the list; the page decides who may change it) and
+                Upload health (CIH-01: this project's CI uploads per scanner) are for everyone, so the menu is too. -#}
+            <div class="dropdown" data-project-scan-menu>
+                <button type="button" class="btn {{ 'btn-primary' if can_run_scan else 'btn-outline-secondary' }} btn-sm d-inline-flex align-items-center gap-1 dropdown-toggle"
+                    data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true" title="{{ _('Run, schedule and configure the scans of this Project') }}">
+                    {{ icon('zap', 14) }} {{ _('Scan') }}
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end shadow-sm" style="font-size: 13px;">
+                    {% if can_run_scan %}
+                    <li><a href="{{ url_for('manual_scans.run_scan_form', project_id=project.info.id, environment_id=environment_id) if environment_id else url_for('manual_scans.run_scan_form', project_id=project.info.id) }}"
+                           class="dropdown-item d-flex align-items-center gap-2" data-project-run-scan-link
+                           title="{{ _('Run a scan for this Project') }}">
+                        {{ icon('zap', size=14) }} {{ _('Run scan') }}
+                    </a></li>
+                    {#- MS-RUN-DEV-01: a developer starts a scan but does not schedule one (maintainer and up). -#}
+                    {% if project_caps['schedule'] %}
+                    <li><a href="{{ url_for('manual_scans.schedules', project_id=project.info.id) }}"
+                           class="dropdown-item d-flex align-items-center gap-2" data-project-schedule-scan-link
+                           title="{{ _('Schedule recurring scans') }}">
+                        {{ icon('calendar', size=14) }} {{ _('Schedule scan') }}
+                    </a></li>
+                    {% endif %}
+                    {% endif %}
+                    <li><a href="{{ url_for('scan_definitions.project_definitions', project_id=project.info.id) }}"
+                           class="dropdown-item d-flex align-items-center gap-2" data-project-scan-definitions-link
+                           title="{{ _('The saved scan settings of this project') }}">
+                        {{ icon('sliders-horizontal', size=14) }} {{ _('Scan definitions') }}
+                        {#- SCANCFG-03: how many definitions this project can run now (its own and its Product's). -#}
+                        <span class="ms-auto" data-project-scan-definitions-count="{{ scan_definition_count }}"
+                              title="{{ ngettext('%(num)d scan definition this project can run', '%(num)d scan definitions this project can run', scan_definition_count) }}">{{ ui.chip(scan_definition_count, tone='neutral') }}</span>
+                    </a></li>
+                    <li><hr class="dropdown-divider"></li>
+                    <li><a href="{{ url_for('ci_upload_health.project_uploads', project_id=project.info.id, environment_id=environment_id) if environment_id else url_for('ci_upload_health.project_uploads', project_id=project.info.id) }}"
+                           class="dropdown-item d-flex align-items-center gap-2" data-project-upload-health-link
+                           title="{{ _('When each scanner last uploaded successfully, and what the server refused') }}">
+                        {{ icon('upload', size=14) }} {{ _('Upload health') }}
+                    </a></li>
+                </ul>
+            </div>
+            {#- INV-01: the packages this project's scans list; the selected environment carries over. -#}
+            <a href="{{ url_for('components.project_components', project_id=project.info.id, environment_id=environment_id) if environment_id else url_for('components.project_components', project_id=project.info.id) }}"
+               class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-1" data-project-components-link
+               title="{{ _('The packages the scans of this project list') }}">
+                {{ icon('package-open', 14) }} {{ _('Components') }}
+            </a>
+            {#- LIC-01 part 2: the licences those scans report and the organisation's verdict on each; the selected
+                environment carries over. -#}
+            <a href="{{ url_for('oss_licence_policy.project_licences', project_id=project.info.id, environment_id=environment_id) if environment_id else url_for('oss_licence_policy.project_licences', project_id=project.info.id) }}"
+               class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-1" data-project-licences-link
+               title="{{ _('The licences the scans of this project report, and the licence policy verdict on each') }}">
+                {{ icon('file-text', 14) }} {{ _('Licences') }}
+            </a>
+            {#- UPG-01: which package to which version closes how many findings; the selected environment carries over. -#}
+            <a href="{{ url_for('upgrade_plan.project_upgrade_plan', project_id=project.info.id, environment_id=environment_id) if environment_id else url_for('upgrade_plan.project_upgrade_plan', project_id=project.info.id) }}"
+               class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-1" data-project-upgrade-plan-link
+               title="{{ _('Which version of each package closes how many open findings') }}">
+                {{ icon('trending-up', 14) }} {{ _('Upgrade plan') }}
+            </a>
+            {#- The on-demand scan reports in one menu, next to the scan actions. Admin, sec_admin and the project's owners
+                only (K1, `project_caps.scan_report`); the routes check the same rule. Every link is the one the
+                Environments card carries, and "the selected environment" means the same there. -#}
+            {% if project_caps.scan_report %}
+            <div class="dropdown" data-project-report-menu>
+                <button type="button" class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-1 dropdown-toggle"
+                    data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true" title="{{ _('PDF scan reports for this Project') }}">
+                    {{ icon('file-text', 14) }} {{ _('Report') }}
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end shadow-sm" style="font-size: 13px;">
+                    <li><a href="{{ url_for('reports.scan_report_new', project_id=project.info.id, environment_id=environment_id) if environment_id else url_for('reports.scan_report_new', project_id=project.info.id) }}"
+                           class="dropdown-item d-flex align-items-center gap-2" data-report-menu-generate
+                           title="{{ _('A PDF scan report for one environment, to hand to a customer or an auditor') }}">
+                        {{ icon('file-text', size=14) }} {{ _('Generate report') }}
+                    </a></li>
+                    <li><a href="{{ url_for('reports.scan_project_report_new', project_id=project.info.id) }}"
+                           class="dropdown-item d-flex align-items-center gap-2" data-report-menu-project
+                           title="{{ _('One PDF scan report for every environment of this project') }}">
+                        {{ icon('layers', size=14) }} {{ _('Project report') }}
+                    </a></li>
+                    <li><a href="{{ url_for('reports.scan_report_delta_new', project_id=project.info.id, environment_id=environment_id) if environment_id else url_for('reports.scan_report_delta_new', project_id=project.info.id) }}"
+                           class="dropdown-item d-flex align-items-center gap-2" data-report-menu-compare
+                           title="{{ _('A PDF comparing two reports or scan runs of one environment: new, fixed, changed and still open findings') }}">
+                        {{ icon('history', size=14) }} {{ _('Compare') }}
+                    </a></li>
+                    <li><a href="{{ url_for('reports.scan_report_schedule_new', project_id=project.info.id, environment_id=environment_id) if environment_id else url_for('reports.scan_report_schedule_new', project_id=project.info.id) }}"
+                           class="dropdown-item d-flex align-items-center gap-2" data-report-menu-schedule
+                           title="{{ _('Send this scan report every week or every month to the people who may open it') }}">
+                        {{ icon('calendar-days', size=14) }} {{ _('Schedule report') }}
+                    </a></li>
+                    {#- AUD-01 part 6: the zip of audit evidence for this project (the owner rule of `project_caps.scan_report`). -#}
+                    <li><a href="{{ url_for('reports.scan_evidence_pack_new', project_id=project.info.id) }}"
+                           class="dropdown-item d-flex align-items-center gap-2" data-report-menu-evidence-pack
+                           title="{{ _('A zip of the evidence an auditor asks for, for this project and a period') }}">
+                        {{ icon('archive', size=14) }} {{ _('Evidence pack') }}
+                    </a></li>
+                    <li><hr class="dropdown-divider"></li>
+                    <li><a href="{{ doc_page_url('notifications/using-reports-in-an-audit') }}"
+                           class="dropdown-item d-flex align-items-center gap-2" data-report-menu-audit-guide
+                           title="{{ _('What a scan report is evidence for in an audit, and what it is not') }}">
+                        {{ icon('circle-help', size=14) }} {{ _('Using reports in an audit') }}
+                    </a></li>
+                </ul>
+            </div>
+            {% endif %}
+            {# The secondary actions live in one "More" menu (a Bootstrap dropdown: Tab to the button, Enter or Down opens
+               it, arrows move, Escape closes). Each item keeps the condition it had as a button. #}
+            <div class="dropdown" data-project-more-actions>
+                <button type="button" class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-1 dropdown-toggle"
+                    data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true" title="{{ _('More actions') }}">
+                    {{ icon('ellipsis-vertical', 14) }} {{ _('More') }}
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end shadow-sm" style="font-size: 13px;">
+                    {% if project.info.scm_url %}
+                    <li><a href="{{ project.info.scm_url|safe_href }}" target="_blank" rel="noopener" class="dropdown-item d-flex align-items-center gap-2"
+                           title="{{ _('Open %(name)s', name=project.info.scm_label) }}">
+                        {{ icon(project.info.scm_icon, size=14) }} {{ project.info.scm_label }}
+                    </a></li>
+                    {% endif %}
+                    <li><button type="button" class="dropdown-item d-flex align-items-center gap-2"
+                       data-bs-toggle="modal" data-bs-target="#projectDeveloperGuideModal" title="{{ _('Developer Guide & Workflow') }}">
+                        {{ icon('circle-help', 14) }} {{ _('Developer Guide') }}
+                    </button></li>
+                    <li><button type="button" class="dropdown-item d-flex align-items-center gap-2"
+                       data-bs-toggle="modal" data-bs-target="#exportJsonModal" title="{{ _('Export findings as JSON') }}">
+                        {{ icon('download', 14) }} {{ _('Export JSON') }}
+                    </button></li>
+                    <li><a href="{{ url_for('projects.export_dependency_check_suppression', project_id=project.info.id) }}" class="dropdown-item d-flex align-items-center gap-2"
+                       title="{{ _('Export Dependency-Check suppression.xml for PyPI advisory mismatches') }}">
+                        {{ icon('file-down', 14) }} {{ _('Suppressions XML') }}
+                    </a></li>
+                    {% if show_fortify_filter %}
+                    <li><button type="button" class="dropdown-item d-flex align-items-center gap-2"
+                       data-bs-toggle="modal" data-bs-target="#fortifyFilterModal" title="{{ _('Export a fortify-filter.txt fragment for the Fortify findings marked false positive') }}">
+                        {{ icon('funnel', 14) }} {{ _('Fortify filter') }}
+                    </button></li>
+                    {% endif %}
+                </ul>
+            </div>
+            {% if project_caps.manage_access %}
+            <button type="button" class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-1"
+                data-bs-toggle="modal" data-bs-target="#projectAccessModal" title="{{ _('Manage Access') }}">
+                {{ icon('user-check', 14) }} {{ _('Access') }}
+            </button>
+            {% endif %}
+            {% if project_caps.edit_settings %}
+            <button class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-1"
+                data-bs-toggle="modal" data-bs-target="#productSettingsModal" title="{{ _('Project Settings') }}">
+                {{ icon('sliders', 14) }} {{ _('Settings') }}
+            </button>
+            {% endif %}
+            {% if project_caps.new_finding %}
+            <a href="{{ url_for('projects.new_finding', product_id=project.info.id) }}" class="btn btn-primary btn-sm d-inline-flex align-items-center gap-1" title="{{ _('Create Manual Finding') }}">
+                {{ icon('plus', 14) }} {{ _('New finding') }}
+            </a>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Row 2: Title, Status Badges & Metadata -->
+    <div class="d-flex flex-column gap-2">
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+            <h1 class="page-head-title mb-0">{{ project.info.name }}</h1>
+            {{ ui.grade_mark(project.stats.grade or 'C') }}
+            {% if project.stats.breaches and project.stats.breaches > 0 %}
+            <span class="u" style="color: var(--sev-critical); background: color-mix(in oklab, var(--sev-critical) 8%, var(--surface)); border: 1px solid color-mix(in oklab, var(--sev-critical) 20%, var(--surface)); border-radius: 3px; padding: 2px 6px; letter-spacing: 0.05em;">{{ _('SLA breached') }}</span>
+            {% endif %}
+            {{ ui.intel_badges(project.stats.kev_exposed) }}
+            {# The id the CI gate asks for (/api/v2/gate/?product_id=). #}
+            {{ ui.copy_id(_('Project'), project.info.id) }}
+            {% if project.info.out_of_development %}
+            <span class="u" style="color: var(--ink-3); background: color-mix(in oklab, var(--ink-3) 6%, var(--surface)); border: 1px solid color-mix(in oklab, var(--ink-3) 18%, var(--surface)); border-radius: 3px; padding: 2px 6px; letter-spacing: 0.05em;"
+                title="{{ _('Still listed and still scanned, but left out of org-wide metrics, scores, rankings and reports.') }}">{{ _('Out of development') }}</span>
+            {% endif %}
+        </div>
+
+        <div class="d-flex align-items-center gap-3 text-muted small flex-wrap">
+            {% if project.info.type %}
+            <span class="m text-muted d-inline-flex align-items-center gap-1">
+                {{ icon('folder', 13) }} {{ _('Unknown') if project.info.type == 'Unknown' else project.info.type }}
+            </span>
+            <span class="text-muted opacity-50">·</span>
+            {% endif %}
+            <span>{{ _('Owner:') }}
+                {% if project.info.contacts.manager_id %}
+                <a href="{{ url_for('developer.developer_profile', user_id=project.info.contacts.manager_id) }}" class="fw-semibold text-dark">{{ project.info.contacts.manager }}</a>
+                {% else %}
+                <span class="fw-semibold text-dark">{{ _('Unassigned') if project.info.contacts.manager == 'Unassigned' else project.info.contacts.manager }}</span>
+                {% endif %}
+            </span>
+            <span class="text-muted opacity-50">·</span>
+            <span>{{ _('Developer:') }}
+                {% if project.info.contacts.technical_id %}
+                <a href="{{ url_for('developer.developer_profile', user_id=project.info.contacts.technical_id) }}" class="fw-semibold text-dark">{{ project.info.contacts.technical }}</a>
+                {% else %}
+                <span class="fw-semibold text-dark">{{ _('Unassigned') if project.info.contacts.technical == 'Unassigned' else project.info.contacts.technical }}</span>
+                {% endif %}
+            </span>
+            <span class="text-muted opacity-50">·</span>
+            <span class="d-inline-flex align-items-center gap-1">
+                <span style="width: 6px; height: 6px; border-radius: 50%; background: var(--ok);"></span>
+                {{ _('Last import %(when)s', when=(project.info.last_scan_date|utc_to_ist|ldate('yMMMd') if project.info.last_scan_date else _('Never'))) }}
+            </span>
+        </div>
+
+        <!-- Row 3: Context Chips -->
+        <div class="d-flex align-items-center gap-2 flex-wrap mt-1">
+            <span class="u text-muted me-1">{{ _('Context') }}</span>
+            {% if project.info.inherit_risk_context and parent_product %}
+            <span class="chip text-primary border-primary-subtle d-inline-flex align-items-center gap-1" title="{{ _('Risk context inherited from %(name)s', name=parent_product.name) }}">
+                {{ icon('link-2', size=11) }} {{ _('Inherited from %(name)s', name=parent_product.name) }}
+            </span>
+            {% endif %}
+            {% if project.info.criticality and project.info.criticality != 'none' %}
+            <span class="chip">{{ _('%(level)s Criticality', level=project.info.criticality|enum_label('criticality', default=project.info.criticality|replace('_', ' ')|title)) }}</span>
+            {% endif %}
+            {% if project.info.data_classification and project.info.data_classification != 'public' %}
+            <span class="chip">{{ project.info.data_classification|enum_label('data_classification', default=project.info.data_classification|replace('_', ' ')|title) }}</span>
+            {% endif %}
+            {% for comp in project.info.compliance_scope or [] %}
+            <span class="chip">{{ comp|replace('_', ' ')|upper }}</span>
+            {% endfor %}
+            {% if project.info.internet_accessible %}
+            <span class="chip">{{ _('Internet-facing') }}</span>
+            {% endif %}
+            {% if project.info.has_auth %}
+            <span class="chip">{{ _('Handles Auth') }}</span>
+            {% endif %}
+            {% if project_caps.edit_settings %}
+            <button type="button" class="btn btn-link btn-sm p-0 ms-1 text-decoration-none" data-bs-toggle="modal" data-bs-target="#productSettingsModal" style="font-size: 12px; font-weight: 500;">{{ _('Edit') }}</button>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+
+{% if selected_environment_name %}
+<div class="d-flex align-items-center gap-2 mb-3 py-2 px-3 rounded" style="background: color-mix(in oklab, var(--accent) 6%, var(--surface)); border: 1px solid color-mix(in oklab, var(--accent) 18%, var(--surface)); font-size: 12.5px;">
+    {{ icon('funnel', size=13) }}
+    <span class="text-body">{% trans name=selected_environment_name %}Showing data for <strong>{{ name }}</strong>{% endtrans %}</span>
+    <a href="{{ url_for('projects.project_page', project_id=project.info.id) }}{% if current_month %}?month={{ current_month }}{% endif %}"
+       class="ms-auto text-muted text-decoration-none d-inline-flex align-items-center gap-1 hover-primary" style="font-size: 12px;">
+        {{ icon('x', size=12) }} {{ _('Clear scope') }}
+    </a>
+</div>
+{% endif %}
+
+{# SEC-14: a repository address a CI upload proposed, per Environment. Until someone decides, issues, scans and AI
+   review keep using the current address. Only the Project's owner, an admin or a sec_admin get the buttons; the
+   uploading token's name is shown only to admin and sec_admin, as on the import list. #}
+{% for env in scm_proposals %}
+{% call ui.status_band(_('A CI upload proposed a new repository address for environment %(name)s.', name=env.name),
+                       tone='info',
+                       detail=_('Until it is accepted, issues, scans and AI review keep using the current address.'),
+                       kind='scm-proposal') %}
+<div data-scm-proposal="{{ env.id }}">
+    <dl class="status-band-facts">
+        <dt>{{ _('Current') }}</dt>
+        <dd class="font-monospace">{{ env.source_code_management_uri or _('None') }}</dd>
+        <dt>{{ _('Proposed') }}</dt>
+        <dd class="font-monospace">{{ env.proposed_scm_uri }}</dd>
+        {% if env.proposed_scm_uri_at %}
+        <dt>{{ _('When') }}</dt>
+        <dd>{{ env.proposed_scm_uri_at|utc_to_ist|ldate('yMMMdHm') }}</dd>
+        {% endif %}
+        <dt>{{ _('From') }}</dt>
+        <dd>{{ env.proposed_scm_uri_source if (show_token_names and env.proposed_scm_uri_source) else _('a CI upload') }}</dd>
+    </dl>
+    {% if may_decide_scm %}
+    <div class="status-band-actions">
+        <form method="POST" action="{{ url_for('projects.accept_repository_proposal', project_id=project.info.id, environment_id=env.id) }}"
+              data-confirm-message="{{ _('Use the proposed address for this environment? Issues, scans and AI review will use that repository from now on.') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="proposed_scm_uri" value="{{ env.proposed_scm_uri }}">
+            <button type="submit" class="btn btn-primary btn-sm d-inline-flex align-items-center gap-1">{{ icon('check', 14) }} {{ _('Accept') }}</button>
+        </form>
+        <form method="POST" action="{{ url_for('projects.dismiss_repository_proposal', project_id=project.info.id, environment_id=env.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="proposed_scm_uri" value="{{ env.proposed_scm_uri }}">
+            <button type="submit" class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-1">{{ icon('x', 14) }} {{ _('Dismiss') }}</button>
+        </form>
+    </div>
+    {% else %}
+    <div class="status-band-detail mt-1"><span>{{ _("The Project's owner, an admin or a sec_admin decides whether it is used.") }}</span></div>
+    {% endif %}
+</div>
+{% endcall %}
+{% endfor %}
+
+<!-- KPI STRIP -->
+{% set _stats = scoped_stats if scoped_stats else project.stats %}
+{% set risk_val = _stats.score %}
+{% set kpi_cells = [
+    {'label': _('Risk score'), 'value': risk_val, 'meta': _('Weighted risk'), 'color': 'danger' if risk_val and risk_val > 100 else None},
+    {'label': _('Active'), 'value': _stats.active or 0, 'meta': _('open findings')},
+    {'label': _('Critical'), 'value': _stats.critical or 0, 'meta': _('highest priority'), 'color': 'danger'},
+    {'label': _('High'), 'value': _stats.high or 0, 'meta': _('needs remediation'), 'color': 'warning'},
+    {'label': _('Past SLA'), 'value': _stats.breaches or 0, 'meta': _('overdue'), 'color': 'danger' if _stats.breaches and _stats.breaches > 0 else None},
+    {'label': _('Mitigated'), 'value': _stats.mitigated or 0, 'meta': _('resolved')},
+    {'label': _('Time to fix'), 'value': _('%(n)sd', n=_stats.avg_mttr_days|int) if _stats.avg_mttr_days else '—', 'meta': _('mean MTTR')}
+] %}
+<div class="mb-3 kpi-strip-responsive">
+    {{ ui.kpi_strip(kpi_cells) }}
+</div>
+
+<!-- DEVELOPER WORKFLOW & RISK SCORE TIP BANNER -->
+<div class="card p-2.5 px-3 border mb-4 bg-surface" style="border-color: var(--line-2) !important; font-size: 12.5px;">
+    <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+        <div class="d-flex align-items-center gap-2">
+            <span class="rounded d-inline-flex align-items-center justify-content-center text-primary bg-sunken" style="width: 24px; height: 24px; border: 1px solid var(--line);">
+                {{ icon('lightbulb', size=13) }}
+            </span>
+            <span class="text-body">
+                {% trans %}<strong>Developer Workflow:</strong> Findings close automatically when fixed in code and re-scanned in their environment. Risk score prioritizes real-world exploitability (KEV/EPSS) and exposure over raw counts.{% endtrans %}
+            </span>
+        </div>
+        <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none fw-semibold d-inline-flex align-items-center gap-1" data-bs-toggle="modal" data-bs-target="#projectDeveloperGuideModal" style="font-size: 12px; color: var(--accent);">
+            {{ _('View Developer Guide') }} {{ icon('arrow-right', size=12) }}
+        </button>
+    </div>
+</div>
+
+<!-- CHART + RIGHT RAIL -->
+<div class="row g-3 mb-4">
+    <!-- SLA Compliance Chart -->
+    <div class="col-lg-8">
+        <div class="card h-100">
+            <div class="card-header d-flex align-items-center justify-content-between py-2">
+                <div class="d-flex align-items-center gap-2">
+                    <h2 class="card-title mb-0" style="font-size: 13.5px; font-weight: 600;">{{ _('SLA compliance') }}</h2>
+                    <span class="text-muted small">{{ _('Share of active findings inside their SLA window') }}</span>
+                </div>
+                <span class="m text-muted small bg-light rounded px-2 py-1">{{ _('Last 12 weeks') }}</span>
+            </div>
+            <div class="card-body d-flex flex-column justify-content-center p-3">
+                {% if product_historical and product_historical.labels %}
+                <div style="height: 200px; width: 100%;">
+                    <canvas id="slaComplianceChart"></canvas>
+                </div>
+                {% else %}
+                <div class="text-center py-4 text-muted small">
+                    {{ ui.empty_state(icon='chart-line', title=_('Collecting trend data...'), subtitle=_('SLA trend data will appear as recurring scans are imported.')) }}
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Right Rail: Severity Mix & Scan Coverage -->
+    <div class="col-lg-4 d-flex flex-column gap-3">
+        <!-- Severity Mix -->
+        <div class="card p-3">
+            <div class="u text-muted mb-2">{{ _('Severity mix · %(n)s active', n=_stats.active or 0) }}</div>
+            {# Was a bar plus a hand-written four-count legend below it, saying
+               the same thing twice. The macro is that legend, done once. #}
+            {{ ui.severity_mix(_stats.critical or 0, _stats.high or 0, _stats.medium or 0, _stats.low or 0) }}
+        </div>
+
+        <!-- Scan Coverage Panel -->
+        <div class="card flex-fill overflow-hidden">
+            <div class="card-header d-flex align-items-center justify-content-between py-2">
+                <h2 class="card-title mb-0" style="font-size: 13.5px; font-weight: 600;">{{ _('Scan coverage') }}</h2>
+                <div class="d-flex align-items-center gap-3">
+                    <a href="{{ url_for('ci_upload_health.project_uploads', project_id=project.info.id, environment_id=environment_id) if environment_id else url_for('ci_upload_health.project_uploads', project_id=project.info.id) }}" class="text-decoration-none" style="font-size: 12px; font-weight: 500;" data-scan-coverage-uploads-link>{{ _('All uploads') }}</a>
+                    <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none" data-bs-toggle="collapse" data-bs-target="#importHistoryDetail" style="font-size: 12px; font-weight: 500;">{{ _('History') }}</button>
+                </div>
+            </div>
+            <div class="p-0">
+                {% if coverage %}
+                <div class="table-responsive">
+                    <table class="table table-sm mb-0 align-middle">
+                        <thead>
+                            <tr class="u" style="font-size: 10px; background: var(--sunken);">
+                                <th class="ps-3 py-1">{{ _('Tool') }}</th>
+                                <th class="py-1">{{ _('Import') }}</th>
+                                <th class="text-end py-1">{{ _('Active') }}</th>
+                                <th class="text-end py-1">{{ _('New') }}</th>
+                                <th class="pe-3 text-end py-1">{{ _('Closed') }}</th>
+                            </tr>
+                        </thead>
+                        <tbody class="small">
+                            {# The five most recently imported streams; the full per-import list is under History. #}
+                            {% for i in coverage[:5] %}
+                            <tr>
+                                <td class="ps-3 fw-medium">
+                                    <span style="display:inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--ok);" class="me-1"></span>
+                                    {{ i.display_name }}
+                                    {% if i.is_run_scan %}{{ ui.run_scan_badge(i.run_scan) }}{% endif %}
+                                    {% if not environment_id %}<div class="text-muted fw-normal" style="font-size: 11px; padding-left: 10px;">{{ i.engagement_name }}</div>{% endif %}
+                                    {% if i.late %}{# SCANS-10: this regular stream missed its rhythm #}
+                                    <div style="padding-left: 10px;"><span class="chip mt-1" style="font-size: 10px; color: var(--sev-high);" data-stream-late title="{{ _('No import for %(gap)s h; late after %(limit)s h', gap='%.0f'|format(i.late.gap_hours), limit='%.0f'|format(i.late.threshold_hours)) }}">{{ icon('clock', size=10, cls='me-1') }}{{ _('Late: expected ~%(median)s, last run %(gap)s ago', median=late_interval(i.late.median_hours), gap=late_interval(i.late.gap_hours)) }}</span></div>
+                                    {% endif %}
+                                    {% if i.rejections %}{# SCANS-10: refused uploads of this stream, 7 days #}
+                                    <div style="padding-left: 10px;"><span class="chip mt-1" style="font-size: 10px; color: var(--sev-critical);" data-stream-rejections="{{ i.rejections.count }}" title="{{ i.rejections.detail or '' }}">{{ icon('ban', size=10, cls='me-1') }}{{ _('%(n)s rejected · last: %(when)s', n=i.rejections.count, when=i.rejections.last) }}</span></div>
+                                    {% endif %}
+                                </td>
+                                <td class="m text-muted" style="font-size: 11px;">{{ i.import_time|utc_to_ist|ldate('MMMd') if i.import_time else '—' }}</td>
+                                <td class="m text-end fw-semibold">{{ i.active_count }}</td>
+                                <td class="m text-end {% if i.new_count > 0 %}text-danger{% else %}text-muted{% endif %}">
+                                    {% if i.new_count > 0 %}+{{ i.new_count }}{% else %}0{% endif %}
+                                </td>
+                                <td class="m text-end pe-3 {% if i.mitigated_count > 0 %}text-success{% else %}text-muted{% endif %}">
+                                    {% if i.mitigated_count > 0 %}-{{ i.mitigated_count }}{% else %}0{% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% set stale_rows = project.findings|selectattr('orphan_stream')|list|length %}
+                <div class="px-3 py-2 text-muted" style="font-size: 11px; border-top: 1px solid var(--line-2);">
+                    {% if coverage|length > 5 %}{{ _('The 5 most recently imported of %(n)s scan streams, each by its latest import; every import is under History.', n=coverage|length) }}{% else %}{{ _('Each scan stream by its latest import.') }}{% endif %}
+                    {% if stale_rows %}
+                    <span style="color: var(--sev-medium);">{% trans n=stale_rows %}{{ n }} finding(s) below come from a stream no scan imports into any more and are marked <em>Stale stream</em>.{% endtrans %}</span>
+                    {% endif %}
+                </div>
+                {% else %}
+                <div class="p-3 text-center text-muted small">{{ _('No scans imported yet.') }}</div>
+                {% endif %}
+                {% if other_late %}
+                {# SCANS-10: late streams below the panel's five rows (a late stream's latest import is old, so it
+                   usually sits there). #}
+                <div class="px-3 py-2" style="font-size: 11px; border-top: 1px solid var(--line-2);" data-other-late="{{ other_late|length }}">
+                    <div class="u text-muted mb-1" style="font-size: 10px;">{{ _('Late streams') }}</div>
+                    {% for s in other_late[:5] %}
+                    <div class="d-flex justify-content-between gap-2 py-1" data-late-stream>
+                        <span class="text-truncate"><span class="fw-medium">{{ s.display_label|stream_label }}</span>{% if s.is_run_scan %}{{ ui.run_scan_badge() }}{% endif %} <span class="text-muted">· {{ s.environment_name or '—' }}{% if s.probably_renamed %} · {{ _('probably renamed') }}{% endif %}</span></span>
+                        <span class="m text-nowrap" style="color: var(--sev-high);">{{ _('expected ~%(median)s, last %(gap)s ago', median=late_interval(s.median_hours), gap=late_interval(s.gap_hours)) }}</span>
+                    </div>
+                    {% endfor %}
+                    {% if other_late|length > 5 %}<div class="text-muted">{{ _('and %(n)s more.', n=other_late|length - 5) }}</div>{% endif %}
+                </div>
+                {% endif %}
+                {% if recent_rejections %}
+                {# SCANS-10: refusals that belong to no stream shown above (a new stream's first upload, or one
+                   below the cut). Sent values, autoescaped. #}
+                <div class="px-3 py-2" style="font-size: 11px; border-top: 1px solid var(--line-2);" data-recent-rejections="{{ recent_rejections|length }}">
+                    <div class="u text-muted mb-1" style="font-size: 10px;">{{ _('Recent rejected uploads (7 days)') }}</div>
+                    {% for r in recent_rejections[:5] %}
+                    <div class="d-flex justify-content-between gap-2 py-1" data-recent-rejection title="{{ r.detail or '' }}">
+                        <span class="text-truncate">
+                            <span class="fw-medium">{{ r.test_title or r.scan_type or _('Unnamed stream') }}</span>
+                            <span class="text-muted">· {{ r.environment or _('no environment') }} · {% if show_token_names %}{{ r.token_name or _('no valid token') }}{% else %}{{ _('CI token') if r.token_name else _('no valid token') }}{% endif %}</span>
+                        </span>
+                        <span class="m text-nowrap" style="color: var(--sev-critical);">{{ r.count }} × {{ r.last }}</span>
+                    </div>
+                    {% endfor %}
+                    {% if recent_rejections|length > 5 %}<div class="text-muted">{{ _('and %(n)s more.', n=recent_rejections|length - 5) }}</div>{% endif %}
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ENVIRONMENT & ACTIVITY SECTION -->
+<div class="card mb-4 overflow-hidden">
+    <div class="card-header d-flex align-items-center justify-content-between py-2">
+        <div class="d-flex align-items-center gap-2">
+            <h2 class="card-title mb-0" style="font-size: 13.5px; font-weight: 600;">{{ _('Environments') }}</h2>
+            <button type="button" class="btn btn-link btn-sm p-0 text-muted opacity-75 hover-opacity-100" data-bs-toggle="modal" data-bs-target="#projectDeveloperGuideModal" title="{{ _('Learn how environments and scan streams work') }}">
+                {{ icon('circle-help', size=13) }}
+            </button>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+            {#- RPT-01: the scan report for the selected environment (the form asks for one when none is selected).
+                Admin, sec_admin and the project's owners only (K1); the route checks the same rule. -#}
+            {% if project_caps.scan_report %}
+            <a href="{{ url_for('reports.scan_report_new', project_id=project.info.id, environment_id=environment_id) if environment_id else url_for('reports.scan_report_new', project_id=project.info.id) }}"
+               class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-1" data-scan-report-entry
+               title="{{ _('A PDF scan report for one environment, to hand to a customer or an auditor') }}">
+                {{ icon('file-text', size=13) }} {{ _('Generate report') }}
+            </a>
+            {#- The project report, the comparison and the schedule are in the header's Report menu (same rule, K1). -#}
+            {% endif %}
+            <span class="text-muted small">{{ _('Linked issues:') }}</span>
+            <span class="chip"><span class="m text-dark fw-semibold">{{ issue_stats.total }}</span></span>
+            <span class="chip text-warning">{{ _('%(n)s open', n=issue_stats.opened) }}</span>
+            <span class="chip text-success">{{ _('%(n)s closed', n=issue_stats.closed) }}</span>
+            {#- INTG-09 part C: how many the tracker disagrees with, and how many it does not answer for. -#}
+            {% if issue_stats.drift %}<span data-issue-stat="drift">{{ ui.chip(ngettext('%(num)s differs from the tracker', '%(num)s differ from the tracker', issue_stats.drift), dot='var(--sev-medium)') }}</span>{% endif %}
+            {% if issue_stats.stale %}<span data-issue-stat="stale">{{ ui.chip(_('%(n)s not answering', n=issue_stats.stale), dot='var(--ink-4)') }}</span>{% endif %}
+        </div>
+    </div>
+
+    <!-- Environments List -->
+    <div class="p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
+                    <tr class="u" style="font-size: 10px; background: var(--sunken);">
+                        <th class="ps-3 py-2">{{ _('Environment Name') }}</th>
+                        <th class="py-2">{{ _('ID') }}</th>
+                        <th class="py-2">{{ _('Duration') }}</th>
+                        <th class="pe-3 text-end py-2">{{ _('Status') }}</th>
+                    </tr>
+                </thead>
+                <tbody class="small">
+                    {% for e in engagements %}
+                    <tr {% if environment_id == e.id %}class="table-active"{% endif %}>
+                        <td class="ps-3 fw-semibold">
+                            <a href="?environment_id={{ e.id }}{% if current_month %}&amp;month={{ current_month }}{% endif %}" 
+                               class="text-decoration-none {% if environment_id == e.id %}text-primary{% else %}text-dark{% endif %}">
+                                {{ e.name or _('Untitled Environment') }}
+                            </a>
+                            {% if environment_id == e.id %}
+                            <a href="?{% if current_month %}month={{ current_month }}{% endif %}" class="ms-2 text-muted small" title="{{ _('Clear environment scope') }}">
+                                <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="8" cy="8" r="7"></circle><path d="M5.5 5.5l5 5M10.5 5.5l-5 5"></path></svg>
+                            </a>
+                            {% endif %}
+                            {# INTG-04: only a repository known to be public; private, internal and unknown show nothing. #}
+                            {% if e.scm_repository_private is sameas false %}<div class="mt-1 fw-normal">{{ ui.public_repository_chip() }}</div>{% endif %}
+                        </td>
+                        {# The id a manual-scan API call names (/api/v2/scans/ environment_id). #}
+                        <td>{{ ui.copy_id(_('Env'), e.id) }}</td>
+                        <td class="m text-muted">{{ e.target_start|ldate('yMMMd') if e.target_start else _('N/A') }} → {{ e.target_end|ldate('yMMMd') if e.target_end else _('N/A') }}</td>
+                        <td class="pe-3 text-end">
+                            <span class="chip {% if e.status == 'Completed' %}text-success{% elif e.status == 'In Progress' %}chip-accent active{% else %}text-muted{% endif %}">
+                                {{ e.status|enum_label('environment_status') }}
+                            </span>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Collapsible Full Import History & Linked Issues Details -->
+        <div class="collapse border-top" id="importHistoryDetail">
+            <div class="p-3 bg-light">
+                <div class="u text-muted mb-2">{{ _('Detailed Import History') }}</div>
+                {% if imports %}
+                <div class="table-responsive bg-white rounded border mb-3">
+                    <table class="table table-sm table-striped mb-0 align-middle">
+                        <thead>
+                            <tr class="u" style="font-size: 10px; background: var(--sunken);">
+                                <th class="ps-3 py-1">{{ _('Tool') }}</th>
+                                <th class="py-1">{{ _('Import') }}</th>
+                                <th class="py-1">{{ _('Imported At') }}</th>
+                                <th class="py-1">{{ _('Environment') }}</th>
+                                <th class="py-1">{{ _('Initiated By') }}</th>
+                                <th class="py-1">{{ _('Run') }}</th>
+                                <th class="text-center py-1">{{ _('Active') }}</th>
+                                <th class="text-center py-1">{{ _('New') }}</th>
+                                <th class="text-center py-1">{{ _('Untouched') }}</th>
+                                <th class="text-center py-1">{{ _('Reactivated') }}</th>
+                                <th class="text-center py-1">{{ _('Closed') }}</th>
+                                <th class="pe-3 text-end py-1">{{ _('Severity') }}</th>
+                            </tr>
+                        </thead>
+                        <tbody class="small">
+                            {% for i in imports %}
+                            <tr>
+                                <td class="ps-3"><span class="chip">{{ i.display_name }}</span>{% if i.is_run_scan %}{{ ui.run_scan_badge(i.run_scan) }}{% endif %}</td>
+                                <td class="m">
+                                    #{{ i.id }}
+                                    <span class="chip ms-1">{{ (i.status_label_key or 'legacy')|enum_label('import_status') }}</span>
+                                    {% if project_caps.scan_report %}
+                                    <a href="{{ url_for('reports.scan_report_new', project_id=project.info.id, environment_id=i.environment_id, test_import_id=i.id) }}"
+                                       class="ms-1 small text-nowrap" data-scan-report-import="{{ i.id }}" title="{{ _('A scan report for this run') }}">{{ icon('file-text', size=11) }} {{ _('Report') }}</a>
+                                    <a href="{{ url_for('reports.scan_report_delta_new', project_id=project.info.id, environment_id=i.environment_id, baseline='import:' ~ i.id) }}"
+                                       class="ms-1 small text-nowrap" data-scan-delta-import="{{ i.id }}" title="{{ _('Compare this run with a later one, or with now') }}">{{ icon('history', size=11) }} {{ _('Compare') }}</a>
+                                    {% endif %}
+                                    {# DAST-07: move the whole scan (this row's stream) to another Project of the same Product. #}
+                                    {% if project_caps.edit_settings %}
+                                    <a href="{{ url_for('dast_routing.scan_move', project_id=project.info.id, test_id=i.test_id) }}"
+                                       class="ms-1 small text-nowrap" data-scan-move-import="{{ i.id }}" title="{{ _('Move this whole scan to another Project of the same Product') }}">{{ icon('git-merge', size=11) }} {{ _('Move') }}</a>
+                                    {% endif %}
+                                    {% if project_caps.delete_scan %}
+                                    {#- DAST-06: the whole scan (upload) this import belongs to, with a preview first. -#}
+                                    <a href="{{ url_for('scan_deletion.preview', project_id=project.info.id, test_id=i.test_id) }}"
+                                       class="ms-1 small text-nowrap text-danger" data-scan-delete-import="{{ i.id }}" title="{{ _('Delete this scan, its imports and the findings it first reported. A preview comes first.') }}">{{ icon('trash-2', size=11) }} {{ _('Delete scan') }}</a>
+                                    {% endif %}
+                                </td>
+                                <td class="m text-muted">{{ i.import_time|utc_to_ist|ldate('yMMMdHm') if i.import_time else _('Unknown') }}</td>
+                                <td>{{ i.engagement_name }}</td>{# Environment name for this import #}
+                                <td>
+                                    {% if i.initiator_type == 'api_token' %}
+                                    <span class="d-block fw-medium">{{ icon('key', size=12) }} {{ i.initiator_name or _('API token') }}</span>
+                                    <span class="m text-muted" style="font-size: 10.5px;">
+                                        {% if i.api_token_id %}#{{ i.api_token_id }} · {% endif %}{{ i.api_token_prefix or _('prefix unavailable') }}{% if i.api_token_prefix %}...{% endif %}
+                                    </span>
+                                    {% elif i.initiator_type == 'legacy_api_key' %}
+                                    <span class="d-block fw-medium">{{ icon('key', size=12) }} {{ _('Legacy API key') }}</span>
+                                    <span class="text-muted" style="font-size: 10.5px;">{{ _('No per-client token ID') }}</span>
+                                    {% elif i.initiator_type %}
+                                    <span class="d-block fw-medium">{{ i.initiator_name or i.initiator_type }}</span>
+                                    <span class="text-muted" style="font-size: 10.5px;">{{ i.initiator_type|enum_label('initiator_type', default=i.initiator_type|replace('_', ' ')) }}</span>
+                                    {% else %}
+                                    <span class="text-muted">{{ _('Legacy / unknown') }}</span>
+                                    {% endif %}
+                                </td>
+                                <td class="small">
+                                    {% if i.build_id %}<span class="d-block m">{{ _('Build %(id)s', id=i.build_id) }}</span>{% endif %}
+                                    {% if i.branch_tag %}<span class="d-block m text-muted">{{ icon('git-branch', size=10, cls='me-1') }}{{ i.branch_tag }}</span>{% endif %}
+                                    {% if i.commit_hash %}<span class="d-block m text-muted">{{ i.commit_hash | truncate(12, True, '') }}</span>{% endif %}
+                                    {% if not i.build_id and not i.branch_tag and not i.commit_hash %}<span class="text-muted">—</span>{% endif %}
+                                </td>
+                                <td class="text-center fw-bold">{{ i.active_count }}</td>
+                                <td class="text-center text-danger">{{ i.new_count }}</td>
+                                <td class="text-center text-muted">{{ i.untouched_count }}</td>
+                                <td class="text-center text-primary">{{ i.reactivated_count }}</td>
+                                <td class="text-center text-success">{{ i.mitigated_count }}</td>
+                                <td class="pe-3 text-end">
+                                    <span class="m text-danger fw-semibold">{{ _('%(n)sC', n=i.crit_count) }}</span> · 
+                                    <span class="m text-warning fw-semibold">{{ _('%(n)sH', n=i.high_count) }}</span> · 
+                                    <span class="m text-secondary">{{ _('%(n)sM', n=i.med_count) }}</span>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% endif %}
+
+                {% if project_issues %}
+                <div class="u text-muted mb-2">{{ _('Linked Issues') }}</div>
+                <div class="table-responsive bg-white rounded border" data-linked-issues>
+                    <table class="table table-sm table-striped mb-0 align-middle">
+                        <thead>
+                            <tr class="u" style="font-size: 10px; background: var(--sunken);">
+                                <th class="ps-3 py-1">{{ _('Finding') }}</th>
+                                <th class="py-1">{{ _('Severity') }}</th>
+                                <th class="py-1">{{ _('Issue') }}</th>
+                                <th class="py-1">{{ _('Status') }}</th>
+                                <th class="py-1">{{ _('Tracker') }}</th>
+                                <th class="pe-3 py-1">{{ _('Linked At') }}</th>
+                            </tr>
+                        </thead>
+                        <tbody class="small">
+                            {% for issue in project_issues %}
+                            <tr>
+                                <td class="ps-3">
+                                    {% if issue.group_id %}
+                                    {# INTG-12 part D: an SCA group's issue; its findings are listed in the issue. #}
+                                    <span class="text-dark fw-medium" data-issue-group="{{ issue.group_id }}">{{ issue.finding_title | truncate(55) }}</span>
+                                    <div class="text-muted" style="font-size: 11px;">{{ issue.group_note }}</div>
+                                    {% else %}
+                                    <a href="{{ url_for('projects.finding_details', finding_id=issue.finding_id) }}" class="text-dark fw-medium">
+                                        {{ issue.finding_title | truncate(55) }}
+                                    </a>
+                                    {% endif %}
+                                </td>
+                                <td>{{ ui.severity_chip(issue.finding_severity) }}</td>
+                                <td>
+                                    <a href="{{ issue.issue_url|safe_href }}" target="_blank" class="chip chip-accent active d-inline-flex align-items-center gap-1">
+                                        {{ icon(issue.tracker_icon, size=12) }}#{{ issue.issue_number }}
+                                    </a>
+                                </td>
+                                <td>
+                                    {% if issue.status == 'opened' %}
+                                    <span class="chip text-warning">{{ _('Open') }}</span>
+                                    {% else %}
+                                    <span class="chip text-success">{{ _('Closed') }}</span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ ui.tracker_chip(issue.link) }}</td>
+                                <td class="pe-3 text-muted m">{{ issue.created_at }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- FINDINGS WORKBENCH SECTION -->
+<div class="card" data-project-id="{{ project.info.id }}">
+    <!-- Filter Bar Header -->
+    <div class="card-header py-3">
+        <form method="GET" action="{{ url_for('projects.project_page', project_id=project.info.id) }}" id="projectFindingsFilterForm">
+            {% if environment_id %}<input type="hidden" name="environment_id" value="{{ environment_id }}">{% endif %}
+            {% if sort_by %}<input type="hidden" name="sort" value="{{ sort_by }}">{% endif %}
+            <input type="hidden" name="severity" id="severityFilterInput" value="{{ filter_severity or 'All' }}">
+
+            <div class="d-flex flex-column flex-lg-row align-items-lg-center justify-content-between gap-3">
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                    <h2 class="card-title mb-0 me-2" style="font-size: 13.5px; font-weight: 600;">{{ _('Findings') }}</h2>
+                    
+                    {% set status_options = [
+                        {'label': _('Active'), 'value': 'Active'},
+                        {'label': _('Mitigated'), 'value': 'Mitigated'},
+                        {'label': _('Accepted'), 'value': 'Risk Accepted'},
+                        {'label': _('False positive'), 'value': 'False Positive'},
+                        {'label': _('All'), 'value': 'All'}
+                    ] %}
+                    <div class="segmented-control d-inline-flex align-items-center" style="background: var(--line-2); border-radius: 7px; padding: 3px; gap: 2px;">
+                        {% for opt in status_options %}
+                        {% set is_active = (filter_status == opt.value or (not filter_status and opt.value == 'Active')) %}
+                        <button type="submit" name="status" value="{{ opt.value }}" 
+                                class="btn btn-sm border-0 py-1 px-3 {% if is_active %}bg-white shadow-sm fw-semibold text-dark{% else %}text-muted{% endif %}"
+                                style="border-radius: 5px; font-size: 12.5px; line-height: 1.2;">
+                            {{ opt.label }}
+                        </button>
+                        {% endfor %}
+                    </div>
+
+                    <!-- Tool Filter -->
+                    <select class="form-select form-select-sm" name="tool" id="toolFilter"
+                        style="width: auto; min-width: 120px;">
+                        <option value="All">{{ _('All Tools') }}</option>
+                        {% for t in available_tools %}
+                        <option value="{{ t }}" {% if filter_tool == t %}selected{% endif %}>{{ t }}</option>
+                        {% endfor %}
+                    </select>
+
+                    <!-- Source Filter -->
+                    <select class="form-select form-select-sm" name="source" id="sourceFilter"
+                        style="width: auto; min-width: 120px;">
+                        <option value="All">{{ _('All Sources') }}</option>
+                        <option value="os" {% if filter_source == 'os' %}selected{% endif %}>{{ _('OS') }}</option>
+                        <option value="package" {% if filter_source == 'package' %}selected{% endif %}>{{ _('Package') }}</option>
+                    </select>
+                </div>
+
+                <div class="d-flex align-items-center gap-2 flex-grow-1 ms-lg-auto" style="max-width: 420px;">
+                    <div class="input-group input-group-sm shadow-none">
+                        <span class="input-group-text text-muted">
+                            {{ icon('search', 13) }}
+                        </span>
+                        <input type="text" name="q" id="findingSearch" class="form-control"
+                            placeholder="{{ _('Search findings, CVE, component…') }}" value="{{ search_query or '' }}">
+                    </div>
+                    <button type="submit" class="btn btn-sm btn-outline-secondary">{{ _('Apply') }}</button>
+                    <span class="m text-muted small text-nowrap ms-1">{% trans n="{:,}".format(total_count) %}<span id="findingCount">{{ n }}</span> items{% endtrans %}</span>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <!-- Table View (>= 992px) -->
+    <div class="table-responsive d-none d-lg-block">
+        <table class="table table-hover align-middle mb-0" id="findingsTable">
+            <thead>
+                <tr>
+                    {% if can_bulk %}
+                    <th style="width: 40px; padding-left: 16px;">
+                        <input type="checkbox" class="form-check-input" id="selectAll" onclick="toggleSelectAll()" aria-label="{{ _('Select all findings') }}">
+                    </th>
+                    {% endif %}
+                    {{ ui.sortable_th(_('Severity'), field='severity', current_sort=sort_by, mode='server', base_url=url_for('projects.project_page', project_id=project.info.id), extra_params=request.args, style="width: 110px;") }}
+                    {{ ui.sortable_th(_('Finding'), mode='client', column_idx=2) }}
+                    {{ ui.sortable_th(_('Tool'), mode='client', column_idx=3, style="width: 110px;") }}
+                    {{ ui.sortable_th(_('Risk'), field='priority', current_sort=sort_by, mode='server', base_url=url_for('projects.project_page', project_id=project.info.id), extra_params=request.args, style="width: 110px;") }}
+                    {{ ui.sortable_th(_('Age'), field='age', current_sort=sort_by, mode='server', base_url=url_for('projects.project_page', project_id=project.info.id), extra_params=request.args, style="width: 65px; text-align: right;") }}
+                    {{ ui.sortable_th(_('SLA Information'), mode='client', column_idx=6, is_number=True, style="width: 160px;") }}
+                    {{ ui.sortable_th(_('Found'), field='date', current_sort=sort_by, mode='server', base_url=url_for('projects.project_page', project_id=project.info.id), extra_params=request.args, style="width: 100px;") }}
+                    {{ ui.sortable_th(_('Mitigated'), mode='client', column_idx=8, style="width: 100px; padding-right: 16px;") }}
+                </tr>
+            </thead>
+            <tbody>
+                {% for f in project.findings %}
+                <tr data-severity="{{ f.severity }}" data-tool="{{ f.tool }}"
+                    data-active="{{ 'true' if f.active else 'false' }}"
+                    data-mitigated="{{ 'true' if f.mitigated_date else 'false' }}"
+                    data-false_p="{{ 'true' if f.false_p else 'false' }}"
+                    data-risk_accepted="{{ 'true' if f.risk_accepted else 'false' }}"
+                    data-duplicate="{{ 'true' if f.duplicate else 'false' }}" 
+                    data-source="{{ f.source or '' }}" 
+                    data-tags="{{ f.tags|join(',') }}"
+                    {% if not f.active and filter_status == 'Active' %}style="display: none;" {% endif %}>
+                    {% if can_bulk %}
+                    <td style="padding-left: 16px;">
+                        <input type="checkbox" class="form-check-input select-item" value="{{ f.id }}"
+                            onchange="updateBulkState()" aria-label="{{ _('Select finding %(id)s', id=f.id) }}">
+                    </td>
+                    {% endif %}
+                    <td data-sort="{% if f.severity == 'Critical' %}4{% elif f.severity == 'High' %}3{% elif f.severity == 'Medium' %}2{% else %}1{% endif %}">
+                        {{ ui.severity_chip(f.severity) }}
+                    </td>
+                    <td>
+                        <div class="d-flex flex-column gap-1">
+                            <a href="/finding/{{ f.id }}" class="fw-semibold text-dark hover-primary text-break" style="font-size: 13.5px; letter-spacing: -0.01em; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;" title="{{ f.title }}">
+                                {{ f.title }}
+                            </a>
+                            <div class="d-flex align-items-center gap-2 flex-wrap">
+                                {% if f.component_name %}
+                                <span class="m text-muted" style="font-size: 11px;">{{ f.component_name }}{% if f.component_version %} {{ f.component_version }}{% endif %}</span>
+                                {% elif f.file_path %}
+                                <span class="m text-muted font-monospace" style="font-size: 11px;">{{ f.file_path }}{% if f.line %}:{{ f.line }}{% endif %}</span>
+                                {% endif %}
+                                {% if f.cvssv3_score %}
+                                <span class="m text-muted bg-light rounded px-1" style="font-size: 10.5px;" lang="en">CVSS {{ f.cvssv3_score }}</span>
+                                {% endif %}
+                                {{ ui.intel_badges(f.kev_listed, f.epss_score) }}
+                                {% if f.false_p %}
+                                <span class="u text-muted bg-light rounded px-1" style="font-size: 9.5px;">FP</span>
+                                {% endif %}
+                                {% if f.risk_accepted %}
+                                <span class="u text-warning bg-light rounded px-1" style="font-size: 9.5px;">RA</span>
+                                {% endif %}
+                                {% if f.no_fix_auto_ra %}
+                                <span class="chip" style="font-size: 10px; height: 18px; padding: 0 5px;" title="{{ _('Awaiting fix: the risk is accepted automatically until a fix is published') }}">{{ icon('bot', size=11, cls='me-1') }}{{ _('Awaiting fix') }}</span>
+                                {% endif %}
+                                {% if f.orphan_stream %}
+                                {% set orphan_title = _('From a scan stream no pipeline imports into any more — current scans cannot see or close this finding, which is why Scan Coverage can look clean while it stays open.') %}
+                                {% if current_user.role in ['admin', 'sec_admin'] %}
+                                <a href="{{ url_for('config.scan_streams') }}" class="chip text-decoration-none" style="font-size: 10px; height: 18px; padding: 0 5px; color: var(--sev-medium);" title="{{ orphan_title }}">{{ icon('git-branch', size=11, cls='me-1') }}{{ _('Stale stream') }}</a>
+                                {% else %}
+                                <span class="chip" style="font-size: 10px; height: 18px; padding: 0 5px; color: var(--sev-medium);" title="{{ orphan_title }}">{{ icon('git-branch', size=11, cls='me-1') }}{{ _('Stale stream') }}</span>
+                                {% endif %}
+                                {% endif %}
+                            </div>
+                        </div>
+                    </td>
+                    <td>
+                        <span class="chip">{{ f.tool }}</span>
+                    </td>
+                    <td data-sort="{{ f.priority if f.priority is not none else -1 }}">
+                        {{ ui.risk_cell(f.risk_level, f.priority) }}
+                    </td>
+                    <td class="m text-end" style="font-size: 12px; color: var(--ink-2);" data-sort="{{ f.age if f.age is not none else -1 }}">
+                        {% if f.age is not none %}{{ _('%(n)sd', n=f.age) }}{% else %}—{% endif %}
+                    </td>
+                    <td data-sort="{{ 0 if not f.active else (1 if f.sla_state == 'danger' else (2 if f.sla_state == 'warning' else 3)) }}">
+                        {% if f.active %}
+                        {{ ui.sla_cell(f.sla_status, f.sla_expiration) }}
+                        {% else %}
+                        <span class="text-muted small">{{ _('Mitigated') }}</span>
+                        {% endif %}
+                    </td>
+                    <td class="m text-muted" style="font-size: 11.5px;" data-sort="{{ f.date_iso }}">
+                        {{ f.date_str }}
+                    </td>
+                    <td class="m text-muted pe-3" style="font-size: 11.5px;" data-sort="{{ f.mitigated_iso }}">
+                        {{ f.mitigated_date if f.mitigated_date else '—' }}
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="9" class="text-center py-5 text-muted">
+                        {{ ui.empty_state(icon='inbox', title=_('No findings found'), subtitle=_('Try changing or clearing your active filters.')) }}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Mobile Finding Cards View (< 992px) -->
+    <div class="d-block d-lg-none p-3" id="mobileCardsContainer">
+        <div class="d-flex justify-content-between align-items-center mb-3 px-1">
+            {% if can_bulk %}
+            <div class="form-check">
+                <input class="form-check-input" type="checkbox" id="mobileSelectAll" onclick="toggleSelectAll()">
+                <label class="form-check-label small fw-semibold text-muted" for="mobileSelectAll">{{ _('Select All on Page') }}</label>
+            </div>
+            {% endif %}
+            <span class="m small text-muted">{{ _('%(n)s items', n=project.findings|length) }}</span>
+        </div>
+
+        {% for f in project.findings %}
+        <div class="card p-3 mb-3 mobile-finding-card"
+             data-id="{{ f.id }}"
+             data-severity="{{ f.severity }}" data-tool="{{ f.tool }}"
+             data-active="{{ 'true' if f.active else 'false' }}"
+             data-mitigated="{{ 'true' if f.mitigated_date else 'false' }}"
+             data-false_p="{{ 'true' if f.false_p else 'false' }}"
+             data-risk_accepted="{{ 'true' if f.risk_accepted else 'false' }}"
+             data-duplicate="{{ 'true' if f.duplicate else 'false' }}"
+             data-source="{{ f.source or '' }}"
+             data-tags="{{ f.tags|join(',') }}"
+             {% if not f.active and filter_status == 'Active' %}style="display: none;"{% endif %}>
+            <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                <div class="d-flex align-items-center gap-2">
+                    {% if can_bulk %}
+                    <input class="form-check-input select-item" type="checkbox" value="{{ f.id }}" onchange="updateBulkState()" aria-label="{{ _('Select finding %(id)s', id=f.id) }}">
+                    {% endif %}
+                    {{ ui.severity_chip(f.severity) }}
+                    {% if f.priority is not none %}
+                    {{ ui.risk_cell(f.risk_level, f.priority) }}
+                    {% endif %}
+                </div>
+                <div>
+                    {% if f.active %}
+                    {{ ui.sla_cell(f.sla_status) }}
+                    {% else %}
+                    <span class="chip text-muted">{{ _('Mitigated') }}</span>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="fw-semibold mb-1">
+                <a href="/finding/{{ f.id }}" class="text-dark hover-primary d-block text-break" style="display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;" title="{{ f.title }}">
+                    {{ f.title }}
+                </a>
+            </div>
+
+            <div class="d-flex flex-wrap gap-2 align-items-center text-muted small mb-2" style="font-size: 0.75rem;">
+                <span class="chip">{{ f.tool }}</span>
+                <span class="m d-inline-flex align-items-center gap-1">{{ icon('clock', size=11) }}{{ _('%(n)sd', n=f.age) }}</span>
+                {{ ui.intel_badges(f.kev_listed, compact=True) }}
+                {% if f.orphan_stream %}
+                <span class="chip" style="font-size: 10px; color: var(--sev-medium);" title="{{ _('From a scan stream no pipeline imports into any more; current scans cannot close it.') }}">{{ icon('git-branch', size=11, cls='me-1') }}{{ _('Stale stream') }}</span>
+                {% endif %}
+            </div>
+
+            <div class="d-flex justify-content-end gap-1 pt-2 border-top">
+                <a href="/finding/{{ f.id }}" class="btn btn-sm btn-outline-secondary py-0 px-2" style="font-size: 0.75rem;">
+                    {{ _('Details') }}
+                </a>
+            </div>
+        </div>
+        {% else %}
+        {{ ui.empty_state(icon='inbox', title=_('No findings found'), subtitle=_('Try changing or clearing your active filters.')) }}
+        {% endfor %}
+    </div>
+
+    <!-- Pagination Footer -->
+    {{ ui.pagination(page, total_pages, url_for('projects.project_page', project_id=project.info.id), request.args, total_count=total_count, start_index=start_index, end_index=end_index, item_label=_('findings')) }}
+</div>
+
+{% if can_bulk %}
+<!-- Bulk Action Bar -->
+{{ ui.bulk_action_bar(show_create_issue=bulk_caps.create_issue, bulk_caps=bulk_caps) }}
+
+<!-- Bulk Status Modal -->
+{{ ui.bulk_action_modal(include_ra_fields=True, bulk_caps=bulk_caps) }}
+
+<!-- Bulk Create Issue Modal -->
+{% if bulk_caps.create_issue %}
+<div class="modal fade" id="bulkCreateIssueModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg">
+            <div class="modal-header border-bottom py-3">
+                <h5 class="modal-title fw-bold d-flex align-items-center gap-2">{{ icon('gitlab', size=18, cls='text-warning') }}{{ _('Bulk Create Issues') }}</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ _('Close') }}"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label fw-semibold small">{{ _('GitLab Project Path / ID') }} <span class="text-danger">*</span></label>
+                    <input type="text" class="form-control font-monospace" id="bulkProjectPath"
+                        value="{{ gitlab_project_path }}" placeholder="{{ _('group/project') }}" readonly>
+                    <div class="form-text small">
+                        {{ _('Issues will be created in this project.') }} <br>
+                        {% if gitlab_project_path %}
+                        {{ icon('info', size=12, cls='me-1') }} {{ _('This is the issue target bound to the project; an administrator, the security team or the project owner can change it in the project\'s settings.') }}
+                        {% else %}
+                        {{ icon('info', size=12, cls='me-1') }} {{ _('No issue target is bound to this project yet. An administrator, the security team or the project owner can bind one in the project\'s settings.') }}
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="alert alert-info small d-flex align-items-center gap-2">
+                    {{ icon('layers', size=15) }} <span>{% trans %}You are about to create issues for <strong><span id="bulkIssueCount">0</span></strong> findings.{% endtrans %}</span>
+                </div>
+            </div>
+            <div class="modal-footer border-0 pt-0">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">{{ _('Cancel') }}</button>
+                <button type="button" id="confirmBulkIssueBtn" class="btn btn-primary fw-semibold px-4">{{ _('Create Issues') }}</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        {% if product_historical and product_historical.labels %}
+        const slaCanvas = document.getElementById('slaComplianceChart');
+        if (slaCanvas) {
+            const slaCtx = slaCanvas.getContext('2d');
+            new Chart(slaCtx, {
+                type: 'line',
+                data: {
+                    labels: {{ product_historical.labels | tojson }},
+                    datasets: [{
+                        label: {{ _('SLA Compliance %%')|tojson }},
+                        data: {{ product_historical.sla_compliance | tojson }},
+                        borderColor: '#2c8a5e',
+                        backgroundColor: 'rgba(44, 138, 94, 0.08)',
+                        borderWidth: 2,
+                        tension: 0.3,
+                        fill: true,
+                        pointRadius: 3,
+                        pointHoverRadius: 5
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            min: 0,
+                            max: 100,
+                            ticks: { callback: (v) => v + '%' },
+                            grid: { color: 'rgba(0, 0, 0, 0.05)' }
+                        },
+                        x: { grid: { display: false } }
+                    },
+                    plugins: {
+                        tooltip: { callbacks: { label: (ctx) => ctx.parsed.y + {{ _('%% compliant')|tojson }} } },
+                        legend: { display: false }
+                    }
+                }
+            });
+        }
+        {% endif %}
+    });
+
+    function toggleDedupFields(checkbox, projId) {
+        const scope = document.getElementById('dedupScopeWrapper' + projId);
+        if (checkbox.checked) {
+            if (scope) { scope.style.opacity = '1'; scope.style.pointerEvents = 'auto'; }
+        } else {
+            if (scope) { scope.style.opacity = '0.5'; scope.style.pointerEvents = 'none'; }
+        }
+    }
+
+    function submitSeverityFilter(sev) {
+        document.getElementById('severityFilterInput').value = sev;
+        document.getElementById('projectFindingsFilterForm').submit();
+    }
+
+    function exportFindingsJson() {
+        let params = new URLSearchParams();
+        {% if environment_id %}params.set('engagement_id', '{{ environment_id }}');{% endif %}
+        let sourceType = document.querySelector('input[name="export_source_type"]:checked');
+        if (sourceType && sourceType.value) {
+            params.set('source_type', sourceType.value);
+        }
+        let includeResolved = document.getElementById('exportIncludeResolved');
+        if (includeResolved && includeResolved.checked) {
+            params.set('include_resolved', 'true');
+        }
+        let qs = params.toString();
+        window.location.href = '/products/{{ project.info.id }}/findings/export.json' + (qs ? '?' + qs : '');
+    }
+
+    function toggleProjectRiskInheritance(cb) {
+        const wrapper = document.getElementById('riskContextWrapperProject');
+        const alertBox = document.getElementById('riskInheritedAlertProject');
+        if (cb.checked) {
+            if (wrapper) {
+                wrapper.style.opacity = '0.65';
+                wrapper.style.pointerEvents = 'none';
+            }
+            if (alertBox) {
+                alertBox.style.setProperty('display', 'flex', 'important');
+            }
+        } else {
+            if (wrapper) {
+                wrapper.style.opacity = '1';
+                wrapper.style.pointerEvents = 'auto';
+            }
+            if (alertBox) {
+                alertBox.style.setProperty('display', 'none', 'important');
+            }
+        }
+    }
+</script>
+
+<!-- Export JSON Modal -->
+<div class="modal fade" id="exportJsonModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg">
+            <div class="modal-header border-bottom py-3">
+                <h5 class="modal-title fw-bold d-flex align-items-center gap-2">{{ icon('download', size=18, cls='text-primary') }}{{ _('Export Findings as JSON') }}</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ _('Close') }}"></button>
+            </div>
+            <div class="modal-body">
+                <p class="text-muted small mb-3">{{ _('Downloads findings with full remediation context (description, mitigation, file path/CVE) — hand the file to a coding agent to triage and fix.') }}</p>
+
+                <label class="form-label fw-semibold small text-muted mb-2">{{ _('Which findings?') }}</label>
+                <div class="btn-group w-100 mb-3" role="group" aria-label="{{ _('Export source filter') }}">
+                    <input type="radio" class="btn-check" name="export_source_type" id="exportSourceAll" value="" checked autocomplete="off">
+                    <label class="btn btn-outline-secondary fw-semibold py-2" for="exportSourceAll">{{ _('All Sources') }}</label>
+
+                    <input type="radio" class="btn-check" name="export_source_type" id="exportSourceOs" value="os" autocomplete="off">
+                    <label class="btn btn-outline-secondary fw-semibold py-2" for="exportSourceOs">{{ _('OS Only') }}</label>
+
+                    <input type="radio" class="btn-check" name="export_source_type" id="exportSourcePkg" value="package" autocomplete="off">
+                    <label class="btn btn-outline-secondary fw-semibold py-2" for="exportSourcePkg">{{ _('Package Only') }}</label>
+
+                    <input type="radio" class="btn-check" name="export_source_type" id="exportSourceCode" value="sast" autocomplete="off">
+                    <label class="btn btn-outline-secondary fw-semibold py-2" for="exportSourceCode">{{ _('Code Only') }}</label>
+                </div>
+
+                <div class="form-check form-switch">
+                    <input class="form-check-input" type="checkbox" id="exportIncludeResolved">
+                    <label class="form-check-label small fw-semibold text-dark" for="exportIncludeResolved">{{ _('Include resolved/mitigated findings') }}</label>
+                </div>
+            </div>
+            <div class="modal-footer border-0 pt-0">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">{{ _('Cancel') }}</button>
+                <button type="button" onclick="exportFindingsJson()" class="btn btn-primary fw-semibold px-4" data-bs-dismiss="modal">
+                    {{ _('Export') }}
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+{# SAST-06: the order is the point of this dialog, so it is said before the download, not after. #}
+{% if show_fortify_filter %}
+{% set fortify_filter_footer %}
+<button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">{{ _('Cancel') }}</button>
+<a href="{{ url_for('projects.export_fortify_filter', project_id=project.info.id) }}" class="btn btn-primary fw-semibold d-inline-flex align-items-center gap-1" data-fortify-filter-download>
+    {{ icon('file-down', 14) }} {{ _('Download fortify-filter.txt') }}
+</a>
+{% endset %}
+{% call ui.modal('fortifyFilterModal', _('Fortify filter by instance ID'), footer=fortify_filter_footer) %}
+<p class="small mb-2">{{ _("One line for each instance ID of this project's Fortify findings marked false positive here, each with a comment above it: category, file and line, who marked it, when and why. Fortify then leaves out that one issue, not the whole category.") }}</p>
+<div class="mb-2" data-fortify-filter-order>
+{{ ui.status_band(_('Order matters: mark the finding false positive in %(site)s first, then add its line to fortify-filter.txt.', site=site_name),
+                  detail=_('A filtered issue is missing from the next FPR, and an open finding that is missing from a scan is closed as mitigated. Filtering first turns a false positive into a fix in the numbers; a finding already marked false positive stays as it is.'),
+                  kind='fortify-filter-order') }}
+</div>
+<p class="small text-muted mb-0">{{ _('Risk-accepted findings and instance IDs still open elsewhere in this project are listed commented out. Findings imported before the instance ID was stored have none and are only counted.') }}</p>
+{% endcall %}
+{% endif %}
+
+<!-- Access Management Modal -->
+{#
+  Content is fetched on open (see secops.js), the same shape the changelog
+  modal uses: the project page pays nothing for access data until someone asks
+  for it, and the panel keeps living in one place -- config.product_access.
+  The standalone page at that URL still works and is still linked from config.
+#}
+{% if project_caps.manage_access %}
+<div class="modal fade" id="projectAccessModal" tabindex="-1" aria-hidden="true"
+     data-lazy-src="{{ url_for('config.product_access', id=project.info.id, partial=1, return_url=request.full_path.rstrip('?')) }}">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable">
+        <div class="modal-content shadow-lg border-0">
+            <div class="modal-header bg-light py-3 border-bottom">
+                <h5 class="modal-title fw-bold text-dark d-flex align-items-center gap-2">
+                    {{ icon('user-check', size=18) }} {{ _('Access: %(name)s', name=project.info.name) }}
+                </h5>
+                <a href="{{ url_for('config.product_access', id=project.info.id) }}" class="btn btn-sm btn-link text-muted text-decoration-none ms-auto me-2" title="{{ _('Open the full page') }}">
+                    {{ icon('external-link', size=13) }}
+                </a>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ _('Close') }}"></button>
+            </div>
+            <div class="modal-body p-4" data-lazy-content>
+                <div class="text-center py-5 text-muted">
+                    <div class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></div>
+                    {{ _('Loading access…') }}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+{% if project_caps.edit_settings %}
+<!-- Product Settings Modal -->
+<div class="modal fade settings-window" id="productSettingsModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header bg-sunken">
+                <h5 class="modal-title d-flex align-items-center gap-2">{{ icon('sliders', size=15) }} {{ _('Project Settings: %(name)s', name=project.info.name) }}</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ _('Close') }}"></button>
+            </div>
+            <form action="{{ url_for('projects.update_project_settings', project_id=project.info.id) }}" method="POST">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="modal-body">
+                    <!-- Project Lifecycle -->
+                    <section class="settings-section">
+                        <h6 class="settings-section-title">{{ icon('archive', size=14) }} {{ _('Project Lifecycle') }}</h6>
+                        <div class="form-check form-switch mb-0">
+                            <input class="form-check-input" type="checkbox" id="out_of_development{{ project.info.id }}" name="out_of_development" {% if project.info.out_of_development %}checked{% endif %}>
+                            <label class="form-check-label fw-semibold" for="out_of_development{{ project.info.id }}">{{ _('Out of development') }}</label>
+                        </div>
+                        <p class="settings-help">{{ _('Keeps this project, its findings and its scans fully visible — it just stops counting towards org-wide metrics, scores, rankings, the weekly manager report and the alert emails. Unchecking it brings every number straight back.') }}</p>
+                    </section>
+
+                    <!-- Deduplication Configurations -->
+                    <section class="settings-section">
+                        <h6 class="settings-section-title">{{ icon('copy', size=14) }} {{ _('Deduplication Settings') }}</h6>
+                        <div class="row g-2 align-items-end">
+                            <!-- Switch for Dedup -->
+                            <div class="col-12 col-sm-4">
+                                <div class="form-check form-switch mb-1">
+                                    <input class="form-check-input" type="checkbox" id="dedup_enabled{{ project.info.id }}" name="dedup_enabled" {% if project.info.dedup_enabled %}checked{% endif %} onchange="toggleDedupFields(this, '{{ project.info.id }}')">
+                                    <label class="form-check-label fw-semibold" for="dedup_enabled{{ project.info.id }}">{{ _('Enable Deduplication') }}</label>
+                                </div>
+                            </div>
+
+                            <!-- Scope dropdown -->
+                            <div class="col-6 col-sm-4" id="dedupScopeWrapper{{ project.info.id }}" style="{% if not project.info.dedup_enabled %}opacity: 0.5; pointer-events: none;{% endif %} transition: all 0.2s ease;">
+                                <label class="settings-label" for="dedup_scope{{ project.info.id }}">{{ _('Deduplication Scope') }}</label>
+                                <select class="form-select form-select-sm" id="dedup_scope{{ project.info.id }}" name="dedup_scope">
+                                    <option value="environment" {% if project.info.dedup_scope == 'environment' %}selected{% endif %}>{{ _('Environment Scope') }}</option>
+                                    <option value="product" {% if project.info.dedup_scope == 'product' %}selected{% endif %}>{{ _('Project Scope') }}</option>
+                                </select>
+                            </div>
+                        </div>
+                        <p class="settings-help">{% trans %}Deduplication prevents the same vulnerability from being counted multiple times across scans. <strong>Environment Scope</strong> deduplicates within a single environment (e.g. one pipeline). <strong>Project Scope</strong> deduplicates across all environments of this project.{% endtrans %}</p>
+                    </section>
+
+                    <!-- AI Review -->
+                    <section class="settings-section">
+                        <h6 class="settings-section-title">{{ icon('bot', size=14) }} {{ _('AI Review Mode') }}</h6>
+                        <div class="segmented-radio" role="group" aria-label="{{ _('AI Review toggle') }}">
+                            <input type="radio" name="ai_review_enabled" id="ai_global{{ project.info.id }}" value="" {% if project.info.ai_review_enabled is none %}checked{% endif %} autocomplete="off">
+                            <label for="ai_global{{ project.info.id }}">{{ _('Use Global Setting') }}</label>
+
+                            <input type="radio" name="ai_review_enabled" id="ai_enabled{{ project.info.id }}" value="1" {% if project.info.ai_review_enabled == true %}checked{% endif %} autocomplete="off">
+                            <label for="ai_enabled{{ project.info.id }}">{{ _('Enabled') }}</label>
+
+                            <input type="radio" name="ai_review_enabled" id="ai_disabled{{ project.info.id }}" value="0" {% if project.info.ai_review_enabled == false %}checked{% endif %} autocomplete="off">
+                            <label for="ai_disabled{{ project.info.id }}">{{ _('Disabled') }}</label>
+                        </div>
+                        <p class="settings-help">{{ _('AI Review automatically validates False Positive and Risk Accepted decisions using an LLM.') }}</p>
+                    </section>
+
+                    <!-- Risk Context for Prioritization -->
+                    <section class="settings-section">
+                        <div class="d-flex align-items-center justify-content-between gap-2 flex-wrap mb-2">
+                            <h6 class="settings-section-title mb-0">{{ icon('shield', size=14) }} {{ _('Risk Context') }}</h6>
+                            {% if parent_product %}
+                            <div class="form-check form-switch mb-0">
+                                <input class="form-check-input" type="checkbox" name="inherit_risk_context" value="1"
+                                    id="inherit_risk_project"
+                                    {% if project.info.inherit_risk_context %}checked{% endif %}
+                                    onchange="toggleProjectRiskInheritance(this)">
+                                <label class="form-check-label fw-semibold text-body" for="inherit_risk_project">
+                                    {{ _('Inherit from Product (%(name)s)', name=parent_product.name) }}
+                                </label>
+                            </div>
+                            {% endif %}
+                        </div>
+                        {% if parent_product %}
+                        <p id="riskInheritedAlertProject" class="settings-help d-flex align-items-start gap-2 mt-0 mb-2" style="{% if not project.info.inherit_risk_context %}display: none !important;{% endif %}">
+                            {{ icon('link-2', size=13, cls='text-primary flex-shrink-0 mt-0.5') }}
+                            <span>
+                                {% trans name=parent_product.name,
+                                         crit=project.info.criticality|enum_label('criticality', default=project.info.criticality|replace('_', ' ')|title),
+                                         data=project.info.data_classification|enum_label('data_classification', default=project.info.data_classification|replace('_', ' ')|title),
+                                         comp=project.info.compliance_scope|join(', ') if project.info.compliance_scope else _('none'),
+                                         auth=_('yes') if project.info.has_auth else _('no'),
+                                         ext=_('yes') if project.info.external_audience else _('no'),
+                                         inet=_('yes') if project.info.internet_accessible else _('no') %}Inheriting risk context from <strong>{{ name }}</strong>. Effective context: <strong>{{ crit }}</strong>, <strong>{{ data }}</strong>, compliance <strong>{{ comp }}</strong>, auth <strong>{{ auth }}</strong>, external audience <strong>{{ ext }}</strong>, internet accessible <strong>{{ inet }}</strong>. Values below are preserved project overrides and take effect if inheritance is disabled.{% endtrans %}
+                            </span>
+                        </p>
+                        {% else %}
+                        <p class="settings-help mt-0 mb-2">{% trans %}Used by the <strong>Prioritization Engine</strong> to score findings contextually.{% endtrans %}</p>
+                        {% endif %}
+                        <div id="riskContextWrapperProject" class="row g-2" style="{% if project.info.inherit_risk_context and parent_product %}opacity: 0.65; pointer-events: none;{% endif %} transition: opacity 0.2s ease;">
+                            <!-- Row 1: Criticality + Data Classification -->
+                            <div class="col-sm-6">
+                                <label class="settings-label" for="risk_criticality{{ project.info.id }}">{{ _('Business Criticality') }}</label>
+                                <select class="form-select form-select-sm" id="risk_criticality{{ project.info.id }}" name="criticality">
+                                    <option value="none"      {% if not project.info.raw_criticality or project.info.raw_criticality == 'none' %}selected{% endif %}>{{ 'none'|enum_label('criticality') }}</option>
+                                    <option value="very_low"  {% if project.info.raw_criticality == 'very_low'  %}selected{% endif %}>{{ 'very_low'|enum_label('criticality') }}</option>
+                                    <option value="low"       {% if project.info.raw_criticality == 'low'        %}selected{% endif %}>{{ 'low'|enum_label('criticality') }}</option>
+                                    <option value="medium"    {% if project.info.raw_criticality == 'medium'     %}selected{% endif %}>{{ 'medium'|enum_label('criticality') }}</option>
+                                    <option value="high"      {% if project.info.raw_criticality == 'high'       %}selected{% endif %}>{{ 'high'|enum_label('criticality') }}</option>
+                                    <option value="very_high" {% if project.info.raw_criticality == 'very_high'  %}selected{% endif %}>{{ 'very_high'|enum_label('criticality') }}</option>
+                                </select>
+                            </div>
+                            <div class="col-sm-6">
+                                <label class="settings-label" for="risk_data_classification{{ project.info.id }}">{{ _('Data Classification') }}</label>
+                                <select class="form-select form-select-sm" id="risk_data_classification{{ project.info.id }}" name="data_classification">
+                                    <option value="public"       {% if project.info.raw_data_classification == 'public'       %}selected{% endif %}>{{ _('Public — no sensitivity') }}</option>
+                                    <option value="internal"     {% if not project.info.raw_data_classification or project.info.raw_data_classification == 'internal' %}selected{% endif %}>{{ _('Internal — limited audience') }}</option>
+                                    <option value="confidential" {% if project.info.raw_data_classification == 'confidential' %}selected{% endif %}>{{ _('Confidential — restricted') }}</option>
+                                    <option value="secret"       {% if project.info.raw_data_classification == 'secret'       %}selected{% endif %}>{{ _('Secret — highly sensitive (PII, keys…)') }}</option>
+                                </select>
+                            </div>
+
+                            <!-- Row 2: Compliance Scope -->
+                            <div class="col-12">
+                                <span class="settings-label">{{ _('Compliance Scope') }}</span>
+                                <div class="d-flex flex-wrap column-gap-2 row-gap-1">
+                                    {% set active_compliance = project.info.raw_compliance_scope or [] %}
+                                    {% for fw in [('pci', 'PCI-DSS'), ('hipaa', 'HIPAA'), ('gdpr', 'GDPR'), ('sox', 'SOX'), ('iso27001', 'ISO 27001'), ('fedramp', 'FedRAMP'), ('nist', 'NIST')] %}
+                                    <div class="form-check form-check-inline me-2 mb-0">
+                                        <input class="form-check-input" type="checkbox" name="compliance_scope"
+                                            value="{{ fw[0] }}" id="comp_{{ fw[0] }}_{{ project.info.id }}"
+                                            {% if fw[0] in active_compliance %}checked{% endif %}>
+                                        <label class="form-check-label" for="comp_{{ fw[0] }}_{{ project.info.id }}" lang="en">{{ fw[1] }}</label>
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                                <p class="settings-help">{{ _('Each active framework adds +20 to compliance score (max 100).') }}</p>
+                            </div>
+
+                            <!-- Row 3: Exposure toggles -->
+                            <div class="col-12 d-flex flex-wrap column-gap-4 row-gap-1">
+                                <div class="form-check form-switch mb-0">
+                                    <input class="form-check-input" type="checkbox" name="has_auth" value="1"
+                                        id="has_auth_{{ project.info.id }}"
+                                        {% if project.info.raw_has_auth %}checked{% endif %}>
+                                    <label class="form-check-label fw-semibold" for="has_auth_{{ project.info.id }}">
+                                        {{ _('Handles Auth') }}
+                                    </label>
+                                </div>
+                                <div class="form-check form-switch mb-0">
+                                    <input class="form-check-input" type="checkbox" name="external_audience" value="1"
+                                        id="ext_audience_{{ project.info.id }}"
+                                        {% if project.info.raw_external_audience %}checked{% endif %}>
+                                    <label class="form-check-label fw-semibold" for="ext_audience_{{ project.info.id }}">{{ _('External Audience') }}</label>
+                                </div>
+                                <div class="form-check form-switch mb-0">
+                                    <input class="form-check-input" type="checkbox" name="internet_accessible" value="1"
+                                        id="internet_{{ project.info.id }}"
+                                        {% if project.info.raw_internet_accessible %}checked{% endif %}>
+                                    <label class="form-check-label fw-semibold" for="internet_{{ project.info.id }}">{{ _('Internet Accessible') }}</label>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- SLA Overrides -->
+                    <section class="settings-section">
+                        <h6 class="settings-section-title">{{ icon('hourglass', size=14) }} {{ _('SLA Configurations (Days)') }}</h6>
+                        <div class="row g-2 row-cols-3 row-cols-sm-5">
+                            {% set current_overrides = {} %}
+                            {% for s in all_slas if s.product_id == project.info.id %}
+                                {% if current_overrides.update({s.severity: s.days}) %}{% endif %}
+                            {% endfor %}
+
+                            {% for sev in ['Critical', 'High', 'Medium', 'Low', 'Info'] %}
+                            <div class="col">
+                                <label class="settings-label fw-semibold {{ sev|severity_class('text') }}" for="sla_{{ sev|lower }}_{{ project.info.id }}">{{ sev|enum_label('severity') }}</label>
+                                {% set proj_val = current_overrides.get(sev) %}
+                                {% set inherited_val = inherited_slas.get(sev) %}
+                                <input type="number" class="form-control form-control-sm sla-input" id="sla_{{ sev|lower }}_{{ project.info.id }}" name="sla_{{ sev|lower }}"
+                                       value="{{ proj_val if proj_val is not none else (inherited_val if inherited_val is not none else '') }}"
+                                       placeholder="{{ _('Days') }}">
+                                {% if proj_val is none %}
+                                    <small class="text-muted d-block mt-1 inherited-info" style="font-size: 0.7rem;">{{ icon('info', size=11, cls='me-1') }}{{ _('Inherited') }}</small>
+                                {% else %}
+                                    <small class="text-muted d-block mt-1" style="font-size: 0.7rem;">{% if inherited_val is not none %}{{ _('Inherits %(days)s', days=inherited_val) }}{% else %}{{ _('Inherits no SLA') }}{% endif %}</small>
+                                {% endif %}
+                            </div>
+                            {% endfor %}
+                        </div>
+                        <p class="settings-help">{{ _('A value equal to the inherited one is not stored. Enter the inherited value, or clear the field, to follow the product or global SLA again.') }}</p>
+                    </section>
+
+                    <!-- Clone Token Override (Scans) -->
+                    <section class="settings-section">
+                        <h6 class="settings-section-title">{{ icon('key', size=14) }} {{ _('SCM Clone Token Override') }}</h6>
+                        <div class="row g-2 align-items-end">
+                            <div class="col-sm-8">
+                                <label class="settings-label" for="clone_token_{{ project.info.id }}">{{ _('Clone Token') }}</label>
+                                <input type="password" class="form-control form-control-sm" id="clone_token_{{ project.info.id }}"
+                                       name="clone_token" autocomplete="new-password"
+                                       value=""
+                                       placeholder="{{ _('Set — leave blank to keep') if has_clone_token else _('Leave empty to use global token') }}">
+                            </div>
+                            <div class="col-sm-4 d-flex align-items-center pb-1">
+                                {% if has_clone_token %}
+                                <div class="form-check mb-0">
+                                    <input class="form-check-input" type="checkbox" id="clear_clone_token_{{ project.info.id }}" name="clear_clone_token" value="1">
+                                    <label class="form-check-label fw-semibold" for="clear_clone_token_{{ project.info.id }}">{{ _('Clear token') }}</label>
+                                </div>
+                                {% else %}
+                                <span class="badge bg-light text-muted border small">{{ _('Using global token') }}</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <p class="settings-help">{{ _('Override the global SCM token for scans of this project. If empty, the system uses the product-level token, then the global SCM provider token (GitLab/GitHub/Azure DevOps).') }}</p>
+                    </section>
+
+                    {# INTG-05 part A (K18 b): the issue tracker target, last. Its fields belong to #issueBindingForm
+                       below (the `form` attribute), so Save Changes does not carry them. #}
+                    {% if issue_binding_section %}
+                    {% with section=issue_binding_section %}{% include 'projects/_issue_tracker_binding.html' %}{% endwith %}
+                    {% endif %}
+
+                    {# INTG-12 part B (K61 a): the rules that open issues for this project's findings, after the target they
+                       open them in. Its fields belong to #ruleForm below, so Save Changes does not carry them. #}
+                    {% if issue_rules_section %}
+                    {% with section=issue_rules_section %}{% include 'projects/_issue_rules.html' %}{% endwith %}
+                    {% endif %}
+                </div>
+                <div class="modal-footer bg-sunken">
+                    <button type="button" class="btn btn-sm btn-light border" data-bs-dismiss="modal">{{ _('Cancel') }}</button>
+                    <button type="submit" class="btn btn-sm btn-primary fw-semibold px-3">{{ _('Save Changes') }}</button>
+                </div>
+            </form>
+            {% if issue_rules_section and issue_rules_section.may_write %}
+            <form id="ruleForm" method="POST" action="{{ url_for('issue_rules.new_rule') }}" data-issue-rules-form hidden>
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="return_project" value="{{ project.info.id }}">
+            </form>
+            {% endif %}
+            {% if issue_binding_section and issue_binding_section.editable %}
+            <form id="issueBindingForm" method="POST" action="{{ url_for('issue_bindings.save', project_id=project.info.id) }}" data-issue-binding-form hidden>
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            </form>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- DEVELOPER QUICKSTART & WORKFLOW GUIDE MODAL -->
+<div class="modal fade" id="projectDeveloperGuideModal" tabindex="-1" aria-labelledby="projectDeveloperGuideModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content border shadow-none" style="border-color: var(--line) !important; border-radius: var(--radius-lg, 8px);">
+            <div class="modal-header px-4 py-3 bg-sunken border-bottom" style="border-color: var(--line-2) !important;">
+                <div class="d-flex align-items-center gap-2">
+                    <div class="rounded d-flex align-items-center justify-content-center text-primary bg-surface border" style="width: 32px; height: 32px; border-color: var(--line) !important;">
+                        {{ icon('circle-help', size=16) }}
+                    </div>
+                    <div>
+                        <h5 class="modal-title fw-bold text-body mb-0" id="projectDeveloperGuideModalLabel" style="font-size: 15px;">{{ _('Developer Guide & Workflow') }}</h5>
+                        <span class="text-muted" style="font-size: 11.5px;">{{ _('Understanding environments, vulnerability lifecycle, and risk prioritization') }}</span>
+                    </div>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ _('Close') }}"></button>
+            </div>
+            <div class="modal-body p-4 d-flex flex-column gap-4" style="max-height: 75vh; overflow-y: auto;">
+
+                <!-- 1. Environments & Scan Streams -->
+                <div class="d-flex flex-column gap-2">
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="rounded d-flex align-items-center justify-content-center text-primary bg-sunken border" style="width: 26px; height: 26px; font-size: 12px; font-weight: 700;">
+                            {{ icon('git-branch', size=14) }}
+                        </span>
+                        <h6 class="fw-bold mb-0 text-body" style="font-size: 14px;">{{ _('1. Environments & Scan Streams') }}</h6>
+                    </div>
+                    <div class="p-3 rounded border bg-surface" style="border-color: var(--line-2) !important;">
+                        <p class="small text-body mb-2" style="font-size: 12.5px; line-height: 1.55;">
+                            {% trans site=site_name %}In {{ site }}, <strong>Environments</strong> represent your scan environments or branch streams (e.g. <code>Master</code>, <code>Tag Release</code>, <code>Staging</code>).{% endtrans %}
+                        </p>
+                        <ul class="small text-muted mb-0 ps-3 d-flex flex-column gap-1.5" style="font-size: 12px; line-height: 1.5;">
+                            <li>{% trans %}<strong>Environment Scoping:</strong> Vulnerabilities are tracked per environment. A finding in <code>Tag Release</code> belongs to that release artifact; a finding in <code>Master</code> reflects default branch code.{% endtrans %}</li>
+                            <li>{% trans %}<strong>How to close a finding in an environment:</strong> When you commit a fix or dependency update, your CI/CD scanner must execute against <strong>that specific environment</strong>. Clean re-scans automatically close resolved findings.{% endtrans %}</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- 2. Why Risk Score Matters -->
+                <div class="d-flex flex-column gap-2">
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="rounded d-flex align-items-center justify-content-center text-danger bg-sunken border" style="width: 26px; height: 26px; font-size: 12px; font-weight: 700;">
+                            {{ icon('shield', size=14) }}
+                        </span>
+                        <h6 class="fw-bold mb-0 text-body" style="font-size: 14px;">{{ _('2. Why Risk Score Matters (vs Raw Finding Count)') }}</h6>
+                    </div>
+                    <div class="p-3 rounded border bg-surface" style="border-color: var(--line-2) !important;">
+                        <p class="small text-body mb-2" style="font-size: 12.5px; line-height: 1.55;">
+                            {% trans %}Raw vulnerability counts can be misleading: 40 low-severity alerts on an internal dev dependency are far less dangerous than <strong>1 actively exploited vulnerability</strong> on an internet-facing production gateway.{% endtrans %}
+                        </p>
+                        <p class="small text-muted mb-2" style="font-size: 12px; line-height: 1.5;">
+                            {% trans site=site_name %}{{ site }} computes a weighted <strong>Priority Score (0–1000)</strong> considering:{% endtrans %}
+                        </p>
+                        <div class="row g-2 mb-3">
+                            <div class="col-12 col-md-6">
+                                <div class="p-2 rounded border bg-sunken" style="border-color: var(--line-2) !important; font-size: 11.5px;">
+                                    <strong class="text-danger d-block mb-1">{{ icon('circle-alert', size=12, cls='me-1 text-danger') }}{{ _('CISA KEV / Active Exploit') }}</strong>
+                                    {% trans %}CVEs with active in-the-wild exploitation are unconditionally escalated to <strong>Urgent</strong>.{% endtrans %}
+                                </div>
+                            </div>
+                            <div class="col-12 col-md-6">
+                                <div class="p-2 rounded border bg-sunken" style="border-color: var(--line-2) !important; font-size: 11.5px;">
+                                    <strong class="text-warning d-block mb-1">{{ icon('globe', size=12, cls='me-1 text-warning') }}{{ _('Internet Accessibility') }}</strong>
+                                    {% trans pct=scoring_policy.weights.internet_accessible %}Services accessible publicly receive heavy risk weighting ({{ pct }}% of the score) due to direct exposure.{% endtrans %}
+                                </div>
+                            </div>
+                            <div class="col-12 col-md-6">
+                                <div class="p-2 rounded border bg-sunken" style="border-color: var(--line-2) !important; font-size: 11.5px;">
+                                    <strong class="text-primary d-block mb-1">{{ icon('key', size=12, cls='me-1 text-primary') }}{{ _('Auth & Sensitive Data') }}</strong>
+                                    {{ _('Handling user authentication, PII, PCI, or secret data increases the potential blast radius.') }}
+                                </div>
+                            </div>
+                            <div class="col-12 col-md-6">
+                                <div class="p-2 rounded border bg-sunken" style="border-color: var(--line-2) !important; font-size: 11.5px;">
+                                    <strong class="text-body d-block mb-1">{{ icon('trending-up', size=12, cls='me-1') }}{{ _('EPSS Probability') }}</strong>
+                                    {{ _('Machine learning model estimating real-world likelihood of exploitation in the next 30 days.') }}
+                                </div>
+                            </div>
+                        </div>
+                        <div class="d-flex align-items-center gap-2 flex-wrap" style="font-size: 11.5px;">
+                            {# Read from this product's own engine — thresholds
+                               are configurable, so the shipped defaults are not
+                               safe to quote as facts. #}
+                            <span class="chip text-danger fw-semibold">{{ _('Urgent &ge; %(n)s / KEV', n=scoring_policy.thresholds.urgent) }}</span>
+                            <span class="chip text-warning fw-semibold">{{ _('Needs Action &ge; %(n)s', n=scoring_policy.thresholds.needs_action) }}</span>
+                            <span class="chip text-secondary fw-semibold">{{ _('Medium &ge; %(n)s', n=scoring_policy.thresholds.medium) }}</span>
+                            <span class="chip text-muted">{{ _('Low &lt; %(n)s', n=scoring_policy.thresholds.medium) }}</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. How Vulnerabilities Are Closed -->
+                <div class="d-flex flex-column gap-2">
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="rounded d-flex align-items-center justify-content-center text-success bg-sunken border" style="width: 26px; height: 26px; font-size: 12px; font-weight: 700;">
+                            {{ icon('circle-check', size=14) }}
+                        </span>
+                        <h6 class="fw-bold mb-0 text-body" style="font-size: 14px;">{{ _('3. How a Vulnerability Gets Closed (Remediation Lifecycle)') }}</h6>
+                    </div>
+                    <div class="p-3 rounded border bg-surface" style="border-color: var(--line-2) !important;">
+                        <div class="row g-2 mb-3">
+                            <div class="col-12 col-md-4">
+                                <div class="p-2.5 rounded border h-100 bg-sunken" style="border-color: var(--line-2) !important;">
+                                    <div class="d-flex align-items-center gap-1.5 mb-1">
+                                        <span class="badge bg-primary text-white" style="font-size: 10px;">1</span>
+                                        <strong class="text-body" style="font-size: 12px;">{{ _('Fix Code / Library') }}</strong>
+                                    </div>
+                                    <span class="text-muted small" style="font-size: 11.5px; line-height: 1.4; display: block;">
+                                        {{ _('Upgrade to the specified fix version or patch the vulnerable code path.') }}
+                                    </span>
+                                </div>
+                            </div>
+                            <div class="col-12 col-md-4">
+                                <div class="p-2.5 rounded border h-100 bg-sunken" style="border-color: var(--line-2) !important;">
+                                    <div class="d-flex align-items-center gap-1.5 mb-1">
+                                        <span class="badge bg-primary text-white" style="font-size: 10px;">2</span>
+                                        <strong class="text-body" style="font-size: 12px;">{{ _('Run CI/CD Scan') }}</strong>
+                                    </div>
+                                    <span class="text-muted small" style="font-size: 11.5px; line-height: 1.4; display: block;">
+                                        {{ _('Push to Git and let your pipeline execute the security scanner on the target environment.') }}
+                                    </span>
+                                </div>
+                            </div>
+                            <div class="col-12 col-md-4">
+                                <div class="p-2.5 rounded border h-100 bg-sunken" style="border-color: var(--line-2) !important;">
+                                    <div class="d-flex align-items-center gap-1.5 mb-1">
+                                        <span class="badge bg-success text-white" style="font-size: 10px;">3</span>
+                                        <strong class="text-success" style="font-size: 12px;">{{ _('Auto-Mitigated') }}</strong>
+                                    </div>
+                                    <span class="text-muted small" style="font-size: 11.5px; line-height: 1.4; display: block;">
+                                        {{ _('%(site)s reconciles scan results and automatically marks absent findings as Mitigated.', site=site_name) }}
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="p-2.5 rounded border" style="background: color-mix(in oklab, var(--accent) 4%, var(--surface)); border-color: var(--accent-line) !important; font-size: 11.5px; line-height: 1.5;">
+                            <strong>{{ _('Why is there no manual "Mark Mitigated" button?') }}</strong>
+                            <span class="text-muted">
+                                {{ _('Findings are verified by automated scans. If an issue could be closed manually without code verification, the next pipeline run would re-detect it and immediately reopen it.') }}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 4. Handling Non-Fixable Issues or False Alarms -->
+                <div class="d-flex flex-column gap-2">
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="rounded d-flex align-items-center justify-content-center text-warning bg-sunken border" style="width: 26px; height: 26px; font-size: 12px; font-weight: 700;">
+                            {{ icon('file-text', size=14) }}
+                        </span>
+                        <h6 class="fw-bold mb-0 text-body" style="font-size: 14px;">{{ _('4. What If You Cannot Fix It Right Now?') }}</h6>
+                    </div>
+                    <div class="p-3 rounded border bg-surface d-flex flex-column gap-2" style="border-color: var(--line-2) !important; font-size: 12px;">
+                        <div class="d-flex gap-2">
+                            <span class="chip text-secondary flex-shrink-0" style="height: 22px;">{{ _('False Positive') }}</span>
+                            <span class="text-muted">
+                                {{ _('Use when the scanner reported a non-existent vulnerability, the code path is unreachable, or it is test-only code. Ignored across all future scans.') }}
+                            </span>
+                        </div>
+                        <div class="d-flex gap-2 pt-2 border-top" style="border-color: var(--line-2) !important;">
+                            <span class="chip text-warning flex-shrink-0" style="height: 22px;">{{ _('Risk Acceptance') }}</span>
+                            <span class="text-muted">
+                                {{ _('Use when the vulnerability is valid but cannot be fixed immediately (e.g. waiting for vendor patch, major architecture overhaul). Requires justification, compensating controls, and an expiration date — the finding reopens when that date passes, unless auto-reactivation was switched off on the acceptance.') }}
+                            </span>
+                        </div>
+                        <div class="d-flex gap-2 pt-2 border-top" style="border-color: var(--line-2) !important;">
+                            <span class="chip text-info flex-shrink-0" style="height: 22px;">{{ _('Awaiting-fix acceptance') }}</span>
+                            <span class="text-muted">
+                                {{ _('For a dependency with nothing to upgrade to (a fresh advisory covers the installed version and names no patched version, and the registry has no newer release), %(site)s accepts the risk automatically and reopens the finding when a fix the advisory names is published on PyPI, npm, Maven, or NuGet.', site=site_name) }}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+            <div class="modal-footer px-4 py-3 bg-sunken border-top" style="border-color: var(--line-2) !important;">
+                <button type="button" class="btn btn-sm btn-light border w-100" data-bs-dismiss="modal">{{ _('Got it, close guide') }}</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

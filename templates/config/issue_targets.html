@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% from 'partials/icons.html' import icon %}
+{% import 'partials/components.html' as ui %}
+
+{#- ISSUE-AUTOBIND-01 part B: routes/issue_target_preview.py, services/issue_target_preview_service.py. Read-only: every
+    Project with the target the resolution gives, before ISSUE_AUTO_TARGET_ENABLED is turned on. "Check targets" is the
+    filter form posted to /check (formaction): the same fields, nothing stored. -#}
+{% block title %}{{ _('Issue targets') }} | {{ site_name }}{% endblock %}
+
+{% set provider_icons = {'gitlab': 'gitlab', 'github': 'github', 'azure_devops': 'cloud', 'jira': 'bug', 'bitbucket': 'git-branch'} %}
+{% set check_labels = {'ok': _('OK'), 'warning': _('OK, with a warning'), 'failed': _('Failed'), 'error': _('Error'), 'not_checked': _('Not checked')} %}
+{% set visibility_labels = {'private': _('Private'), 'internal': _('Internal'), 'public': _('Public')} %}
+{% set check_dots = {'ok': 'var(--ok)', 'warning': 'var(--sev-medium)', 'failed': 'var(--sev-high)', 'error': 'var(--sev-high)', 'not_checked': 'var(--ink-3)'} %}
+
+{% block content %}
+{{ ui.page_head(_('Issue targets'),
+                subtitle=_("Where each project's new issues would go. Order: the project's own target, the Product default, the installation default, then the repository address. Issues already opened never move."),
+                badge=(_('Automatic targets are on') if data.switch_on else _('Automatic targets are off'))) }}
+
+{% if not data.switch_on %}
+{{ ui.status_band(_('Automatic targets are off, so no project gets a target from its repository address yet. The Automatic rows below show what turning them on would do.'),
+                  tone='info', href=url_for('config.connected_features', _anchor='automatic-issues'),
+                  link_label=_('Turn on in Settings › Connected features › Automatic issues'), kind='issue-targets-off') }}
+{% endif %}
+
+{% set cells = [
+    {'label': _('Projects'), 'value': data.total, 'href': url_for('issue_target_preview.page'), 'aria_label': _('Show every project')},
+] %}
+{% for key in preview.LAYERS %}
+{% set added = cells.append({'label': preview.layer_name(key), 'value': data.counts.get(key, 0),
+                          'tone': ('ok' if key == 'automatic' else None),
+                          'href': url_for('issue_target_preview.page', layer=key),
+                          'aria_label': _('Show: %(name)s', name=preview.layer_name(key))}) %}
+{% endfor %}
+<div class="mb-3" data-issue-target-counts>{{ ui.kpi_strip(cells) }}</div>
+
+{% call ui.filter_bar(id='issueTargetsFilter', method='GET', action=url_for('issue_target_preview.page')) %}
+    <select name="layer" class="form-select form-select-sm" style="width: auto;" aria-label="{{ _('Layer') }}" data-filter="layer">
+        <option value="">{{ _('All layers') }}</option>
+        {% for key in preview.LAYERS %}<option value="{{ key }}" {% if key == layer %}selected{% endif %}>{{ preview.layer_name(key) }} ({{ data.counts.get(key, 0) }})</option>{% endfor %}
+    </select>
+    <select name="problem" class="form-select form-select-sm" style="width: auto;" aria-label="{{ _('Problem') }}" data-filter="problem">
+        <option value="">{{ _('All problems') }}</option>
+        {% for key in preview.PROBLEMS %}<option value="{{ key }}" {% if key == problem %}selected{% endif %}>{{ preview.problem_short(key) }} ({{ data.problem_counts.get(key, 0) }})</option>{% endfor %}
+    </select>
+    <input type="search" name="q" value="{{ q }}" maxlength="100" class="form-control form-control-sm" style="width: 16rem;" placeholder="{{ _('Project or repository') }}" aria-label="{{ _('Project or repository') }}">
+    <button type="submit" class="btn btn-sm btn-light border">{{ _('Filter') }}</button>
+    {% if layer or problem or q %}<a href="{{ url_for('issue_target_preview.page') }}" class="btn btn-sm btn-link">{{ _('Clear') }}</a>{% endif %}
+    <button type="submit" form="issueTargetsCheck" class="btn btn-sm btn-primary ms-auto d-inline-flex align-items-center gap-1" data-action="check-targets">{{ icon('refresh-cw', size=13) }} {{ _('Check targets') }}</button>
+{% endcall %}
+{#- The button above belongs to this form through the `form` attribute: the filters applied now, never unsaved edits. -#}
+<form id="issueTargetsCheck" method="post" action="{{ url_for('issue_target_preview.check') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="layer" value="{{ layer }}">
+    <input type="hidden" name="problem" value="{{ problem }}">
+    <input type="hidden" name="q" value="{{ q }}">
+</form>
+<p class="text-muted small mb-3" data-check-note>{{ _('Check targets reads each distinct target of the rows shown from its tracker now, one after the other (at most %(max)s targets in one request). Nothing is saved.', max=limit) }}</p>
+
+<div class="card mb-3" data-issue-targets>
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead>
+                <tr>
+                    <th scope="col">{{ _('Project') }}</th>
+                    <th scope="col">{{ _('Repository address') }}</th>
+                    <th scope="col">{{ _('Resolved target') }}</th>
+                    <th scope="col">{{ _('Layer') }}</th>
+                    <th scope="col">{{ _('Problem') }}</th>
+                    <th scope="col">{{ _('Check') }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in data.shown %}
+                {% set chip_label, chip_dot = preview.layer_chip(row.layer, row.off_list) %}
+                <tr data-project="{{ row.project_id }}" data-layer="{{ row.layer }}"{% if row.problem %} data-problem="{{ row.problem }}"{% endif %}>
+                    <td>
+                        <a href="{{ url_for('projects.project_page', project_id=row.project_id) }}" class="fw-semibold text-decoration-none">{{ row.name }}</a>
+                        <div class="text-muted small">{% if row.product %}{{ _('Product %(name)s', name=row.product) }} · {% endif %}{{ ngettext('%(num)s environment', '%(num)s environments', row.environments) }}</div>
+                    </td>
+                    <td>
+                        {% for address in row.addresses %}<div><code class="text-nowrap" style="word-break: break-all;">{{ address }}</code></div>{% else %}<span class="text-muted">&mdash;</span>{% endfor %}
+                    </td>
+                    <td data-target>
+                        {% if row.target_ref %}
+                        <div class="d-flex align-items-center gap-2">{{ icon(provider_icons.get(row.provider, 'bug'), size=14, cls='text-muted flex-shrink-0') }}<code class="text-nowrap" style="word-break: break-all;">{{ row.target_ref }}</code></div>
+                        <div class="text-muted small">{{ _('connection %(name)s', name=row.connection_name) }}</div>
+                        {% else %}<span class="text-muted">&mdash;</span>{% endif %}
+                    </td>
+                    <td data-layer-chip{% if row.off_list %} data-off-list{% endif %}>{{ ui.chip(chip_label, dot=chip_dot) }}</td>
+                    <td data-problem-text>{% if row.problem %}{{ row.problem_text }}{% elif row.off_list %}{{ _('Target not on the approved list: it keeps working, and a project owner cannot choose it again.') }}{% else %}<span class="text-muted">&mdash;</span>{% endif %}</td>
+                    <td data-check>
+                        {% set found = checks.get(row.pair) if (checks is not none and row.pair) else none %}
+                        {% if found %}
+                        {{ ui.chip(check_labels[found.state], dot=check_dots[found.state]) }}{% if found.state == 'ok' and found.facts %} <span class="text-muted small">{{ visibility_labels.get(found.facts[0][1], '') }}</span>{% endif %}
+                        {% if found.state != 'ok' %}<div class="text-muted small" data-check-text="{{ found.state }}">{{ found.text }}</div>{% endif %}
+                        {% else %}<span class="text-muted">&mdash;</span>{% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="6" class="text-center text-muted py-4" data-no-rows>{{ _('No project matches these filters.') }}</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <div class="card-footer text-muted small d-flex flex-wrap gap-2 justify-content-between" data-footer>
+        <span>{{ _('%(shown)s of %(total)s projects shown.', shown=data.shown|length, total=data.total) }}
+            {% if summary %}<span data-check-summary>{{ _('Checked %(checked)s distinct targets in %(seconds)s s: %(bad)s not OK, %(warnings)s with a warning, %(left)s not checked.', checked=summary.checked, seconds=summary.seconds, bad=summary.bad, warnings=summary.warnings, left=summary.not_checked) }}</span>{% endif %}</span>
+        <span>{{ _('Nothing is written by this page.') }}</span>
+    </div>
+</div>
+{% endblock %}

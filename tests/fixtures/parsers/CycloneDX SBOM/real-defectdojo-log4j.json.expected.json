@@ -1,0 +1,110 @@
+{
+  "parser": "CycloneDX SBOM",
+  "source": "DefectDojo unittests/scans/cyclonedx/log4j.json@8b12d80ae30904fed44f5a84ff71f28da14bebaf (BSD-3-Clause)",
+  "checked_by_hand": "Eight vulnerabilities on log4j-core 2.13.2: four CVE ids, four GHSA ids (cve empty for those, organizer decision D11).",
+  "format_valid": true,
+  "scan_complete": true,
+  "count": 8,
+  "severities": {
+    "Critical": 4,
+    "High": 1,
+    "Medium": 3
+  },
+  "findings": [
+    {
+      "unique_id_from_tool": "CVE-2021-44228|log4j-core@2.13.2",
+      "title": "CVE-2021-44228 in log4j-core",
+      "severity": "Critical",
+      "cve": "CVE-2021-44228",
+      "cwe": "",
+      "component_name": "log4j-core",
+      "component_version": "2.13.2",
+      "file_path": "",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "CVE-2021-44832|log4j-core@2.13.2",
+      "title": "CVE-2021-44832 in log4j-core",
+      "severity": "Medium",
+      "cve": "CVE-2021-44832",
+      "cwe": "",
+      "component_name": "log4j-core",
+      "component_version": "2.13.2",
+      "file_path": "",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "CVE-2021-45046|log4j-core@2.13.2",
+      "title": "CVE-2021-45046 in log4j-core",
+      "severity": "Critical",
+      "cve": "CVE-2021-45046",
+      "cwe": "",
+      "component_name": "log4j-core",
+      "component_version": "2.13.2",
+      "file_path": "",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "CVE-2021-45105|log4j-core@2.13.2",
+      "title": "CVE-2021-45105 in log4j-core",
+      "severity": "Medium",
+      "cve": "CVE-2021-45105",
+      "cwe": "",
+      "component_name": "log4j-core",
+      "component_version": "2.13.2",
+      "file_path": "",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "GHSA-7rjr-3q55-vv33|log4j-core@2.13.2",
+      "title": "GHSA-7rjr-3q55-vv33 in log4j-core",
+      "severity": "Critical",
+      "cve": "",
+      "cwe": "",
+      "component_name": "log4j-core",
+      "component_version": "2.13.2",
+      "file_path": "",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "GHSA-8489-44mv-ggj8|log4j-core@2.13.2",
+      "title": "GHSA-8489-44mv-ggj8 in log4j-core",
+      "severity": "Medium",
+      "cve": "",
+      "cwe": "",
+      "component_name": "log4j-core",
+      "component_version": "2.13.2",
+      "file_path": "",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "GHSA-jfh8-c2jp-5v3q|log4j-core@2.13.2",
+      "title": "GHSA-jfh8-c2jp-5v3q in log4j-core",
+      "severity": "Critical",
+      "cve": "",
+      "cwe": "",
+      "component_name": "log4j-core",
+      "component_version": "2.13.2",
+      "file_path": "",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "GHSA-p6xc-xr62-6r2g|log4j-core@2.13.2",
+      "title": "GHSA-p6xc-xr62-6r2g in log4j-core",
+      "severity": "High",
+      "cve": "",
+      "cwe": "",
+      "component_name": "log4j-core",
+      "component_version": "2.13.2",
+      "file_path": "",
+      "line": null
+    }
+  ],
+  "defectdojo": {
+    "test": "unittests/tools/test_cyclonedx_parser.py::test_cyclonedx_1_4_json_cvssv31",
+    "count": 8,
+    "notes": [
+      "Equal."
+    ]
+  }
+}

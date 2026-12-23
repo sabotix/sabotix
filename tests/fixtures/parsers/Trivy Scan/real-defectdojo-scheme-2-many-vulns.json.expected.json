@@ -1,0 +1,77 @@
+{
+  "parser": "Trivy Scan",
+  "source": "DefectDojo unittests/scans/trivy/scheme_2_many_vulns.json@8b12d80ae30904fed44f5a84ff71f28da14bebaf (BSD-3-Clause)",
+  "checked_by_hand": "All 5 against the report: VulnerabilityID -> cve, PkgName/InstalledVersion -> component, Severity (MEDIUM/HIGH/CRITICAL) -> Medium/High/Critical, Target -> file_path; the image tag is dropped from the identity by design. Result [1] is a clean target (Target/Class/Type only), so the report is complete (D1).",
+  "format_valid": true,
+  "scan_complete": true,
+  "count": 5,
+  "severities": {
+    "Critical": 1,
+    "High": 1,
+    "Medium": 3
+  },
+  "findings": [
+    {
+      "unique_id_from_tool": "teamdojo (alpine 3.9.4)|CVE-2020-15999|freetype",
+      "title": "freetype - CVE-2020-15999",
+      "severity": "Medium",
+      "cve": "CVE-2020-15999",
+      "cwe": "",
+      "component_name": "freetype",
+      "component_version": "2.9.1-r2",
+      "file_path": "teamdojo:latest (alpine 3.9.4)",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "teamdojo (alpine 3.9.4)|CVE-2020-28196|krb5-libs",
+      "title": "krb5-libs - CVE-2020-28196",
+      "severity": "High",
+      "cve": "CVE-2020-28196",
+      "cwe": "",
+      "component_name": "krb5-libs",
+      "component_version": "1.15.5-r0",
+      "file_path": "teamdojo:latest (alpine 3.9.4)",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "teamdojo (alpine 3.9.4)|CVE-2019-12900|libbz2",
+      "title": "libbz2 - CVE-2019-12900",
+      "severity": "Critical",
+      "cve": "CVE-2019-12900",
+      "cwe": "",
+      "component_name": "libbz2",
+      "component_version": "1.0.6-r6",
+      "file_path": "teamdojo:latest (alpine 3.9.4)",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "app/libs/commons-compress-1.14.jar|CVE-2018-11771|org.apache.commons:commons-compress",
+      "title": "org.apache.commons:commons-compress - CVE-2018-11771",
+      "severity": "Medium",
+      "cve": "CVE-2018-11771",
+      "cwe": "",
+      "component_name": "org.apache.commons:commons-compress",
+      "component_version": "1.14",
+      "file_path": "app/libs/commons-compress-1.14.jar",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "app/libs/commons-compress-1.14.jar|CVE-2018-1324|org.apache.commons:commons-compress",
+      "title": "org.apache.commons:commons-compress - CVE-2018-1324",
+      "severity": "Medium",
+      "cve": "CVE-2018-1324",
+      "cwe": "",
+      "component_name": "org.apache.commons:commons-compress",
+      "component_version": "1.14",
+      "file_path": "app/libs/commons-compress-1.14.jar",
+      "line": null
+    }
+  ],
+  "defectdojo": {
+    "test": "unittests/tools/test_trivy_parser.py::test_scheme_2_many_vulns",
+    "count": 5,
+    "notes": [
+      "Count equal. DefectDojo titles \"CVE pkg version\"; ours \"pkg - CVE\" (display only)."
+    ]
+  }
+}

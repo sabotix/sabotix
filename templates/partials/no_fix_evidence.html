@@ -1,0 +1,53 @@
+{#- NOFIX-REV-01-F8: the evidence an awaiting-fix acceptance rests on. One macro for the finding page, the risk
+    acceptance list and the monitoring page, so the three say it the same way. `ev` is
+    services/no_fix_evidence_view.evidence_view(row): advisory ids, the matched range, the registry asked, the date of
+    the last check that established evidence, the outcome and its reason. A row no check has ever verified says so and
+    stays in force: the page never revokes anything. -#}
+{% from 'partials/icons.html' import icon %}
+{% import 'partials/components.html' as ui %}
+
+{% macro last_verified(ev) -%}
+{%- if ev.last_verified_at -%}{{ _('Last verified %(date)s', date=ev.last_verified_at|ldate('yMMMd')) }}{%- else -%}{{ _('Not verified yet') }}{%- endif -%}
+{%- endmacro %}
+
+{% macro registry_label(ev) -%}
+{%- if ev.via_feed -%}{{ _('Intel feed') }}{%- elif ev.registry_name -%}{{ ev.registry_name }}{%- else -%}{{ _('Public default') }}{%- endif -%}
+{%- endmacro %}
+
+{% macro evidence_block(ev, compact=False) %}
+{% if ev %}
+<div class="d-flex flex-column gap-2" data-no-fix-evidence data-no-fix-evidence-state="{{ 'verified' if ev.has_evidence else 'none' }}" style="font-size: {{ '11.5px' if compact else '12.5px' }};">
+  <div class="d-flex align-items-center gap-2 flex-wrap">
+    <span class="chip {{ 'text-success' if ev.has_evidence else 'text-warning border-warning' }} d-inline-flex align-items-center gap-1" data-no-fix-last-verified>
+      {{ icon('shield-check' if ev.has_evidence else 'circle-help', size=12) }} {{ last_verified(ev) }}
+    </span>
+  </div>
+  {% if not ev.has_evidence %}
+  {{ ui.status_band(_('No evidence yet'), tone='warning',
+                    detail=_('No check has established what this acceptance rests on. It stays in force until a person decides what to do with it.'),
+                    kind='no-fix-without-evidence') }}
+  {% endif %}
+  <dl class="mb-0 d-grid gap-1" style="grid-template-columns: max-content 1fr; column-gap: 12px; row-gap: 4px;">
+    <dt class="text-muted fw-normal">{{ _('Advisory') }}</dt>
+    <dd class="mb-0 text-body" data-no-fix-advisory-ids>
+      {% if ev.advisory_ids %}
+        {% for advisory_id in ev.advisory_ids[:8] %}<span class="chip font-monospace me-1">{{ advisory_id }}</span>{% endfor %}
+        {% if ev.advisory_ids|length > 8 %}<span class="text-muted">{{ _('and %(num)s more', num=ev.advisory_ids|length - 8) }}</span>{% endif %}
+      {% else %}<span class="text-muted">{{ _('None recorded') }}</span>{% endif %}
+      {% if ev.advisory_source %}<span class="text-muted ms-1">({{ ev.advisory_source }})</span>{% endif %}
+    </dd>
+    <dt class="text-muted fw-normal">{{ _('Matched range') }}</dt>
+    <dd class="mb-0 text-body font-monospace" data-no-fix-matched-range>
+      {% if ev.matched_ranges %}{{ ev.matched_ranges|join('; ') }}{% else %}<span class="text-muted">{{ _('None recorded') }}</span>{% endif %}
+    </dd>
+    <dt class="text-muted fw-normal">{{ _('Registry asked') }}</dt>
+    <dd class="mb-0 text-body" data-no-fix-registry>{{ registry_label(ev) }}</dd>
+    <dt class="text-muted fw-normal">{{ _('Outcome') }}</dt>
+    <dd class="mb-0 text-body" data-no-fix-outcome>
+      {{ ev.outcome_label }}
+      {% if ev.outcome_reason %}<span class="text-muted d-block" data-no-fix-reason>{{ ev.outcome_reason }}</span>{% endif %}
+    </dd>
+  </dl>
+</div>
+{% endif %}
+{% endmacro %}

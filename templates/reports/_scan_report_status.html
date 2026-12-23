@@ -1,0 +1,60 @@
+{#- RPT-01 part 4: a generated scan report's status as a chip, the same on the list and the detail page. Imported
+    WITHOUT context: only the status value comes in, the label is the `generated_report_status` enum label. -#}
+{% import 'partials/components.html' as ui %}
+{% macro status_chip(status) -%}
+{%- set dots = {'queued': 'var(--ink-4)', 'running': 'var(--accent)', 'ready': 'var(--ok)', 'failed': 'var(--sev-critical)', 'unchanged': 'var(--ok)'} -%}
+<span data-scan-report-status-chip="{{ status }}">{{ ui.chip(status|enum_label('generated_report_status'), dot=dots.get(status, 'var(--ink-4)')) }}</span>
+{%- endmacro %}
+
+{#- RPT-04 part 3: where a scheduled report came from, on the list and the detail page. `schedules` is the route's
+    {schedule_id: schedule} for the reports shown; a deleted schedule is absent, and the report still says it was
+    scheduled. Links to the schedule's edit page, which checks the same K1 rule. -#}
+{% macro schedule_origin(report, schedules) -%}
+{%- set sched = schedules.get(report.schedule_id) if report.schedule_id else none -%}
+<span data-scan-report-origin="scheduled">
+{%- if sched -%}
+<a href="{{ url_for('reports.scan_report_schedule_edit', schedule_id=sched.id) }}" data-scan-report-schedule-link="{{ sched.id }}">{% if sched.cadence == 'monthly' %}{{ _('Schedule (monthly)') }}{% else %}{{ _('Schedule (weekly)') }}{% endif %}</a>
+{%- else -%}
+{{ _('Schedule (deleted)') }}
+{%- endif -%}
+</span>
+{%- endmacro %}
+
+{#- RPT-08 part 4: what kind of report a row is, and the size of a project or product report's scope as its request
+    froze it (`scope_json`). An environment report keeps its own "Project › Environment" text, so it gets no chip;
+    a comparison (RPT-06) none either until its pages name it. -#}
+{% macro report_kind(report) -%}
+{%- if report.kind == 'project' -%}
+<span data-scan-report-kind="project">{{ ui.chip(_('Project report')) }}</span>
+{%- elif report.kind == 'portfolio' -%}
+<span data-scan-report-kind="portfolio">{{ ui.chip(_('Product report')) }}</span>
+{%- elif report.kind == 'evidence_pack' -%}
+{#- AUD-01 part 6: the audit evidence pack, a zip of files rather than one document. -#}
+<span data-scan-report-kind="evidence_pack">{{ ui.chip(_('Audit evidence pack'), icon_name='archive') }}</span>
+{%- endif -%}
+{%- endmacro %}
+
+{% macro frozen_scope_size(report) -%}
+{%- set frozen = report.scope_json if report.scope_json is mapping else {} -%}
+{%- set environments = (frozen.get('environment_ids') or [])|length -%}
+{%- if report.kind in ('portfolio', 'evidence_pack') -%}
+{{ ngettext('%(num)d project', '%(num)d projects', (frozen.get('project_ids') or [])|length) }} · {{ ngettext('%(num)d environment', '%(num)d environments', environments) }}
+{%- elif report.kind == 'project' -%}
+{{ ngettext('%(num)d environment', '%(num)d environments', environments) }}
+{%- endif -%}
+{%- endmacro %}
+
+
+{#- AUD-01 part 6: the period a pack covers (UTC days, both ends included), as the request froze it. -#}
+{% macro pack_period(report) -%}
+{%- set frozen = report.scope_json if report.scope_json is mapping else {} -%}
+{%- if frozen.get('period_from') and frozen.get('period_to') -%}
+<span data-scan-report-period>{{ frozen.get('period_from') }} – {{ frozen.get('period_to') }}</span>
+{%- endif -%}
+{%- endmacro %}
+
+{#- AUD-01 part 6: whether a row carries a seal worth a badge. A PDF's `signature_info` is the PDF's own seal; a pack's
+    names the file it seals (`file`, the manifest), so a pack row without it has no seal. -#}
+{% macro is_sealed(report) -%}
+{%- if report.signature_info and (report.kind != 'evidence_pack' or report.signature_info.get('file')) -%}1{%- endif -%}
+{%- endmacro %}

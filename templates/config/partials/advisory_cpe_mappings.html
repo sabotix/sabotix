@@ -1,0 +1,134 @@
+{#- CPE-02 part 14 (K3): the Advisory tab's package-to-CPE-product mappings, kept by sec_admin and admin. Expects
+    `advisory_status.cpe_mappings` ({rows, ecosystems, max, max_note}, or None when it could not be read). Every value
+    shown comes from a form and is escaped; the evidence link goes through `safe_href`. -#}
+{% from 'partials/icons.html' import icon %}
+{% import 'partials/components.html' as ui %}
+{% set cm = (advisory_status or {}).cpe_mappings %}
+<section class="card border rounded-3 shadow-none bg-surface mb-4" style="border-color: var(--line-2) !important;" id="cpe-mappings" data-cpe-mappings>
+  <div class="card-body p-3" style="font-size: 12.5px;">
+    <h2 class="mb-1 text-body d-flex align-items-center gap-2" style="font-size: 13.5px; font-weight: 600;">{{ icon('link', size=14, cls='text-primary') }} {{ registry_title }}</h2>
+    <p class="text-muted mb-1">{{ _('A mapping says that a package is a given CPE product, with the address where you saw it. When NVD names that product for a CVE, the mapping argues for the match and makes the package a candidate for the positive control. When NVD does not, it can refute the match, but only together with another signal, and it never closes a finding by itself.') }}</p>
+    <p class="text-muted mb-3">{{ _('A package name is never compared with a CPE name. Changes reach a finding when the CPE check next runs.') }}</p>
+
+    {% if cm is none %}
+    <div class="text-muted" data-cpe-mappings-unavailable>{{ _('The mappings could not be read.') }}</div>
+    {% else %}
+    {% if not read_only_role %}
+    <form action="{{ url_for('config.cpe_mapping_create') }}" method="POST" class="row g-2 align-items-end mb-3" id="cpeMappingAddForm" data-cpe-mapping-add>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="col-6 col-md-2">
+        <label class="form-label fw-semibold small mb-1" for="cpe-map-ecosystem">{{ _('Ecosystem') }}</label>
+        <select class="form-select form-select-sm" name="ecosystem" id="cpe-map-ecosystem" required>
+          <option value="maven">Maven</option>
+          <option value="pypi">PyPI</option>
+          <option value="npm">npm</option>
+        </select>
+      </div>
+      <div class="col-12 col-md-4">
+        <label class="form-label fw-semibold small mb-1" for="cpe-map-pattern">{{ _('Package') }}</label>
+        <input type="text" class="form-control form-control-sm" name="package_pattern" id="cpe-map-pattern" maxlength="300" required placeholder="org.apache.thrift:libfb303" aria-describedby="cpe-map-pattern-help" autocomplete="off">
+        <div class="form-text" id="cpe-map-pattern-help">{{ _('Maven: groupId:artifactId, or groupId:* for every artifact of that group. PyPI and npm: the exact name.') }}</div>
+      </div>
+      <div class="col-6 col-md-3">
+        <label class="form-label fw-semibold small mb-1" for="cpe-map-vendor">{{ _('CPE vendor') }}</label>
+        <input type="text" class="form-control form-control-sm" name="cpe_vendor" id="cpe-map-vendor" maxlength="100" required placeholder="apache" autocomplete="off">
+      </div>
+      <div class="col-6 col-md-3">
+        <label class="form-label fw-semibold small mb-1" for="cpe-map-product">{{ _('CPE product') }}</label>
+        <input type="text" class="form-control form-control-sm" name="cpe_product" id="cpe-map-product" maxlength="100" required placeholder="thrift" autocomplete="off">
+      </div>
+      <div class="col-12 col-md-6">
+        <label class="form-label fw-semibold small mb-1" for="cpe-map-evidence">{{ _('Evidence URL (required)') }}</label>
+        <input type="url" class="form-control form-control-sm" name="evidence_url" id="cpe-map-evidence" maxlength="1000" required placeholder="https://" autocomplete="off">
+      </div>
+      <div class="col-12 col-md-4">
+        <label class="form-label fw-semibold small mb-1" for="cpe-map-note">{{ _('Note') }}</label>
+        <input type="text" class="form-control form-control-sm" name="note" id="cpe-map-note" maxlength="{{ cm.max_note }}" autocomplete="off">
+      </div>
+      <div class="col-12 col-md-2 d-grid">
+        <button type="submit" class="btn btn-sm btn-primary">{{ icon('plus', size=13, cls='me-1') }}{{ _('Add mapping') }}</button>
+      </div>
+    </form>
+    {% endif %}
+
+    {% if cm.rows %}
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0" data-cpe-mapping-table>
+        <thead class="bg-sunken">
+          <tr style="font-size: 10.5px;">
+            <th scope="col" class="ps-3">{{ _('Package') }}</th>
+            <th scope="col">{{ _('CPE product') }}</th>
+            <th scope="col">{{ _('Evidence') }}</th>
+            <th scope="col">{{ _('Approved by') }}</th>
+            <th scope="col">{{ _('Status') }}</th>
+            <th scope="col" class="text-end pe-3">{{ _('Actions') }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in cm.rows %}
+          {% set label = row.package_pattern ~ ' → ' ~ row.cpe_vendor ~ ':' ~ row.cpe_product %}
+          <tr data-cpe-mapping-row="{{ row.id }}">
+            <td class="ps-3">
+              <span class="text-muted">{{ {'maven': 'Maven', 'pypi': 'PyPI', 'npm': 'npm'}.get(row.ecosystem, row.ecosystem) }}</span>
+              <code style="font-size: 11.5px;">{{ row.package_pattern }}</code>
+            </td>
+            <td><code style="font-size: 11.5px;">{{ row.cpe_vendor }}:{{ row.cpe_product }}</code></td>
+            <td style="max-width: 260px;">
+              <a href="{{ row.evidence_url|safe_href }}" target="_blank" rel="noopener noreferrer nofollow" class="d-inline-flex align-items-center gap-1 text-truncate" style="max-width: 100%;" title="{{ row.evidence_url }}">{{ icon('external-link', size=11) }}<span class="text-truncate">{{ row.evidence_url }}</span></a>
+              {% if row.note %}<div class="text-muted" data-cpe-mapping-note>{{ row.note }}</div>{% endif %}
+            </td>
+            <td class="text-muted">{{ row.reviewed_by }}<br>{{ row.reviewed_at.strftime('%Y-%m-%d') }}</td>
+            <td>{% if row.active %}{{ ui.chip(_('Active'), dot='var(--ok)') }}{% else %}{{ ui.chip(_('Disabled')) }}{% endif %}</td>
+            <td class="text-end pe-3">
+              {% if not read_only_role %}
+              <div class="d-inline-flex align-items-center gap-1">
+                <button type="button" class="btn btn-sm btn-light border py-0 px-2" title="{{ _('Edit evidence and note') }}" aria-label="{{ _('Edit evidence and note') }}"
+                        data-bs-toggle="modal" data-bs-target="#cpeMappingEditModal"
+                        data-update-url="{{ url_for('config.cpe_mapping_update', mapping_id=row.id) }}"
+                        data-mapping-label="{{ label }}"
+                        data-evidence-url="{{ row.evidence_url }}"
+                        data-note="{{ row.note or '' }}" style="height: 26px;">{{ icon('square-pen', size=12) }}</button>
+                <form action="{{ url_for('config.cpe_mapping_active', mapping_id=row.id) }}" method="POST" class="d-inline">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <input type="hidden" name="active" value="{{ 0 if row.active else 1 }}">
+                  <button type="submit" class="btn btn-sm btn-light border py-0 px-2" style="height: 26px;" title="{{ _('Disable') if row.active else _('Enable') }}" aria-label="{{ _('Disable') if row.active else _('Enable') }}">{{ icon('circle-pause' if row.active else 'circle-check', size=12) }}</button>
+                </form>
+                <form action="{{ url_for('config.cpe_mapping_delete', mapping_id=row.id) }}" method="POST" class="d-inline" data-confirm-message="{{ _('Remove this mapping?') }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="btn btn-sm btn-light border py-0 px-2 text-danger" style="height: 26px;" title="{{ _('Remove') }}" aria-label="{{ _('Remove') }}">{{ icon('trash-2', size=12) }}</button>
+                </form>
+              </div>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div data-cpe-mappings-empty>{{ ui.empty_state(icon='link', title=_('No mappings yet'), subtitle=_('Without mappings the CPE check works as before.')) }}</div>
+    {% endif %}
+    {% endif %}
+  </div>
+</section>
+
+{% if cm is not none and not read_only_role %}
+{% set edit_footer %}
+<button type="button" class="btn btn-sm btn-light border" data-bs-dismiss="modal">{{ _('Cancel') }}</button>
+<button type="submit" form="cpeMappingEditForm" class="btn btn-sm btn-primary px-3 fw-semibold">{{ _('Save') }}</button>
+{% endset %}
+{% call ui.modal('cpeMappingEditModal', _('Edit mapping'), footer=edit_footer) %}
+<form action="" method="POST" id="cpeMappingEditForm" data-cpe-mapping-edit-form>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <p class="text-muted small mb-3"><code data-cpe-mapping-label></code><br>{{ _('The package and the product cannot be changed: remove the mapping and add the right one.') }}</p>
+  <div class="mb-3">
+    <label class="form-label fw-semibold small" for="cpe-map-edit-evidence">{{ _('Evidence URL (required)') }}</label>
+    <input type="url" class="form-control form-control-sm" name="evidence_url" id="cpe-map-edit-evidence" maxlength="1000" required autocomplete="off">
+  </div>
+  <div class="mb-1">
+    <label class="form-label fw-semibold small" for="cpe-map-edit-note">{{ _('Note') }}</label>
+    <input type="text" class="form-control form-control-sm" name="note" id="cpe-map-edit-note" maxlength="{{ cm.max_note }}" autocomplete="off">
+  </div>
+</form>
+{% endcall %}
+{% endif %}

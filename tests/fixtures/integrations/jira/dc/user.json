@@ -1,0 +1,14 @@
+{
+ "self": "https://jira.corp.example/jira/rest/api/2/user?username=dev.person",
+ "key": "JIRAUSER10201",
+ "name": "dev.person",
+ "emailAddress": "dev@corp.example",
+ "avatarUrls": {
+  "48x48": "https://jira.corp.example/jira/secure/useravatar?avatarId=10122"
+ },
+ "displayName": "Dev Person",
+ "active": true,
+ "deleted": false,
+ "timeZone": "Europe/Istanbul",
+ "locale": "en_US"
+}

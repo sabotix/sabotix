@@ -1,0 +1,147 @@
+{#- CIGEN-03: the documentation page of one scanner. Everything on it is read from the recipe record (command, image,
+    parameters, report, notes) or built by the generator (the examples), so it cannot drift from the wizard. -#}
+{% extends "base.html" %}
+{% import 'partials/components.html' as ui %}
+{% from 'partials/icons.html' import icon %}
+{% from 'partials/ci_snippet.html' import ci_snippet %}
+{% from 'integration/_macros.html' import card_head, crumbs %}
+{% set scanner = page.scanner %}
+{% set recipe = scanner.recipe %}
+
+{% block title %}{{ scanner.name }} | {{ _('CI integration') }} | {{ site_name }}{% endblock %}
+
+{% block content %}
+{% set actions %}
+<a href="{{ url_for('integration.wizard', scanner=scanner.name) }}" class="btn btn-sm btn-primary d-inline-flex align-items-center gap-1.5 text-nowrap" style="height: 32px; font-size: 12px;">{{ icon('zap', size=14) }} {{ _('Get the pipeline for your project') }}</a>
+{% endset %}
+<div class="d-flex flex-column gap-3 mb-4" data-integration-doc="scanner">
+  {{ crumbs(url_for('integration.wizard'), url_for('integration.scanner_index'), _('Scanners'), scanner.name) }}
+  {{ ui.page_head(scanner.name, subtitle=page.summary, actions=actions) }}
+  <div class="d-flex flex-wrap gap-1 align-items-center">
+    {{ ui.chip(scanner.category|enum_label('scanner_category')) }}
+    {% if scanner.runs_in_ci %}{{ ui.chip(_('Runs in CI'), tone='accent') }}{% else %}{{ ui.chip('upload'|enum_label('ci_mode')) }}{% endif %}
+    {{ ui.chip(scanner.closing|enum_label('scanner_closing'), dot=('var(--ok)' if scanner.closing == 'closes' else ('var(--sev-medium)' if scanner.closing == 'closes_unless_empty' else 'var(--ink-4)'))) }}
+    {% if recipe.image and '@sha256:' in recipe.image and not page.image_overridden %}{{ ui.chip(_('Image pinned by digest')) }}{% endif %}
+    {% if not page.enabled %}{{ ui.chip(_('Not accepted on this installation')) }}{% endif %}
+  </div>
+  {% if not page.enabled %}
+  <div class="cig-note cig-note-warn" role="status" data-scanner-disabled>{{ icon('triangle-alert', size=15, cls='flex-shrink-0 mt-0.5') }}<span>{{ _('An administrator turned this scanner off, so uploads for it are refused and the wizard does not offer it. The page still describes the recipe.') }}</span></div>
+  {% endif %}
+
+  <div class="row g-3">
+    <div class="col-12 col-xl-8 d-flex flex-column gap-3">
+      <div class="card border rounded-3 shadow-none bg-surface cig-card" id="running-it">
+        {{ card_head(_('Running it') if recipe.command else _('The report it uploads'), 'cpu') }}
+        <div class="table-responsive">
+          <table class="table align-middle mb-0 cig-sm">
+            <tbody>
+              {% if recipe.image %}
+              <tr><th scope="row" class="ps-3 text-muted fw-normal" style="width: 140px;">{{ _('Image') }}</th>
+                <td class="m text-break cig-xs" lang="en" data-doc-image>{{ page.image }}{% if page.image_overridden %} <span class="chip ms-1">{{ _('mirror') }}</span>{% endif %}</td></tr>
+              {% if page.ci_image and page.ci_image != page.image %}
+              <tr><th scope="row" class="ps-3 text-muted fw-normal">{{ _('GitLab image') }}</th><td class="m text-break cig-xs" lang="en">{{ page.ci_image }}</td></tr>
+              {% endif %}
+              {% endif %}
+              {% if recipe.command %}
+              <tr><th scope="row" class="ps-3 text-muted fw-normal">{{ _('Command') }}</th><td class="m text-break" lang="en" data-doc-command>{{ recipe.command }}</td></tr>
+              {% else %}
+              <tr><th scope="row" class="ps-3 text-muted fw-normal">{{ _('Source') }}</th><td lang="en">{{ recipe.source }}</td></tr>
+              {% endif %}
+              {% if recipe.params %}
+              <tr><th scope="row" class="ps-3 text-muted fw-normal">{{ _('Parameters') }}</th>
+                <td><div class="d-flex flex-column gap-1">
+                  {% for p in recipe.params %}
+                  <div><span class="m" lang="en">{{ p.variable }}</span> <span class="text-muted">{{ param_label(p) }};</span>
+                    {% if p.default is none %}{{ _('required') }}{% else %}{{ _('default') }} <span class="m" lang="en">{{ p.default }}</span>{% endif %}</div>
+                  {% endfor %}
+                </div></td></tr>
+              {% endif %}
+              <tr><th scope="row" class="ps-3 text-muted fw-normal">{{ _('Report') }}</th><td><span class="m" lang="en">{{ recipe.report }}</span> <span class="text-muted">·</span> <span lang="en">{{ recipe.report_format }}</span></td></tr>
+              {% if recipe.command %}
+              <tr><th scope="row" class="ps-3 text-muted fw-normal">{{ _('Exit codes') }}</th>
+                <td><span class="m">0</span> {{ _('a clean run, uploaded.') }}
+                  {% if recipe.findings_exit_codes %}{% for code in recipe.findings_exit_codes %}<span class="m">{{ code }}</span>{% if not loop.last %}, {% endif %}{% endfor %} {{ _('means it ran and found something, and is uploaded too.') }}{% endif %}
+                  {{ _('Any other code is a failure: the job fails and nothing is uploaded, so a partial report can never close findings.') }}</td></tr>
+              <tr><th scope="row" class="ps-3 text-muted fw-normal">{{ _('In CI') }}</th>
+                <td>{{ _('GitLab runs it in this image with an empty entrypoint, and Bitbucket runs it in this image too; GitHub, Azure and Jenkins run it with docker run as the runner\'s user, with its cache outside the checkout; the shell script runs it from PATH.') }}</td></tr>
+              {% else %}
+              <tr><th scope="row" class="ps-3 text-muted fw-normal">{{ _('In CI') }}</th>
+                <td>{{ _('A pipeline does not run this scanner. The generated code only uploads the report your own run writes; the report file is the first thing to check.') }}</td></tr>
+              {% endif %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card border rounded-3 shadow-none bg-surface cig-card" id="what-it-closes">
+        {{ card_head(_('What it closes'), 'circle-check') }}
+        <div class="card-body p-3 d-flex flex-column gap-2 cig-sm">
+          {% for paragraph in closing_text %}<div>{{ paragraph }}</div>{% endfor %}
+        </div>
+      </div>
+
+      {% if recipe.notes %}
+      <div class="card border rounded-3 shadow-none bg-surface cig-card" id="notes">
+        {{ card_head(_('Notes'), 'info') }}
+        <ul class="card-body p-3 mb-0 ps-4 d-flex flex-column gap-1 cig-sm" lang="en">
+          {% for note in recipe.notes %}<li>{{ note }}</li>{% endfor %}
+        </ul>
+      </div>
+      {% endif %}
+
+      <div class="card border rounded-3 shadow-none bg-surface cig-card" id="examples">
+        {% set tabs %}{{ ui.tab_bar(example_keys, id='example-tabs', label=_('Examples'), controls_prefix='example-', labels=example_labels) }}{% endset %}
+        {{ card_head(_('Examples'), 'code', tabs) }}
+        <div class="card-body p-3 d-flex flex-column gap-2">
+          <div class="text-muted cig-xs">{{ _('Generated by the same code as the wizard, for the sample names my-product / my-product-api / main. The wizard writes your own names and options.') }}</div>
+          {% for key, items in examples_by_target %}
+          <div id="example-{{ key }}" role="tabpanel" aria-labelledby="tab-{{ key }}" {% if not loop.first %}hidden{% endif %}>
+            {#- No d-flex on the panel itself: `display: flex !important` would beat the hidden attribute. -#}
+            <div class="d-flex flex-column gap-3">
+            {% for ex in items %}
+            <div>
+              {% if items|length > 1 %}<div class="fw-semibold cig-sm mb-1">{{ ex.mode|enum_label('ci_mode') }}</div>{% endif %}
+              {{ ci_snippet(ex.text, ex.filename, None, lines=ex.lines, code_id='code-' ~ key ~ '-' ~ ex.mode) }}
+              {% if ex.warnings %}<ul class="cig-xs text-muted mt-1 mb-0 ps-3" lang="en">{% for w in ex.warnings %}<li>{{ w }}</li>{% endfor %}</ul>{% endif %}
+            </div>
+            {% endfor %}
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <div class="col-12 col-xl-4 d-flex flex-column gap-3">
+      <div class="card border rounded-3 shadow-none bg-surface cig-card">
+        {{ card_head(_('On this installation'), 'settings') }}
+        <div class="card-body p-3 d-flex flex-column gap-2 cig-sm">
+          {% if recipe.image %}<div class="d-flex justify-content-between gap-2"><span class="text-muted">{{ _('Image') }}</span><span class="text-end">{% if page.image_overridden %}{{ _('mirror') }}{% else %}{{ _('pinned default') }}{% endif %}</span></div>{% endif %}
+          <div class="d-flex justify-content-between gap-2"><span class="text-muted">{{ _('Upload image') }}</span><span class="text-end m cig-xs text-break" style="min-width: 0;" lang="en">{{ page.facts.upload_image }}</span></div>
+          <div class="d-flex justify-content-between gap-2"><span class="text-muted">{{ _('Dashboard address') }}</span>
+            <span class="text-end m cig-xs text-break" style="min-width: 0;">{% if page.facts.dashboard_usable %}{{ page.facts.dashboard_url }}{% else %}{{ _('not usable') }}{% endif %}</span></div>
+          {% if not page.facts.dashboard_configured %}<div class="cig-xs text-muted" data-dashboard-unset>{{ _('The Dashboard URL setting is empty; the wizard\'s code then carries http://localhost:5001, which your CI cannot reach.') }}</div>{% endif %}
+          <div class="text-muted pt-2 border-top cig-xs" style="border-color: var(--line-2) !important;">
+            {{ _('An air-gapped installation mirrors the images with the Recipe images (mirror) setting.') }}
+            {% if is_admin %}<a href="{{ url_for('config.settings', category='scans') }}#section-CI-recipes" class="text-decoration-none">{{ _('Open the setting') }}</a>{% endif %}
+          </div>
+        </div>
+      </div>
+      <div class="card border rounded-3 shadow-none bg-surface cig-card">
+        {{ card_head(_('CI tools'), 'git-branch') }}
+        <div class="card-body p-3 d-flex flex-column gap-1 cig-sm">
+          {% for t in page.targets %}
+          <a href="{{ url_for('integration.ci_doc', target=t.key) }}" class="text-decoration-none d-flex align-items-center gap-1.5">{{ icon(t.icon, size=13) }} <span{% if t.key != 'shell' %} lang="en"{% endif %}>{{ t.label }}</span></a>
+          {% endfor %}
+        </div>
+      </div>
+      <div class="card border rounded-3 shadow-none bg-surface cig-card">
+        {{ card_head(_('Other scanners'), 'shield') }}
+        <div class="card-body p-3 d-flex flex-wrap gap-1">
+          {% for group in page.groups %}{% for row in group.rows if row.name != scanner.name %}{{ ui.chip(row.name, href=url_for('integration.scanner_doc', slug=row.slug)) }}{% endfor %}{% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

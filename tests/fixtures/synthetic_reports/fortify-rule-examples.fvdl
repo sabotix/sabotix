@@ -1,0 +1,207 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Hand-written for the test suite: four findings of three invented rules. The rule texts keep code examples
+     in <pre> blocks the way Fortify writes them. Every name, path and line of code is invented. -->
+<FVDL xmlns="xmlns://www.fortifysoftware.com/schema/fvdl" version="1.12">
+  <UUID>00000000-0000-4000-8000-0000000000a2</UUID>
+  <Build>
+    <BuildID>demo-app</BuildID>
+    <NumberFiles>4</NumberFiles>
+    <LOC type="Line Count">400</LOC>
+    <SourceBasePath>/work/demo-app</SourceBasePath>
+  </Build>
+  <Vulnerabilities>
+    <Vulnerability>
+      <ClassInfo>
+        <ClassID>00000000-0000-4000-8000-00000000c101</ClassID>
+        <Kingdom>Security Features</Kingdom>
+        <Type>Insecure Mode of Operation</Type>
+        <AnalyzerName>dataflow</AnalyzerName>
+        <DefaultSeverity>3.0</DefaultSeverity>
+      </ClassInfo>
+      <InstanceInfo>
+        <InstanceID>A0000000000000000000000000000001</InstanceID>
+        <InstanceSeverity>3.0</InstanceSeverity>
+        <Confidence>4.0</Confidence>
+      </InstanceInfo>
+      <AnalysisInfo>
+        <Unified>
+          <Context>
+            <Function name="encrypt" enclosingClass="CipherUtil"/>
+          </Context>
+          <Trace><Primary><Entry><Node isDefault="true">
+            <SourceLocation path="src/main/java/demo/CipherUtil.java" line="14" colStart="0" colEnd="0"/>
+          </Node></Entry></Primary></Trace>
+        </Unified>
+      </AnalysisInfo>
+    </Vulnerability>
+    <Vulnerability>
+      <ClassInfo>
+        <ClassID>00000000-0000-4000-8000-00000000c102</ClassID>
+        <Kingdom>Input Validation and Representation</Kingdom>
+        <Type>SQL Injection</Type>
+        <AnalyzerName>dataflow</AnalyzerName>
+        <DefaultSeverity>4.0</DefaultSeverity>
+      </ClassInfo>
+      <InstanceInfo>
+        <InstanceID>A0000000000000000000000000000002</InstanceID>
+        <InstanceSeverity>4.0</InstanceSeverity>
+        <Confidence>5.0</Confidence>
+      </InstanceInfo>
+      <AnalysisInfo>
+        <Unified>
+          <Context>
+            <Function name="find" enclosingClass="UserDao"/>
+          </Context>
+          <Trace><Primary><Entry><Node isDefault="true">
+            <SourceLocation path="src/main/java/demo/UserDao.java" line="55" colStart="0" colEnd="0"/>
+          </Node></Entry></Primary></Trace>
+        </Unified>
+      </AnalysisInfo>
+    </Vulnerability>
+    <Vulnerability>
+      <ClassInfo>
+        <ClassID>00000000-0000-4000-8000-00000000c102</ClassID>
+        <Kingdom>Input Validation and Representation</Kingdom>
+        <Type>SQL Injection</Type>
+        <AnalyzerName>dataflow</AnalyzerName>
+        <DefaultSeverity>3.0</DefaultSeverity>
+      </ClassInfo>
+      <InstanceInfo>
+        <InstanceID>A0000000000000000000000000000003</InstanceID>
+        <InstanceSeverity>3.0</InstanceSeverity>
+        <Confidence>4.0</Confidence>
+      </InstanceInfo>
+      <AnalysisInfo>
+        <Unified>
+          <Context>
+            <Function name="load" enclosingClass="ReportDao"/>
+          </Context>
+          <Trace><Primary><Entry><Node isDefault="true">
+            <SourceLocation path="src/main/java/demo/ReportDao.java" line="101" colStart="0" colEnd="0"/>
+          </Node></Entry></Primary></Trace>
+        </Unified>
+      </AnalysisInfo>
+    </Vulnerability>
+    <Vulnerability>
+      <ClassInfo>
+        <ClassID>00000000-0000-4000-8000-00000000c103</ClassID>
+        <Kingdom>Input Validation and Representation</Kingdom>
+        <Type>Path Manipulation</Type>
+        <AnalyzerName>dataflow</AnalyzerName>
+        <DefaultSeverity>3.0</DefaultSeverity>
+      </ClassInfo>
+      <InstanceInfo>
+        <InstanceID>A0000000000000000000000000000004</InstanceID>
+        <InstanceSeverity>3.0</InstanceSeverity>
+        <Confidence>3.0</Confidence>
+      </InstanceInfo>
+      <AnalysisInfo>
+        <Unified>
+          <Context>
+            <Function name="open" enclosingClass="FileStore"/>
+          </Context>
+          <Trace><Primary><Entry><Node isDefault="true">
+            <SourceLocation path="src/main/java/demo/FileStore.java" line="30" colStart="0" colEnd="0"/>
+          </Node></Entry></Primary></Trace>
+        </Unified>
+      </AnalysisInfo>
+    </Vulnerability>
+  </Vulnerabilities>
+  <Description classID="00000000-0000-4000-8000-00000000c101" contentType="preformatted">
+    <Abstract>&lt;Content&gt;&lt;Paragraph&gt;The cipher mode in &lt;Replace key="PrimaryLocation.file"/&gt; line &lt;Replace key="PrimaryLocation.line"/&gt; is weak.&lt;AltParagraph&gt;The cipher mode in use is weak.&lt;/AltParagraph&gt;&lt;/Paragraph&gt;&lt;/Content&gt;</Abstract>
+    <Explanation>&lt;Content&gt;Weak modes leak patterns in the data. &lt;b&gt;Example 1:&lt;/b&gt; The following code selects the ECB mode:
+
+&lt;pre&gt;
+  Cipher c = Cipher.getInstance("AES/ECB/PKCS5Padding");
+  c.init(Cipher.ENCRYPT_MODE, key);
+&lt;/pre&gt;
+Anyone who sees the output can spot repeated blocks.&lt;/Content&gt;</Explanation>
+    <Recommendations>&lt;Content&gt;Use an authenticated mode.
+
+&lt;b&gt;Example 2:&lt;/b&gt; The following code uses the AES cipher with GCM mode:
+
+&lt;pre&gt;
+  Cipher c = Cipher.getInstance("AES/GCM/NoPadding", "BC");
+  c.init(Cipher.ENCRYPT_MODE, key, spec);
+&lt;/pre&gt;
+&lt;b&gt;Example 3:&lt;/b&gt; An asymmetric key needs padding:
+
+&lt;pre&gt;
+  Cipher rsa = null;
+  try {
+    rsa = Cipher.getInstance("RSA/ECB/OAEPWithSHA-256AndMGF1Padding");
+  } catch (Exception e) {
+    log(e);
+  }
+&lt;/pre&gt;&lt;/Content&gt;</Recommendations>
+  </Description>
+  <Description classID="00000000-0000-4000-8000-00000000c102" contentType="preformatted">
+    <Abstract>&lt;Content&gt;&lt;Paragraph&gt;Untrusted input reaches a query in &lt;Replace key="PrimaryLocation.file"/&gt;.&lt;AltParagraph&gt;Untrusted input reaches a query.&lt;/AltParagraph&gt;&lt;/Paragraph&gt;&lt;/Content&gt;</Abstract>
+    <Explanation>&lt;Content&gt;An attacker can change the meaning of the query. &lt;b&gt;Example 1:&lt;/b&gt; The following code builds a query from a request value:
+
+&lt;pre&gt;
+  String q = "SELECT * FROM t WHERE id = " + request.getParameter("id");
+  stmt.executeQuery(q);
+&lt;/pre&gt;&lt;/Content&gt;</Explanation>
+    <Recommendations>&lt;Content&gt;Use bound parameters. &lt;b&gt;Example 2:&lt;/b&gt; The same query with a parameter:
+
+&lt;pre&gt;
+  PreparedStatement ps = conn.prepareStatement("SELECT * FROM t WHERE id = ?");
+  ps.setString(1, request.getParameter("id"));
+&lt;/pre&gt;&lt;/Content&gt;</Recommendations>
+  </Description>
+  <Description classID="00000000-0000-4000-8000-00000000c103" contentType="preformatted">
+    <Abstract>&lt;Content&gt;&lt;Paragraph&gt;A file name comes from the request in &lt;Replace key="PrimaryLocation.file"/&gt;.&lt;AltParagraph&gt;A file name comes from the request.&lt;/AltParagraph&gt;&lt;/Paragraph&gt;&lt;/Content&gt;</Abstract>
+    <Explanation>&lt;Content&gt;The path can leave its directory. &lt;b&gt;Example 1:&lt;/b&gt; The following code opens a file by request name:
+
+&lt;pre&gt;
+  File f = new File(base, request.getParameter("name"));
+  return new FileInputStream(f);
+&lt;/pre&gt;&lt;/Content&gt;</Explanation>
+    <Recommendations>&lt;Content&gt;Resolve the path and compare it with the base directory.
+
+&lt;pre&gt;
+  Path p = base.resolve(name).normalize();
+  if (!p.startsWith(base)) {
+    throw new SecurityException();
+  }
+&lt;/pre&gt;&lt;/Content&gt;</Recommendations>
+  </Description>
+  <EngineData>
+    <EngineVersion>26.1.0.0001</EngineVersion>
+    <RuleInfo>
+      <Rule id="00000000-0000-4000-8000-00000000c101">
+        <MetaInfo>
+          <Group name="altcategoryCWE">CWE ID 327</Group>
+          <Group name="altcategoryOWASP2025">A04:2025 Cryptographic Failures</Group>
+          <Group name="altcategoryPCI4.0.1">Requirement 3.5.1,Requirement 6.2.4</Group>
+          <Group name="Impact">3.0</Group>
+          <Group name="Accuracy">4.0</Group>
+          <Group name="Probability">3.0</Group>
+        </MetaInfo>
+      </Rule>
+      <Rule id="00000000-0000-4000-8000-00000000c102">
+        <MetaInfo>
+          <Group name="altcategoryCWE">CWE ID 89</Group>
+          <Group name="altcategoryOWASP2025">A05:2025 Injection</Group>
+          <Group name="altcategoryPCI4.0.1">Requirement 6.2.4</Group>
+          <Group name="altcategoryCWETop252025">CWE Top 25 2025 #3</Group>
+          <Group name="Impact">3.0</Group>
+          <Group name="Accuracy">4.0</Group>
+          <Group name="Probability">3.0</Group>
+        </MetaInfo>
+      </Rule>
+      <Rule id="00000000-0000-4000-8000-00000000c103">
+        <MetaInfo>
+          <Group name="altcategoryCWE">CWE ID 22</Group>
+          <Group name="altcategoryOWASP2025">A01:2025 Broken Access Control</Group>
+          <Group name="altcategoryPCI4.0.1">Requirement 2.2.6</Group>
+          <Group name="altcategoryCWETop252025">CWE Top 25 2025 #3</Group>
+          <Group name="Impact">3.0</Group>
+          <Group name="Accuracy">4.0</Group>
+          <Group name="Probability">3.0</Group>
+        </MetaInfo>
+      </Rule>
+    </RuleInfo>
+  </EngineData>
+</FVDL>

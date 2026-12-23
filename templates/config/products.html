@@ -1,0 +1,417 @@
+{% extends "base.html" %}
+{% import 'partials/components.html' as ui %}
+{% from 'partials/icons.html' import icon %}
+
+{% block title %}{{ _('Project management') }} | {{ site_name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column gap-3 mb-4">
+
+  {% set head_actions %}
+  {% if current_user.role in ['admin', 'sec_admin'] %}
+  <div class="no-print d-flex gap-2">
+    <a href="{{ url_for('onboarding.index') }}" class="btn btn-sm btn-light border px-3 fw-semibold d-inline-flex align-items-center" style="height: 32px; font-size: 12.5px;" data-onboarding-entry>
+      {{ icon('circle-check', size=13, cls='me-1') }} {{ _('Add a Project step by step') }}
+    </a>
+    <button class="btn btn-sm btn-light border px-3 fw-semibold" data-bs-toggle="modal" data-bs-target="#newPortfolioModal" style="height: 32px; font-size: 12.5px;">
+      {{ icon('plus', size=13, cls='me-1') }} {{ _('New Product') }}
+    </button>
+    <button class="btn btn-sm btn-primary px-3 fw-semibold" data-bs-toggle="modal" data-bs-target="#createProductModal" style="height: 32px; font-size: 12.5px;">
+      {{ icon('plus', size=13, cls='me-1') }} {{ _('Create Project') }}
+    </button>
+  </div>
+  {% endif %}
+  {% endset %}
+  {{ ui.page_head(_('Project management'),
+                  subtitle=_('Manage organizational projects and component configurations securely.'),
+                  actions=head_actions) }}
+
+  <!-- Search & Filter Form (Apply button, so the product select does not auto-submit) -->
+  {% call ui.filter_bar(id='projectFilterForm', action=url_for('config.config_products')) %}
+    <div class="input-group input-group-sm" style="width: 240px;">
+      <span class="input-group-text bg-sunken border-end-0 text-muted">{{ icon('search', size=13) }}</span>
+      <input type="text" name="q" class="form-control border-start-0" placeholder="{{ _('Search projects…') }}"
+             aria-label="{{ _('Search projects…') }}" value="{{ search_query or '' }}" autocomplete="off">
+    </div>
+    <div class="input-group input-group-sm" style="width: 180px;">
+      <span class="input-group-text bg-sunken border-end-0 text-muted">{{ icon('layers', size=13) }}</span>
+      <select name="type_id" class="form-select border-start-0 fw-medium" aria-label="{{ _('Product') }}">
+        <option value="">{{ _('All Products') }}</option>
+        {% for pt in product_types %}
+        <option value="{{ pt.id }}" {% if filter_type_id == pt.id %}selected{% endif %}>{{ pt.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <button type="submit" class="btn btn-sm btn-primary px-3 fw-semibold" style="height: 30px; font-size: 12px;">{{ _('Search') }}</button>
+    {% if search_query or filter_type_id %}
+    <a href="{{ url_for('config.config_products') }}" class="btn btn-sm btn-light border" style="height: 30px; font-size: 12px;">
+      {{ icon('x', size=12, cls='me-1') }} {{ _('Clear') }}
+    </a>
+    {% endif %}
+  {% endcall %}
+
+  {% if ai_state and ai_state.shows_as_off %}
+  <p class="small text-muted mb-0 d-flex align-items-center gap-1.5" data-ai-scope-note>
+    {{ icon('info', size=13, cls='flex-shrink-0') }}
+    <span>{{ _('AI review is off for the whole installation, so the per-Project values below have no effect yet.') }}</span>
+  </p>
+  {% endif %}
+
+  <!-- Table Card -->
+  <div class="card border rounded-3 overflow-hidden shadow-none bg-surface">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="bg-sunken">
+          <tr style="font-size: 10.5px;">
+            {{ ui.sortable_th(_('Project'), column_idx=0, extra_class='ps-3') }}
+            {{ ui.sortable_th(_('Product'), column_idx=1) }}
+            {{ ui.sortable_th(_('Owner'), column_idx=2) }}
+            {{ ui.sortable_th(_('Access'), column_idx=3) }}
+            {{ ui.sortable_th(_('Dedup'), column_idx=4) }}
+            {{ ui.sortable_th(_('AI Review'), column_idx=5) }}
+            <th scope="col" class="text-end pe-3">{{ _('Actions') }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for p in products %}
+          <tr>
+            <td class="ps-3">
+              <a href="{{ url_for('config.config_environments', product_id=p.id) }}" class="fw-semibold text-body text-decoration-none hover-primary" style="font-size: 13px;" title="{{ p.description or _('No description') }}">{{ p.name }}</a>
+            </td>
+            <td>
+              {% if p.product_type %}
+              <a href="{{ url_for('dashboard.product_detail', product_type_id=p.product_type.id) }}"
+                 class="chip text-decoration-none hover-primary" style="font-size: 11px;">{{ p.product_type.name }}</a>
+              {% else %}
+              <span class="chip text-muted" style="font-size: 11px;">{{ _('None') }}</span>
+              {% endif %}
+            </td>
+            <td>
+              {% set acc = access_summary.get(p.id, {}) %}
+              {% if acc.owner_id %}
+              <a href="{{ url_for('developer.developer_profile', user_id=acc.owner_id) }}" class="text-body text-decoration-none fw-semibold hover-primary" style="font-size: 12.5px;">{{ acc.owner_name }}</a>
+              {% else %}
+              <span class="text-muted small" style="font-size: 12px;">{{ acc.owner_name or _('Unassigned') }}</span>
+              {% endif %}
+            </td>
+            <td>
+              {% set acc = access_summary.get(p.id, {}) %}
+              <a href="{{ url_for('config.product_access', id=p.id) }}" class="chip text-decoration-none"
+                 {% if acc.members %}
+                 data-bs-toggle="tooltip" data-bs-html="true"
+                 title="<div class='text-start'>{% for m in acc.members %}{{ m.name }} <span class='text-muted'>({{ m.level|enum_label('access_level') }})</span><br>{% endfor %}</div>"
+                 {% else %}
+                 title="{{ _('Manage Access') }}"
+                 {% endif %} style="font-size: 11px;">
+                {{ icon('users', size=12, cls='me-1 text-primary') }}{{ ngettext('%(num)s member', '%(num)s members', acc.count or 0) }}
+              </a>
+            </td>
+            <td>
+              {% if p.dedup_enabled %}
+              <span class="chip text-info" title="{{ _('Scope: %(scope)s', scope=p.dedup_scope|enum_label('dedup_scope')) }}" style="font-size: 11px;">
+                {{ icon('copy', size=12, cls='me-1') }}{{ p.dedup_scope|enum_label('dedup_scope') }}
+              </span>
+              {% else %}
+              <span class="text-muted small">{{ _('Off') }}</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if p.ai_review_enabled is none %}
+              <span class="chip text-muted">{{ _('Global') }}</span>
+              {% elif p.ai_review_enabled %}
+              <span class="chip text-success">{{ _('Enabled') }}</span>
+              {% else %}
+              <span class="chip text-danger">{{ _('Disabled') }}</span>
+              {% endif %}
+            </td>
+            <td class="text-end pe-3">
+              <div class="d-inline-flex align-items-center gap-1">
+                <a href="{{ url_for('config.config_environments', product_id=p.id) }}" class="btn btn-sm btn-light border py-0 px-2" title="{{ _('Manage Environments') }}" aria-label="{{ _('Manage Environments') }}" style="height: 26px; font-size: 11.5px;">
+                  {{ icon('server', size=12, cls='text-primary') }}
+                </a>
+                <a href="{{ url_for('config.product_access', id=p.id) }}" class="btn btn-sm btn-light border py-0 px-2" title="{{ _('Manage Access') }}" style="height: 26px; font-size: 11.5px;">
+                  {{ icon('users', size=12, cls='text-success') }}
+                </a>
+                <a href="/config/products/{{ p.id }}/notifications" class="btn btn-sm btn-light border py-0 px-2" title="{{ _('Notification Settings') }}" style="height: 26px; font-size: 11.5px;">
+                  {{ icon('bell', size=12, cls='text-warning') }}
+                </a>
+                <a href="/config/products/{{ p.id }}/risk-approval" class="btn btn-sm btn-light border py-0 px-2" title="{{ _('Risk Acceptance Approval Settings') }}" style="height: 26px; font-size: 11.5px;">
+                  {{ icon('shield-check', size=12, cls='text-info') }}
+                </a>
+                <button class="btn btn-sm btn-light border py-0 px-2" title="{{ _('Edit') }}"
+                        data-bs-toggle="modal" data-bs-target="#editProductModal"
+                        data-id="{{ p.id }}"
+                        data-name="{{ p.name|escape }}"
+                        data-desc="{{ (p.description or '')|escape }}"
+                        data-type="{{ p.prod_type_id or '' }}"
+                        data-type-name="{{ product_names.get(p.prod_type_id, '') if p.prod_type_id else '' }}"
+                        data-may-move="{{ '1' if p.id in movable_project_ids else '0' }}"
+                        data-pm="{{ p.product_manager_id or '' }}"
+                        data-tech="{{ p.technical_contact_id or '' }}"
+                        data-dedup="{{ '1' if p.dedup_enabled else '0' }}"
+                        data-dedup-scope="{{ p.dedup_scope }}"
+                        data-aireview="{% if p.ai_review_enabled is none %}{% elif p.ai_review_enabled %}1{% else %}0{% endif %}"
+                        data-criticality="{{ p.criticality or 'none' }}"
+                        data-user-records="{{ p.user_records or '' }}"
+                        data-revenue="{{ p.revenue or '' }}"
+                        data-ext="{{ '1' if p.external_audience else '0' }}"
+                        data-net="{{ '1' if p.internet_accessible else '0' }}"
+                        data-grading="{{ '1' if p.grading_enabled else '0' }}" style="height: 26px; font-size: 11.5px;">
+                  {{ icon('edit-3', size=12) }}
+                </button>
+                {% if current_user.role in ['admin', 'sec_admin'] and not trial_no_delete %}
+                <form action="/config/products" method="POST" class="d-inline" data-confirm-message="{{ _('Delete this project? This will delete associated environments and findings.') }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <input type="hidden" name="action" value="delete">
+                  <input type="hidden" name="q" value="{{ search_query }}">
+                  <input type="hidden" name="type_id" value="{{ filter_type_id or '' }}">
+                  <input type="hidden" name="id" value="{{ p.id }}">
+                  <button type="submit" class="btn btn-sm btn-light border py-0 px-2 text-danger" title="{{ _('Delete') }}" style="height: 26px; font-size: 11.5px;">
+                    {{ icon('trash', size=12) }}
+                  </button>
+                </form>
+                {% endif %}
+              </div>
+            </td>
+          </tr>
+          {% else %}
+          <tr>
+            <td colspan="7" class="text-center py-5 text-muted small">{{ _('No projects defined.') }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<!-- New Product Modal -->
+{% if current_user.role in ['admin', 'sec_admin'] %}
+{% set new_portfolio_footer %}
+  <button type="button" class="btn btn-sm btn-light border" data-bs-dismiss="modal">{{ _('Cancel') }}</button>
+  <button type="submit" form="newPortfolioForm" class="btn btn-sm btn-primary px-3 fw-semibold">{{ _('Create') }}</button>
+{% endset %}
+{% call ui.modal('newPortfolioModal', _('New Product'), footer=new_portfolio_footer) %}
+  <form id="newPortfolioForm" action="{{ url_for('config.create_product_type') }}" method="POST">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="mb-3">
+      <label class="form-label fw-semibold small" for="new_portfolio_name">{{ _('Product Name') }} <span class="text-danger">*</span></label>
+      <input type="text" class="form-control" id="new_portfolio_name" name="name" required maxlength="255" placeholder="{{ _('e.g. northwind') }}">
+    </div>
+    <div class="mb-1">
+      <label class="form-label fw-semibold small" for="new_portfolio_description">{{ _('Description') }}</label>
+      <textarea class="form-control" id="new_portfolio_description" name="description" rows="3" placeholder="{{ _('Optional product scope...') }}"></textarea>
+    </div>
+    <div class="form-text">{{ _('A Product groups Projects. A CI pipeline uploads scan results into an existing Product; it does not create one.') }}</div>
+  </form>
+{% endcall %}
+{% endif %}
+
+<!-- Create Modal -->
+{% if current_user.role in ['admin', 'sec_admin'] %}{#- the Create form is staff-only, like its button and its POST; product_options is None for anyone else -#}
+<div class="modal fade" id="createProductModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
+    <div class="modal-content border shadow-none" style="border-color: var(--line) !important; border-radius: var(--radius-lg);">
+      <form action="/config/products" method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="action" value="create">
+        <div class="modal-header px-4 py-3 bg-sunken border-bottom" style="border-color: var(--line-2) !important;">
+          <h5 class="modal-title fw-bold text-body" style="font-size: 15px;">{{ _('Create New Project') }}</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ _('Close') }}"></button>
+        </div>
+        <div class="modal-body p-4">
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">{{ _('Project Name') }} <span class="text-danger">*</span></label>
+            <input type="text" class="form-control" name="name" required placeholder="{{ _('e.g. Project Pegasus') }}">
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">{{ _('Description') }}</label>
+            <textarea class="form-control" name="description" rows="3" placeholder="{{ _('Optional project scope...') }}"></textarea>
+          </div>
+          <div class="mb-3">
+            {#- SELECTOR-STD-01 P10 (A6): ui.scope_select over options_for(user, 'manage'); "No Product" and "New Product…" are the page's own choices. -#}
+            {{ ui.scope_select(product_options, mode='product', kind='action', name='prod_type_id', id='create_prod_type_id',
+                               label=_('Product'), placeholder=_('No Product'), required=false,
+                               extra_options=[('new', _('New Product…'))]) }}
+            {#- The name box exists only for "New Product…": hidden otherwise, and then never required. -#}
+            <div data-create-new-product-box hidden>
+              <label class="form-label small text-muted mt-2 mb-1" for="create_new_product_name">{{ _('New Product name') }}</label>
+              <input type="text" class="form-control" id="create_new_product_name" name="new_product_name" maxlength="255">
+            </div>
+          </div>
+          <div class="form-check form-switch mb-1">
+            <input class="form-check-input" type="checkbox" name="dedup_enabled" id="create_dedup_enabled" value="1" checked>
+            <label class="form-check-label small fw-semibold" for="create_dedup_enabled">{{ _('Enable Deduplication') }}</label>
+          </div>
+          <div class="form-text mb-3">{{ _('Repeated findings of the same issue are merged into one. The dedup scope, AI review and business context start at their defaults; change them from Edit once the project exists.') }}</div>
+        </div>
+        <div class="modal-footer px-4 py-3 bg-sunken border-top" style="border-color: var(--line-2) !important;">
+          <button type="button" class="btn btn-sm btn-light border" data-bs-dismiss="modal">{{ _('Cancel') }}</button>
+          <button type="submit" class="btn btn-sm btn-primary px-3 fw-semibold">{{ _('Create') }}</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<!-- Edit Modal -->
+<div class="modal fade" id="editProductModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
+    <div class="modal-content border shadow-none" style="border-color: var(--line) !important; border-radius: var(--radius-lg);">
+      <form action="/config/products" method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="action" value="edit">
+        <input type="hidden" name="q" value="{{ search_query }}">
+        <input type="hidden" name="type_id" value="{{ filter_type_id or '' }}">
+        <input type="hidden" name="id" id="edit_prod_id">
+        <div class="modal-header px-4 py-3 bg-sunken border-bottom" style="border-color: var(--line-2) !important;">
+          <h5 class="modal-title fw-bold text-body" style="font-size: 15px;">{{ _('Edit Project') }}</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ _('Close') }}"></button>
+        </div>
+        <div class="modal-body p-4">
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">{{ _('Project Name') }} <span class="text-danger">*</span></label>
+            <input type="text" class="form-control" name="name" id="edit_prod_name" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">{{ _('Description') }}</label>
+            <textarea class="form-control" name="description" id="edit_prod_desc" rows="3"></textarea>
+          </div>
+          <div class="mb-3">
+            {#- SELECTOR-STD-01 (Edit Project): every role that sees this modal gets its own Product set, built from the rows read
+                above (`edit_product_options`: every Product for an admin, the Products the person owns for anyone else, which
+                is what `_project_move_refusal` asks of a target). The modal is one form for every row, so a Project the person
+                may not move (`data-may-move` on its Edit button) gets the read-only block below instead: the picker is hidden
+                and disabled, and its current Product is posted unchanged. The page script chooses between the two when the
+                modal opens. "No Product" is the page's own empty value. -#}
+            {% if not edit_product_options.empty %}
+            <div data-edit-product-move>
+              {{ ui.scope_select(edit_product_options, mode='product', kind='action', name='prod_type_id', id='edit_prod_type',
+                                 label=_('Product'), placeholder=_('No Product'), required=False, embed_all=True) }}
+            </div>
+            {% endif %}
+            <div data-edit-product-fixed{% if not edit_product_options.empty %} hidden{% endif %}>
+              <div class="form-label fw-semibold small">{{ _('Product') }}</div>
+              <div class="small" data-edit-product-name data-none-label="{{ _('No Product') }}">{{ _('No Product') }}</div>
+              <input type="hidden" name="prod_type_id" value="" data-edit-product-keep>
+              <div class="form-text">{{ _('Moving a project to another product needs owner access on both products, or administrator access.') }}</div>
+            </div>
+          </div>
+          <hr class="my-3" style="border-color: var(--line-2);">
+          <span class="u text-primary d-block mb-1">{{ _('Deduplication Settings') }}</span>
+          <div class="form-text mt-0 mb-2">{{ _('Repeated findings of the same issue are merged into one instead of being counted again.') }}</div>
+          <div class="mb-3 d-flex align-items-center gap-3">
+            <div class="form-check form-switch mb-0">
+              <input class="form-check-input" type="checkbox" name="dedup_enabled" id="edit_dedup_enabled" value="1">
+              <label class="form-check-label small fw-semibold" for="edit_dedup_enabled">{{ _('Enable Deduplication') }}</label>
+            </div>
+          </div>
+          <div class="row g-3">
+            <div class="col-6">
+              <label class="form-label fw-semibold small">{{ _('Dedup Scope') }}</label>
+              <select class="form-select form-select-sm" name="dedup_scope" id="edit_dedup_scope">
+                <option value="environment">{{ _('Environment') }}</option>
+                <option value="product">{{ _('Project') }}</option>
+              </select>
+              <div class="form-text">{{ _('Environment compares findings within one environment; Project compares across all of its environments.') }}</div>
+            </div>
+          </div>
+          <hr class="my-3" style="border-color: var(--line-2);">
+          <span class="u text-primary d-block mb-2">{{ _('AI Validation') }}</span>
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">{{ _('AI Review Enabled') }}</label>
+            <select class="form-select form-select-sm" name="ai_review_enabled" id="edit_ai_review">
+              <option value="">{{ _('Global Default') }}</option>
+              <option value="1">{{ _('Enabled') }}</option>
+              <option value="0">{{ _('Disabled') }}</option>
+            </select>
+            <div class="form-text">{{ _('Global Default follows the AI review setting for the whole installation; Enabled or Disabled overrides it for this project only.') }}</div>
+          </div>
+          <hr class="my-3" style="border-color: var(--line-2);">
+          <span class="u text-primary d-block mb-1">{{ _('Business Context (Prioritization Engine)') }}</span>
+          <div class="form-text mt-0 mb-2">{{ _('Criticality, exposure and audience feed the priority score of every finding in this project. A wrong value moves all of them, so leave a field at its default unless you know the answer.') }}</div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">{{ _('Grading Enabled') }}</label>
+            <select class="form-select form-select-sm" name="grading_enabled" id="edit_grading_enabled">
+              <option value="1">{{ _('Enabled') }}</option>
+              <option value="0">{{ _('Disabled') }}</option>
+            </select>
+            <div class="form-text">{{ _('Turns the security grade of this project (the letter shown on the dashboard) on or off.') }}</div>
+          </div>
+          <div class="row g-3 mb-3">
+            <div class="col-6">
+              <label class="form-label fw-semibold small">{{ _('Criticality') }}</label>
+              <select class="form-select form-select-sm" name="criticality" id="edit_criticality">
+                <option value="none">{{ _('None') }}</option>
+                <option value="very_low">{{ _('Very Low') }}</option>
+                <option value="low">{{ _('Low') }}</option>
+                <option value="medium">{{ _('Medium') }}</option>
+                <option value="high">{{ _('High') }}</option>
+                <option value="very_high">{{ _('Very High') }}</option>
+              </select>
+              <div class="form-text">{{ _('How much the business loses if this project is down or breached.') }}</div>
+            </div>
+            <div class="col-6">
+              <label class="form-label fw-semibold small">{{ _('Internet Accessible') }}</label>
+              <select class="form-select form-select-sm" name="internet_accessible" id="edit_internet_accessible">
+                <option value="0">{{ _('No') }}</option>
+                <option value="1">{{ _('Yes') }}</option>
+              </select>
+              <div class="form-text">{{ _('Reachable from the public internet. This is the heaviest business-context input.') }}</div>
+            </div>
+          </div>
+          <div class="row g-3 mb-3">
+            <div class="col-6">
+              <label class="form-label fw-semibold small">{{ _('Estimated User Records') }}</label>
+              <input type="number" class="form-control form-control-sm" name="user_records" id="edit_user_records" min="0">
+              <div class="form-text">{{ _('Roughly how many user records the project stores; leave empty if unknown.') }}</div>
+            </div>
+            <div class="col-6">
+              <label class="form-label fw-semibold small">{{ _('External Audience') }}</label>
+              <select class="form-select form-select-sm" name="external_audience" id="edit_external_audience">
+                <option value="0">{{ _('No') }}</option>
+                <option value="1">{{ _('Yes') }}</option>
+              </select>
+              <div class="form-text">{{ _('Used by customers or partners outside the organization.') }}</div>
+            </div>
+          </div>
+          <div class="mb-1">
+            <label class="form-label fw-semibold small">{{ _('Estimated Annual Revenue ($)') }}</label>
+            <input type="number" class="form-control form-control-sm" name="revenue" id="edit_revenue" min="0">
+            <div class="form-text">{{ _('Yearly revenue that depends on this project; leave empty if unknown.') }}</div>
+          </div>
+        </div>
+        <div class="modal-footer px-4 py-3 bg-sunken border-top" style="border-color: var(--line-2) !important;">
+          <button type="button" class="btn btn-sm btn-light border" data-bs-dismiss="modal">{{ _('Cancel') }}</button>
+          <button type="submit" class="btn btn-sm btn-primary px-3 fw-semibold">{{ _('Save Changes') }}</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+
+document.addEventListener("DOMContentLoaded", function() {
+  var createSelect = document.getElementById('create_prod_type_id');
+  var createBox = document.querySelector('[data-create-new-product-box]');
+  if (createSelect && createBox) {
+    var syncNewProduct = function() {
+      var isNew = createSelect.value === 'new';
+      createBox.hidden = !isNew;
+      createBox.querySelector('input').required = isNew;
+    };
+    createSelect.addEventListener('change', syncNewProduct);
+    syncNewProduct();
+  }
+  var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+  tooltipTriggerList.map(function (tooltipTriggerEl) {
+    return new bootstrap.Tooltip(tooltipTriggerEl);
+  });
+});
+</script>
+{% endblock %}

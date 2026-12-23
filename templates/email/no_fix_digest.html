@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f4f4f4;
+            margin: 0;
+            padding: 20px;
+            -webkit-font-smoothing: antialiased;
+        }
+        .container {
+            max-width: 700px;
+            margin: 0 auto;
+            background-color: #1a1a1a;
+            border: 1px solid #333;
+            border-radius: 8px;
+            overflow: hidden;
+            color: #ffffff;
+        }
+        .header {
+            padding: 30px;
+            border-bottom: 2px solid #17a2b8;
+        }
+        .header h2 {
+            margin: 0;
+            color: #17a2b8;
+            font-size: 24px;
+            font-weight: bold;
+        }
+        .content {
+            padding: 35px;
+        }
+        .info-box {
+            background: #222222;
+            border: 1px solid #444444;
+            color: #17a2b8;
+            padding: 20px;
+            margin-bottom: 30px;
+            border-radius: 8px;
+            font-size: 15px;
+            line-height: 1.6;
+        }
+        .project-name {
+            color: #ffffff;
+            font-weight: 800;
+            display: block;
+            font-size: 20px;
+            margin-top: 8px;
+        }
+        .section-heading {
+            font-size: 16px;
+            font-weight: bold;
+            color: #ffffff;
+            margin: 25px 0 12px 0;
+            padding-bottom: 6px;
+            border-bottom: 1px solid #333;
+        }
+        .table-container {
+            width: 100%;
+            margin-bottom: 30px;
+            overflow-x: auto;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+        th, td {
+            padding: 10px 12px;
+            text-align: left;
+            border-bottom: 1px solid #333;
+        }
+        th {
+            color: #888888;
+            text-transform: uppercase;
+            font-size: 10px;
+            letter-spacing: 1px;
+            background: #222222;
+        }
+        .badge-sev {
+            padding: 3px 7px;
+            border-radius: 4px;
+            font-weight: bold;
+            font-size: 10px;
+            text-transform: uppercase;
+            display: inline-block;
+        }
+        .sev-critical { background-color: #b91c1c; color: #fff; }
+        .sev-high { background-color: #b45309; color: #fff; }
+        .sev-medium { background-color: #0369a1; color: #fff; }
+        .sev-low { background-color: #4b5563; color: #fff; }
+
+        .badge-eco {
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-size: 10px;
+            background: #2a2a2a;
+            color: #999;
+            border: 1px solid #444;
+            text-transform: uppercase;
+        }
+        .btn-container {
+            text-align: center;
+            margin: 30px 0;
+        }
+        .btn {
+            display: inline-block;
+            background: #17a2b8;
+            color: #ffffff !important;
+            padding: 12px 30px;
+            text-decoration: none;
+            border-radius: 4px;
+            font-weight: bold;
+        }
+        .footer {
+            padding: 30px;
+            border-top: 1px solid #333;
+            font-size: 12px;
+            color: #888;
+        }
+        .recipient-tag {
+            display: inline-block;
+            background: #222222;
+            padding: 4px 10px;
+            border-radius: 4px;
+            margin-right: 8px;
+            margin-bottom: 8px;
+            color: #888888;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h2>{{ _('Awaiting-fix acceptance daily digest') }}</h2>
+        </div>
+        <div class="content">
+            <div class="info-box">
+                {{ _('Nightly upstream registry check results for:') }}
+                <span class="project-name">{{ product_name }}</span>
+            </div>
+
+            {% if reopened %}
+            <div class="section-heading" style="color: #dc3545;">
+                🔓 {% trans count=reopened|length %}Reopened Findings — Fix Version Now Available ({{ count }}){% endtrans %}
+            </div>
+            <p style="font-size: 13px; color: #ccc; margin-top: 0; margin-bottom: 12px;">
+                {{ _('A fix the advisory names has been published. These awaiting-fix acceptances have ended and the findings are open again for remediation.') }}
+            </p>
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>{{ _('Severity')|upper_locale }}</th>
+                            <th>{{ _('Finding')|upper_locale }}</th>
+                            <th>{{ _('Package')|upper_locale }}</th>
+                            <th>{{ _('Version (Old → New)')|upper_locale }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for f in reopened %}
+                        <tr>
+                            <td>
+                                <span class="badge-sev {% if f.severity == 'Critical' %}sev-critical{% elif f.severity == 'High' %}sev-high{% elif f.severity == 'Medium' %}sev-medium{% else %}sev-low{% endif %}">
+                                    {{ (f.severity or 'Info')|enum_label('severity')|upper_locale }}
+                                </span>
+                            </td>
+                            <td>
+                                <a href="{{ dashboard_url }}/finding/{{ f.finding_id }}" style="color: #ffffff; text-decoration: none; font-weight: 600;">
+                                    {{ f.title | truncate(35) if f.title else _('Finding #%(id)s', id=f.finding_id) }}
+                                </a>
+                            </td>
+                            <td style="color: #ccc;">
+                                <code>{{ f.package_name }}</code>
+                                {% if f.ecosystem %}<span class="badge-eco">{{ f.ecosystem }}</span>{% endif %}
+                            </td>
+                            <td style="color: #17a2b8; font-weight: 600;">
+                                {{ f.installed_version or '?' }} &rarr; <span style="color: #28a745;">{{ f.new_version or _('Latest') }}</span>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% endif %}
+
+            {% if ended %}
+            <div class="section-heading" style="color: #dc3545;">
+                🔓 {% trans count=ended|length %}Awaiting-fix acceptances ended ({{ count }}){% endtrans %}
+            </div>
+            <p style="font-size: 13px; color: #ccc; margin-top: 0; margin-bottom: 12px;">
+                {{ _('These acceptances ended for a reason other than a published fix. The reason is shown for each finding.') }}
+            </p>
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>{{ _('Severity')|upper_locale }}</th>
+                            <th>{{ _('Finding')|upper_locale }}</th>
+                            <th>{{ _('Package')|upper_locale }}</th>
+                            <th>{{ _('Reason')|upper_locale }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for f in ended %}
+                        <tr>
+                            <td>
+                                <span class="badge-sev {% if f.severity == 'Critical' %}sev-critical{% elif f.severity == 'High' %}sev-high{% elif f.severity == 'Medium' %}sev-medium{% else %}sev-low{% endif %}">
+                                    {{ (f.severity or 'Info')|enum_label('severity')|upper_locale }}
+                                </span>
+                            </td>
+                            <td>
+                                <a href="{{ dashboard_url }}/finding/{{ f.finding_id }}" style="color: #ffffff; text-decoration: none; font-weight: 600;">
+                                    {{ f.title | truncate(35) if f.title else _('Finding #%(id)s', id=f.finding_id) }}
+                                </a>
+                            </td>
+                            <td style="color: #ccc;">
+                                <code>{{ f.package_name }}</code>
+                                {% if f.ecosystem %}<span class="badge-eco">{{ f.ecosystem }}</span>{% endif %}
+                            </td>
+                            <td style="color: #ccc;">
+                                {{ f.headline }}{% if f.reason %}<br><span style="color: #888;">{{ f.reason }}</span>{% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% endif %}
+
+            {% if accepted %}
+            <div class="section-heading" style="color: #17a2b8;">
+                🤖 {% trans count=accepted|length %}Newly awaiting a fix, risk accepted ({{ count }}){% endtrans %}
+            </div>
+            <p style="font-size: 13px; color: #ccc; margin-top: 0; margin-bottom: 12px;">
+                {{ _('For each of these findings an advisory covers the installed version and names no patched version, and the package registry has no newer release. The risk is accepted until a fix is published; the nightly check then reopens the finding.') }}
+            </p>
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>{{ _('Severity')|upper_locale }}</th>
+                            <th>{{ _('Finding')|upper_locale }}</th>
+                            <th>{{ _('Package')|upper_locale }}</th>
+                            <th>{{ _('Installed Version')|upper_locale }}</th>
+                            <th>{{ _('Ecosystem')|upper_locale }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for f in accepted %}
+                        <tr>
+                            <td>
+                                <span class="badge-sev {% if f.severity == 'Critical' %}sev-critical{% elif f.severity == 'High' %}sev-high{% elif f.severity == 'Medium' %}sev-medium{% else %}sev-low{% endif %}">
+                                    {{ (f.severity or 'Info')|enum_label('severity')|upper_locale }}
+                                </span>
+                            </td>
+                            <td>
+                                <a href="{{ dashboard_url }}/finding/{{ f.finding_id }}" style="color: #ffffff; text-decoration: none; font-weight: 600;">
+                                    {{ f.title | truncate(35) if f.title else _('Finding #%(id)s', id=f.finding_id) }}
+                                </a>
+                            </td>
+                            <td style="color: #ccc;"><code>{{ f.package_name }}</code></td>
+                            <td style="color: #ccc;">{{ f.installed_version or _('N/A') }}</td>
+                            <td>{% if f.ecosystem %}<span class="badge-eco">{{ f.ecosystem }}</span>{% else %}-{% endif %}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% endif %}
+
+            <div class="btn-container">
+                <a href="{{ dashboard_url }}/project/{{ product_id }}" class="btn">{{ _('View Project Dashboard') }}</a>
+            </div>
+        </div>
+        <div class="footer">
+            <div style="margin-bottom: 10px; font-weight: bold; color: #888; text-transform: uppercase; font-size: 10px;">{{ _('Recipients')|upper_locale }}</div>
+            <div style="margin-bottom: 20px;">
+                {% for u in users %}
+                <span class="recipient-tag"><strong>{{ u.name or u.email }}</strong>{% if u.role %} ({{ u.role|enum_label('recipient_role') }}){% endif %}</span>
+                {% endfor %}
+            </div>
+            <p>{% trans site=site_name %}This is an automated security governance digest from {{ site }}.{% endtrans %}</p>
+        </div>
+    </div>
+</body>
+</html>

@@ -1,0 +1,273 @@
+{#- DAST-20-A: the Hosts tab of a Product's DAST routing page, the DAST host allow-list (services/dast_scan_host_service).
+    Included by index.html when tab == 'hosts'. Everyone who reads the page reads the lists; the forms and the row
+    buttons show only for the people who may write that list (host_view.can_product: the Product's owner, an admin, a
+    sec_admin; host_view.can_installation: an admin), and the routes ask the service again. -#}
+{% import 'partials/components.html' as ui %}
+{% from 'partials/icons.html' import icon %}
+
+{% macro host_row_actions(row) %}
+<form method="POST" class="d-inline m-0" action="{{ url_for('dast_routing.toggle_host', product_type_id=product.id, host_id=row.id) }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <button type="submit" class="btn btn-sm btn-light border py-0 px-2 d-inline-flex align-items-center gap-1" style="height: 26px; font-size: 11.5px;" data-dast-host-toggle>
+    {{ icon('circle-check' if row.disabled_at else 'circle-pause', size=11) }} <span>{{ _('Turn on') if row.disabled_at else _('Turn off') }}</span>
+  </button>
+</form>
+<form method="POST" class="d-inline m-0" action="{{ url_for('dast_routing.remove_host', product_type_id=product.id, host_id=row.id) }}"
+      data-confirm-message="{{ _('Remove this host? A definition that relied on it is refused at its next save.') }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <button type="submit" class="btn btn-sm btn-light border text-danger py-0 px-2 d-inline-flex align-items-center gap-1" style="height: 26px; font-size: 11.5px;" data-dast-host-remove>
+    {{ icon('trash-2', size=11) }} <span>{{ _('Remove') }}</span>
+  </button>
+</form>
+{% endmacro %}
+
+{% macro host_table(rows, can_write, kind) %}
+<div class="table-responsive">
+  <table class="table table-hover align-middle mb-0" data-dast-hosts="{{ kind }}">
+    <thead class="bg-sunken">
+      <tr style="font-size: 10.5px;">
+        <th scope="col" class="ps-3">{{ _('Host') }}</th>
+        <th scope="col">{{ _('Port') }}</th>
+        <th scope="col">{{ _('Schemes') }}</th>
+        <th scope="col">{{ _('Active scans') }}</th>
+        <th scope="col">{{ _('Status') }}</th>
+        <th scope="col">{{ _('Added by') }}</th>
+        {% if can_write %}<th scope="col" class="text-end pe-3"><span class="visually-hidden">{{ _('Actions') }}</span></th>{% endif %}
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in rows %}
+      <tr data-dast-host-row="{{ row.id }}">
+        <td class="ps-3">
+          <span class="m text-body" style="font-size: 12.5px;">{{ row.host }}</span>
+          {% if row.is_suffix %}<span class="chip ms-1">{{ _('suffix') }}</span>{% endif %}
+          {% if row.note %}<div class="text-muted" style="font-size: 11.5px;">{{ row.note }}</div>{% endif %}
+        </td>
+        <td class="m" style="font-size: 12.5px;">{{ row.port if row.port else _('80 / 443') }}</td>
+        <td class="m" style="font-size: 12.5px;">{{ row.schemes|replace(',', ', ') }}</td>
+        <td>{% if row.active_allowed %}{{ ui.chip(_('Allowed'), dot='var(--sev-high)') }}{% else %}<span class="text-muted" style="font-size: 12px;">{{ _('Passive only') }}</span>{% endif %}</td>
+        <td>{{ ui.chip(_('Off') if row.disabled_at else _('On'), dot=('var(--ink-4)' if row.disabled_at else 'var(--ok)')) }}</td>
+        <td class="small text-muted" style="font-size: 12px;">{{ row.created_by_email or '—' }}</td>
+        {% if can_write %}<td class="text-end pe-3 text-nowrap">{{ host_row_actions(row) }}</td>{% endif %}
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endmacro %}
+
+{% macro host_form(scope_value, form_id) %}
+<form method="POST" id="{{ form_id }}" class="d-flex flex-column gap-2 p-3 border-top" style="border-color: var(--line-2) !important;"
+      action="{{ url_for('dast_routing.add_host', product_type_id=product.id) }}" data-dast-host-form="{{ scope_value }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="scope" value="{{ scope_value }}">
+  <div class="row g-2">
+    <div class="col-md-6">
+      <label class="form-label small fw-semibold mb-1" for="{{ form_id }}-host">{{ _('Host') }}</label>
+      <input id="{{ form_id }}-host" name="host" class="form-control form-control-sm m" required maxlength="255" autocomplete="off" spellcheck="false"
+             placeholder="{{ _('*.example.com') if scope_value == 'installation' else _('app.example.com') }}">
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small fw-semibold mb-1" for="{{ form_id }}-port">{{ _('Port') }}</label>
+      <input id="{{ form_id }}-port" name="port" type="number" min="1" max="65535" class="form-control form-control-sm m" placeholder="{{ _('80 / 443') }}">
+    </div>
+    <div class="col-md-4">
+      <label class="form-label small fw-semibold mb-1" for="{{ form_id }}-note">{{ _('Note') }}</label>
+      <input id="{{ form_id }}-note" name="note" class="form-control form-control-sm" maxlength="500" autocomplete="off">
+    </div>
+  </div>
+  <div class="d-flex flex-wrap gap-3">
+    <div class="form-check">
+      <input class="form-check-input" type="checkbox" id="{{ form_id }}-http" name="http">
+      <label class="form-check-label small" for="{{ form_id }}-http">{{ _('Allow plain http as well as https') }}</label>
+    </div>
+    <div class="form-check">
+      <input class="form-check-input" type="checkbox" id="{{ form_id }}-active" name="active_allowed">
+      <label class="form-check-label small" for="{{ form_id }}-active">{{ _('Allow active scans (they change data on the target)') }}</label>
+    </div>
+  </div>
+  <div>
+    <button type="submit" class="btn btn-sm btn-primary d-inline-flex align-items-center gap-1.5" data-dast-host-add>
+      {{ icon('plus', size=14) }} {{ _('List host') }}
+    </button>
+  </div>
+</form>
+{% endmacro %}
+
+<div class="card border rounded-3 shadow-none bg-surface" style="border-color: var(--line-2) !important;">
+  <div class="card-body p-3">
+    <p class="mb-1 text-body" style="font-size: 12.5px;">
+      {{ _('The platform scans only hosts on this list. A DAST scan definition saves its web address only when the host is listed here or in the installation-wide list; the address is checked again when a scan starts.') }}
+    </p>
+    <p class="text-muted mb-0" style="font-size: 11.5px;">
+      {{ _('Sabotix never looks a name up: the list says who may be scanned, and the scan runner network decides what it can reach. Plain http and active scans are explicit choices per host.') }}
+    </p>
+  </div>
+</div>
+
+<div class="card border rounded-3 overflow-hidden shadow-none bg-surface" style="border-color: var(--line-2) !important;" data-dast-hosts-card="product">
+  <div class="card-header bg-transparent d-flex align-items-center justify-content-between px-3 py-2 border-bottom flex-wrap gap-2" style="min-height: 44px; border-color: var(--line-2) !important;">
+    <h2 class="mb-0 text-body d-flex align-items-center gap-2" style="font-size: 13.5px; font-weight: 600;">
+      {{ icon('shield-check', size=14, cls='text-primary') }} {{ _('Hosts of %(product)s', product=product.name) }}
+    </h2>
+    <span class="text-muted" style="font-size: 12px;">{{ _('Product owners, admins and security admins write this list.') }}</span>
+  </div>
+  {% if host_view.rows %}
+  {{ host_table(host_view.rows, host_view.can_product, 'product') }}
+  {% else %}
+  {{ ui.empty_state(icon='shield-check', title=_('No hosts listed'),
+                    message=_('No DAST scan definition of this Product can save a web address until its host is listed here or in the installation-wide list.')) }}
+  {% endif %}
+  {% if host_view.can_product %}
+  {% if host_view.suggested %}
+  <div class="px-3 py-2 border-top" style="border-color: var(--line-2) !important;" data-dast-host-suggestions>
+    <div class="text-muted mb-1" style="font-size: 11.5px;">{{ _('Hosts of this Product\'s routing rules that are not listed yet. A rule never lists a host by itself.') }}</div>
+    <div class="d-flex flex-wrap gap-2">
+      {% for name in host_view.suggested %}
+      <form method="POST" class="m-0" action="{{ url_for('dast_routing.add_host', product_type_id=product.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="host" value="{{ name }}">
+        <button type="submit" class="btn btn-sm btn-light border py-0 px-2 d-inline-flex align-items-center gap-1" style="height: 26px; font-size: 11.5px;" data-dast-host-suggest="{{ name }}">
+          {{ icon('plus', size=11) }} <span class="m">{{ name }}</span>
+        </button>
+      </form>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+  {{ host_form('product', 'dast-host-product-form') }}
+  {% endif %}
+</div>
+
+<div class="card border rounded-3 overflow-hidden shadow-none bg-surface" style="border-color: var(--line-2) !important;" data-dast-hosts-card="installation">
+  <div class="card-header bg-transparent d-flex align-items-center justify-content-between px-3 py-2 border-bottom flex-wrap gap-2" style="min-height: 44px; border-color: var(--line-2) !important;">
+    <h2 class="mb-0 text-body d-flex align-items-center gap-2" style="font-size: 13.5px; font-weight: 600;">
+      {{ icon('globe', size=14, cls='text-muted') }} {{ _('Installation-wide hosts') }}
+    </h2>
+    <span class="text-muted" style="font-size: 12px;">{{ _('Apply to every Product. Only an admin writes this list; *.example.com covers the names below example.com, not example.com itself.') }}</span>
+  </div>
+  {% if host_view.installation_rows %}
+  {{ host_table(host_view.installation_rows, host_view.can_installation, 'installation') }}
+  {% else %}
+  <div class="px-3 py-3 text-muted" style="font-size: 12.5px;" data-dast-hosts-empty="installation">{{ _('No installation-wide hosts are listed.') }}</div>
+  {% endif %}
+  {% if host_view.can_installation %}
+  {{ host_form('installation', 'dast-host-installation-form') }}
+  {% endif %}
+</div>
+
+{#- DAST-20-D: the Product's scan logins (services/dast_login_service). Everyone who reads the page reads name, host, kind
+    and client id; the secret is posted once and never shown, and the token endpoint and the user name stay off the page.
+    The forms show only for the host list's writers (host_view.can_product); the routes and the service ask again. -#}
+<div class="card border rounded-3 overflow-hidden shadow-none bg-surface" style="border-color: var(--line-2) !important;" data-dast-logins-card>
+  <div class="card-header bg-transparent d-flex align-items-center justify-content-between px-3 py-2 border-bottom flex-wrap gap-2" style="min-height: 44px; border-color: var(--line-2) !important;">
+    <h2 class="mb-0 text-body d-flex align-items-center gap-2" style="font-size: 13.5px; font-weight: 600;">
+      {{ icon('key', size=14, cls='text-primary') }} {{ _('Logins of %(product)s', product=product.name) }}
+    </h2>
+    <span class="text-muted" style="font-size: 12px;">{{ _('A DAST scan definition signs in with one of these before it scans. A login is sent only to its own host.') }}</span>
+  </div>
+  {% if host_view.logins %}
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0" data-dast-logins>
+      <thead class="bg-sunken">
+        <tr style="font-size: 10.5px;">
+          <th scope="col" class="ps-3">{{ _('Name') }}</th>
+          <th scope="col">{{ _('Host') }}</th>
+          <th scope="col">{{ _('Kind') }}</th>
+          <th scope="col">{{ _('Client id') }}</th>
+          <th scope="col">{{ _('Status') }}</th>
+          <th scope="col">{{ _('Added by') }}</th>
+          {% if host_view.can_product %}<th scope="col" class="text-end pe-3"><span class="visually-hidden">{{ _('Actions') }}</span></th>{% endif %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for login in host_view.logins %}
+        <tr data-dast-login-row="{{ login.id }}">
+          <td class="ps-3" style="font-size: 12.5px;">{{ login.name }}</td>
+          <td class="m" style="font-size: 12.5px;">{{ login.host }}</td>
+          <td style="font-size: 12px;">{{ _('Scan client') if login.kind == 'client_credentials' else _('Scan user') }}</td>
+          <td class="m" style="font-size: 12.5px;">{{ login.client_id }}</td>
+          <td>{{ ui.chip(_('Off') if login.disabled_at else _('On'), dot=('var(--ink-4)' if login.disabled_at else 'var(--ok)')) }}</td>
+          <td class="small text-muted" style="font-size: 12px;">{{ login.created_by_email or '—' }}</td>
+          {% if host_view.can_product %}
+          <td class="text-end pe-3 text-nowrap">
+            <form method="POST" class="d-inline-flex align-items-center gap-1 m-0" action="{{ url_for('dast_routing.replace_login_secret', product_type_id=product.id, login_id=login.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <label class="visually-hidden" for="dast-login-secret-{{ login.id }}">{{ _('New secret') }}</label>
+              <input id="dast-login-secret-{{ login.id }}" name="secret" type="password" class="form-control form-control-sm" style="width: 9rem; height: 26px; font-size: 11.5px;" autocomplete="new-password" placeholder="{{ _('New secret') }}" required>
+              <button type="submit" class="btn btn-sm btn-light border py-0 px-2" style="height: 26px; font-size: 11.5px;" data-dast-login-secret>{{ _('Replace') }}</button>
+            </form>
+            <form method="POST" class="d-inline m-0" action="{{ url_for('dast_routing.toggle_login', product_type_id=product.id, login_id=login.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="btn btn-sm btn-light border py-0 px-2 d-inline-flex align-items-center gap-1" style="height: 26px; font-size: 11.5px;" data-dast-login-toggle>
+                {{ icon('circle-check' if login.disabled_at else 'circle-pause', size=11) }} <span>{{ _('Turn on') if login.disabled_at else _('Turn off') }}</span>
+              </button>
+            </form>
+            <form method="POST" class="d-inline m-0" action="{{ url_for('dast_routing.remove_login', product_type_id=product.id, login_id=login.id) }}"
+                  data-confirm-message="{{ _('Remove this login and its secret? A definition that kept it is refused at its next save and run.') }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="btn btn-sm btn-light border text-danger py-0 px-2 d-inline-flex align-items-center gap-1" style="height: 26px; font-size: 11.5px;" data-dast-login-remove>
+                {{ icon('trash-2', size=11) }} <span>{{ _('Remove') }}</span>
+              </button>
+            </form>
+          </td>
+          {% endif %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="px-3 py-3 text-muted" style="font-size: 12.5px;" data-dast-logins-empty>{{ _('No logins. A DAST scan without a login sees what a visitor who is not signed in sees.') }}</div>
+  {% endif %}
+  {% if host_view.can_product %}
+  <form method="POST" class="d-flex flex-column gap-2 p-3 border-top" style="border-color: var(--line-2) !important;"
+        action="{{ url_for('dast_routing.add_login', product_type_id=product.id) }}" data-dast-login-form autocomplete="off">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="row g-2">
+      <div class="col-md-4">
+        <label class="form-label small fw-semibold mb-1" for="dast-login-name">{{ _('Name') }}</label>
+        <input id="dast-login-name" name="name" class="form-control form-control-sm" required maxlength="64" placeholder="{{ _('shop-scan-client') }}">
+      </div>
+      <div class="col-md-4">
+        <label class="form-label small fw-semibold mb-1" for="dast-login-host">{{ _('Host') }}</label>
+        <input id="dast-login-host" name="host" class="form-control form-control-sm m" required maxlength="255" spellcheck="false" placeholder="{{ _('app.example.com') }}">
+      </div>
+      <div class="col-md-4">
+        <label class="form-label small fw-semibold mb-1" for="dast-login-kind">{{ _('Kind') }}</label>
+        <select id="dast-login-kind" name="kind" class="form-select form-select-sm">
+          <option value="client_credentials">{{ _('Scan client (client credentials)') }}</option>
+          <option value="password">{{ _('Scan user (password grant, public client)') }}</option>
+        </select>
+      </div>
+      <div class="col-md-8">
+        <label class="form-label small fw-semibold mb-1" for="dast-login-token-url">{{ _('Token endpoint') }}</label>
+        <input id="dast-login-token-url" name="token_url" class="form-control form-control-sm m" required maxlength="2048" spellcheck="false" inputmode="url"
+               placeholder="{{ _('https://sso.example.com/realms/<realm>/protocol/openid-connect/token') }}">
+      </div>
+      <div class="col-md-4">
+        <label class="form-label small fw-semibold mb-1" for="dast-login-client">{{ _('Client id') }}</label>
+        <input id="dast-login-client" name="client_id" class="form-control form-control-sm m" required maxlength="255" spellcheck="false">
+      </div>
+      <div class="col-md-4">
+        <label class="form-label small fw-semibold mb-1" for="dast-login-username">{{ _('User name (scan user only)') }}</label>
+        <input id="dast-login-username" name="username" class="form-control form-control-sm m" maxlength="255" spellcheck="false" autocomplete="off">
+      </div>
+      <div class="col-md-4">
+        <label class="form-label small fw-semibold mb-1" for="dast-login-secret">{{ _('Secret') }}</label>
+        <input id="dast-login-secret" name="secret" type="password" class="form-control form-control-sm" required maxlength="4096" autocomplete="new-password">
+      </div>
+      <div class="col-md-4">
+        <label class="form-label small fw-semibold mb-1" for="dast-login-scope">{{ _('Scope (optional)') }}</label>
+        <input id="dast-login-scope" name="scope" class="form-control form-control-sm m" maxlength="500" spellcheck="false">
+      </div>
+    </div>
+    <div class="text-muted" style="font-size: 11.5px;">{{ _('The secret is the client secret of a scan client, or the password of a scan user. It is stored once and never shown again. The host must be on the host list above or the installation-wide list; the token endpoint must be https, on a listed host or on this installation\'s Keycloak.') }}</div>
+    <div>
+      <button type="submit" class="btn btn-sm btn-primary d-inline-flex align-items-center gap-1.5" data-dast-login-add>
+        {{ icon('plus', size=14) }} {{ _('Add login') }}
+      </button>
+    </div>
+  </form>
+  {% endif %}
+</div>

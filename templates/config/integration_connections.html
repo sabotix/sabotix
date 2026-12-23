@@ -1,0 +1,350 @@
+{% extends "base.html" %}
+{% from 'partials/icons.html' import icon %}
+{% import 'partials/components.html' as ui %}
+
+{#- INTG-03 part B: routes/integration_connections.py. Saved connections and the legacy settings' virtual ones in one
+    table (K13 a, the approved mock in internal review evidence INTG-03). No credential value reaches this page:
+    only whether one is set and where it is stored. The Test buttons are wired by initIntegrationConnectionTest
+    (static/js/secops.js). INTG-09 part B adds the Sync column: the tracker poll's last run per connection. -#}
+{#- INTG-08 part A: the sprite has no Bitbucket mark; `git-branch`, as the approved mock and the project page use. -#}
+{% set provider_icons = {'gitlab': 'gitlab', 'github': 'github', 'jira': 'circle-dot', 'bitbucket': 'git-branch'} %}
+{% set source_labels = {'database': _('Set (database)'), 'environment': _('Set (environment, legacy setting)')} %}
+
+{% block title %}{{ _('Integrations') }} | {{ site_name }}{% endblock %}
+
+{% block head %}
+<style>
+    .integrations-table th { font-size: 11.5px; color: var(--ink-3); font-weight: 600; white-space: nowrap; }
+    .integrations-table td { vertical-align: middle; font-size: 13px; }
+    .integrations-table tr[data-enabled="0"] td { opacity: .7; }
+    .integrations-note { font-size: 11.5px; }
+    /* A replaced legacy row kept while issues opened before the conversion still use it: secondary, but its chip and note stay legible. */
+    .integrations-table tr[data-legacy-kept] td { color: var(--ink-3); }
+    /* UX-5 A7: why a legacy row cannot be converted, in the row, not in a tooltip. */
+    .integrations-reason { display: block; max-width: 20rem; margin-left: auto; margin-top: 4px; white-space: normal; text-align: start; }
+    .integrations-replaced-by { display: inline-block; max-width: 11rem; white-space: normal; text-align: start; }
+    .integrations-table tr[data-legacy-kept] td:not(:first-child) { opacity: .7; }
+    /* INTG-SCM-TAB-RETIRE-01 part B: the Legacy settings card. The confirmation opens in the cell, so the cell needs room. */
+    .legacy-settings-table td { vertical-align: top; }
+    .legacy-settings-table .legacy-clear-cell { min-width: 15rem; max-width: 24rem; }
+    .legacy-settings-table .legacy-value { word-break: break-all; }
+
+    .integration-card { container: integration-card / inline-size; }
+    .integration-card .table-responsive { overflow: visible; }
+    .connections-table { table-layout: fixed; width: 100%; }
+    .connections-table th:first-child { width: 31%; }
+    .connections-table th:nth-child(2) { width: 11%; }
+    .connections-table th:nth-child(3) { width: 17%; }
+    .connections-table th:nth-child(4) { width: 18%; }
+    .connections-table th:last-child { width: 23%; }
+    .integrations-name, .integrations-meta, .integrations-action-buttons { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .integrations-meta, .integrations-last-test { margin-top: 6px; }
+    .integrations-meta { color: var(--ink-3); font-size: 11.5px; }
+    .integrations-meta > div { flex-wrap: wrap; white-space: normal !important; }
+    .integrations-identity, .integrations-meta code { overflow-wrap: anywhere; }
+    .integrations-action-buttons { justify-content: flex-end; }
+    .integrations-table .chip { max-width: 100%; white-space: normal; }
+    @container integration-card (max-width: 1000px) {
+        .integration-card .integrations-table, .integration-card .integrations-table tbody { display: block; width: 100%; }
+        .integration-card .integrations-table thead { display: none; }
+        .integration-card .integrations-table tr { display: grid; gap: 10px; padding: 16px; border-bottom: 1px solid var(--line); }
+        .integration-card .integrations-table td { display: block; width: 100%; padding: 0; border: 0; height: auto; min-width: 0; overflow-wrap: anywhere; }
+        .integration-card .integrations-table td[data-label]::before { content: attr(data-label); display: block; color: var(--ink-3); font-size: 11.5px; margin-bottom: 4px; }
+        .integration-card .integrations-action-buttons { justify-content: flex-start; }
+        .integration-card .integrations-action-buttons > *, .integration-card .integrations-action-buttons form button { flex: 1; }
+        .integration-card .legacy-settings-table .legacy-clear-cell { min-width: 0; max-width: none; text-align: start !important; }
+        .legacy-clear-cell details, .legacy-clear-cell summary { width: 100%; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+{% set add_button %}<a href="{{ url_for('integration_connections.new_connection') }}" class="btn btn-sm btn-primary d-inline-flex align-items-center gap-1.5 text-nowrap" data-add-connection>{{ icon('plus', size=14) }} {{ _('Add connection') }}</a>{% endset %}
+{{ ui.page_head(_('Integrations'),
+                subtitle=_('The GitLab, GitHub, Azure DevOps, Bitbucket and Jira instances this installation reads and writes: project discovery, scan refs and trees, file content for AI review, dependency merge and pull requests, and issues. One connection per host; a repository address finds its connection by host.')|e,
+                actions=add_button) }}
+
+{% if legacy_gitlab %}
+{{ ui.status_band(_('GitLab still runs on the legacy settings for %(host)s (GITLAB_URL, GITLAB_API_TOKEN).', host=legacy_gitlab.host),
+                  detail=_('Save a connection for that host and those two settings are no longer used for it. The credential is not copied: you enter it again on the connection, so a secret never lives in two places.'),
+                  href=url_for('integration_connections.new_connection', from_legacy='gitlab'),
+                  link_label=_('Convert to a connection'), kind='integrations-legacy') }}
+{% endif %}
+
+<div class="card mb-3 integration-card" data-connections>
+    <div class="card-header d-flex align-items-center justify-content-between gap-2 flex-wrap">
+        <h2 class="h6 mb-0 d-flex align-items-center gap-2">{{ icon('plug', size=14, cls='text-primary') }} {{ _('Connections') }}</h2>
+        {{ ui.chip(_('%(saved)s saved · %(legacy)s legacy', saved=saved_count, legacy=legacy_count)) }}
+    </div>
+    {% if rows %}
+    <div class="table-responsive">
+        <table class="table align-middle mb-0 integrations-table connections-table">
+            <thead>
+                <tr>
+                    <th scope="col">{{ _('Name') }}</th>
+                    <th scope="col">{{ _('Capabilities') }}</th>
+                    <th scope="col">{{ _('Sync') }}</th>
+                    <th scope="col">{{ _('Credential') }}</th>
+                    <th scope="col" class="text-end">{{ _('Actions') }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in rows %}
+                {% set c = row.connection %}
+                <tr data-connection-row="{{ c.key }}" data-enabled="{{ '1' if c.enabled else '0' }}"{% if row.kept %} data-legacy-kept="{{ row.kept }}"{% endif %}>
+                    <td class="integrations-identity">
+                        <div class="integrations-name">
+                        {% if row.legacy %}
+                        <strong>{{ _('%(provider)s (legacy settings)', provider=row.provider_label) }}</strong>
+                        {% else %}
+                        <a href="{{ url_for('integration_connections.edit_connection', connection_id=c.id) }}" class="fw-semibold">{{ c.name }}</a>
+                        {% endif %}
+                        <span class="integrations-status">
+                        {% if row.legacy %}{{ ui.chip(_('Legacy setting'), dot='var(--sev-medium)') }}
+                        {% elif c.enabled %}{{ ui.chip(_('Enabled'), dot='var(--ok)') }}
+                        {% else %}{{ ui.chip(_('Disabled'), dot='var(--ink-4)') }}{% endif %}
+                        </span>
+                        </div>
+                        <div class="integrations-meta">
+                        <div class="d-flex align-items-center gap-2 text-nowrap">
+                            {#- INTG-07 part A2: the sprite has no Azure mark; Services is a cloud, Server a server (the approved mock). -#}
+                            {{ icon(('server' if c.edition == 'self_hosted' else 'cloud') if c.provider == 'azure_devops' else provider_icons.get(c.provider, 'plug'), size=15) }}<span>{{ row.provider_label }}</span>
+                            {{ ui.chip(row.edition_label) }}
+                        </div>
+                        <code>{{ c.host }}</code>
+                        </div>
+                        <div class="integrations-last-test" data-integration-test-result="{{ c.key }}">
+                        {% if row.legacy %}
+                        <span class="integrations-note text-muted">{{ _('Not tested here: convert to a connection to test it.') if c.provider == 'gitlab' else _('Not tested here.') }}</span>
+                        {% elif row.last_test %}
+                        {#- The zone and format of the Polling card and the Test result card (INTG-09 follow-up). -#}
+                        <div class="integrations-note text-muted">{{ row.last_test.at_local.strftime('%Y-%m-%d %H:%M:%S') }}</div>
+                        {{ ui.chip(row.last_test.label, dot=row.last_test.dot) }}
+                        {% else %}
+                        <span class="integrations-note text-muted">{{ _('Not tested yet') }}</span>
+                        {% endif %}
+                        </div>
+                        {% if row.legacy %}
+                        {% if row.kept %}
+                        {#- A saved connection took this host, but issues opened before it have no connection and still go through these settings. -#}
+                        <div class="mt-1">{{ ui.chip(ngettext('Used by %(num)s older issue', 'Used by %(num)s older issues', row.kept), dot='var(--sev-medium)') }}</div>
+                        <div class="integrations-note mt-1">{{ _('These settings stay in use by these issues, closed ones included: a closed issue is reopened if its finding becomes active again. Do not remove them yet.') }}</div>
+                        {% elif c.provider in ('github', 'jira', 'azure_devops') %}
+                        <div class="integrations-note text-muted">{{ _('Read from the settings %(keys)s; nothing is copied. A saved connection for this host takes over new issues; issues already opened keep using these settings until they are recreated.', keys=c.settings_keys|join(', ')) }}</div>
+                        {% else %}
+                        <div class="integrations-note text-muted">{{ _('Read from the settings %(keys)s; nothing is copied. A saved connection for this host replaces it.', keys=c.settings_keys|join(', ')) }}</div>
+                        {% endif %}
+                        {% endif %}
+                        {% if row.legacy and not row.kept %}
+                        {% if c.provider == 'azure_devops' %}
+                        {% set orgs = row.organizations or [] %}
+                        {% if orgs|length > 1 %}<div class="integrations-note text-muted integrations-reason" id="convert-why-{{ c.key }}" data-convert-unavailable="several-organizations">{{ _('More than one organization is known: %(organizations)s. A connection serves one organization, so add a connection for each one you use, with Issues on. This setting keeps serving the work items opened before.', organizations=orgs|join(', ')) }}</div>
+                        {% elif not orgs %}<div class="integrations-note text-muted integrations-reason" id="convert-why-{{ c.key }}" data-convert-unavailable="no-organization">{{ _('No organization is known: no Azure DevOps issue link or project mapping names one, and this token names none. Add an Azure DevOps connection for yours with Issues on instead. This setting keeps serving the work items opened before.') }}</div>
+                        {% endif %}
+                        {% elif c.provider not in ('gitlab', 'github', 'jira') %}<div class="integrations-note text-muted integrations-reason" id="convert-why-{{ c.key }}" data-convert-unavailable="later-release">{{ _('Connections for this provider arrive with a later release; until then its settings keep working.') }}</div>
+                        {% endif %}
+                        {% endif %}
+                    </td>
+                    <td data-label="{{ _('Capabilities') }}">
+                        <div class="d-flex gap-1 flex-wrap">
+                            {% if c.scm_enabled %}{{ ui.chip(_('SCM')) }}{% endif %}
+                            {% if c.issues_enabled %}{{ ui.chip(_('Issues')) }}{% endif %}
+                        </div>
+                    </td>
+                    {#- INTG-09 part B: the tracker poll's state (routes/integration_connections._sync_chip; the approved mock's
+                        Sync column). The time is the scheduler's zone, the full date in the title. -#}
+                    <td data-label="{{ _('Sync') }}" data-sync="{{ c.key }}"{% if row.sync.title %} title="{{ row.sync.title }}"{% endif %}>
+                        <div class="d-flex gap-1 flex-wrap">
+                        {% if row.sync.polled %}{{ ui.chip(row.sync.label, dot=row.sync.dot, icon_name='refresh-cw') }}
+                        {% else %}{{ ui.chip(row.sync.label, dot=row.sync.dot) }}{% endif %}
+                        {#- INTG-09 part D: the last webhook delivery, only for a connection that accepts them. -#}
+                        {% if row.sync.webhook %}<span{% if row.sync.webhook.title %} title="{{ row.sync.webhook.title }}"{% endif %} data-sync-webhook>{{ ui.chip(row.sync.webhook.label, dot=row.sync.webhook.dot, icon_name='radio') }}</span>{% endif %}
+                        {#- INTG-12 part B: what the issue rules queued or opened on this connection today. -#}
+                        {% if row.auto_today %}<span data-sync-automatic>{{ ui.chip(ngettext('%(num)s automatic issue today', '%(num)s automatic issues today', row.auto_today, num=row.auto_today), icon_name='list-checks') }}</span>{% endif %}
+                        </div>
+                    </td>
+                    <td data-label="{{ _('Credential') }}" data-credential-state="{{ row.secret_source or 'none' }}">
+                        {% if row.secret_source %}
+                        {{ ui.chip(source_labels[row.secret_source], dot='var(--ok)') }}
+                        {% if row.auth_label %}<div class="integrations-note text-muted mt-1">{{ row.auth_label }}</div>{% endif %}
+                        {% else %}
+                        {{ ui.chip(_('Not set'), dot='var(--sev-medium)') }}
+                        {% endif %}
+                    </td>
+                    <td class="integrations-actions"><div class="integrations-action-buttons">
+                        {% if row.kept %}
+                            <span class="integrations-note integrations-replaced-by">{% trans url=url_for('integration_connections.edit_connection', connection_id=row.replaced_by.id), name=row.replaced_by.name %}Replaced by <a href="{{ url }}">{{ name }}</a>{% endtrans %}</span>
+                        {% elif row.legacy %}
+                            {#- INTG-06 part B: a legacy JIRA_URL converts whatever its host (Jira Cloud or Jira Data Center). -#}
+                            {% if c.provider in ('gitlab', 'github', 'jira') %}
+                            <a href="{{ url_for('integration_connections.new_connection', from_legacy=c.provider) }}" class="btn btn-sm btn-light border">{{ icon('link-2', size=13) }} {{ _('Convert to a connection') }}</a>
+                            {% elif c.provider == 'azure_devops' %}
+                            {#- The legacy token names no organization; it is the one the issue links and project mappings name, when that is exactly one. -#}
+                            {% set orgs = row.organizations or [] %}
+                            {% if orgs|length == 1 %}
+                            <a href="{{ url_for('integration_connections.new_connection', from_legacy='azure_devops') }}" class="btn btn-sm btn-light border">{{ icon('link-2', size=13) }} {{ _('Convert to a connection') }}</a>
+                            {% elif orgs %}
+                            <button type="button" class="btn btn-sm btn-light border" disabled aria-disabled="true" aria-describedby="convert-why-{{ c.key }}">{{ icon('link-2', size=13) }} {{ _('Convert to a connection') }}</button>
+                            {% else %}
+                            <button type="button" class="btn btn-sm btn-light border" disabled aria-disabled="true" aria-describedby="convert-why-{{ c.key }}">{{ icon('link-2', size=13) }} {{ _('Convert to a connection') }}</button>
+                            {% endif %}
+                            {% else %}
+                            <button type="button" class="btn btn-sm btn-light border" disabled aria-disabled="true" aria-describedby="convert-why-{{ c.key }}">{{ icon('link-2', size=13) }} {{ _('Convert to a connection') }}</button>
+                            {% endif %}
+                        {% else %}
+                        <button type="button" class="btn btn-sm btn-light border"
+                                data-integration-test-url="{{ url_for('integration_connections.check_connection', connection_id=c.id) }}"
+                                data-integration-test-target="{{ c.key }}"
+                                data-label-running="{{ _('Testing…') }}"
+                                data-label-failed="{{ _('The test could not be run. Reload the page and try again.') }}">{{ icon('zap', size=13) }} {{ _('Test') }}</button>
+                        <a href="{{ url_for('integration_connections.edit_connection', connection_id=c.id) }}" class="btn btn-sm btn-light border">{{ icon('pen-line', size=13) }} {{ _('Edit') }}</a>
+                        <form method="post" class="d-inline" action="{{ url_for('integration_connections.disable_connection' if c.enabled else 'integration_connections.enable_connection', connection_id=c.id) }}">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="btn btn-sm btn-light border">{{ _('Disable') if c.enabled else _('Enable') }}</button>
+                        </form>
+                        {% endif %}
+                    </div></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    {{ ui.empty_state(icon='plug', title=_('No connection yet'),
+                      message=_('No GitLab address is set and no connection is saved, so nothing is called. Add a connection to use GitLab.'),
+                      action_url=url_for('integration_connections.new_connection'), action_label=_('Add connection')) }}
+    {% endif %}
+    <div class="card-footer bg-transparent integrations-note text-muted d-flex align-items-center gap-2 flex-wrap">
+        {{ icon('eye-off', size=12) }} {{ _('Credentials are write-only: the page shows whether one is set and where it is stored, never its value.') }}
+        {{ icon('shield-check', size=12) }} {{ _('Addresses are checked when saved and tested: https only; loopback, link-local and cloud metadata addresses are refused, private networks are allowed, TLS is always verified.') }}
+    </div>
+</div>
+
+{#- INTG-SCM-TAB-RETIRE-01 part B: every legacy setting that still has a value (services/integrations/connections.py
+    legacy_setting_rows), its source and what it is now. A credential's value is never printed; a plain value stored in
+    the database is, as the Settings page showed it; a value the deployment sets is not. Clear is a POST per key behind
+    a <details> confirmation (no script). Hidden when no legacy setting has a value. -#}
+{% if legacy_settings %}
+<div class="card mb-3 integration-card" id="legacy-settings" data-legacy-settings>
+    <div class="card-header d-flex align-items-center justify-content-between gap-2 flex-wrap">
+        <h2 class="h6 mb-0 d-flex align-items-center gap-2">{{ icon('archive', size=14, cls='text-primary') }} {{ _('Legacy settings') }}</h2>
+        {{ ui.chip(_('%(num)s set', num=legacy_settings|length), dot='var(--sev-medium)') }}
+    </div>
+    <div class="card-body pb-2 integrations-note text-muted">{{ _('Every legacy setting that still has a value. A credential is never shown. Clear removes the value and writes the same audit row the old Settings page wrote (settings_update); the value of a credential is not recorded.') }}</div>
+    <div class="table-responsive">
+        <table class="table align-middle mb-0 integrations-table legacy-settings-table">
+            <thead>
+                <tr>
+                    <th scope="col">{{ _('Setting') }}</th>
+                    <th scope="col">{{ _('Source') }}</th>
+                    <th scope="col">{{ _('State') }}</th>
+                    <th scope="col" class="text-end">{{ _('Actions') }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for ls in legacy_settings %}
+                {% set why_id = 'legacy-why-' ~ ls.key %}
+                <tr data-legacy-setting="{{ ls.key }}" data-legacy-source="{{ ls.source }}" data-legacy-state="{{ ls.state }}" data-legacy-clear="{{ ls.offer }}">
+                    <td>
+                        <code>{{ ls.key }}</code>
+                        {% if ls.secret %}<div class="integrations-note text-muted">{{ _('secret · set') }}</div>
+                        {% elif ls.value %}<div class="integrations-note text-muted legacy-value"><code>{{ ls.value }}</code></div>{% endif %}
+                    </td>
+                    <td data-label="{{ _('Source') }}">{{ source_labels[ls.source] }}</td>
+                    <td data-label="{{ _('State') }}">
+                        {% if ls.state == 'replaced' %}
+                        {{ ui.chip(_('Replaced'), dot='var(--sev-medium)') }}
+                        <div class="integrations-note text-muted mt-1">{% trans url=url_for('integration_connections.edit_connection', connection_id=ls.replaced_by.id), name=ls.replaced_by.name %}The connection <a href="{{ url }}">{{ name }}</a> serves this host instead.{% endtrans %}</div>
+                        {% elif ls.state == 'serves_boards' %}
+                        {{ ui.chip(_('Serves Boards work items'), dot='var(--sev-low)') }}
+                        <div class="integrations-note text-muted mt-1">{{ _('The Azure DevOps connection has Issues off, so it does not replace this token.') }}</div>
+                        {% elif ls.state == 'stands_alone' %}
+                        {{ ui.chip(_('Not used on its own'), dot='var(--ink-4)') }}
+                        <div class="integrations-note text-muted mt-1">{{ _('No legacy %(provider)s connection is built without %(key)s.', provider=ls.provider_label, key='GITLAB_URL' if ls.provider == 'gitlab' else 'JIRA_URL') }}</div>
+                        {% else %}
+                        {{ ui.chip(_('Not replaced'), dot='var(--ink-4)') }}
+                        <div class="integrations-note text-muted mt-1">{{ _('Its row is in the table above: convert it to a connection there.') }}</div>
+                        {% endif %}
+                        {% if ls.kept %}
+                        <div class="mt-1">{{ ui.chip(ngettext('Used by %(num)s older issue', 'Used by %(num)s older issues', ls.kept), dot='var(--sev-medium)') }}</div>
+                        {% endif %}
+                    </td>
+                    <td class="text-end legacy-clear-cell">
+                        {% if ls.offer == 'environment' %}
+                        <span class="integrations-note text-muted integrations-reason" id="{{ why_id }}">{{ _('Set by the deployment: remove the variable from the deployment to clear it.') }}</span>
+                        {% elif ls.offer == 'allowed' %}
+                        <details class="rule-confirm rule-confirm-inline" data-legacy-clear-confirm="{{ ls.key }}">
+                            <summary class="btn btn-sm btn-light border text-nowrap d-inline-flex align-items-center gap-1.5">{{ icon('trash-2', size=13, cls='text-muted') }} {{ _('Clear') }}</summary>
+                            <div class="rule-confirm-panel">
+                                <p class="mb-2">{% if ls.secret %}{{ _('The credential is removed and the change is audited; its value is not recorded.') }}{% else %}{{ _('The value is removed and the change is audited.') }}{% endif %}
+                                    {% if ls.key == 'GITLAB_URL' %}{{ _('Clearing GITLAB_URL ends the legacy GitLab address; the saved connection %(name)s serves the host.', name=ls.replaced_by.name) }}
+                                    {% elif ls.key == 'JIRA_URL' and ls.state != 'replaced' %}{{ _('Clearing JIRA_URL removes the legacy Jira connection: the issues opened with it stop syncing until a saved Jira connection takes over. JIRA_EMAIL and JIRA_API_TOKEN stay until you clear them.') }}
+                                    {% elif ls.state == 'serves_boards' %}{{ _('The work items opened with this token stop syncing: the Azure DevOps connection has Issues off, so it does not take them over.') }}
+                                    {% elif ls.state == 'not_replaced' %}{{ _('The legacy %(provider)s connection stops working until a saved connection takes the host.', provider=ls.provider_label) }}{% endif %}</p>
+                                <form method="post" action="{{ url_for('integration_connections.clear_legacy_setting', key=ls.key) }}" class="d-flex gap-2 flex-wrap">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button type="submit" class="btn btn-sm btn-danger" data-legacy-clear-submit="{{ ls.key }}">{{ _('Clear the setting') }}</button>
+                                </form>
+                            </div>
+                        </details>
+                        {% else %}
+                        <button type="button" class="btn btn-sm btn-light border" disabled aria-disabled="true" aria-describedby="{{ why_id }}">{{ icon('trash-2', size=13) }} {{ _('Clear') }}</button>
+                        <div class="integrations-note text-muted integrations-reason" id="{{ why_id }}" data-clear-unavailable="{{ ls.offer }}">
+                            {% if ls.offer == 'kept' %}{{ ngettext('%(num)s older issue still uses this setting (a closed issue counts: it is reopened if its finding becomes active again); keep it until that issue is moved to a connection.', '%(num)s older issues still use this setting (closed issues count: one is reopened if its finding becomes active again); keep them until those issues are moved to a connection.', ls.kept) }}
+                            {% elif ls.offer == 'mappings' %}{{ ngettext('%(num)s project mapping is not converted to an issue target yet and still needs this address: convert it on Project mappings (legacy) first.', '%(num)s project mappings are not converted to issue targets yet and still need this address: convert them on Project mappings (legacy) first.', ls.mappings) }}
+                            {% else %}{{ _('No enabled saved GitLab connection serves this address yet: convert it to a connection first.') }}{% endif %}
+                        </div>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+
+<div class="row g-3">
+    <div class="col-12 col-xl-7">
+        <div class="card mb-3" data-connection-usage>
+            <div class="card-header"><h2 class="h6 mb-0 d-flex align-items-center gap-2">{{ icon('folder-git-2', size=14, cls='text-primary') }} {{ _('Where these connections are used') }}</h2></div>
+            <div class="table-responsive">
+                <table class="table mb-0 integrations-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">{{ _('Connection') }}</th>
+                            <th scope="col">{{ _('Environments') }}</th>
+                            <th scope="col">{{ _('Linked issues') }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in rows %}
+                        <tr data-usage="{{ row.connection.key }}">
+                            <td><strong>{{ _('%(provider)s (legacy settings)', provider=row.provider_label) if row.legacy else row.connection.name }}</strong>
+                                {% if not row.connection.enabled %}<span class="integrations-note text-muted">{{ _('disabled') }}</span>{% endif %}</td>
+                            <td>{{ row.environments }}</td>
+                            <td>{{ row.issues }}</td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="3" class="text-muted small">{{ _('No connection yet.') }}</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <div class="card-footer bg-transparent integrations-note text-muted">{{ _('Environments are counted by the host of their repository address. Until the GitLab paths move onto connections, the issues a GitLab connection opens are counted on the legacy row.') }}</div>
+        </div>
+    </div>
+    <div class="col-12 col-xl-5">
+        <div class="card mb-3">
+            <div class="card-header"><h2 class="h6 mb-0 d-flex align-items-center gap-2">{{ icon('circle-help', size=14, cls='text-primary') }} {{ _('What a connection carries') }}</h2></div>
+            <div class="card-body small d-flex flex-column gap-2">
+                <div><strong>{{ _('Address and edition.') }}</strong> {% trans %}gitlab.com or your own instance; the API address is derived (<code>/api/v4</code>) unless you set it.{% endtrans %}</div>
+                <div><strong>{{ _('One credential,') }}</strong> {{ _('write-only. A group or project access token is preferred over a personal one.') }}</div>
+                <div><strong>{{ _('Capabilities.') }}</strong> {{ _('SCM (discovery, refs, files, scans, dependency merge requests) and Issues can be turned off separately.') }}</div>
+                <div><strong>{{ _('Optional corporate CA') }}</strong> {{ _('for this host only. Timeouts, retries and request pacing are fixed in the code.') }}</div>
+                <div class="pt-2 border-top integrations-note text-muted">{% trans path='docs/deployment-network.md', url=url_for('config.connected_features') %}<a href="{{ url }}">Connected features</a> lists every connection's address; <code lang="en">{{ path }}</code> says what each needs on the network.{% endtrans %}</div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

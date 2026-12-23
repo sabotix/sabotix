@@ -1,0 +1,88 @@
+{
+  "realm": "dashboard",
+  "displayName": "Dashboard",
+  "enabled": true,
+  "sslRequired": "external",
+  "registrationAllowed": false,
+  "registrationEmailAsUsername": false,
+  "resetPasswordAllowed": false,
+  "rememberMe": false,
+  "verifyEmail": false,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "editUsernameAllowed": false,
+  "bruteForceProtected": true,
+  "loginTheme": "secops",
+  "internationalizationEnabled": true,
+  "supportedLocales": ["en", "tr"],
+  "defaultLocale": "en",
+  "groups": [
+    {"name": "admin", "path": "/admin"},
+    {"name": "sec-admin", "path": "/sec-admin"},
+    {"name": "product-owner", "path": "/product-owner"},
+    {"name": "manager", "path": "/manager"}
+  ],
+  "clients": [
+    {
+      "clientId": "dashboard",
+      "name": "Dashboard",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${DASHBOARD_CLIENT_SECRET}",
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "rootUrl": "${INSTALL_DASHBOARD_URL}",
+      "baseUrl": "${INSTALL_DASHBOARD_URL}/",
+      "redirectUris": ["${INSTALL_DASHBOARD_URL}/auth/callback"],
+      "webOrigins": ["${INSTALL_DASHBOARD_URL}"],
+      "attributes": {
+        "post.logout.redirect.uris": "${INSTALL_DASHBOARD_URL}/auth/login"
+      },
+      "defaultClientScopes": ["web-origins", "acr", "profile", "roles", "basic", "email", "kc-admin-api"],
+      "protocolMappers": [
+        {
+          "name": "groups",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-group-membership-mapper",
+          "consentRequired": false,
+          "config": {
+            "claim.name": "groups",
+            "full.path": "true",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    }
+  ],
+  "users": [
+    {
+      "username": "admin",
+      "enabled": true,
+      "email": "${INSTALL_ADMIN_EMAIL}",
+      "emailVerified": true,
+      "firstName": "First",
+      "lastName": "Administrator",
+      "credentials": [
+        {"type": "password", "value": "${FIRST_ADMIN_PASSWORD}", "temporary": true}
+      ],
+      "requiredActions": ["UPDATE_PASSWORD"],
+      "realmRoles": ["default-roles-dashboard"],
+      "groups": ["/admin"]
+    },
+    {
+      "username": "service-account-dashboard",
+      "enabled": true,
+      "serviceAccountClientId": "dashboard",
+      "clientRoles": {
+        "realm-management": ["manage-users"]
+      }
+    }
+  ]
+}

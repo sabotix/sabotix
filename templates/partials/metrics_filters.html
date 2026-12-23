@@ -1,0 +1,45 @@
+{# Shared by the metrics pages (MCON). `show_days` is set by the page (Flow
+   and Operations have a window); Operations sets `show_severity = False`,
+   since none of its numbers take a severity. Applies on Apply only — no auto-submit and
+   no inline handlers (the filter-bar rule). #}
+{% import 'partials/components.html' as ui %}
+{% from 'partials/icons.html' import icon %}
+{% call ui.filter_bar(id='metricsFilters', action=request.path) %}
+    {% if show_days %}
+    <select name="days" class="form-select form-select-sm" style="width: auto; min-width: 10rem;" aria-label="{{ _('Date range') }}">
+      {% for d in day_options %}<option value="{{ d }}" {% if days == d %}selected{% endif %}>{{ _('Last %(days)s days', days=d) }}</option>{% endfor %}
+    </select>
+    {% endif %}
+    {# SELECTOR-STD-01 P8: the Product is chosen by id (`product_type_id`); `available_types` is a ScopeOptions. #}
+    {% if available_types and available_types.products %}
+    <div class="metrics-product-filter" style="min-width: 10rem;">
+      {{ ui.scope_select(available_types, mode='product', kind='filter', name='product_type_id', id='metrics-product',
+                         value=selected_type_id, label=_('Product'), hide_label=True) }}
+    </div>
+    {% endif %}
+    {# SELECTOR-STD-01 follow-up 1: the Project and the Environment are `ui.scope_select` over the rows the page already
+       read (`available_projects`, `available_environments` are ScopeOptions; `embed_all`: the page's own list is the
+       authority, so the control never asks the server). The fields stay `product_id` and `environment_id`. #}
+    <div class="metrics-project-filter" style="min-width: 12rem;">
+      {{ ui.scope_select(available_projects, mode='project', kind='filter', name='product_id', id='metrics-project',
+                         value=selected_product_id, label=_('Project'), hide_label=True,
+                         placeholder=_('All projects'), embed_all=True) }}
+    </div>
+    {% if available_environments and available_environments.environments %}
+    <div class="metrics-environment-filter" style="min-width: 10rem;">
+      {{ ui.scope_select(available_environments, mode='environment', kind='filter', name='environment_id',
+                         id='metrics-environment', value=selected_environment_id, label=_('Environment'),
+                         hide_label=True, project_id=selected_product_id, embed_all=True) }}
+    </div>
+    {% endif %}
+    {% if show_severity is not defined or show_severity %}
+    <select name="severity" class="form-select form-select-sm" style="width: auto; min-width: 10rem;" aria-label="{{ _('Severity') }}">
+      <option value="">{{ _('All severities') }}</option>
+      {% for sev in ['Critical', 'High', 'Medium', 'Low', 'Info'] %}<option value="{{ sev }}" {% if selected_severity == sev %}selected{% endif %}>{{ sev|enum_label('severity') }}</option>{% endfor %}
+    </select>
+    {% endif %}
+    <button type="submit" class="btn btn-sm btn-primary d-inline-flex align-items-center gap-1">{{ icon('check', size=12) }} {{ _('Apply') }}</button>
+    {% if selected_type_id or selected_type or selected_product_id or selected_environment_id or selected_severity %}
+    <a href="{{ request.path }}{{ ('?days=' ~ days) if show_days else '' }}" class="btn btn-sm btn-light border d-inline-flex align-items-center gap-1">{{ icon('x', size=12) }} {{ _('Clear') }}</a>
+    {% endif %}
+{% endcall %}

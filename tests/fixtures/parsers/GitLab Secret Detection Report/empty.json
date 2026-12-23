@@ -1,0 +1,12 @@
+{
+  "version": "15.0.7",
+  "vulnerabilities": [],
+  "scan": {
+    "analyzer": {"id": "secrets", "name": "secrets", "version": "6.0.0", "vendor": {"name": "GitLab"}},
+    "scanner": {"id": "gitleaks", "name": "Gitleaks", "version": "8.18.0", "vendor": {"name": "GitLab"}},
+    "type": "secret_detection",
+    "start_time": "2026-09-29T08:00:00",
+    "end_time": "2026-09-29T08:00:05",
+    "status": "success"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "reportSchema": "1.1",
+  "dependencies": [
+    {"fileName": "authlib:1.7.0", "filePath": "/build/lib/authlib-1.7.0.jar", "vulnerabilities": [
+      {"source": "NVD", "name": "CVE-2024-1111", "severity": "HIGH", "cvssv3": {"baseScore": 8.1},
+       "cwes": ["CWE-863", "CWE-601"], "description": "Authorization bypass."},
+      {"source": "OSSINDEX", "name": "CVE-2024-2222", "severity": "MEDIUM", "cvssv3": {"baseScore": 5.3},
+       "cwes": ["CWE-200"], "description": "Information exposure."}
+    ]},
+    {"fileName": "clean:2.0.0", "filePath": "/build/lib/clean-2.0.0.jar"},
+    {"fileName": "other:3.1.4", "filePath": "/build/lib/other-3.1.4.jar", "vulnerabilities": [
+      {"source": "NVD", "name": "CVE-2024-3333", "severity": "CRITICAL", "cvssv3": {"baseScore": 9.1},
+       "cwes": [], "description": "Remote code execution."}
+    ]}
+  ]
+}

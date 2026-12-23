@@ -1,0 +1,620 @@
+{% extends "base.html" %}
+{% import 'partials/components.html' as ui %}
+{% from 'partials/icons.html' import icon %}
+
+{% block title %}{{ _('Scan detail') }} · {{ site_name }}{% endblock %}
+
+{% block content %}
+{#- SCAN-DETAIL-01: the header, the stage rail and the runner log are drawn by static/js/scan_detail.js from one answer,
+    `live.json`; the first paint below is the same answer read from the database alone (#scanLiveInitial). The cards
+    further down stay server-rendered; the script re-reads the sections marked `data-live-section` from this same page
+    when the stored rows change, so nothing reloads. A person with no right to the runner log gets no log block and the
+    script asks for no log. data-live-url is absent when there is nothing left to ask (a finished scan nobody may read the
+    log of). -#}
+<div class="container-fluid py-4" data-scan-detail data-page-url="{{ url_for('manual_scans.job_detail', job_id=job.id) }}"
+     {% if job.is_active or can_manage %}data-live-url="{{ url_for('manual_scans.job_live_json', job_id=job.id) }}"{% endif %}
+     data-can-log="{{ 'true' if can_manage else 'false' }}" data-display-tz="{{ display_tz }}">
+    <a href="{{ url_for('manual_scans.list_jobs') }}" class="btn btn-link btn-sm mb-2">{{ _('Back to scans') }}</a>
+    {% set head_sub %}{{ project.name if project else '—' }} · {{ environment.name if environment else _('environment %(id)s', id=job.environment_id) }} · {% if dast_block %}<span class="font-monospace" lang="en">{{ dast_block.host }}</span>{% else %}<span class="font-monospace" lang="en">{{ job.ref }} @ {{ job.short_sha }}</span>{% endif %}{% endset %}
+    {% set head_actions %}{{ ui.chip(job.status_label, cls='scan-status-chip scan-tone-' ~ job.status_tone) }}<button type="button" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1" data-scan-refresh hidden>{{ icon('refresh-cw', size=13) }} {{ _('Refresh') }}</button>{% endset %}
+    {{ ui.page_head(_('Scan #%(id)s', id=job.id), subtitle=head_sub, actions=head_actions) }}
+    <p class="scan-outcome" data-scan-outcome></p>
+    <p class="scan-live-region" data-scan-live role="status" aria-live="polite" aria-atomic="true"></p>
+
+    {% include 'manual_scans/_setup.html' %}
+    {% include 'manual_scans/_recipient_warning.html' %}
+
+    {#- The job's own reason, masked on the way out (live_initial.job.reason); the script redraws it when the scan ends.
+        Same tones as the script: a cancelled scan is grey (its reason is the person's own), a partial success amber. -#}
+    {% set live_job = live_initial.job %}
+    {% set alert_text = (live_job.cancel.reason if live_job.cancel else '') if job.status == 'cancelled' else live_job.reason %}
+    <div data-scan-alert>
+    {% if alert_text %}
+    {% set alert_tone = 'secondary' if job.status == 'cancelled' else ('warning' if job.status == 'partial_success' else 'danger') %}
+    <div class="alert alert-{{ alert_tone }} border-0 shadow-sm d-flex align-items-start gap-2" role="{{ 'status' if job.status == 'cancelled' else 'alert' }}">
+        {{ icon('ban' if job.status == 'cancelled' else ('triangle-alert' if job.status == 'partial_success' else 'circle-x'), size=15) }}
+        <div><strong>{{ job.status_label }}.</strong> {{ alert_text }}</div>
+    </div>
+    {#- RUNNER-01 finding 3: the stored error of an attempt before the current one (a retried scan) is shown as that, neutral and
+        without the status label; scan_detail.js draws the same band. -#}
+    {% elif live_job.earlier_attempt %}
+    {{ ui.status_band(live_job.earlier_attempt, tone='info', kind='earlier-attempt') }}
+    {% endif %}
+    </div>
+
+    <noscript><p class="small text-muted">{{ _('The stage list and the runner log need JavaScript. The cards below show the stored state.') }}</p></noscript>
+    <div class="scan-live-wrap"><div class="scan-live{% if not can_manage %} scan-live-rail-only{% endif %}" data-scan-live-grid>
+        <section class="card scan-rail-card" aria-labelledby="scanRailTitle">
+            <div class="card-header bg-white d-flex align-items-center gap-2">
+                <h2 class="h6 fw-bold mb-0" id="scanRailTitle">{{ _('Stages') }}</h2>
+                <span class="small text-muted" data-scan-rail-meta></span>
+            </div>
+            <div class="scan-rail" data-scan-rail role="list"></div>
+        </section>
+
+        {% if can_manage %}
+        {#- The runner log: one stream for every stage. Runner text is untrusted; the script writes it as text nodes. -#}
+        <section class="card scan-log-card" aria-labelledby="scanLogTitle" data-scan-log>
+            <div class="scan-toolbar">
+                <h2 class="h6 fw-bold mb-0" id="scanLogTitle">{{ _('Runner log') }}</h2>
+                <button type="button" class="btn btn-sm btn-outline-secondary" data-log-follow aria-pressed="true">{{ _('Follow') }}</button>
+                {% if job.attempt > 1 %}
+                <span class="scan-attempts" role="group" aria-label="{{ _('Attempt') }}">
+                    {% for attempt in range(1, job.attempt + 1) %}<button type="button" class="chip scan-chip-btn" data-log-attempt="{{ attempt }}" aria-pressed="{{ 'true' if attempt == job.attempt else 'false' }}">{{ _('Attempt %(n)s', n=attempt) }}</button>{% endfor %}
+                </span>
+                {% endif %}
+                <span class="scan-filters" role="group" aria-label="{{ _('Show one stage only') }}" data-log-filters></span>
+                <select class="form-select form-select-sm scan-filter-select" data-log-filter-select aria-label="{{ _('Show one stage only') }}"></select>
+                <input class="form-control form-control-sm scan-find" type="search" placeholder="{{ _('Find in log') }}" data-log-search aria-label="{{ _('Find in log') }}" aria-keyshortcuts="/">
+                <span class="small text-muted" data-log-match-count></span>
+                <button type="button" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1" data-log-copy>{{ icon('copy', size=13) }} {{ _('Copy') }}</button>
+                <a class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1" data-log-download href="{{ url_for('manual_scans.job_logs_text', job_id=job.id, all=1) }}">{{ icon('download', size=13) }} {{ _('Download') }}</a>
+                <span class="scan-log-status small text-muted" data-log-status>{{ _('Loading runner log…') }}</span>
+            </div>
+            <div class="scan-stream-wrap">
+                {#- role=log is a polite live region by default; a stream of lines would flood a screen reader, so it is off here and the status line above announces stage changes. -#}
+                <div class="scan-stream" data-log-stream role="log" aria-live="off" tabindex="0" aria-label="{{ _('Runner log') }}"></div>
+                <button type="button" class="scan-pill" data-log-pill hidden></button>
+            </div>
+        </section>
+        {% endif %}
+    </div></div>
+    <script type="application/json" id="scanLiveInitial">{{ live_initial|tojson }}</script>
+
+    {#- SCANCFG-03: a run without a definition can become one, or a schedule. Both open their form filled from this
+        run's scanner, scope and rulesets; nothing is saved until that form is. -#}
+    {% if keep_offer %}
+    <section class="card mb-3" aria-labelledby="keepOfferTitle" data-keep-offer>
+        <div class="card-body py-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
+            <div class="d-flex align-items-start gap-2">
+                {{ icon('sliders-horizontal', size=16, cls='mt-1') }}
+                <div>
+                    <h2 class="h6 fw-bold mb-0" id="keepOfferTitle">{{ _('Keep these settings') }}</h2>
+                    <div class="small text-muted">{{ _('This run used no scan definition. Save its scanner and scope as one to run them again with a click, or put them on a schedule.') }}</div>
+                </div>
+            </div>
+            <div class="d-flex gap-2">
+                <a class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1" href="{{ keep_offer.definition_url }}" data-keep-offer-definition>{{ icon('sliders-horizontal', 13) }} {{ _('Save as definition') }}</a>
+                <a class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1" href="{{ keep_offer.schedule_url }}" data-keep-offer-schedule>{{ icon('calendar', 13) }} {{ _('Schedule this') }}</a>
+            </div>
+        </div>
+    </section>
+    {% endif %}
+
+    {% if definition_block %}
+    <section class="card mb-3" aria-label="{{ _('Scan definition') }}" data-scan-definition-block>
+        <div class="card-header bg-white py-3 border-0 d-flex align-items-center gap-2">
+            {{ icon('sliders-horizontal', size=16) }}
+            <h2 class="h6 fw-bold mb-0">{{ _('Scan definition') }}</h2>
+        </div>
+        <div class="card-body pt-0">
+            <dl class="row mb-0 small">
+                <dt class="col-sm-3 text-muted fw-normal">{{ _('Definition') }}</dt>
+                <dd class="col-sm-9">
+                    {% if definition_block.linkable %}<a href="{{ url_for('scan_definitions.project_definitions', project_id=job.project_id) }}">{{ definition_block.name }}</a>{% else %}{{ definition_block.name }}{% endif %}
+                    {% if definition_block.version is not none %}<span class="text-muted">· {{ _('version %(n)s', n=definition_block.version) }}</span>{% endif %}
+                    {% if definition_block.product_template %}<span class="text-muted">{{ _('(product template)') }}</span>{% endif %}
+                </dd>
+                <dt class="col-sm-3 text-muted fw-normal">{{ _('Left out') }}</dt>
+                <dd class="col-sm-9 mb-0">
+                    {% if definition_block.left_out %}
+                    <ul class="list-unstyled mb-0">{% for line in definition_block.left_out %}<li class="text-break">{{ line }}</li>{% endfor %}</ul>
+                    {% else %}<span class="text-muted">{{ _('Nothing: this run left nothing out.') }}</span>{% endif %}
+                </dd>
+            </dl>
+        </div>
+    </section>
+    {% endif %}
+
+    <div data-live-section="summary">
+    {% if finding_summary.new or finding_summary.reopened or finding_summary.closed or finding_summary.kept_open_rules %}
+    <section class="card mb-3" aria-label="{{ _('Finding summary') }}">
+        <div class="card-header bg-white py-3 border-0 d-flex align-items-center gap-2">
+            {{ icon('triangle-alert', size=16) }}
+            <h2 class="h6 fw-bold mb-0">{{ _('Finding summary') }}</h2>
+            <span class="small text-muted">{{ _('Changes reported by this scan') }}</span>
+        </div>
+        <div class="card-body pt-0">
+            <div class="row g-2">
+                <div class="col-6 col-md-3">
+                    <div class="border rounded p-3 h-100">
+                        <div class="small text-muted">{{ _('New findings') }}</div>
+                        <div class="fs-4 fw-semibold text-danger">{{ finding_summary.new }}</div>
+                    </div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="border rounded p-3 h-100">
+                        <div class="small text-muted">{{ _('Reopened') }}</div>
+                        <div class="fs-4 fw-semibold">{{ finding_summary.reopened }}</div>
+                    </div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="border rounded p-3 h-100">
+                        <div class="small text-muted">{{ _('Closed') }}</div>
+                        <div class="fs-4 fw-semibold text-success">{{ finding_summary.closed }}</div>
+                    </div>
+                </div>
+                <div class="col-12 col-md-3">
+                    <div class="border rounded p-3 h-100">
+                        <div class="small text-muted mb-2">{{ _('New by severity') }}</div>
+                        {% if finding_summary.by_severity %}
+                        <div class="d-flex flex-wrap gap-1">
+                            {% for severity, count in finding_summary.by_severity %}
+                            {% set tone = 'danger' if severity in ('Critical', 'High') else ('warning' if severity == 'Medium' else 'neutral') %}
+                            {{ ui.chip(_('%(severity)s %(n)s', severity=severity|enum_label('severity'), n=count), tone=tone) }}
+                            {% endfor %}
+                        </div>
+                        {% else %}<span class="small text-muted">{{ _('No new findings') }}</span>{% endif %}
+                    </div>
+                </div>
+            </div>
+            {% if finding_summary.kept_open_rules %}
+            <p class="small text-muted mt-3 mb-0" data-kept-open-rules>{{ ngettext('%(num)d finding kept open: this scan did not have its Semgrep rule, so it cannot tell whether it is fixed.', '%(num)d findings kept open: this scan did not have their Semgrep rules, so it cannot tell whether they are fixed.', finding_summary.kept_open_rules, num=finding_summary.kept_open_rules) }}</p>
+            {% endif %}
+        </div>
+    </section>
+    {% endif %}
+    </div>
+
+    <div class="row g-3 mb-3">
+        <div class="col-lg-8" data-live-section="requested">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-header bg-white py-3 border-0"><h6 class="fw-bold mb-0">{{ _('Requested') }}</h6></div>
+                <div class="card-body">
+                    <dl class="row small mb-0">
+                        <dt class="col-sm-4 text-muted fw-normal">{{ _('Project / Environment') }}</dt>
+                        <dd class="col-sm-8 mb-2">
+                            {% if project %}
+                            <a href="{{ url_for('projects.project_page', project_id=job.project_id, environment_id=job.environment_id) }}">
+                                {{ project.name }}
+                            </a>
+                            {% else %}—{% endif %}
+                            · {{ environment.name if environment else '—' }}
+                        </dd>
+                        {% if dast_block %}
+                        {#- DAST-20-B (plan 6): a DAST job's target block instead of repository, ref and scope. -#}
+                        <dt class="col-sm-4 text-muted fw-normal">{{ _('Mode') }}</dt>
+                        <dd class="col-sm-8 mb-2" data-dast-mode>{% if dast_block.mode == 'active' %}<span class="text-danger fw-semibold">{{ _('Active scan: ZAP submitted forms and attack payloads to the target.') }}</span>{% else %}{{ _('Passive scan') }}{% endif %}</dd>
+                        <dt class="col-sm-4 text-muted fw-normal">{{ _('Target') }}</dt>
+                        <dd class="col-sm-8 mb-2 font-monospace" lang="en" data-dast-target>{{ dast_block.url or (dast_block.host ~ dast_block.path) }}</dd>
+                        {% if dast_block.api %}
+                        {#- DAST-20-E: an API scan's OpenAPI document and where it came from. -#}
+                        <dt class="col-sm-4 text-muted fw-normal">{{ _('API document') }}</dt>
+                        <dd class="col-sm-8 mb-2" data-dast-api="{{ dast_block.api.source }}">
+                            {% if dast_block.api.source == 'url' %}{{ _('An address on the target') }}{% if dast_block.api.url %}: <span class="font-monospace" lang="en">{{ dast_block.api.url }}</span>{% endif %}
+                            {% else %}{{ _("A file in the project's repository") }}: <span class="font-monospace" lang="en">{% if dast_block.api.repository %}{{ dast_block.api.repository }}:{% endif %}{{ dast_block.api.path }} @ {{ dast_block.api.ref }}</span>{% if dast_block.api.sha %} <span class="text-muted font-monospace" lang="en">({{ dast_block.api.sha }})</span>{% endif %}
+                            {% endif %}
+                            {% if dast_block.api.writes and dast_block.api.ran %}<div class="text-danger" data-dast-api-writes>{{ _('Operations that change data were allowed: ZAP sent every operation of the document once.') }}</div>
+                            {% elif dast_block.api.ran %}<div class="text-muted" data-dast-api-reads>{{ _('Only the read operations (GET, HEAD, OPTIONS) were sent: the others were removed from the document before ZAP imported it.') }}</div>{% endif %}
+                        </dd>
+                        {% endif %}
+                        <dt class="col-sm-4 text-muted fw-normal">{{ _('Stream') }}</dt>
+                        <dd class="col-sm-8 mb-2"><span lang="en">{{ dast_block.stream }}</span> · <span class="font-monospace" lang="en">{{ dast_block.service }}</span></dd>
+                        {% if dast_block.login %}
+                        {#- DAST-20-D: the scan login and what the check address said (never a token or a secret). -#}
+                        <dt class="col-sm-4 text-muted fw-normal">{{ _('Scan login') }}</dt>
+                        <dd class="col-sm-8 mb-2" data-dast-login="{{ dast_block.login.auth or 'pending' }}">
+                            <span lang="en">{{ dast_block.login.name }}</span> ·
+                            {% if dast_block.login.auth == 'yes' %}{{ _('Authenticated: yes') }}
+                            {#- DAST-20-D-F2: one line per reason; `grant_failed` is not a refusal (the identity provider gave no token). -#}
+                            {% elif dast_block.login.auth == 'grant_refused' %}<span class="text-danger">{{ _('Authenticated: no. The identity provider refused the login.') }}</span>
+                            {% elif dast_block.login.auth == 'grant_failed' %}<span class="text-danger">{{ _('Authenticated: no. The identity provider gave no token.') }}</span>
+                            {% elif dast_block.login.auth == 'target_refused' %}<span class="text-danger">{{ _('Authenticated: no. The target did not accept the login.') }}</span>
+                            {% elif dast_block.login.auth == 'login_missing' %}<span class="text-danger">{{ _('Authenticated: no. The login did not reach the scan.') }}</span>
+                            {% elif dast_block.login.auth == 'not_checked' %}{{ _('Authenticated: not checked (no check address)') }}
+                            {% else %}<span class="text-muted">{{ _('Authenticated: not known yet') }}</span>{% endif %}
+                        </dd>
+                        {% endif %}
+                        {% if dast_block.override %}
+                        <dt class="col-sm-4 text-muted fw-normal">{{ _('Override') }}</dt>
+                        <dd class="col-sm-8 mb-2" data-dast-override>{{ dast_block.override }}{% if dast_block.saved_url %} <span class="text-muted">({{ _('saved target: %(url)s', url=dast_block.saved_url) }})</span>{% endif %}</dd>
+                        {% endif %}
+                        <dt class="col-sm-4 text-muted fw-normal">{{ _('Visited URLs') }}</dt>
+                        <dd class="col-sm-8 mb-2" data-dast-visited>
+                            {% if dast_block.visited_count is not none %}{{ ngettext('%(num)d URL', '%(num)d URLs', dast_block.visited_count) }}
+                            {% if can_manage and dast_block.visited_report_id %} · <a href="{{ url_for('manual_scans.download_report', report_id=dast_block.visited_report_id) }}">{{ _('Download the list') }}</a>{% endif %}
+                            {% elif dast_block.visited_missing %}<span class="text-warning">{{ _('The visited-URL list was not written.') }}</span>
+                            {% else %}<span class="text-muted">—</span>{% endif %}
+                        </dd>
+                        {% if dast_block.closes is not none %}
+                        <dt class="col-sm-4 text-muted fw-normal">{{ _('Closing') }}</dt>
+                        <dd class="col-sm-8 mb-2" data-dast-closes="{{ 'yes' if dast_block.closes else 'no' }}">
+                            {% if dast_block.closes %}{{ _('This run scanned the saved target, completed and wrote its visited list, so findings it did not see again were closed.') }}
+                            {% elif dast_block.case == 'saved' %}{{ _('Nothing was closed: the run did not complete or did not write its visited list.') }}
+                            {% else %}{{ _('Nothing was closed: the run did not scan the saved target.') }}{% endif %}
+                        </dd>
+                        {% endif %}
+                        {% if dast_block.routing %}
+                        <dt class="col-sm-4 text-muted fw-normal">{{ _('DAST routing') }}</dt>
+                        <dd class="col-sm-8 mb-2" data-dast-routing>
+                            <ul class="list-unstyled mb-0">
+                                {% for target in dast_block.routing.targets %}
+                                <li>{{ target.project or _('another project') }}: {{ _('%(new)s opened, %(closed)s closed, %(kept)s kept open (not visited)', new=target.new, closed=target.closed, kept=target.kept_open) }}</li>
+                                {% endfor %}
+                                {% if dast_block.routing.unrouted %}<li class="text-muted">{{ _('%(n)s stayed in this project (no rule matched).', n=dast_block.routing.unrouted) }}</li>{% endif %}
+                            </ul>
+                            {% if dast_block.routing.url %}<a class="small" href="{{ dast_block.routing.url }}">{{ _('DAST routing page') }}</a>{% endif %}
+                        </dd>
+                        {% endif %}
+                        {% if dast_block.html_report_id %}
+                        <dt class="col-sm-4 text-muted fw-normal">{{ _('HTML report') }}</dt>
+                        <dd class="col-sm-8 mb-2"><a href="{{ url_for('manual_scans.download_report', report_id=dast_block.html_report_id) }}" data-dast-html-report>{{ _('Download ZAP\'s HTML report') }}</a></dd>
+                        {% endif %}
+                        {% else %}
+                        <dt class="col-sm-4 text-muted fw-normal">{{ _('Repository') }}</dt>
+                        <dd class="col-sm-8 mb-2 font-monospace">
+                            {% if job_obj.scm_uri and job_obj.scm_uri.startswith('http') %}
+                            <a href="{{ job_obj.scm_uri|safe_href }}" target="_blank" rel="noopener noreferrer">
+                                {{ job_obj.scm_project_path or job_obj.scm_uri }} {{ icon('external-link', size=12) }}
+                            </a>
+                            {% else %}{{ job_obj.scm_project_path or '—' }}{% endif %}
+                            {#- MS-PUBLIC-01: a public repository read and cloned without any credential. -#}
+                            {% if clone_anonymous %}<div class="mt-1" style="font-family: var(--font-sans);" data-clone-anonymous>{{ ui.chip(_('Cloned without a token'), icon_name='globe') }}</div>{% endif %}
+                        </dd>
+                        <dt class="col-sm-4 text-muted fw-normal">{{ _('Ref → commit') }}</dt>
+                        <dd class="col-sm-8 mb-2">
+                            <span class="font-monospace">{{ job.ref }}</span>
+                            <span class="text-muted">→</span>
+                            <span class="font-monospace user-select-all">{{ job.commit_sha }}</span>
+                        </dd>
+                        <dt class="col-sm-4 text-muted fw-normal">{{ _('Scope') }}</dt>
+                        <dd class="col-sm-8 mb-2 font-monospace">{{ job.scope_paths|join(', ') or _('(whole repository)') }}</dd>
+                        {% endif %}
+                        <dt class="col-sm-4 text-muted fw-normal">{{ _('Requested by') }}</dt>
+                        <dd class="col-sm-8 mb-2">{{ job.requested_by or '—' }}</dd>
+                        <dt class="col-sm-4 text-muted fw-normal">{{ _('Attempt') }}</dt>
+                        <dd class="col-sm-8 mb-2">{{ job.attempt }} / {{ job.max_attempts }}</dd>
+                        {#- RUNNER-01 part 1.5: which runner took the scan, why it waits, why the runner failed it. Every
+                            sentence is fixed (services/scan_runner_view_service); a runner's name is the administrator's text and
+                            is escaped. A direct scan has no `runner_block` and shows the Kubernetes Job as before. -#}
+                        {% if runner_block and runner_block.held %}
+                        <dt class="col-sm-4 text-muted fw-normal">{{ _('Scan runner') }}</dt>
+                        <dd class="col-sm-8 mb-2" data-runner-held>
+                            <span class="text-break" data-runner-name>{{ runner_block.held.name or _('Unknown runner') }}</span>
+                            {% if runner_block.held.deleted %}{{ ui.chip(_('deleted'), tone='warn') }}{% endif %}
+                            {% if runner_block.runners_link %}<a class="ms-2 d-inline-flex align-items-center gap-1" href="{{ url_for('scan_runners.list_runners') }}" data-runners-link>{{ icon('cpu', size=12) }} {{ _('Open Runners') }}</a>{% endif %}
+                        </dd>
+                        {% if runner_block.held.handed_over_at %}
+                        <dt class="col-sm-4 text-muted fw-normal">{{ _('Handed over') }}</dt>
+                        <dd class="col-sm-8 mb-2" data-runner-handed-over>{{ runner_block.held.handed_over_at|utc_to_ist|ldate('yMMMdHm') }}</dd>
+                        {% endif %}
+                        {% else %}
+                        <dt class="col-sm-4 text-muted fw-normal">{{ _('Kubernetes Job') }}</dt>
+                        <dd class="col-sm-8 mb-2 font-monospace">
+                            {{ job_obj.k8s_namespace or '—' }}/{{ job_obj.k8s_job_name or '—' }}
+                        </dd>
+                        {% endif %}
+                        {% if runner_block and runner_block.waiting %}
+                        <dt class="col-sm-4 text-muted fw-normal">{{ _('Waiting for a runner') }}</dt>
+                        <dd class="col-sm-8 mb-2" data-runner-waiting="{{ runner_block.waiting.reason }}">
+                            {{ runner_block.waiting.sentence }}
+                            {% if runner_block.runners_link and runner_block.waiting.reason != 'expected' %}<a class="ms-2 d-inline-flex align-items-center gap-1" href="{{ url_for('scan_runners.list_runners') }}" data-runners-link>{{ icon('cpu', size=12) }} {{ _('Open Runners') }}</a>{% endif %}
+                        </dd>
+                        {% if runner_block.waiting.deadline_at %}
+                        <dt class="col-sm-4 text-muted fw-normal">{{ _('Waits until') }}</dt>
+                        <dd class="col-sm-8 mb-2" data-runner-deadline>{{ runner_block.waiting.deadline_at|utc_to_ist|ldate('yMMMdHm') }}</dd>
+                        {% endif %}
+                        {% endif %}
+                        {% if runner_block and runner_block.failure %}
+                        <dt class="col-sm-4 text-muted fw-normal">{{ _('Runner failure') }}</dt>
+                        <dd class="col-sm-8 mb-2" data-runner-failure>{{ runner_block.failure }}</dd>
+                        {% endif %}
+                        {% if job_obj.cancel_reason %}
+                        <dt class="col-sm-4 text-muted fw-normal">{{ _('Cancellation') }}</dt>
+                        <dd class="col-sm-8 mb-2">{{ job_obj.cancel_reason }} ({{ job_obj.cancelled_by_email }})</dd>
+                        {% endif %}
+                    </dl>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-header bg-white py-3 border-0"><h6 class="fw-bold mb-0">{{ _('Timeline') }}</h6></div>
+                <div class="card-body small">
+                    <div data-live-section="timeline">
+                    <div class="d-flex justify-content-between"><span class="text-muted">{{ _('Queued') }}</span><span>{{ job.queued_at|utc_to_ist|ldate('yMMMdHm') if job.queued_at else '—' }}</span></div>
+                    <div class="d-flex justify-content-between"><span class="text-muted">{{ _('Started') }}</span><span>{{ job.started_at|utc_to_ist|ldate('yMMMdHm') if job.started_at else '—' }}</span></div>
+                    <div class="d-flex justify-content-between"><span class="text-muted">{{ _('Finished') }}</span><span>{{ job.finished_at|utc_to_ist|ldate('yMMMdHm') if job.finished_at else '—' }}</span></div>
+                    <div class="d-flex justify-content-between"><span class="text-muted">{{ _('Deadline') }}</span><span>{{ job.deadline_at|utc_to_ist|ldate('yMMMdHm') if job.deadline_at else '—' }}</span></div>
+                    <hr>
+                    <div class="d-flex justify-content-between"><span class="text-muted">{{ _('Reports') }}</span><span>{{ job.report_count }}</span></div>
+                    </div>
+
+                    <div data-live-section="actions">
+                    {% if can_manage and job.is_active %}
+                    <hr>
+                    <form method="POST" action="{{ url_for('manual_scans.cancel_job', job_id=job.id) }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <label class="u text-muted d-block mb-1" for="cancelReason">{{ _('Reason (optional)') }}</label>
+                        <input class="form-control form-control-sm mb-2" id="cancelReason" name="reason"
+                               placeholder="{{ _('why this scan is being stopped') }}">
+                        <button type="submit" class="btn btn-sm btn-outline-danger w-100"
+                                data-scan-confirm="{{ _('Stop scan #%(id)s? Already imported findings remain available.', id=job.id) }}">
+                            {{ icon('ban', size=12) }} {{ _('Cancel scan') }}
+                        </button>
+                    </form>
+                    {% endif %}
+                    {% if can_manage and job.status in ('failed', 'dead_letter', 'timed_out') %}
+                    <hr>
+                    <form method="POST" action="{{ url_for('manual_scans.retry_job', job_id=job.id) }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn btn-sm btn-outline-primary w-100">
+                            {{ icon('rotate-cw', size=12) }} {{ _('Retry scan') }}
+                        </button>
+                        <div class="form-text mt-2">{{ _('Starts a fresh bounded attempt and keeps the previous attempt history.') }}</div>
+                    </form>
+                    {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div data-live-section="tasks">
+    <p class="small text-muted">{{ _('Every report this job delivered is listed below, linked to the import it produced. Nothing is inferred from timestamps.') }}</p>
+    {% for entry in tasks %}
+    {% set task = entry.obj %}
+    {% set task_status = entry.display_status or task.status %}
+    {% set resolution = entry.build_resolution %}
+    <div class="card border-0 shadow-sm mb-3">
+        <div class="card-header bg-white py-3 border-0 d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div class="d-flex align-items-center gap-2">
+                <h6 class="fw-bold mb-0">{{ task.scanner }}</h6>
+                {% if task_status == 'succeeded' and ((resolution and not resolution.complete) or task.error) %}
+                {#- Manual scan 07-2 (S5 = 1): the report is imported, but part of the build was not resolved: not a clean scan. INT-09-MVN-C: the same chip when a delivered task carries a note (its `error`, set only for Trivy's unresolved Maven versions; the note is shown below). -#}
+                {{ ui.chip(_('Delivered'), tone='warning', dot='var(--sev-medium)') }}
+                {% elif task_status == 'succeeded' %}
+                {{ ui.chip(_('Delivered'), tone='ok', dot='var(--ok)') }}
+                {% elif task_status == 'cancelled' %}
+                {{ ui.chip(task_status|enum_label('scan_task_status', default=task_status|replace('_', ' ')), tone='neutral') }}
+                {% elif task_status in ('failed', 'timed_out') %}
+                {{ ui.chip(task_status|enum_label('scan_task_status', default=task_status|replace('_', ' ')), tone='danger', dot='var(--sev-critical)') }}
+                {% else %}
+                {{ ui.chip(task_status|enum_label('scan_task_status', default=task_status|replace('_', ' ')), tone='accent', dot='var(--accent)') }}
+                {% endif %}
+                {% if task.scanner == 'Semgrep' and semgrep_bundled_only %}
+                <span title="{{ _('Only the rules bundled with the scan runner were used. A scan without findings here is not a clean bill: see Scan readiness.') }}">{{ ui.chip(_('Bundled open rules only: narrow coverage'), dot='var(--sev-medium)') }}</span>
+                {% endif %}
+            </div>
+            <div class="small text-muted">
+                {{ _('attempt %(n)s', n=task.attempt) }}
+                {% if task.exit_code is not none %}· {{ _('exit code %(code)s', code=task.exit_code) }}{% endif %}
+                {% if task.scanner_version %}· {{ _('scanner %(version)s', version=task.scanner_version) }}{% endif %}
+                {% if task.db_version %}· {{ _('database %(version)s', version=task.db_version) }}{% endif %}
+                {% if task.ruleset_version %}· <span title="{{ task.ruleset_version }}">{{ _('rules %(version)s', version=task.ruleset_version|truncate(24, true, '…', 0)) }}</span>{% endif %}
+                {% if task.image_digest %}· {{ _('image pinned by digest') }}{% endif %}
+                {% if task.scanner == 'Semgrep' and semgrep_rule_source %}<div>{{ semgrep_rule_source }}</div>{% endif %}
+            </div>
+        </div>
+        <div class="card-body">
+            {% if entry.display_error or task.error %}
+            <div class="alert alert-warning border-0 mb-3 small d-flex align-items-start gap-2">
+                {{ icon('triangle-alert', size=14) }}<div>{{ entry.display_error|i18n_text(entry.display_error_i18n) if entry.display_error else task.error|i18n_text(task.error_i18n) }}</div>
+            </div>
+            {% endif %}
+
+            {#- INT-09-MVN-SEEDS: the parent POMs and BOMs the scan's Maven repository lacked (stored only with the note above). The list is the project's fact and everyone who can open the scan sees it; the updater's seed list is the operator's vocabulary, so the sentence and the copy chip are for admin and sec_admin. The coordinates are repository text that passed the callback's shape check: plain autoescaped text, never |safe. -#}
+            {% set missing_parents = task.maven_missing_parents %}
+            {% if task.status == 'succeeded' and missing_parents and missing_parents.coordinates %}
+            {% set missing_list = missing_parents.coordinates %}
+            {% set missing_more = (missing_parents.total or 0) - (missing_list|length) %}
+            <div class="mb-3 small" data-maven-missing-parents>
+                <p class="mb-1">{{ _('Parent POMs and BOMs this project declares that the scan\'s Maven repository does not have:') }}</p>
+                <ul class="font-monospace small mb-2" data-maven-missing-list>
+                    {% for coordinate in missing_list %}<li>{{ coordinate }}</li>{% endfor %}
+                </ul>
+                {% if missing_more > 0 %}
+                <p class="text-muted mb-2" data-maven-missing-more>{{ ngettext('and %(num)d more (listed in the runner log)', 'and %(num)d more (listed in the runner log)', missing_more, num=missing_more) }}</p>
+                {% endif %}
+                {% if current_user.role in ['admin', 'sec_admin'] %}
+                <p class="mb-2" data-maven-seed-operator>{{ _('Add them to the scanner data updater\'s seed list (MAVEN_POM_SEEDS). The next run of the updater fetches them; then run the scan again.') }}</p>
+                {{ ui.copy_line(_('seed line'), missing_list|join(','), _('Copy as seed line')) }}
+                {% endif %}
+            </div>
+            {% endif %}
+
+            {% if entry.reports %}
+            <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0">
+                <thead class="text-muted small">
+                    <tr>
+                        <th scope="col">{{ _('Report') }}</th><th scope="col">{{ _('Attempt') }}</th><th scope="col">{{ _('Status') }}</th>
+                        <th scope="col">{{ _('Checksum') }}</th><th scope="col">{{ _('Import') }}</th><th scope="col">{{ _('Findings') }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for receipt in entry.reports %}
+                    <tr>
+                        <td class="small">{{ receipt.report_kind }}</td>
+                        <td class="small">{{ receipt.attempt }}</td>
+                        <td class="small">{{ receipt.status|enum_label('scan_report_status') }}{% if receipt.scan_status %} ({{ receipt.scan_status|enum_label('import_status') }}){% endif %}</td>
+                        <td class="small font-monospace text-muted">{{ receipt.checksum_sha256[:12] }}…</td>
+                        <td class="small">
+                            {% if receipt.result_test_import_id %}
+                            <a href="{{ url_for('projects.project_page', project_id=job.project_id, environment_id=job.environment_id) }}"
+                               class="text-decoration-none">{{ _('Import #%(id)s', id=receipt.result_test_import_id) }}</a>
+                            {% else %}<span class="text-muted">—</span>{% endif %}
+                        </td>
+                        <td class="small">
+                            {% if receipt.findings_new %}
+                            <a href="{{ url_for('projects.project_page', project_id=job.project_id, environment_id=job.environment_id) }}"
+                               class="text-success text-decoration-none">{{ _('+%(n)s findings', n=receipt.findings_new) }}</a>
+                            {% else %}<span class="text-muted">{{ _('0 findings') }}</span>{% endif %}
+                            {% if receipt.findings_closed %}<span class="text-muted ms-1">-{{ receipt.findings_closed }}</span>{% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            </div>
+            {% else %}
+            <div class="text-muted small">
+                {{ _('No report received yet for this scanner.') }}
+                {% if task.expected_report_kinds %}{{ _('Expected: %(kinds)s.', kinds=task.expected_report_kinds|join(', ')) }}{% endif %}
+            </div>
+            {% endif %}
+
+            {% if resolution is not none %}
+            <div class="mt-3" data-build-resolution>
+                <h3 class="h6 fw-semibold mb-2 d-flex flex-wrap align-items-center gap-2" style="font-size: 13px;">
+                    {{ _('Build resolution') }}
+                    {% if not resolution.readable or resolution.refused %}
+                    {{ ui.chip(_('Nothing resolved'), dot='var(--sev-medium)') }}
+                    {% elif not resolution.modules %}
+                    {{ ui.chip(_('No module found'), dot='var(--sev-medium)') }}
+                    {% elif resolution.failed %}
+                    {{ ui.chip(ngettext('%(num)d module of %(total)s could not be resolved', '%(num)d modules of %(total)s could not be resolved', resolution.failed, total=resolution.total), dot='var(--sev-medium)') }}
+                    {% endif %}
+                    {% if resolution.readable and not resolution.refused and resolution.modules and resolution.unchecked %}
+                    {#- MS-07-F1-F: a module that could not be checked against the registry makes the scan not complete, like one that did not resolve. -#}
+                    <span data-build-unchecked>{{ ui.chip(ngettext('%(num)d module could not be checked against the registry', '%(num)d modules could not be checked against the registry', resolution.unchecked, num=resolution.unchecked), dot='var(--sev-medium)') }}</span>
+                    {% endif %}
+                </h3>
+                {% if not resolution.readable %}
+                <p class="small text-muted mb-0">{{ _('The build sandbox left no readable account of its modules, so no module counts as resolved. Findings from this scan may miss build dependencies.') }}</p>
+                {% elif resolution.refused %}
+                <p class="small text-muted mb-0">{{ _('The build sandbox refused the workspace, so no module was resolved. Findings from this scan may miss build dependencies.') }}{% if resolution.refusal_text %} {{ resolution.refusal_text }}{% elif resolution.reason %} <span lang="en">({{ resolution.reason }})</span>{% endif %}</p>
+                {% elif not resolution.modules %}
+                {#- A scope with no Maven or Gradle module: Dependency-Check was not started (exit code 79), because the scan would read as clean. Not "none of N modules resolved" (below) and not a refusal of the whole workspace (above). -#}
+                <p class="small text-muted mb-0" data-build-no-module>{{ _('No Maven, Gradle or .NET project was found in the scanned paths. %(scanner)s was not started, because a scan of paths without a module would read as clean.', scanner=task.scanner) }}</p>
+                {% else %}
+                {% if not resolution.resolved %}
+                <p class="small text-muted" data-build-none-resolved>{{ ngettext('The module could not be resolved, so none of the build dependencies were scanned.', 'None of the %(num)d modules could be resolved, so none of the build dependencies were scanned.', resolution.total, num=resolution.total) }}</p>
+                {% endif %}
+                {% if resolution.failed %}
+                <p class="small text-muted">{{ _('%(scanner)s scanned only what the build sandbox resolved. A module that could not be resolved was not scanned for its build dependencies, so its missing findings do not mean it is clean.', scanner=task.scanner) }}</p>
+                {% endif %}
+                {% if resolution.unchecked %}
+                <p class="small text-muted" data-build-unchecked-note>{{ _('A module of this repository that could not be checked against the registry may hide a published artifact that was not scanned, so the build of this scan is not shown as complete. The modules are listed below the table.') }}</p>
+                {% endif %}
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle mb-0">
+                        <thead class="text-muted small">
+                            <tr>
+                                <th scope="col">{{ _('Module') }}</th><th scope="col">{{ _('Tool') }}</th><th scope="col">{{ _('Status') }}</th>
+                                <th scope="col">{{ _('Artifacts') }}</th><th scope="col">{{ _('Duration') }}</th><th scope="col">{{ _('Reason') }}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for module in resolution.modules %}
+                            <tr data-module-status="{{ module.status }}">
+                                <td class="small font-monospace text-break" lang="en">{{ module.path }}</td>
+                                <td class="small" lang="en">{{ module.tool }}</td>
+                                <td class="small">{{ module.status|enum_label('build_module_status') }}</td>
+                                <td class="small">{{ module.artifacts if module.artifacts is not none else '' }}</td>
+                                <td class="small">{% if module.duration_s is not none %}{{ _('%(seconds)s s', seconds='%.1f'|format(module.duration_s)) }}{% endif %}</td>
+                                <td class="small text-break">
+                                    {% if module.tool == 'dotnet' %}
+                                    {#- MS-07N: a .NET project's reason is a fixed sentence per code (the tool's text is never shown); a code without one is shown as the code. -#}
+                                    {% if module.reason_text %}{{ module.reason_text }}{% elif module.reason_code %}<span lang="en">{{ module.reason_code }}</span>{% endif %}
+                                    {% else %}
+                                    {{ module.reason }}
+                                    {% endif %}
+                                    {% if module.foreign_hosts %}<div class="text-muted">{{ _('Hosts other than the registry in the build log: %(hosts)s', hosts=module.foreign_hosts|join(', ')) }}</div>{% endif %}
+                                </td>
+                            </tr>
+                            {% if module.tool == 'dotnet' and (module.target_frameworks or module.restore_hooks) %}
+                            <tr class="border-0" data-module-dotnet>
+                                <td colspan="6" class="small text-muted pt-0">
+                                    {% if module.target_frameworks %}<div>{% trans frameworks=module.target_frameworks|join(', ') %}Target frameworks: <span class="font-monospace" lang="en">{{ frameworks }}</span>{% endtrans %}</div>{% endif %}
+                                    {% if module.restore_hooks %}
+                                    {#- K1 a: repository code hooked on restore ran inside the sandbox; it is listed, not refused. -#}
+                                    <div data-restore-hooks>{{ ngettext('%(num)d restore hook ran in the build sandbox:', '%(num)d restore hooks ran in the build sandbox:', module.restore_hooks_total, num=module.restore_hooks_total) }}
+                                        {% for hook in module.restore_hooks %}<span class="font-monospace text-break" lang="en">{{ hook.file }}{% if hook.target %} ({{ hook.target }}){% endif %}</span>{% if hook.kind == 'unknown' %} {{ _('(hook target set by a property: cannot be read before the restore)') }}{% endif %}{% if not loop.last %}, {% endif %}{% endfor %}
+                                    </div>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endif %}
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {#- MS-07-F1: what the sandbox did with the repository's own modules (sibling stubs). Fixed sentences per code; the coordinates are the repository's own and pass the shape check in build_resolution_summary. -#}
+                {% set stub_shadowed = resolution.stub_notes|selectattr('code', 'equalto', 'shadowed_by_registry')|list %}
+                {% set stub_limit = resolution.stub_notes|selectattr('code', 'equalto', 'stub_probe_limit')|list %}
+                {% set stub_failed = resolution.stub_notes|selectattr('code', 'equalto', 'stub_probe_failed')|list %}
+                {% if stub_shadowed or stub_limit or stub_failed %}
+                <div class="mt-2" data-build-stub-notes>
+                    {% if stub_shadowed %}
+                    <p class="small text-muted mb-1" data-build-stub-note="shadowed_by_registry">{{ ngettext('The registry already serves the coordinates of %(num)d module of this repository, so the published artifact was resolved and scanned in its place:', 'The registry already serves the coordinates of %(num)d modules of this repository, so the published artifacts were resolved and scanned in their place:', stub_shadowed|length, num=stub_shadowed|length) }}
+                        <span class="font-monospace text-break" lang="en">{{ stub_shadowed[:10]|map(attribute='coordinate')|join(', ') }}</span>{% if stub_shadowed|length > 10 %} {{ _('and %(num)d more', num=stub_shadowed|length - 10) }}{% endif %}</p>
+                    {% endif %}
+                    {% if stub_limit %}
+                    <p class="small text-muted mb-1" data-build-stub-note="stub_probe_limit">{{ ngettext('%(num)d module of this repository was not checked against the registry, because there are too many, so no placeholder was written for it and a module that depends on it may not be resolved:', '%(num)d modules of this repository were not checked against the registry, because there are too many, so no placeholder was written for them and a module that depends on them may not be resolved:', stub_limit|length, num=stub_limit|length) }}
+                        <span class="font-monospace text-break" lang="en">{{ stub_limit[:10]|map(attribute='coordinate')|join(', ') }}</span>{% if stub_limit|length > 10 %} {{ _('and %(num)d more', num=stub_limit|length - 10) }}{% endif %}</p>
+                    {% endif %}
+                    {% if stub_failed %}
+                    <p class="small text-muted mb-1" data-build-stub-note="stub_probe_failed">{{ ngettext('The registry did not answer the check for %(num)d module of this repository, so a placeholder was used for it as before. A published artifact with those coordinates, if there is one, was not scanned:', 'The registry did not answer the check for %(num)d modules of this repository, so a placeholder was used for them as before. A published artifact with those coordinates, if there is one, was not scanned:', stub_failed|length, num=stub_failed|length) }}
+                        <span class="font-monospace text-break" lang="en">{{ stub_failed[:10]|map(attribute='coordinate')|join(', ') }}</span>{% if stub_failed|length > 10 %} {{ _('and %(num)d more', num=stub_failed|length - 10) }}{% endif %}</p>
+                    {% endif %}
+                </div>
+                {% endif %}
+                {% if resolution.sdk and not resolution.sdk.pin_honoured %}
+                {#- MS-07N V5: the repository's global.json asked for an SDK the sandbox does not have; its sdk section was dropped. -#}
+                <div class="text-muted small mt-1" data-build-sdk-note>{% trans used=resolution.sdk.used, pinned=resolution.sdk.pinned %}Restored with .NET SDK {{ used }}; the repository's global.json asks for {{ pinned }}.{% endtrans %}</div>
+                {% endif %}
+                {% if resolution.nuget_sources %}
+                {#- MS-07N section 3.2: how each NuGet source of the repository was mapped. Hosts are repository text: autoescaped, never linked. -#}
+                <div class="mt-2" data-nuget-sources>
+                    <div class="small fw-semibold">{{ _('NuGet sources') }}</div>
+                    <ul class="list-unstyled small mb-0">
+                        {% for source in resolution.nuget_sources %}
+                        <li data-nuget-source="{{ source.status }}"{% if source.local %} data-nuget-source-local{% endif %}><span class="font-monospace" lang="en">{{ (source.path if source.local else source.host) or '?' }}</span> ·
+                            {% if source.local %}{{ _('local folder') }}
+                            {% elif source.status == 'mapped' and source.profile == 'public' %}{{ _('nuget.org, public') }}
+                            {% elif source.status == 'mapped' %}{{ _('through a NuGet registry profile') }}
+                            {% elif source.status == 'disabled' %}{{ _('disabled in the repository') }}
+                            {% else %}{{ _('no NuGet registry profile: refused') }}{% endif %}</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                {% endif %}
+                {% if resolution.registry_profile or resolution.mirror_host %}
+                <div class="text-muted small mt-1">{{ _('Resolved through %(registry)s.', registry=resolution.registry_profile or resolution.mirror_host) }}</div>
+                {% endif %}
+                {% endif %}
+            </div>
+            {% endif %}
+
+            {% if task.scope_paths %}
+            <div class="text-muted small mt-2">{% trans paths=task.scope_paths|join(', ') %}Scope: <span class="font-monospace">{{ paths }}</span>{% endtrans %}</div>
+            {% endif %}
+        </div>
+    </div>
+    {% endfor %}
+    </div>
+
+    {% if job.scope_snapshot and job.scope_snapshot.warning %}
+    <div class="card border-0 shadow-sm mb-3">
+        <div class="card-body small">
+            <strong>{{ _('Scope note recorded at enqueue:') }}</strong> {{ scope_warning_text(job.scope_snapshot) }}
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ asset_url('js/scan_detail.js') }}"></script>
+{% endblock %}

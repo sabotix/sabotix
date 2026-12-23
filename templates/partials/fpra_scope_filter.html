@@ -1,0 +1,24 @@
+{#- FPRA-LIST-01 / SELECTOR-STD-01 P9: the Product and Project filter of the Risk Acceptances and False Positives lists
+    (it was `ui.product_project_filter`). `list_scope` is services.fpra_list_scope_service.ListScope: its `options` are
+    the Projects the viewer may read, with their Products, and the Project list follows the chosen Product (the control
+    narrows it; without JavaScript it lists every readable Project under its Product's heading). The bar applies with
+    its Apply button, never on change (the filter-bar rule). Field names are the lists' own:
+    `product_type_id` is a Product and `product_id` a Project. Included with `filter_action`, `filter_carry` (hidden
+    fields to keep: a status tab, the page size; the page number is deliberately not kept, a new filter starts at page 1)
+    and `filter_clear` (the page's address without the two filters, which keeps its tab). -#}
+{% import 'partials/components.html' as ui %}
+{% from 'partials/icons.html' import icon %}
+<form method="GET" action="{{ filter_action }}" id="scopeFilterForm" class="d-flex flex-wrap align-items-end gap-2 mb-0 no-print">
+    {% for name, value in filter_carry.items() if value %}
+    <input type="hidden" name="{{ name }}" value="{{ value }}">
+    {% endfor %}
+    {{ ui.scope_select(list_scope.options, mode='project', kind='filter', name='product_id', id='fpra-project',
+                       product_name='product_type_id', value=list_scope.project_id, product_value=list_scope.product_type_id,
+                       label=_('Project'), product_label=_('Product'), hide_label=True) }}
+    <button type="submit" class="btn btn-sm btn-primary d-inline-flex align-items-center gap-1.5">{{ icon('list-checks', size=13) }} {{ _('Apply') }}</button>
+    {% if list_scope.filtered %}
+    <a href="{{ filter_clear or filter_action }}" class="btn btn-sm btn-light border py-1 px-2 text-muted" title="{{ _('Clear Filters') }}">
+        {{ icon('x', size=12) }}
+    </a>
+    {% endif %}
+</form>

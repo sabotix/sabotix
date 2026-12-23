@@ -1,0 +1,210 @@
+{% extends "base.html" %}
+{% import 'partials/components.html' as ui %}
+{% from 'partials/icons.html' import icon %}
+
+{#- INTG-04 part D: "Dependency updates" (was "Renovate", U3 a). The address stays /renovate (D20). Renovate and
+    Dependabot pull and merge requests from every GitLab, GitHub, Azure DevOps and Bitbucket connection; the page JS is initDependencyUpdates
+    in secops.js. Tables scroll inside their own box, never the page. Renovate and Dependabot are product names. -#}
+{% block title %}{{ _('Dependency updates') }} | {{ site_name }}{% endblock %}
+
+{% block content %}
+{% set bot_names = {'renovate': 'Renovate', 'dependabot': 'Dependabot'} %}
+{#- INTG-08 part D: Bitbucket has no mark in the sprite (D20). -#}
+{% set provider_icons = {'gitlab': 'gitlab', 'github': 'github', 'azure_devops': 'cloud', 'bitbucket': 'git-branch'} %}
+<div class="d-flex flex-column gap-3 mb-4" style="min-width: 0;">
+
+  <div class="d-flex justify-content-between align-items-start gap-3 flex-wrap">
+    <div style="min-width: 0;">
+      <h1 class="mb-1 text-body d-flex align-items-center gap-2" style="font-size: 24px; font-weight: 700; letter-spacing: -0.025em;">
+        {{ icon('git-merge', size=24, cls='text-info') }} {{ _('Dependency updates') }}
+      </h1>
+      <p class="text-muted mb-0 small">{{ _('Open pull and merge requests from Renovate and Dependabot across %(n)s projects, oldest first.', n=project_count) }}</p>
+    </div>
+
+    {#- SELECTOR-STD-01 P9 (F10): a real GET form, so the filter works without JavaScript. The choices are the repositories
+        of the updates this reader may see (not Products or Projects of ours), so this is a plain select, not
+        `ui.scope_select`; `?project=<slug>` is the parameter the page's script has always kept in the address. With
+        JavaScript the choice applies at once and the button is hidden. -#}
+    <form method="GET" action="{{ url_for('renovate.renovate_dashboard') }}" class="d-flex gap-2 align-items-center no-print" style="min-width: 0; max-width: 100%;" id="projectFilterForm">
+      <label class="text-muted small fw-semibold text-nowrap" for="projectFilter">{{ _('Project:') }}</label>
+      <select id="projectFilter" name="project" class="form-select form-select-sm" style="min-width: 0; width: 240px; max-width: 100%;">
+        <option value="all" {% if selected_project == 'all' %}selected{% endif %}>{{ _('All Projects') }}</option>
+        {% for slug, path in projects %}
+        <option value="{{ slug }}" {% if selected_project == slug %}selected{% endif %}>{{ slug }}</option>
+        {% endfor %}
+      </select>
+      <button type="submit" class="btn btn-sm btn-primary flex-shrink-0" data-dependency-apply>{{ _('Apply') }}</button>
+      {% if selected_project != 'all' %}
+      <a href="{{ url_for('renovate.renovate_dashboard') }}" class="btn btn-sm btn-light border flex-shrink-0" title="{{ _('Clear Filters') }}" aria-label="{{ _('Clear Filters') }}">{{ icon('x', size=12) }}</a>
+      {% endif %}
+    </form>
+  </div>
+
+  {% if tracking_off %}
+  {#- NAV-DEPUPD-01: the menu has no item while this switch is off, so this note is how a person arriving by address
+      learns why. The link is for the switch's edit roles (setting_registry SECURITY_CONFIG); the others get the text. -#}
+  {{ ui.empty_state(icon='circle-pause', title=_('Renovate tracking is off'),
+                    message=_('Dependency update pull and merge requests are not being refreshed. An admin or a security admin can turn tracking on in Integrations › Connected features › Dependency updates.'),
+                    action_url=url_for('config.connected_features', _anchor='dependency-updates') if current_user.role in ('admin', 'sec_admin') else None,
+                    action_label=_('Open the switch')) }}
+  {% endif %}
+
+  {% if no_projects %}
+  {#- INTG-13: the reader has no Project, so nothing here is theirs. Not the tracking-off state, and not the table's
+      own "no open updates": that would say their Projects are up to date. -#}
+  {{ ui.empty_state(icon='folder-open', title=_('No Projects to show'),
+                    message=_('You are not a member of any Project, so there are no dependency updates to show you here. A Project owner or an administrator can give you access.')) }}
+  {% else %}
+
+  {% if partial %}
+  {{ ui.status_band(_('Some GitHub repositories were not read in the last refresh, because GitHub asked for a pause or its rate limit ran low. They show their previous list until a later refresh reaches them.'), tone='info', kind='dependency-updates-partial') }}
+  {% endif %}
+
+  <div class="row g-3">
+    <div class="col-6 col-md-3">
+      {{ ui.stat_card(label=_('Total Open'), value=stats.total, icon='git-merge', color='info', subtitle=_('Open dependency updates')) }}
+    </div>
+    <div class="col-6 col-md-3">
+      {{ ui.stat_card(label=_('Fresh (&lt;7d)'), value=stats.fresh, icon='circle-check', color='success', subtitle=_('Recently created')) }}
+    </div>
+    <div class="col-6 col-md-3">
+      {{ ui.stat_card(label=_('Stale (14-30d)'), value=stats.stale, icon='clock', color='warning', subtitle=_('Needs attention')) }}
+    </div>
+    <div class="col-6 col-md-3">
+      {{ ui.stat_card(label=_('Critical (&gt;30d)'), value=stats.critical, icon='triangle-alert', color='danger', subtitle=_('Severely overdue')) }}
+    </div>
+  </div>
+
+  <div class="card border rounded-3 overflow-hidden shadow-none bg-surface" style="min-width: 0;">
+    <div class="card-header bg-transparent d-flex align-items-center justify-content-between px-3 py-2 border-bottom flex-wrap gap-2" style="min-height: 44px; border-color: var(--line-2) !important;">
+      <h2 class="mb-0 text-body d-flex align-items-center gap-2" style="font-size: 13.5px; font-weight: 600; letter-spacing: -0.01em;">
+        {{ icon('list', size=14, cls='text-info') }} <span>{% trans n=(visible_count if visible_count is defined else mrs|length) %}Open dependency updates (<span id="mrCount">{{ n }}</span>){% endtrans %}</span>
+      </h2>
+      <div class="d-flex align-items-center gap-2 flex-wrap no-print" style="min-width: 0;">
+        {% for name, label, count in provider_counts %}
+        <span class="chip" data-provider-count="{{ name }}">{{ icon(provider_icons.get(name, 'gitlab'), size=12) }}<span>{{ label }} {{ count }}</span></span>
+        {% endfor %}
+        {% for name, count in bot_counts %}
+        <span class="chip" data-bot-count="{{ name }}">{{ icon('bot', size=12) }}<span>{{ bot_names.get(name) or _('Other') }} {{ count }}</span></span>
+        {% endfor %}
+        <input type="text" id="mrSearch" class="form-control form-control-sm" style="width: 180px; max-width: 100%;" placeholder="{{ _('Search updates…') }}" aria-label="{{ _('Search updates') }}">
+      </div>
+    </div>
+    <div class="table-responsive" style="max-height: 560px; overflow-y: auto;">
+      <table class="table table-hover align-middle mb-0" id="mrTable" data-dependency-updates>
+        <thead class="bg-sunken sticky-top">
+          <tr style="font-size: 10.5px;">
+            <th scope="col" class="ps-3">{{ _('Age') }}</th>
+            <th scope="col">{{ _('Title') }}</th>
+            <th scope="col">{{ _('Repository') }}</th>
+            <th scope="col">{{ _('Bot') }}</th>
+            <th scope="col">{{ _('Labels') }}</th>
+            <th scope="col">{{ _('Created') }}</th>
+            <th scope="col" class="text-end pe-3">{{ _('Link') }}</th>
+          </tr>
+        </thead>
+        <tbody id="mrTableBody">
+          {% for mr in mrs %}
+          <tr class="mr-row" data-project="{{ mr.project_slug }}" data-provider="{{ mr.provider }}" data-bot="{{ mr.bot }}"{% if selected_project != 'all' and mr.project_slug != selected_project %} hidden{% endif %}>
+            <td class="ps-3 text-nowrap">
+              {% if mr.age_days >= 30 %}
+              <span class="chip text-danger" style="background: color-mix(in oklab, var(--sev-critical) 12%, var(--surface));">{{ mr.age_str }}</span>
+              {% elif mr.age_days >= 14 %}
+              <span class="chip text-warning" style="background: color-mix(in oklab, var(--sev-medium) 12%, var(--surface));">{{ mr.age_str }}</span>
+              {% elif mr.age_days >= 7 %}
+              <span class="chip text-info" style="background: color-mix(in oklab, var(--sev-low) 12%, var(--surface));">{{ mr.age_str }}</span>
+              {% else %}
+              <span class="chip text-success" style="background: color-mix(in oklab, var(--ok) 12%, var(--surface));">{{ mr.age_str }}</span>
+              {% endif %}
+            </td>
+            <td style="max-width: 340px; min-width: 200px; font-size: 12.5px;">
+              <a href="{{ mr.web_url|safe_href }}" target="_blank" rel="noopener noreferrer" class="d-block text-truncate text-body" title="{{ mr.title }}">{{ mr.title }}</a>
+            </td>
+            <td class="text-nowrap" style="max-width: 300px;">
+              <span class="d-flex align-items-center gap-2" style="min-width: 0;" title="{% if mr.connection_name %}{{ mr.connection_name }}: {% endif %}{% if mr.host %}{{ mr.host }}/{% endif %}{{ mr.project_path }}">
+                <span class="flex-shrink-0 d-inline-flex">{{ icon(provider_icons.get(mr.provider, 'gitlab'), size=14) }}</span>
+                <span class="m text-body text-decoration-underline text-truncate" role="button" tabindex="0" style="cursor: pointer; font-size: 12px;" data-select-project="{{ mr.project_slug }}">{% if mr.host %}{{ mr.host }}/{% endif %}{{ mr.project_path }}</span>
+              </span>
+            </td>
+            <td class="text-nowrap">
+              <span class="chip" data-bot-name="{{ mr.bot }}">{{ icon('bot', size=12) }}<span>{{ bot_names.get(mr.bot) or _('Other') }}</span></span>
+            </td>
+            <td>
+              <div class="d-flex gap-1 flex-wrap" style="min-width: 110px; max-width: 200px;">
+                {% for label in mr.labels or [] %}<span class="chip text-nowrap" style="font-size: 11px;">{{ label }}</span>{% else %}<span class="text-muted small">—</span>{% endfor %}
+              </div>
+            </td>
+            <td class="text-nowrap text-muted small m">{{ mr.created_date or '—' }}</td>
+            <td class="text-end pe-3">
+              <a href="{{ mr.web_url|safe_href }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-light border py-0 px-2 d-inline-flex align-items-center gap-1" style="height: 26px; font-size: 11.5px;" title="{{ _('Open the pull or merge request') }}" aria-label="{{ _('Open the pull or merge request') }}">
+                {{ icon('external-link', size=12) }}
+              </a>
+            </td>
+          </tr>
+          {% else %}
+          <tr id="emptyRow">
+            <td colspan="7" class="text-center text-muted py-5 small">
+              {{ ui.empty_state(icon='circle-check', title=_('No open dependency updates'), message=_('No open Renovate or Dependabot pull or merge requests were found.')) }}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="card-footer bg-transparent px-3 py-2 text-muted d-flex align-items-start gap-2" style="font-size: 11.5px; border-color: var(--line-2) !important;">
+      {{ icon('refresh-cw', size=12, cls='flex-shrink-0 mt-1') }}
+      <span>{{ _('Refreshed every 10 minutes from each GitLab, GitHub, Azure DevOps and Bitbucket connection. A GitHub pull request counts when Dependabot or Renovate opened it, when it has the “dependencies” label, or when its title starts with “chore(deps):” or “fix(deps):”; an Azure DevOps pull request counts when its branch starts with “renovate/” or “dependabot/”, when Renovate or Dependabot opened it, when it has the “dependencies” or “renovate” label, or when its title starts the same way; a Bitbucket pull request counts when its branch starts with “renovate/” or “dependabot/”, when Renovate or Mend opened it, or when its title starts the same way; a GitLab merge request counts by its title.') }}</span>
+    </div>
+  </div>
+
+  <div class="card border rounded-3 overflow-hidden shadow-none bg-surface" style="min-width: 0;">
+    <div class="card-header bg-transparent d-flex align-items-center justify-content-between px-3 py-2 border-bottom" style="min-height: 44px; border-color: var(--line-2) !important;">
+      <h2 class="mb-0 text-body d-flex align-items-center gap-2" style="font-size: 13.5px; font-weight: 600; letter-spacing: -0.01em;">
+        {{ icon('folder-open', size=14, cls='text-warning') }} {{ _('Projects by stale updates') }}
+      </h2>
+    </div>
+    <div class="table-responsive" style="max-height: 420px; overflow-y: auto;">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="bg-sunken sticky-top">
+          <tr style="font-size: 10.5px;">
+            <th scope="col" class="ps-3">{{ _('Project') }}</th>
+            <th scope="col" class="text-center">{{ _('Count') }}</th>
+            <th scope="col" class="text-end pe-3">{{ _('Max Age') }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for p in project_stats %}
+          <tr class="project-row" data-select-project="{{ p.slug }}" data-slug="{{ p.slug }}" style="cursor: pointer;" tabindex="0">
+            <td class="ps-3 fw-semibold text-nowrap">
+              <span class="m text-body" style="font-size: 12px;">{{ p.slug }}</span>
+            </td>
+            <td class="text-center">
+              <span class="chip" style="font-size: 11px;">{{ p.count }}</span>
+            </td>
+            <td class="text-end pe-3 text-nowrap">
+              {% if p.max_age_days >= 30 %}
+              <span class="chip text-danger">{{ p.max_age_str }}</span>
+              {% elif p.max_age_days >= 14 %}
+              <span class="chip text-warning">{{ p.max_age_str }}</span>
+              {% elif p.max_age_days >= 7 %}
+              <span class="chip text-info">{{ p.max_age_str }}</span>
+              {% else %}
+              <span class="chip text-success">{{ p.max_age_str }}</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% else %}
+          <tr>
+            <td colspan="3" class="text-center text-muted py-4 small">
+              {{ ui.empty_state(icon='circle-check', title=_('No stale updates'), message=_('All projects are up to date.')) }}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  {% endif %}{# no_projects #}
+</div>
+{% endblock %}

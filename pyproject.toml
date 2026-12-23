@@ -1,0 +1,100 @@
+[project]
+name = "secops-center"
+version = "0.9.16"
+description = "Secops Center Dashboard"
+license = "AGPL-3.0-only"
+authors = [
+    {name = "Ferhat Kacar", email = "contact@sabotix.app"}
+]
+requires-python = "^3.12"
+dependencies = [
+    "apscheduler (==3.11.2)",
+    "authlib (>=1.9.1,<2.0.0)",
+    "blinker (==1.9.0)",
+    "cachelib (==0.13.0)",
+    "certifi (==2026.10.23)",
+    "cffi (==2.0.0)",
+    "charset-normalizer (==3.5.1)",
+    "click (==8.3.1)",
+    "cryptography (>=50.0.0)",
+    "flask (==3.1.2)",
+    "flask-apscheduler (==1.13.1)",
+    "flask-caching (==2.3.1)",
+    "flask-login (==0.6.3)",
+    "flask-mail (==0.10.0)",
+    "flask-session (==0.8.0)",
+    "flask-sqlalchemy (==3.1.1)",
+    "gunicorn (==22.0.0)",
+    "idna (>=3.15)",
+    "itsdangerous (==2.2.0)",
+    "jinja2 (==3.1.6)",
+    "joserfc (>=1.7.6)",
+    "markupsafe (==3.0.3)",
+    "numpy (==2.4.1)",
+    "packaging (==25.0)",
+    "pandas (==2.3.3)",
+    "psycopg2-binary (==2.9.11)",
+    "pycparser (==2.23)",
+    "python-dateutil (==2.9.0.post0)",
+    "python-dotenv (>=1.2.2)",
+    "pytz (==2025.2)",
+    "requests (==2.33.1)",
+    "six (==1.17.0)",
+    "sqlalchemy (==2.0.45)",
+    "typing-extensions (==4.15.0)",
+    "tzdata (==2025.3)",
+    "tzlocal (==5.3.1)",
+    "urllib3 (>=2.8.0)",
+    "werkzeug (==3.1.9)",
+    "markdown (>=3.10.2,<4.0.0)",
+    "flask-wtf (==1.2.1)",
+    "bleach (>=6.4.0)",
+    "xhtml2pdf (==0.2.16)",
+    "matplotlib (==3.10.8)",
+    "reportlab (>=4.4.12,<5.0.0)",
+    "pypdf (>=6.21.4)",
+    "pillow (>=13.0.0)",
+    "sarif-tools (>=3.0.0)",
+    "python-docx (>=1.2.0,<2.0.0)",
+    "pyhanko (>=0.34.1,<1.0)",
+    "defusedxml (>=0.7.1)",
+    "jsonpath-ng (>=1.6.1)",
+    "redis (>=5.0.0)",
+    "flask-limiter (>=4.1.1,<5.0.0)",
+    "flask-babel (>=4.0.0,<5.0.0)",
+    "pyyaml (>=6.0.3,<7)"
+]
+
+
+[tool.poetry]
+# This repository is a deployed application, not an installable library: the
+# modules live at the repo root and there is no `secops-center` package for
+# Poetry to install. Without this, `poetry install` fails outright with
+# "No file/folder found for package secops-center", which is what the mandatory
+# CI job hit on its first real run -- it had only ever been syntax-linted.
+package-mode = false
+
+[build-system]
+requires = ["poetry-core>=2.0.0,<3.0.0"]
+build-backend = "poetry.core.masonry.api"
+
+[dependency-groups]
+dev = [
+    "pytest (>=9.1.1,<10.0.0)",
+    "pytest-xdist (>=3.8,<4)",
+    "openapi-spec-validator (>=0.9,<0.10)",
+    "jsonschema (>=4.26,<5)",
+    "lxml (>=6.1,<7)",
+    "html5lib (>=1.1,<2)"
+]
+# The user guide's build tools (DOCS-INFRA-01). The image builds the site in a stage of its own
+# (`poetry install --only docs`); the application stage installs `--only main`, so the running application never
+# carries them. Exact pins: Material for MkDocs is in maintenance mode until its end of life (2026-11-05), so the site
+# is built with the exact set it was checked with. pymdown-extensions stays on 10.x, the line Material 9.7.7 was
+# released against. `markdown` is the main group's version, named here so a docs change never moves it.
+docs = [
+    "mkdocs (==1.6.1)",
+    "mkdocs-material (==9.7.7)",
+    "pymdown-extensions (==10.21.3)",
+    "markdown (==3.10.2)"
+]

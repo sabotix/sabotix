@@ -1,0 +1,8 @@
+{
+  "ok": true,
+  "projectName": "demo-app",
+  "displayTargetFile": "package-lock.json",
+  "packageManager": "npm",
+  "vulnerabilities": [],
+  "dependencyCount": 12
+}

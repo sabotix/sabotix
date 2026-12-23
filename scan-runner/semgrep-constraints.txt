@@ -1,0 +1,14 @@
+# Constraints for scan-runner/update-semgrep-requirements.sh (SEC-02b). They steer the resolution of Semgrep's
+# dependencies and install nothing themselves: what the image installs is the lock, semgrep-requirements.txt.
+#
+# Unchanged from the pins the Dockerfile applied to `pip install semgrep` before it had a lock. The OpenTelemetry
+# instrumentation packages stay on 0.58b0, the release that goes with the 1.37.x opentelemetry-api and -sdk Semgrep
+# 1.177.0 asks for (opentelemetry-semantic-conventions 0.58b0 requires opentelemetry-api==1.37.0, and the SDK 1.37.0
+# requires 0.58b0 back), and wrapt stays on 1.x, which 0.58b0 requires anyway (wrapt<2).
+# At a Semgrep bump, check whether its requirements still fit these pins; the script fails when they do not.
+opentelemetry-instrumentation==0.58b0
+opentelemetry-instrumentation-requests==0.58b0
+opentelemetry-instrumentation-threading==0.58b0
+opentelemetry-semantic-conventions==0.58b0
+opentelemetry-util-http==0.58b0
+wrapt==1.17.3

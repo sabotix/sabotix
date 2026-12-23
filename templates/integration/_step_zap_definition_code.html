@@ -1,0 +1,63 @@
+{#- DAST-20-C, step 4 of the ZAP recipe's second choice: the `secops_scan_trigger` call that names the Environment and one saved
+    ZAP definition (`ci_scan_trigger.zap_platform_run`). The text is the generator's, printed escaped by `ci_snippet`; no
+    secret is in it. -#}
+{% import 'partials/components.html' as ui %}
+{% from 'partials/icons.html' import icon %}
+{% from 'partials/ci_snippet.html' import ci_snippet %}
+{% set target = result.target %}
+{% set ident = result.identity %}
+
+{% if not result.ok %}
+<div class="cig-note cig-note-error" role="alert">
+  {{ icon('triangle-alert', size=15, cls='flex-shrink-0 mt-0.5') }}
+  <div>
+    {% for message in general_errors %}<div>{{ message }}</div>{% else %}<div>{{ _('The call could not be generated from this selection.') }}</div>{% endfor %}
+    <div class="mt-1"><a href="{{ links[3] }}">{{ _('Change the project and options') }}</a></div>
+  </div>
+</div>
+{% else %}
+{% set generated = result.generated %}
+<div class="d-flex flex-wrap gap-1 align-items-center" data-selection-chips>
+  {{ ui.chip(target.label, tone='accent') }}{{ ui.chip(result.scanner.name, tone='accent') }}{{ ui.chip(_('Runs the saved definition on the platform'), tone='accent') }}
+  {{ ui.chip(ident.product_name ~ ' › ' ~ ident.project_name ~ ' › ' ~ ident.environment) }}
+  {% for name in result.chosen_definitions %}{{ ui.chip(name) }}{% endfor %}
+</div>
+
+<div class="row g-3">
+  <div class="col-12 col-xl-8 d-flex flex-column gap-3">
+    <div class="card border rounded-3 shadow-none bg-surface cig-card">
+      <div class="cig-head">
+        <h2>{{ icon('code', size=14, cls='text-primary') }} {{ _('4. Pipeline code') }}</h2>
+        <span class="text-muted cig-xs">{{ _('Change') }}: <a href="{{ links[1] }}" class="text-decoration-none">{{ _('CI tool') }}</a> · <a href="{{ links[3] }}" class="text-decoration-none">{{ _('Project and options') }}</a></span>
+      </div>
+      <div class="card-body p-3 d-flex flex-column gap-3">
+        {{ ci_snippet(generated.text, generated.filename, download_href, lines=lines) }}
+
+        {% for note in result.notes %}<div class="cig-note cig-note-warn" role="status" data-zap-note>{{ icon('triangle-alert', size=15, cls='flex-shrink-0 mt-0.5') }}<span>{{ note }}</span></div>{% endfor %}
+
+        <div>
+          <div class="u text-muted mb-1" style="font-size: 10px;">{{ _('How this code behaves') }}</div>
+          <ul class="mb-0 ps-3 cig-xs text-muted d-flex flex-column gap-1">
+            <li>{% trans %}It is one call of <span class="m">secops_scan_trigger</span>, a function of the shared ci-cd-templates (<span class="m">common/secops-v3.yml</span>). Put it in a job that runs after your deploy job, in a pipeline that includes those templates.{% endtrans %}</li>
+            <li>{{ _('The call names the Product, the Project, the Environment and the saved definition, and nothing else: the web address, the scan mode and any login stay in the definition, and no branch is sent.') }}</li>
+            <li>{{ _('The token is read by the template from the masked variable %(variable)s; it is never in the code.', variable=token_variable) }}</li>
+            <li>{{ _('ZAP runs on the platform and writes its own scan stream; the call returns once the scan is queued.') }}</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12 col-xl-4 d-flex flex-column gap-3">
+    <div class="card border rounded-3 shadow-none bg-surface cig-card">
+      <div class="cig-head"><h2>{{ icon('list-checks', size=14, cls='text-primary') }} {{ _('Before the first run') }}</h2></div>
+      <div class="card-body p-3 d-flex flex-column gap-2 cig-sm">
+        <div>{{ _('Set a masked variable %(variable)s with an API token that has the scan scope and covers %(project)s. A token made by someone who is not a maintainer or owner of the Project, an administrator or a security administrator is refused for a DAST scan.', variable=token_variable, project=ident.project_name) }}</div>
+        {% if can_manage %}<a href="{{ url_for('config.api_tokens') }}" class="text-decoration-none d-inline-flex align-items-center gap-1.5 cig-xs align-self-start">{{ icon('key-round', size=12) }} {{ _('Open the API tokens') }}</a>{% endif %}
+        <a href="{{ definitions_href }}" class="text-decoration-none d-inline-flex align-items-center gap-1.5 cig-xs align-self-start">{{ icon('list-checks', size=12) }} {{ _('Open the scan definitions') }}</a>
+        <a href="{{ url_for('manual_scans.list_jobs') }}" class="text-decoration-none d-inline-flex align-items-center gap-1.5 cig-xs align-self-start">{{ icon('activity', size=12) }} {{ _('Scan runs') }}</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}

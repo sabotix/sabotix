@@ -1,0 +1,338 @@
+{% extends "base.html" %}
+{% import 'partials/components.html' as ui %}
+{% from 'partials/icons.html' import icon %}
+
+{% block title %}{{ _('Security Posture') }} | {{ site_name }}{% endblock %}
+
+{# MCON-02 (internal plan): "how much risk is open right
+   now, and where?" A snapshot — there is no date filter on this page, and every
+   number on it narrows with every filter that is shown. #}
+
+{% macro findings_url(extra={}) -%}
+{{ url_for('dashboard.all_findings', **dict(link_scope, **extra)) }}
+{%- endmacro %}
+
+{% block content %}
+<div class="d-flex flex-column gap-3 mb-4">
+
+  <div class="d-flex justify-content-between align-items-end gap-3 flex-wrap">
+    <div>
+      <h1 class="mb-1 text-body" style="font-size: 24px; font-weight: 700; letter-spacing: -0.025em;">{{ _('Security Posture') }}</h1>
+      <p class="text-muted mb-0 small">{{ _('The open backlog right now. A snapshot: no date range applies to this page.') }}</p>
+    </div>
+  </div>
+
+  {% set show_days = False %}
+  {% include 'partials/metrics_filters.html' %}
+
+  <div class="row g-3">
+    <div class="col-12 col-xl-7 kpi-strip-responsive" aria-label="{{ _('Open findings by severity') }}">
+      {{ ui.kpi_strip([
+        {'label': _('Open findings'), 'value': '{:,}'.format(totals.active), 'href': findings_url() if totals.active else None},
+        {'label': _('Critical'), 'value': '{:,}'.format(totals.critical), 'value_color': 'var(--sev-critical)' if totals.critical else None, 'href': findings_url({'severity': 'Critical'}) if totals.critical else None},
+        {'label': _('High'), 'value': '{:,}'.format(totals.high), 'value_color': 'var(--sev-high)' if totals.high else None, 'href': findings_url({'severity': 'High'}) if totals.high else None},
+        {'label': _('Medium'), 'value': '{:,}'.format(totals.medium), 'href': findings_url({'severity': 'Medium'}) if totals.medium else None},
+        {'label': _('Low'), 'value': '{:,}'.format(totals.low), 'href': findings_url({'severity': 'Low'}) if totals.low else None},
+      ]) }}
+    </div>
+    <div class="col-12 col-xl-5 kpi-strip-responsive" aria-label="{{ _('Open findings needing attention first') }}">
+      {{ ui.kpi_strip([
+        {'label': _('Urgent'), 'value': '{:,}'.format(totals.urgent), 'value_color': 'var(--sev-critical)' if totals.urgent else None, 'href': findings_url({'risk_level': 'urgent'}) if totals.urgent else None},
+        {'label': _('KEV Listed'), 'value': '{:,}'.format(totals.kev), 'value_color': 'var(--sev-critical)' if totals.kev else None, 'href': findings_url({'kev': 'true'}) if totals.kev else None},
+        {'label': _('High EPSS'), 'value': '{:,}'.format(totals.high_epss), 'value_color': 'var(--sev-high)' if totals.high_epss else None, 'href': findings_url({'high_epss': 'true'}) if totals.high_epss else None},
+        {'label': _('Past SLA'), 'value': '{:,}'.format(totals.breaches), 'value_color': 'var(--sev-critical)' if totals.breaches else 'var(--ok)', 'href': findings_url({'breached': 'true'}) if totals.breaches else None},
+      ]) }}
+    </div>
+  </div>
+
+  <p class="s text-muted mb-0" style="margin-top: -6px;" data-testid="metrics-scope-note">
+    {{ _('Licence findings, duplicates and projects left out of metrics (excluded portfolios, projects out of development) are not in these totals. The lists the numbers open apply the same scope, so they show exactly what is counted.') }}
+  </p>
+
+  {# METRICS-ALLTIME: every finding ever recorded, each counted once in the first state that applies, so
+     total = open + the closed lines. Counts only; each number opens the Findings list it counts. #}
+  <section class="card border rounded-3 shadow-none bg-surface" aria-labelledby="alltimeHeading" data-testid="alltime-card">
+    <div class="card-header bg-transparent px-3 py-2 border-bottom d-flex flex-wrap justify-content-between align-items-center gap-2">
+      <h2 id="alltimeHeading" class="mb-0 text-body" style="font-size: 13.5px; font-weight: 600;">{{ icon('history', size=14, cls='text-primary me-1') }}{{ _('All time') }}</h2>
+      {% if alltime.first_seen %}<span class="s text-muted" data-testid="alltime-first-seen">{{ _('First finding recorded: %(date)s', date=alltime.first_seen) }}</span>{% endif %}
+    </div>
+    <div class="card-body p-3 d-flex flex-column gap-3" style="font-size: 12.5px;">
+      {% if alltime.total %}
+      {{ ui.kpi_strip([
+        {'label': _('Findings recorded'), 'value': '{:,}'.format(alltime.total), 'href': alltime.total_href},
+        {'label': _('Open now'), 'value': '{:,}'.format(alltime.open), 'href': alltime.open_href},
+        {'label': _('Closed'), 'value': '{:,}'.format(alltime.closed), 'href': alltime.closed_href},
+      ]) }}
+      <div class="d-flex flex-column gap-1" data-testid="alltime-closed-lines">
+        <div class="u text-muted" style="font-size: 10px;">{{ _('Closed, by reason') }}</div>
+        {% for line in alltime.lines %}
+        <div class="d-flex justify-content-between align-items-center" data-alltime-state="{{ line.state }}">
+          <span>{{ line.label }}</span>
+          {% if line.href %}
+          <a href="{{ line.href }}" class="m fw-semibold text-decoration-none text-body">{{ '{:,}'.format(line.count) }}</a>
+          {% else %}
+          <span class="m text-muted">0</span>
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <p class="mb-0 text-muted">{{ _('No findings have been recorded for this view yet.') }}</p>
+      {% endif %}
+      <p class="s text-muted mb-0">{{ _('Every finding recorded is counted once, in the first of these that applies: open, false positive, duplicate, out of scope, awaiting-fix acceptance, risk accepted, fixed or no longer reported. Findings recorded = open + closed. Licence findings and duplicates are in these counts, unlike the totals above.') }}</p>
+    </div>
+  </section>
+
+  <div class="d-flex flex-wrap align-items-center justify-content-between px-1 text-muted" style="font-size: 11.5px;">
+    <div>
+      <span class="fw-semibold text-body">{{ _('Threat Intel Context:') }}</span>
+      <span class="ms-1">{% trans %}<strong class="text-danger">KEV</strong> = CISA Known Exploited (confirmed in the wild).{% endtrans %}</span>
+      <span class="ms-2">{% trans pct=(snapshot.epss_threshold * 100)|round|int %}<strong>High EPSS</strong> = 30-day wild exploit likelihood &ge; {{ pct }}% (FIRST EPSS statistical probability, not verified local exploitability).{% endtrans %}</span>
+    </div>
+    <div class="text-end">
+      <span>{% trans kev=totals.kev_only, epss=totals.high_epss_only, both=totals.kev_and_epss, dedup=totals.exploitable, none=totals.no_intel %}Breakdown: KEV-only: <strong class="text-body">{{ kev }}</strong> · EPSS-only: <strong class="text-body">{{ epss }}</strong> · Both: <strong class="text-body">{{ both }}</strong> · Deduplicated Intel: <strong class="text-body">{{ dedup }}</strong> · No CVE/Intel: <span class="text-muted">{{ none }}</span>{% endtrans %}</span>
+      {% if snapshot.intel_updated_at %}
+      <span class="ms-2">{{ _('· Updated: %(date)s', date=snapshot.intel_updated_at.strftime('%Y-%m-%d')) }}</span>
+      {% endif %}
+    </div>
+  </div>
+
+  {% if coverage_summary %}
+  {% if coverage_summary.error %}
+  <div class="card border rounded-3 p-2 bg-surface shadow-none d-flex flex-row flex-wrap align-items-center justify-content-between gap-2" style="font-size: 12px;" data-unavailable="coverage">
+    <div class="d-flex align-items-center gap-2 text-warning">
+      {{ icon('triangle-alert', size=14, cls='text-warning') }}
+      <span>{{ _('Verified scan coverage could not be loaded. Coverage data could not be loaded.') }}</span>
+    </div>
+    <span class="chip chip-muted">{{ _('Coverage unavailable') }}</span>
+  </div>
+  {% else %}
+  <div class="card border rounded-3 p-2 bg-surface shadow-none d-flex flex-row flex-wrap align-items-center justify-content-between gap-2" style="font-size: 12px;">
+    <div class="d-flex align-items-center gap-2">
+      <span class="fw-semibold text-body">{{ icon('shield-check', size=14, cls='text-primary') }}{{ _('Verified Scan Coverage:') }}</span>
+      <span class="chip {% if coverage_summary.display_percent != '—' and coverage_summary.covered_pairs == coverage_summary.total_pairs %}chip-success{% elif coverage_summary.covered_pairs %}chip-warning{% else %}chip-muted{% endif %}" style="font-weight: 600;">
+        {{ coverage_summary.display_ratio }} ({{ coverage_summary.display_percent }})
+      </span>
+      <span class="text-muted">{% if coverage_summary.target_unit == 'environments' %}{{ ngettext('across %(num)s scoped environment', 'across %(num)s scoped environments', coverage_summary.target_count) }}{% else %}{{ ngettext('across %(num)s scoped project', 'across %(num)s scoped projects', coverage_summary.target_count) }}{% endif %}</span>
+    </div>
+    <div class="d-flex align-items-center gap-3 text-muted">
+      <span>{{ _('Fully Covered:') }} <strong class="text-success">{{ coverage_summary.targets_fully_covered }}</strong></span>
+      <span>{{ _('Gaps / Stale:') }} <strong class="{% if coverage_summary.targets_with_gaps %}text-warning{% endif %}">{{ coverage_summary.targets_with_gaps }}</strong></span>
+      <span>{{ _('Unscanned:') }} <strong class="{% if coverage_summary.targets_unscanned %}text-danger{% endif %}">{{ coverage_summary.targets_unscanned }}</strong></span>
+    </div>
+  </div>
+  {% endif %}
+  {% endif %}
+
+  <div class="row g-3">
+    {# SLA leads with the count that needs action. The old headline was a green
+       percentage whose denominator included findings not yet due. #}
+    <section class="col-12 col-lg-4" aria-labelledby="slaHeading">
+      <div class="card border rounded-3 h-100 shadow-none bg-surface">
+        <div class="card-header bg-transparent px-3 py-2 border-bottom">
+          <h2 id="slaHeading" class="mb-0 text-body" style="font-size: 13.5px; font-weight: 600;">{{ icon('clock', size=14, cls='text-danger me-1') }}{{ _('Past SLA deadline') }}</h2>
+        </div>
+        <div class="card-body p-3 d-flex flex-column gap-2" style="font-size: 12.5px;">
+          {% for sev in ['critical', 'high', 'medium', 'low'] %}
+          {% set n = totals.breaches_by_severity[sev] %}
+          <div class="d-flex justify-content-between align-items-center" data-breach-severity="{{ sev }}">
+            <span>{{ ui.severity_chip(sev|title) }}</span>
+            {% if n %}
+            <a href="{{ findings_url({'breached': 'true', 'severity': sev|title}) }}" class="m fw-semibold text-decoration-none {% if sev in ('critical', 'high') %}text-danger{% else %}text-body{% endif %}">{{ '{:,}'.format(n) }}</a>
+            {% else %}
+            <span class="m text-muted">0</span>
+            {% endif %}
+          </div>
+          {% endfor %}
+          <p class="s text-muted mb-0 mt-1">{{ _('Open findings whose SLA policy is enabled and whose deadline has passed.') }}</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="col-12 col-lg-4" aria-labelledby="agingHeading">
+      <div class="card border rounded-3 h-100 shadow-none bg-surface">
+        <div class="card-header bg-transparent px-3 py-2 border-bottom">
+          <h2 id="agingHeading" class="mb-0 text-body" style="font-size: 13.5px; font-weight: 600;">{{ icon('hourglass', size=14, cls='text-muted me-1') }}{{ _('Age of open findings') }}</h2>
+        </div>
+        <div class="card-body p-3 d-flex flex-column gap-2" style="font-size: 12.5px;">
+          {% for bucket, label in [('0-30', _('Up to 30 days')), ('30-60', _('31–60 days')), ('60-90', _('61–90 days')), ('90+', _('Over 90 days'))] %}
+          {% set n = totals.aging[bucket] %}
+          <div class="d-flex justify-content-between align-items-center" data-age-bucket="{{ bucket }}">
+            <span class="text-muted">{{ label }}</span>
+            {% if n %}
+            <a href="{{ findings_url({'age_bucket': bucket}) }}" class="m fw-semibold text-body text-decoration-none">{{ '{:,}'.format(n) }}</a>
+            {% else %}
+            <span class="m text-muted">0</span>
+            {% endif %}
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </section>
+
+    <section class="col-12 col-lg-4" aria-labelledby="nextHeading">
+      <div class="card border rounded-3 h-100 shadow-none bg-surface">
+        <div class="card-header bg-transparent px-3 py-2 border-bottom">
+          <h2 id="nextHeading" class="mb-0 text-body" style="font-size: 13.5px; font-weight: 600;">{{ icon('arrow-right', size=14, cls='text-primary me-1') }}{{ _('Next actions') }}</h2>
+        </div>
+        <div class="card-body p-3 d-flex flex-column gap-2" style="font-size: 12.5px;">
+          {% for a in next_actions %}
+          <a href="{{ a.url }}" class="d-flex flex-column gap-1 text-decoration-none text-body hover-primary p-1 rounded" data-next-action>
+            <div class="d-flex gap-2 align-items-baseline">
+              <span class="m fw-semibold" style="min-width: 3.5em; color: {{ 'var(--sev-critical)' if a.tone == 'critical' else ('var(--sev-high)' if a.tone == 'warning' else 'var(--ink)') }};">{{ '{:,}'.format(a.count) }}</span>
+              <span>{{ a.text }}</span>
+            </div>
+            {% if a.target_date or a.owner %}
+            <div class="d-flex align-items-center gap-2 ps-5 text-muted" style="font-size: 11px;">
+              {% if a.target_date %}
+              <span class="d-inline-flex align-items-center gap-1 action-target-date">
+                {{ icon('calendar', size=11, cls='text-muted') }}
+                {{ a.target_date }}
+              </span>
+              {% endif %}
+              {% if a.owner %}
+              <span class="d-inline-flex align-items-center gap-1 action-owner">
+                {{ icon('user', size=11, cls='text-muted') }}
+                {{ a.owner }}
+              </span>
+              {% endif %}
+            </div>
+            {% endif %}
+          </a>
+          {% else %}
+          <p class="text-muted mb-0">{{ icon('circle-check', size=13, cls='text-success me-1') }}{{ _('Nothing urgent, exploitable or past SLA in this scope.') }}</p>
+          {% endfor %}
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <section class="card border rounded-3 overflow-hidden shadow-none bg-surface" aria-labelledby="breakdownHeading">
+    <div class="card-header bg-transparent d-flex align-items-center justify-content-between px-3 py-2 border-bottom">
+      <h2 id="breakdownHeading" class="mb-0 text-body" style="font-size: 13.5px; font-weight: 600;">
+        {{ icon('table', size=14, cls='text-primary me-1') }}{{ _('Environments') if group_by == 'environment' else _('Projects') }}
+        <span class="text-muted fw-normal">{{ _('· ordered by risk') }}</span>
+      </h2>
+      <span class="chip" style="font-size: 11px;">{% if group_by == 'environment' %}{{ ngettext('%(num)s environment with open findings', '%(num)s environments with open findings', rows|length) }}{% else %}{{ ngettext('%(num)s project with open findings', '%(num)s projects with open findings', rows|length) }}{% endif %}</span>
+    </div>
+    <div class="table-responsive">
+      <table id="postureTable" class="table table-hover align-middle mb-0">
+        {% set c = namespace(i=0) %}
+        <thead class="bg-sunken">
+          <tr style="font-size: 10.5px;">
+            {{ ui.sortable_th(_('Environment') if group_by == 'environment' else _('Project'), column_idx=c.i, extra_class='ps-3') }}{% set c.i = c.i + 1 %}
+            {% if show_project_context %}{{ ui.sortable_th(_('Grade'), column_idx=c.i) }}{% set c.i = c.i + 1 %}{% endif %}
+            <th scope="col">{{ _('Severity') }}</th>{% set c.i = c.i + 1 %}
+            {{ ui.sortable_th(_('Open'), column_idx=c.i, is_number=True, extra_class='text-end') }}{% set c.i = c.i + 1 %}
+            {{ ui.sortable_th(_('Urgent'), column_idx=c.i, is_number=True, extra_class='text-end') }}{% set c.i = c.i + 1 %}
+            {{ ui.sortable_th(_('KEV'), column_idx=c.i, is_number=True, extra_class='text-end') }}{% set c.i = c.i + 1 %}
+            {{ ui.sortable_th(_('High EPSS'), column_idx=c.i, is_number=True, extra_class='text-end') }}{% set c.i = c.i + 1 %}
+            {{ ui.sortable_th(_('Past SLA'), column_idx=c.i, is_number=True, extra_class='text-end') }}{% set c.i = c.i + 1 %}
+            {{ ui.sortable_th(_('Share'), column_idx=c.i, is_number=True, extra_class='text-end') }}{% set c.i = c.i + 1 %}
+            {% if show_project_context %}<th scope="col" class="text-center pe-3" style="width: 120px;">{{ _('12-week open') }}</th>{% endif %}
+          </tr>
+        </thead>
+        <tbody>
+          {% set denom = totals.active if totals.active else 1 %}
+          {% for r in rows %}
+          {% set row_scope = {'environment_id': r.id} if group_by == 'environment' else {'product_id': r.id} %}
+          <tr>
+            <td class="ps-3" data-sort="{{ r.name|lower }}">
+              {% if group_by == 'environment' %}
+              <a href="{{ findings_url(row_scope) }}" class="text-body fw-semibold text-decoration-none hover-primary" style="font-size: 13px;">{{ icon('server', size=12, cls='text-muted me-1') }}{{ r.name }}</a>
+              {% else %}
+              <a href="/project/{{ r.id }}" class="text-body fw-semibold text-decoration-none hover-primary" style="font-size: 13px;">{{ r.name }}</a>
+              {% endif %}
+            </td>
+            {% if show_project_context %}
+            <td data-sort="{{ r.grade or 'Z' }}">
+              <div class="d-flex align-items-center gap-2">
+                {{ ui.grade_mark(r.grade) }}
+                {% if r.coverage and r.coverage.ratio_str != '—' %}
+                <span class="badge coverage-badge {% if r.coverage.status == 'current' %}bg-success-subtle text-success border border-success-subtle{% elif r.coverage.status == 'partial' %}bg-warning-subtle text-warning-emphasis border border-warning-subtle{% else %}bg-secondary-subtle text-muted border{% endif %}" style="font-size: 10px; font-weight: 500;" title="{{ _('Verified scan coverage: %(ratio)s', ratio=r.coverage.ratio_str) }}">
+                  {{ r.coverage.ratio_str }}
+                </span>
+                {% elif r.coverage %}
+                <span class="badge coverage-badge bg-secondary-subtle text-muted border" style="font-size: 10px;">{{ _('no scans') }}</span>
+                {% endif %}
+              </div>
+            </td>
+            {% endif %}
+            <td>{{ ui.severity_mix(crit=r.critical, high=r.high, med=r.medium, low=r.low) }}</td>
+            <td class="text-end m fw-semibold" data-sort="{{ r.active }}"><a href="{{ findings_url(row_scope) }}" class="text-body text-decoration-none">{{ '{:,}'.format(r.active) }}</a></td>
+            <td class="text-end m {% if r.urgent %}text-danger fw-semibold{% else %}text-muted{% endif %}" data-sort="{{ r.urgent }}">{{ r.urgent }}</td>
+            <td class="text-end m {% if r.kev %}text-danger fw-semibold{% else %}text-muted{% endif %}" data-sort="{{ r.kev }}">
+              {% if r.kev %}<a href="{{ findings_url(dict(row_scope, kev='true')) }}" class="text-danger fw-semibold text-decoration-none">{{ r.kev }}</a>{% else %}<span class="text-muted">0</span>{% endif %}
+            </td>
+            <td class="text-end m {% if r.high_epss %}fw-semibold{% else %}text-muted{% endif %}" data-sort="{{ r.high_epss }}">
+              {% if r.high_epss %}<a href="{{ findings_url(dict(row_scope, high_epss='true')) }}" class="text-body text-decoration-none fw-semibold">{{ r.high_epss }}</a>{% else %}<span class="text-muted">0</span>{% endif %}
+            </td>
+            <td class="text-end m" data-sort="{{ r.breaches }}">
+              {% if r.breaches %}<a href="{{ findings_url(dict(row_scope, breached='true')) }}" class="text-danger fw-semibold text-decoration-none">{{ '{:,}'.format(r.breaches) }}</a>{% else %}<span class="text-muted">0</span>{% endif %}
+            </td>
+            {% set share = (r.active / denom * 100)|round(1) %}
+            <td class="text-end text-muted small" data-sort="{{ share }}">{{ share }}%</td>
+            {% if show_project_context %}<td class="text-center pe-3">{{ ui.sparkline(r.sparkline, w=100, h=24) }}</td>{% endif %}
+          </tr>
+          {% else %}
+          <tr><td colspan="11" class="text-center py-4 text-muted small">{{ _('No open findings in this scope.') }}</td></tr>
+          {% endfor %}
+        </tbody>
+        {% if rows|length > 1 %}
+        {# tfoot: the column sort reorders tbody only. The snapshot's totals equal
+           the sum of these rows by construction (tested). #}
+        <tfoot class="bg-sunken fw-semibold" style="font-size: 12.5px;">
+          <tr>
+            <td class="ps-3 text-body">{{ _('Total') }}</td>
+            {% if show_project_context %}<td></td>{% endif %}
+            <td>{{ ui.severity_mix(crit=totals.critical, high=totals.high, med=totals.medium, low=totals.low) }}</td>
+            <td class="text-end m">{{ '{:,}'.format(totals.active) }}</td>
+            <td class="text-end m">{{ '{:,}'.format(totals.urgent) }}</td>
+            <td class="text-end m">{{ '{:,}'.format(totals.kev) }}</td>
+            <td class="text-end m">{{ '{:,}'.format(totals.high_epss) }}</td>
+            <td class="text-end m">{{ '{:,}'.format(totals.breaches) }}</td>
+            <td class="text-end text-muted small">100%</td>
+            {% if show_project_context %}<td></td>{% endif %}
+          </tr>
+        </tfoot>
+        {% endif %}
+      </table>
+    </div>
+
+    {% if zero_unverified_risk %}
+    <div class="px-3 py-2 border-top bg-surface-subtle d-flex flex-wrap align-items-center gap-2" style="font-size: 12px; border-color: var(--line-2) !important;">
+      <span class="text-warning-emphasis fw-semibold">{{ icon('triangle-alert', size=13, cls='text-warning me-1') }}{{ _('Unmeasured Risk:') }}</span>
+      <span class="text-muted">{{ ngettext('%(num)s project has 0 open findings but lacks verified scan coverage:', '%(num)s projects have 0 open findings but lack verified scan coverage:', zero_unverified_risk|length) }}</span>
+      {% for p in zero_unverified_risk %}
+      <a href="/project/{{ p.id }}" class="chip text-decoration-none hover-primary" style="font-size: 11px;">
+        {{ p.name }} <span class="text-muted ms-1">({{ p.coverage.status|enum_label('coverage_status', p.coverage.status|title) if p.coverage and p.coverage.status else _('Unscanned') }})</span>
+      </a>
+      {% endfor %}
+      <span class="text-muted ms-auto s">{{ _('Absence of findings is not proof of security without active scans.') }}</span>
+    </div>
+    {% endif %}
+
+    {% if zero_clean_verified %}
+    <div class="px-3 py-2 border-top bg-surface-subtle d-flex flex-wrap align-items-center gap-2" style="font-size: 12px; border-color: var(--line-2) !important;">
+      <span class="text-success fw-semibold">{{ icon('circle-check', size=13, cls='text-success me-1') }}{{ _('Verified Clean:') }}</span>
+      <span class="text-muted">{{ ngettext('%(num)s project has 0 open findings with verified active scan coverage:', '%(num)s projects have 0 open findings with verified active scan coverage:', zero_clean_verified|length) }}</span>
+      {% for p in zero_clean_verified %}
+      <a href="/project/{{ p.id }}" class="chip text-decoration-none hover-primary" style="font-size: 11px;">
+        {{ p.name }} <span class="text-success ms-1">({{ p.coverage.ratio_str }})</span>
+      </a>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    {% if show_project_context %}
+    <details class="px-3 py-2 border-top small text-muted" style="border-color: var(--line-2) !important;">
+      <summary class="fw-semibold text-body" style="cursor: pointer;">{{ _('How the grade is calculated & scope limitations') }}</summary>
+      <p class="mt-2 mb-1">{{ _('Start at 100. The worst open severity caps it: Critical %(cc)s, High %(ch)s, Medium %(cm)s, Low %(cl)s. Then subtract per open finding: Critical %(pc)s, High %(ph)s, Medium %(pm)s, Low %(pl)s, and %(pb)s per finding past SLA.', cc=grading.GRADE_CAP_CRITICAL, ch=grading.GRADE_CAP_HIGH, cm=grading.GRADE_CAP_MEDIUM, cl=grading.GRADE_CAP_LOW, pc=grading.GRADE_PENALTY_CRITICAL, ph=grading.GRADE_PENALTY_HIGH, pm=grading.GRADE_PENALTY_MEDIUM, pl=grading.GRADE_PENALTY_LOW, pb=grading.GRADE_PENALTY_BREACH) }}</p>
+      <p class="mb-1">{{ _('A ≥ %(a)s, B ≥ %(b)s, C ≥ %(c)s, D ≥ %(d)s, otherwise F. A+ means nothing is open. The grade covers every severity, so it is not shown while a severity filter is set.', a=grading.GRADE_THRESHOLD_A, b=grading.GRADE_THRESHOLD_B, c=grading.GRADE_THRESHOLD_C, d=grading.GRADE_THRESHOLD_D) }}</p>
+      <p class="mb-0 text-muted fst-italic">{{ _('Scope limitation: The grade reflects the severity and SLA status of discovered findings only. It does not measure codebase scale or unscanned tools; a project with no scans or stale scans (> %(days)s days) may appear as Grade A+ while retaining unmeasured security risk.', days=coverage_freshness_days) }}</p>
+    </details>
+    {% endif %}
+  </section>
+
+</div>
+{% endblock %}

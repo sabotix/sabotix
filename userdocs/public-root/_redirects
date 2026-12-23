@@ -1,0 +1,5 @@
+# Cloudflare Pages redirects (DOCS-INFRA-07). Copied to the site root by tools/build_public.py.
+# The in-app guide lives under /docs/<lang>/; a link copied from there still lands on the page. The start page of this
+# site is the language chooser, so there is deliberately no redirect from / to a language.
+/docs/* /:splat 301
+/sitemap.xml /en/sitemap.xml 302

@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% import 'partials/components.html' as ui %}
+{% from 'partials/icons.html' import icon %}
+{% from 'onboarding/_macros.html' import stepper %}
+
+{#- ONB-01 step 2: one repository, read from the connection's own host, becomes a Project, an Environment and the
+    repository address in one transaction (the repository discovery's write). The address is never typed into a field
+    that is stored: the form carries what was typed to find the repository, and every step reads it again from the host. -#}
+
+{% block title %}{{ _('Add a Project step by step') }} | {{ site_name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column gap-3 mb-4" data-onboarding-step="repository">
+  <a href="{{ url_for('onboarding.product') }}" class="btn btn-sm btn-outline-secondary rounded-pill px-3 align-self-start">
+    {{ icon('arrow-left', size=13, cls='me-1') }} {{ _('Back to the Product step') }}
+  </a>
+  {{ ui.page_head(_('Project and repository'),
+                  subtitle=_('Product %(product)s. Paste the address of a public repository; it is read without a token, and nothing is written until you save.', product=product.name)
+                           if context and context.unavailable else
+                           _('Product %(product)s. Paste the repository\'s address or path; it is looked up on the connection\'s host, and nothing is written until you save.', product=product.name)) }}
+  {{ stepper('repository') }}
+
+  {% if error %}{{ ui.status_band(error, tone='danger', kind='onboarding-error') }}{% endif %}
+
+  {% if no_source %}
+  {{ ui.status_band(no_source, tone='warning', kind='onboarding-no-source',
+                    href=url_for('integration_connections.list_connections') if current_user.role == 'admin' else None,
+                    link_label=_('Open Integrations')) }}
+  {% endif %}
+  {% if context %}
+
+  {% if projects %}
+  <div class="card" data-onboarding-existing-projects>
+    <div class="card-header fw-semibold">{{ _('Or continue with a Project this Product already has') }}</div>
+    <div class="card-body d-flex flex-wrap gap-2">
+      {% for pid, pname in projects %}
+      <a href="{{ url_for('onboarding.repository', product_id=product.id, project_id=pid) }}" class="chip">{{ pname }}</a>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  <form method="POST" action="{{ url_for('onboarding.repository') }}" class="card" data-onboarding-repository-form>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="product_id" value="{{ product.id }}">
+    <div class="card-body d-flex flex-column gap-3">
+      {% if context.choices|length > 1 %}
+      <div>
+        <label for="onb-connection" class="form-label small fw-semibold">{{ _('Connection') }}</label>
+        <select id="onb-connection" name="connection" class="form-select form-select-sm" style="max-width: 520px;">
+          {% for choice in context.choices %}
+          <option value="{{ choice.key }}" {% if choice.key == connection_key %}selected{% endif %}>{{ choice.name }} ({{ choice.host }})</option>
+          {% endfor %}
+        </select>
+      </div>
+      {% endif %}
+      <div>
+        <label for="onb-repository" class="form-label small fw-semibold">{{ _('Repository') }}</label>
+        <input id="onb-repository" name="repository" value="{{ value }}" maxlength="500" class="form-control form-control-sm"
+               style="max-width: 520px;" autocomplete="off" required aria-describedby="onb-repository-help"
+               {% if lookup_placeholder %}placeholder="{{ lookup_placeholder }}"{% endif %}>
+        {% set public_hosts = context.public_hosts|join(', ') %}
+        <div class="form-text small" id="onb-repository-help">
+          {% if context.unavailable %}{{ _('The full https address of a public repository on %(hosts)s, such as %(example)s. For a private repository or another host, first set up a connection in Integrations › Connections.', hosts=public_hosts, example='https://' ~ context.public_hosts[0] ~ '/owner/repository') }}
+          {% elif public_hosts %}{{ _('A path such as group/project, or the repository\'s address on this connection\'s own host. A public repository on %(hosts)s can also be given by its full https address; it is read without a token.', hosts=public_hosts) }}
+          {% else %}{{ _('A path such as group/project, or the repository\'s address on this connection\'s own host. An address on any other host is refused.') }}{% endif %}
+        </div>
+      </div>
+
+      {% if row %}
+      <div class="border rounded-3 p-3 d-flex flex-column gap-3" data-onboarding-review>
+        <div>
+          <div class="fw-semibold">{{ row.repo.full_path }}</div>
+          <div class="small text-muted">{{ provider_label }} · {{ row.web_url or '—' }}</div>
+        </div>
+        {% for message in row.errors %}{{ ui.status_band(message, tone='danger', kind='row-error', attrs='data-row-error') }}{% endfor %}
+        {% for message in row.warnings %}{{ ui.status_band(message, tone='warning', kind='row-warning') }}{% endfor %}
+        <div class="row g-3">
+          <div class="col-12 col-md-6">
+            <label for="onb-project" class="form-label small fw-semibold">{{ _('Project name') }}</label>
+            <input id="onb-project" name="project" value="{{ project_name }}" maxlength="255" class="form-control form-control-sm" required>
+            <div class="form-text small">{% if row.project %}{{ _('This Project exists in the Product; it is extended, not duplicated.') }}{% else %}{{ _('A new Project is made with this name.') }}{% endif %}</div>
+          </div>
+          <div class="col-12 col-md-6">
+            <label for="onb-environment" class="form-label small fw-semibold">{{ _('Environment name') }}</label>
+            <input id="onb-environment" name="environment" value="{{ environment_name }}" maxlength="255" class="form-control form-control-sm" required>
+            <div class="form-text small">{% if row.environment %}{{ _('This Environment exists; its repository address is kept unless you tick the box below.') }}{% else %}{{ _('A new Environment is made with this name; the CI job sends it.') }}{% endif %}</div>
+          </div>
+        </div>
+        {% if row.scm_differs %}
+        <div class="p-2 rounded small" style="background: var(--sunken);" data-scm-differs>
+          <div>{{ _('Current repository address: %(uri)s', uri=row.scm_current) }}</div>
+          <div>{{ _('%(provider)s says: %(uri)s', provider=provider_label, uri=row.web_url) }}</div>
+          <div class="form-check mt-1">
+            <input class="form-check-input" type="checkbox" id="onb-update-scm" name="update_scm" value="1" {% if update_scm %}checked{% endif %}>
+            <label class="form-check-label" for="onb-update-scm">{{ _('Update the repository address to the %(provider)s address', provider=provider_label) }}</label>
+          </div>
+        </div>
+        {% endif %}
+      </div>
+      {% endif %}
+
+      <div class="d-flex flex-wrap gap-2">
+        <button type="submit" name="step" value="lookup" class="btn btn-sm btn-light border px-3">{{ icon('search', size=13, cls='me-1') }} {{ _('Look up') }}</button>
+        {% if row %}
+        <button type="submit" name="step" value="apply" class="btn btn-sm btn-primary px-3" {% if row.errors %}disabled{% endif %} data-onboarding-save>{{ _('Save Project and repository') }} {{ icon('arrow-right', size=12, cls='ms-1') }}</button>
+        {% endif %}
+      </div>
+    </div>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}

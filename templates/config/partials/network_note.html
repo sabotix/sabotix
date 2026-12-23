@@ -1,0 +1,18 @@
+{#- AIR-01 part 6: under a switch that turns an outbound path on, where it goes and what to use offline.
+    `notes` is services/outbound_registry.network_notes()[key]: plain strings, escaped here like any value. -#}
+{% from 'partials/icons.html' import icon %}
+{% macro network_note(key, notes, link=True) -%}
+{% for note in notes or [] %}
+<div class="mt-1 text-muted d-flex align-items-start gap-1.5" style="font-size: 0.75rem;" data-network-note="{{ key }}" data-outbound-path="{{ note.path }}">
+  <span class="flex-shrink-0" aria-hidden="true">{{ icon('globe', size=12) }}</span>
+  <span>
+    {%- if note.hosts %}{{ _('Needs network access for %(feature)s: %(hosts)s.', feature=note.label, hosts=note.hosts) }}
+    {%- else %}{{ _('Needs network access for %(feature)s.', feature=note.label) }}{% endif %}
+    {% if note.offline %}{{ _('Without internet: %(alternative)s', alternative=note.offline) }}{% endif %}
+    {% if note.feed %}{{ note.feed }}{% endif %}
+    {#- NAV-DEPUPD-01: `link=False` on Connected features itself, where the link would point back to the same page. -#}
+    {% if link %}<a href="{{ url_for('config.connected_features', _anchor='outbound-' ~ note.path) }}">{{ _('Connected features') }}</a>{% endif %}
+  </span>
+</div>
+{% endfor %}
+{%- endmacro %}

@@ -1,0 +1,450 @@
+{% extends "base.html" %}
+{% import 'partials/components.html' as ui %}
+{% from 'partials/icons.html' import icon %}
+
+{% block title %}{{ _('Audit log') }} — {{ site_name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column gap-3 mb-4">
+
+  {% set head_actions %}
+    <div class="no-print d-flex align-items-center gap-2">
+      <a href="{{ url_for('config.export_audit_log', **filters) }}" class="btn btn-sm btn-light border py-1 px-2.5 d-inline-flex align-items-center gap-1.5" style="font-size: 11.5px;">
+        {{ icon('download', size=13) }} {{ _('Export CSV') }}
+      </a>
+      <a href="{{ url_for('config.users') }}" class="btn btn-sm btn-light border py-1 px-2.5 d-inline-flex align-items-center gap-1.5" style="font-size: 11.5px;">
+        {{ icon('arrow-left', size=13) }} {{ _('Back to Users') }}
+      </a>
+    </div>
+  {% endset %}
+  {{ ui.page_head(_('Audit log'), subtitle=_('Complete immutable record of all user actions and system events.'), actions=head_actions) }}
+
+  {# A3: user, action, a date range and the detail search are always visible; the id fields and the rest are under
+     "Advanced", which opens by itself when one of them is in the address, so an old link still shows what it filters. #}
+  {% set advanced_keys = ['actor_type', 'token_query', 'token_id', 'target_type', 'target_id', 'project', 'environment_id'] %}
+  {% set advanced_active = filters.keys()|select('in', advanced_keys)|list|length > 0 %}
+  {% call ui.filter_bar(id='auditFilterForm', method='GET', action=url_for('config.audit_log')) %}
+    <div class="d-flex flex-wrap align-items-end gap-2 w-100">
+      <div style="flex: 1 1 200px; min-width: 170px;">
+        <label for="auditFilterUser" class="form-label small text-muted fw-semibold mb-1">{{ _('User Name / Email') }}</label>
+        <input type="text" id="auditFilterUser" name="user" class="form-control form-control-sm" placeholder="{{ _('e.g. john@example.com') }}" value="{{ filter_user }}">
+      </div>
+      <div style="flex: 1 1 170px; min-width: 150px;">
+        <label for="auditFilterAction" class="form-label small text-muted fw-semibold mb-1">{{ _('Action') }}</label>
+        <select id="auditFilterAction" name="action" class="form-select form-select-sm">
+          <option value="">{{ _('All Actions') }}</option>
+          {% for at in action_types %}
+          <option value="{{ at }}" {% if at==filter_action %}selected{% endif %}>{{ at | replace('_', ' ') | title }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div style="flex: 0 1 150px; min-width: 130px;">
+        <label for="auditFilterFrom" class="form-label small text-muted fw-semibold mb-1">{{ _('From Date (UTC)') }}</label>
+        <input type="date" id="auditFilterFrom" name="date_from" class="form-control form-control-sm" value="{{ filter_date_from }}">
+      </div>
+      <div style="flex: 0 1 150px; min-width: 130px;">
+        <label for="auditFilterTo" class="form-label small text-muted fw-semibold mb-1">{{ _('To Date (UTC)') }}</label>
+        <input type="date" id="auditFilterTo" name="date_to" class="form-control form-control-sm" value="{{ filter_date_to }}">
+      </div>
+      <div style="flex: 1 1 220px; min-width: 180px;">
+        <label for="auditFilterQ" class="form-label small text-muted fw-semibold mb-1">{{ _('Detail Search') }}</label>
+        <input type="text" id="auditFilterQ" name="q" class="form-control form-control-sm" placeholder="{{ _('Search keywords in detail...') }}" value="{{ filter_q }}">
+      </div>
+    </div>
+
+    <details class="w-100" id="auditAdvanced" {% if advanced_active %}open{% endif %}>
+      <summary class="small text-muted fw-semibold" style="cursor: pointer;">{{ _('Advanced') }}</summary>
+      <div class="d-flex flex-wrap align-items-end gap-2 pt-2">
+        <div style="flex: 0 1 160px; min-width: 140px;">
+          <label for="auditFilterActorType" class="form-label small text-muted fw-semibold mb-1">{{ _('Actor Type') }}</label>
+          <select id="auditFilterActorType" name="actor_type" class="form-select form-select-sm">
+            <option value="">{{ _('All Types') }}</option>
+            <option value="human" {% if filter_actor_type=='human' %}selected{% endif %}>{{ _('Human') }}</option>
+            <option value="api_token" {% if filter_actor_type=='api_token' %}selected{% endif %}>{{ _('API Token') }}</option>
+            <option value="system" {% if filter_actor_type=='system' %}selected{% endif %}>{{ _('System') }}</option>
+            <option value="anonymous" {% if filter_actor_type=='anonymous' %}selected{% endif %}>{{ _('Anonymous') }}</option>
+          </select>
+        </div>
+        <div style="flex: 1 1 200px; min-width: 170px;">
+          <label for="auditFilterToken" class="form-label small text-muted fw-semibold mb-1">{{ _('API Key ID, Prefix or Name') }}</label>
+          <input type="text" id="auditFilterToken" name="token_query" class="form-control form-control-sm" placeholder="{{ _('e.g. 5, secops_… or gitlab-ci') }}" value="{{ filter_token_query }}">
+        </div>
+        <div style="flex: 0 1 190px; min-width: 150px;">
+          <label for="auditFilterTargetType" class="form-label small text-muted fw-semibold mb-1">{{ _('Target Type') }}</label>
+          <select id="auditFilterTargetType" name="target_type" class="form-select form-select-sm">
+            <option value="">{{ _('All Target Types') }}</option>
+            {% for tt in target_types %}
+            <option value="{{ tt }}" {% if tt==filter_target_type %}selected{% endif %}>{{ tt }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div style="flex: 0 1 150px; min-width: 120px;">
+          <label for="auditFilterTargetId" class="form-label small text-muted fw-semibold mb-1">{{ _('Target ID') }}</label>
+          <input type="text" id="auditFilterTargetId" name="target_id" class="form-control form-control-sm" placeholder="{{ _('e.g. 12345') }}" value="{{ filter_target_id }}">
+        </div>
+        <div style="flex: 1 1 180px; min-width: 150px;">
+          <label for="auditFilterProject" class="form-label small text-muted fw-semibold mb-1">{{ _('Project (ID or name)') }}</label>
+          <input type="text" id="auditFilterProject" name="project" class="form-control form-control-sm" placeholder="{{ _('e.g. 42 or northwind-') }}" value="{{ filter_project }}">
+        </div>
+        <div style="flex: 0 1 140px; min-width: 120px;">
+          <label for="auditFilterEnvironment" class="form-label small text-muted fw-semibold mb-1">{{ _('Environment ID') }}</label>
+          <input type="text" id="auditFilterEnvironment" name="environment_id" inputmode="numeric" class="form-control form-control-sm" placeholder="{{ _('e.g. 318') }}" value="{{ filter_environment_id }}">
+        </div>
+      </div>
+    </details>
+
+    <div class="d-flex align-items-center justify-content-between gap-2 w-100">
+      <div class="d-flex align-items-center gap-1">
+        <button type="submit" class="btn btn-sm btn-primary px-3 fw-semibold d-inline-flex align-items-center gap-1.5" style="height: 30px; font-size: 12px;">
+          {{ icon('funnel', size=13) }} {{ _('Filter') }}
+        </button>
+        {% if filters %}
+        <a href="{{ url_for('config.audit_log') }}" class="btn btn-sm btn-light border d-inline-flex align-items-center gap-1" style="height: 30px; font-size: 12px;" title="{{ _('Clear all filters') }}">
+          {{ icon('x', size=12) }} {{ _('Clear') }}
+        </a>
+        {% endif %}
+      </div>
+      <span class="chip flex-shrink-0" style="font-size: 11px;">
+        {% trans total=pagination.total %}<span class="m fw-semibold">{{ total }}</span> records{% endtrans %}
+      </span>
+    </div>
+  {% endcall %}
+
+  {% if ai_review_agree_note %}
+  <div class="alert alert-warning small mb-0" role="note">
+    {% trans %}Rows logged up to the 2026-09-24 fix as <strong>AI Review Agree</strong> include flagged verdicts: the action was written as "agree" for every review that was not reverted or overridden. The verdict in each row's detail is the reliable field; later rows use <strong>AI Review Flagged</strong>.{% endtrans %}
+  </div>
+  {% endif %}
+
+  <!-- Audit Table Card -->
+  <div class="card border rounded-3 overflow-hidden shadow-none bg-surface">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="bg-sunken">
+          <tr style="font-size: 10.5px;">
+            {{ ui.sortable_th(_('Timestamp'), column_idx=0, extra_class='ps-3', style='min-width: 150px;') }}
+            {{ ui.sortable_th(_('User'), column_idx=1) }}
+            {{ ui.sortable_th(_('Role'), column_idx=2) }}
+            {{ ui.sortable_th(_('Action'), column_idx=3) }}
+            {{ ui.sortable_th(_('Target'), column_idx=4) }}
+            {{ ui.sortable_th(_('Detail'), column_idx=5, extra_class='pe-3') }}
+          </tr>
+        </thead>
+        <tbody>
+          {% if not logs %}
+          <tr>
+            <td colspan="6" class="text-center text-muted py-5 small">
+              {% if active_filter_chips %}
+              {# A3: name the filters that produced the empty result, each removable, and offer Clear. #}
+              {% set filter_labels = {
+                'user': _('User Name / Email'), 'action': _('Action'), 'actor_type': _('Actor Type'),
+                'token_query': _('API Key ID, Prefix or Name'), 'token_id': _('API token ID'),
+                'target_type': _('Target Type'), 'target_id': _('Target ID'), 'q': _('Detail Search'),
+                'date_from': _('From Date (UTC)'), 'date_to': _('To Date (UTC)'), 'project': _('Project (ID or name)'),
+                'environment_id': _('Environment ID')} %}
+              <div class="text-center py-3" data-audit-filtered-empty>
+                <div class="fw-bold text-body mb-1">{{ _('No audit entries match these filters') }}</div>
+                <p class="text-muted small mb-3">{{ _('Remove a filter or widen the date range to see more entries.') }}</p>
+                <div class="d-flex flex-wrap justify-content-center gap-2 mb-3">
+                  {% for c in active_filter_chips %}
+                  {{ ui.chip(filter_labels.get(c.key, c.key) ~ ': ' ~ c.value, remove_href=c.remove_url) }}
+                  {% endfor %}
+                </div>
+                <a href="{{ url_for('config.audit_log') }}" class="btn btn-sm btn-primary rounded-pill px-3">{{ _('Clear all filters') }}</a>
+              </div>
+              {% else %}
+              {{ ui.empty_state(icon='clipboard-list', title=_('No Audit Entries'), message=_('No audit log entries found.')) }}
+              {% endif %}
+            </td>
+          </tr>
+          {% endif %}
+          {% for log in logs %}
+          {% set audit_ctx = audit_contexts.get(log.id) %}
+          {# AUDIT-11: one registry (services/audit_links.py) gives the target's page to the list and the window. #}
+          {% set target_url = target_links.get(log.id) if target_links is defined else none %}
+          {% set target_label = ('#' ~ log.target_id) if (log.target_id|string).isdigit() else (log.target_id|string|truncate(25, True, '...')) %}
+          <tr>
+            <td class="ps-3 text-muted small" style="white-space: nowrap; font-size: 12px;">
+              {{ log.timestamp|utc_to_ist|strftime('%Y-%m-%d %H:%M') }}
+            </td>
+            <td>
+              <div class="fw-semibold text-body" style="font-size: 12.5px;">{{ log.user_name }}</div>
+              <div class="text-muted" style="font-size: 11px;">{{ log.user_email }}</div>
+            </td>
+            <td>
+              {% if log.user_role == 'admin' %}
+              <span class="chip text-danger">{{ _('admin') }}</span>
+              {% elif log.user_role == 'po' %}
+              <span class="chip text-warning">{{ _('product owner') }}</span>
+              {% elif log.user_role == 'sec_admin' %}
+              <span class="chip text-danger">{{ _('sec admin') }}</span>
+              {% else %}
+              <span class="chip text-muted">{{ log.user_role }}</span>
+              {% endif %}
+            </td>
+            <td>
+              {% set action_icons = {
+                'role_change': 'user-shield',
+                'bulk_action': 'layers',
+                'note_add': 'sticky-note',
+                'note_edit': 'pen',
+                'note_delete': 'trash-2',
+                'mapping_add': 'link',
+                'mapping_delete': 'link-2-off',
+                'ownership_update': 'user-check',
+                'login': 'log-in',
+                'logout': 'log-out',
+                'login_blocked': 'user-x',
+                'login_subject_changed': 'key-round',
+                'login_email_unverified_match': 'shield-alert',
+                'role_change_unverified': 'shield-alert',
+                'settings_update': 'settings',
+                'product_clone_token_set': 'key',
+                'product_clone_token_cleared': 'key-round',
+                'project_clone_token_set': 'key',
+                'project_clone_token_cleared': 'key-round',
+                'secret_reveal': 'eye',
+                'ai_review_override': 'bot',
+                'ai_review_revert': 'rotate-ccw',
+                'ai_review_agree': 'check-check',
+                'review_case_resolved': 'circle-check',
+                'review_case_assigned': 'user-check',
+                'api_import_scan': 'upload',
+                'api_reimport_scan': 'refresh-cw',
+                'api_import_replay': 'rotate-ccw',
+                'api_reimport_replay': 'rotate-ccw',
+                'api_import_rejected': 'circle-x',
+                'api_reimport_rejected': 'circle-x',
+                'api_import_inventory': 'boxes',
+                'api_reimport_inventory': 'boxes',
+                'api_import_unverified': 'circle-question-mark',
+                'api_reimport_unverified': 'circle-question-mark',
+                'api_import_incomplete': 'triangle-alert',
+                'api_reimport_incomplete': 'triangle-alert',
+                'issue_create': 'circle-plus',
+                'smtp_test': 'mail-check',
+                'gitlab_test': 'gitlab',
+                'keycloak_test': 'key',
+                'ai_test': 'cpu',
+                'test_email': 'send',
+                'test_email_not_sent': 'ban',
+                'test_email_failed': 'circle-x'
+              } %}
+              <span class="text-body fw-medium d-inline-flex align-items-center gap-1.5" style="font-size: 12px;">
+                {{ icon(action_icons.get(log.action, 'circle-dot'), size=13, cls='text-primary opacity-75') }}
+                {{ log.action | replace('_', ' ') | title }}
+              </span>
+            </td>
+            <td class="text-muted small" style="font-size: 12px;">
+              {% if log.target_type %}
+              <span class="chip py-0 px-1 me-1" style="font-size: 10.5px;">{{ log.target_type }}</span>
+              {% if log.target_id %}
+                {% if target_url %}
+                <a href="{{ target_url }}" class="text-body text-decoration-none hover-primary fw-medium" data-audit-target-link>{{ target_label }}</a>
+                {% else %}
+                <span class="text-body">{{ log.target_id | truncate(25, True, '...') }}</span>
+                {% endif %}
+              {% endif %}
+              {% else %}—{% endif %}
+            </td>
+            <td class="pe-3 text-muted small" style="max-width: 280px; font-size: 12px;">
+              <div class="d-flex align-items-center justify-content-between gap-2">
+                <span class="text-truncate" style="max-width: 190px;">{{ log.detail | truncate(80) if log.detail else '—' }}</span>
+                <button type="button"
+                        class="btn btn-sm btn-light border py-0 px-2 d-inline-flex align-items-center gap-1 flex-shrink-0"
+                        style="height: 26px; font-size: 11px;"
+                        data-bs-toggle="modal" data-bs-target="#auditDetailModal"
+                        data-audit-detail-template="audit-detail-{{ log.id }}"
+                        data-audit-detail-title="{{ _('Audit event #%(id)s', id=log.id) }}"
+                        aria-label="{{ _('View full details for audit event %(id)s', id=log.id) }}">
+                  {{ icon('eye', size=12) }} {{ _('Details') }}
+                </button>
+              </div>
+
+              <template id="audit-detail-{{ log.id }}">
+                <div class="d-flex flex-column gap-4">
+                  <section aria-labelledby="audit-event-heading-{{ log.id }}">
+                    <h6 id="audit-event-heading-{{ log.id }}" class="text-body fw-bold mb-3 d-flex align-items-center gap-2">
+                      {{ icon('clipboard-list', size=15, cls='text-primary') }} {{ _('Recorded event') }}
+                    </h6>
+                    <dl class="row g-2 mb-0 small">
+                      <dt class="col-sm-4 text-muted">{{ _('Event ID') }}</dt>
+                      <dd class="col-sm-8 mb-0 m">#{{ log.id }}</dd>
+                      <dt class="col-sm-4 text-muted">{{ _('Timestamp') }}</dt>
+                      <dd class="col-sm-8 mb-0 m">{{ _('%(time)s TRT (UTC+03:00)', time=log.timestamp|utc_to_ist|strftime('%Y-%m-%d %H:%M:%S')) }}</dd>
+                      <dt class="col-sm-4 text-muted">{{ _('Action') }}</dt>
+                      <dd class="col-sm-8 mb-0">{{ log.action | replace('_', ' ') | title }}</dd>
+                      <dt class="col-sm-4 text-muted">{{ _('Actor type') }}</dt>
+                      <dd class="col-sm-8 mb-0"><span class="chip">{{ (log.actor_type or 'anonymous')|enum_label('audit_actor_type', default=(log.actor_type or 'anonymous')|replace('_', ' ')) }}</span></dd>
+                      <dt class="col-sm-4 text-muted">{{ _('Actor') }}</dt>
+                      <dd class="col-sm-8 mb-0">
+                        <span class="fw-semibold text-body">{{ log.user_name }}</span>
+                        {% if log.user_email %}<span class="text-muted"> · {{ log.user_email }}</span>{% endif %}
+                        <span class="chip ms-1">{{ log.user_role }}</span>
+                        {% if log.actor_type == 'api_token' %}
+                        <span class="d-block m text-muted mt-1">
+                          {% if log.api_token_id %}{{ _('Token #%(id)s', id=log.api_token_id) }} · {% else %}{{ _('Legacy credential') }} · {% endif %}
+                          {{ log.api_token_prefix or _('prefix unavailable') }}{% if log.api_token_prefix %}...{% endif %}
+                        </span>
+                        {% endif %}
+                      </dd>
+                      <dt class="col-sm-4 text-muted">{{ _('Source IP') }}</dt>
+                      <dd class="col-sm-8 mb-0 m">{{ log.ip_address or _('Not recorded') }}</dd>
+                      <dt class="col-sm-4 text-muted">{{ _('Target') }}</dt>
+                      <dd class="col-sm-8 mb-0 m">{{ log.target_type or '—' }}{% if log.target_id %}: {% if target_url %}<a href="{{ target_url }}" data-audit-target-link>{{ log.target_id }}</a>{% else %}{{ log.target_id }}{% endif %}{% endif %}</dd>
+                    </dl>
+                  </section>
+
+                  <section aria-labelledby="audit-detail-heading-{{ log.id }}">
+                    <h6 id="audit-detail-heading-{{ log.id }}" class="text-body fw-bold mb-2">{{ _('Full detail') }}</h6>
+                    <div class="small text-body p-3 bg-sunken border rounded"
+                         style="border-color: var(--line-2) !important; white-space: pre-wrap; overflow-wrap: anywhere;" data-audit-detail-text>{{ (detail_links.get(log.id) if detail_links is defined else log.detail) or _('No detail recorded.') }}</div>
+                  </section>
+
+                  {% if audit_ctx %}
+                  <section aria-labelledby="audit-context-heading-{{ log.id }}">
+                    <h6 id="audit-context-heading-{{ log.id }}" class="text-body fw-bold mb-2 d-flex align-items-center gap-2">
+                      {{ icon('link', size=15, cls='text-primary') }} {{ _('Current linked context') }}
+                    </h6>
+                    <p class="small text-muted mb-3">{{ _('Resolved from current records for navigation. The recorded event above remains the historical source.') }}</p>
+                    {% if audit_ctx.kind == 'review_case' %}
+                    {% if audit_ctx.available %}
+                    <dl class="row g-2 mb-3 small">
+                      <dt class="col-sm-4 text-muted">{{ _('Case type') }}</dt>
+                      <dd class="col-sm-8 mb-0">{{ audit_ctx.case_type_label }}</dd>
+                      <dt class="col-sm-4 text-muted">{{ _('Case status') }}</dt>
+                      <dd class="col-sm-8 mb-0"><span class="chip">{{ audit_ctx.status|enum_label('review_case_status') }}</span></dd>
+                      <dt class="col-sm-4 text-muted">{{ _('Source reference') }}</dt>
+                      <dd class="col-sm-8 mb-0 m">{{ audit_ctx.source_ref or '—' }}</dd>
+                      <dt class="col-sm-4 text-muted">{{ _('Resolution') }}</dt>
+                      <dd class="col-sm-8 mb-0" style="white-space: pre-wrap; overflow-wrap: anywhere;">{{ audit_ctx.resolution or _('No resolution recorded.') }}</dd>
+                    </dl>
+                    <div class="d-flex flex-column gap-2 p-3 bg-sunken border rounded" style="border-color: var(--line-2) !important;">
+                      {% if audit_ctx.finding_id %}
+                        {{ ui.finding_link(
+                            none,
+                            href=url_for('projects.finding_details', finding_id=audit_ctx.finding_id),
+                            finding_id=audit_ctx.finding_id,
+                            severity=audit_ctx.finding_severity,
+                            title=audit_ctx.finding_title,
+                            project=audit_ctx.project_name,
+                            target='_self'
+                        ) }}
+                      {% else %}
+                        <span class="small text-muted">{{ _('Linked finding is no longer available.') }}</span>
+                      {% endif %}
+                      {% if audit_ctx.project_id %}
+                      <a href="{{ url_for('projects.project_page', project_id=audit_ctx.project_id) }}"
+                         class="small text-body text-decoration-none hover-primary d-inline-flex align-items-center gap-1">
+                        {{ icon('folder', size=13) }} {{ _('Project: %(name)s', name=audit_ctx.project_name or ('#' ~ audit_ctx.project_id)) }}
+                      </a>
+                      {% endif %}
+                      {% if audit_ctx.environment_id and audit_ctx.project_id %}
+                      <a href="{{ url_for('projects.project_page', project_id=audit_ctx.project_id, environment_id=audit_ctx.environment_id) }}"
+                         class="small text-body text-decoration-none hover-primary d-inline-flex align-items-center gap-1">
+                        {{ icon('box', size=13) }} {{ _('Environment: %(name)s', name=audit_ctx.environment_name or ('#' ~ audit_ctx.environment_id)) }}
+                      </a>
+                      {% endif %}
+                    </div>
+                    {% if audit_ctx.legacy_actor_evidence %}
+                    <div class="small text-muted border rounded p-2 mt-3" style="border-color: var(--line-2) !important;">
+                      {% trans source=audit_ctx.legacy_actor_evidence.source %}Legacy attribution evidence from <span class="m">{{ source }}</span>:{% endtrans %}
+                      {{ audit_ctx.legacy_actor_evidence.name or _('unknown') }}{% if audit_ctx.legacy_actor_evidence.email %} · {{ audit_ctx.legacy_actor_evidence.email }}{% endif %}.
+                      {{ _('Historical role remains unknown.') }}
+                    </div>
+                    {% endif %}
+                    {% else %}
+                    <div class="small text-muted border rounded p-3" style="border-color: var(--line-2) !important;">
+                      {% trans target=log.target_id or '—' %}Linked review case is no longer available. Historical target ID: <span class="m">{{ target }}</span>.{% endtrans %}
+                    </div>
+                    {% endif %}
+                    {% elif audit_ctx.kind == 'test_import' %}
+                    {% if audit_ctx.available %}
+                    <dl class="row g-2 mb-3 small">
+                      <dt class="col-sm-4 text-muted">{{ _('Import / Test') }}</dt>
+                      <dd class="col-sm-8 mb-0 m">#{{ audit_ctx.import_id }} / #{{ audit_ctx.test_id }}</dd>
+                      <dt class="col-sm-4 text-muted">{{ _('Result') }}</dt>
+                      <dd class="col-sm-8 mb-0"><span class="chip">{{ audit_ctx.status }}</span>{% if audit_ctx.diagnostics %} · {{ audit_ctx.diagnostics }}{% endif %}</dd>
+                      <dt class="col-sm-4 text-muted">{{ _('Scanner') }}</dt>
+                      <dd class="col-sm-8 mb-0">{{ audit_ctx.scan_tool_name or audit_ctx.test_title or _('Unknown') }}</dd>
+                      <dt class="col-sm-4 text-muted">{{ _('Initiated by') }}</dt>
+                      <dd class="col-sm-8 mb-0">
+                        {% if audit_ctx.initiator_type == 'api_token' %}
+                          {{ icon('key', size=12) }} {{ audit_ctx.initiator_name or _('API token') }}
+                          <span class="m text-muted"> · {% if audit_ctx.api_token_id %}#{{ audit_ctx.api_token_id }} · {% endif %}{{ audit_ctx.api_token_prefix or _('prefix unavailable') }}{% if audit_ctx.api_token_prefix %}...{% endif %}</span>
+                        {% elif audit_ctx.initiator_type == 'legacy_api_key' %}
+                          {{ icon('key', size=12) }} {{ _('Legacy API key') }} <span class="text-muted">· {{ _('no per-client token ID') }}</span>
+                        {% elif audit_ctx.initiator_type %}
+                          {{ audit_ctx.initiator_name or audit_ctx.initiator_type }}
+                          <span class="text-muted"> · {{ audit_ctx.initiator_type|enum_label('audit_actor_type', default=audit_ctx.initiator_type|replace('_', ' ')) }}</span>
+                        {% else %}
+                          <span class="text-muted">{{ _('Legacy / unknown') }}</span>
+                        {% endif %}
+                      </dd>
+                      <dt class="col-sm-4 text-muted">{{ _('Execution') }}</dt>
+                      <dd class="col-sm-8 mb-0">{{ audit_ctx.executor_name or _('Unknown') }}{% if audit_ctx.import_channel %} · <span class="m">{{ audit_ctx.import_channel }}</span>{% endif %}</dd>
+                      <dt class="col-sm-4 text-muted">{{ _('Finding result') }}</dt>
+                      <dd class="col-sm-8 mb-0 m">{{ _('%(new)s new · %(closed)s closed · %(reactivated)s reactivated · %(untouched)s untouched', new=audit_ctx.findings_new or 0, closed=audit_ctx.findings_closed or 0, reactivated=audit_ctx.findings_reactivated or 0, untouched=audit_ctx.findings_untouched or 0) }}</dd>
+                      <dt class="col-sm-4 text-muted">{{ _('Run') }}</dt>
+                      <dd class="col-sm-8 mb-0 m">{{ _('Build %(build)s · Commit %(commit)s · Branch %(branch)s', build=audit_ctx.build_id or '—', commit=audit_ctx.commit_hash or '—', branch=audit_ctx.branch_tag or '—') }}</dd>
+                    </dl>
+                    <div class="d-flex flex-column gap-2 p-3 bg-sunken border rounded" style="border-color: var(--line-2) !important;">
+                      <a href="{{ url_for('projects.project_page', project_id=audit_ctx.project_id) }}"
+                         class="small text-body text-decoration-none hover-primary d-inline-flex align-items-center gap-1">
+                        {{ icon('folder', size=13) }} {{ _('Project: %(name)s', name=audit_ctx.project_name) }}
+                      </a>
+                      <a href="{{ url_for('projects.project_page', project_id=audit_ctx.project_id, environment_id=audit_ctx.environment_id) }}"
+                         class="small text-body text-decoration-none hover-primary d-inline-flex align-items-center gap-1">
+                        {{ icon('box', size=13) }} {{ _('Environment: %(name)s', name=audit_ctx.environment_name) }}
+                      </a>
+                    </div>
+                    {% else %}
+                    <div class="small text-muted border rounded p-3" style="border-color: var(--line-2) !important;">
+                      {% trans target=log.target_id or '—' %}Linked import is no longer available. Historical target ID: <span class="m">{{ target }}</span>.{% endtrans %}
+                    </div>
+                    {% endif %}
+                    {% endif %}
+                  </section>
+                  {% endif %}
+                </div>
+              </template>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Pagination -->
+    {{ ui.pagination(
+        current_page=pagination.page,
+        total_pages=pagination.pages,
+        base_url=url_for('config.audit_log'),
+        querystring_params=filters,
+        total_count=pagination.total,
+        start_index=((pagination.page - 1) * pagination.per_page) + 1 if pagination.total > 0 else 0,
+        end_index=[pagination.page * pagination.per_page, pagination.total] | min,
+        item_label=_('audit logs')
+    ) }}
+  </div>
+
+</div>
+
+<div class="modal fade" id="auditDetailModal" tabindex="-1"
+     aria-labelledby="auditDetailModalTitle" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content border shadow-none" style="border-color: var(--line) !important; border-radius: var(--radius-lg);">
+      <div class="modal-header px-4 py-3 bg-sunken border-bottom" style="border-color: var(--line-2) !important;">
+        <h5 class="modal-title fw-bold text-body d-flex align-items-center gap-2" id="auditDetailModalTitle" style="font-size: 15px;">
+          {{ icon('clipboard-list', size=16, cls='text-primary') }} <span data-audit-detail-modal-title>{{ _('Audit event') }}</span>
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ _('Close audit event details') }}"></button>
+      </div>
+      <div class="modal-body p-4" data-audit-detail-body></div>
+      <div class="modal-footer px-4 py-3 bg-sunken border-top" style="border-color: var(--line-2) !important;">
+        <button type="button" class="btn btn-sm btn-light border" data-bs-dismiss="modal">{{ _('Close') }}</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,87 @@
+/* PROD-05: the licence pages (templates/licence/). They reuse the sign-in page's shell (login.css); this file only adds
+   what a wider card with facts, a usage table and two quiet link rows needs. Every colour is a token. */
+
+.licence-card {
+    max-width: 560px;
+}
+
+.licence-h2 {
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    margin: 24px 0 10px;
+}
+
+.licence-facts {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 6px 16px;
+    margin: 0 0 4px;
+    font-size: 13.5px;
+}
+
+.licence-facts dt {
+    color: var(--ink-3);
+    font-weight: 400;
+}
+
+.licence-facts dd {
+    margin: 0;
+    color: var(--ink);
+}
+
+.licence-usage {
+    font-size: 13.5px;
+    margin-bottom: 8px;
+}
+
+.licence-usage th {
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.licence-note {
+    color: var(--ink-3);
+    font-size: 12.5px;
+}
+
+.licence-tools {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-top: 28px;
+    padding-top: 14px;
+    border-top: 1px solid var(--line);
+}
+
+.licence-locales,
+.licence-signout {
+    display: flex;
+    gap: 4px;
+    margin: 0;
+}
+
+.licence-link {
+    padding: 4px 8px;
+    min-height: 28px;
+    background: none;
+    border: 0;
+    font: inherit;
+    font-size: 12.5px;
+    color: var(--ink-3);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    cursor: pointer;
+}
+
+.licence-link:hover,
+.licence-link.is-current {
+    color: var(--ink);
+}
+
+.licence-link:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+    border-radius: var(--radius);
+}

@@ -1,0 +1,12 @@
+{
+ "expand": "description,lead,url,projectKeys",
+ "self": "https://jira.corp.example/jira/rest/api/2/project/10200",
+ "id": "10200",
+ "key": "SEC",
+ "name": "Security",
+ "avatarUrls": {
+  "48x48": "https://jira.corp.example/jira/secure/projectavatar?avatarId=10324"
+ },
+ "projectTypeKey": "software",
+ "archived": false
+}

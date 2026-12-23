@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en" class="no-js">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="color-scheme" content="light dark">
+  <title>Sabotix: open-source, self-hosted vulnerability management</title>
+  <meta name="description" content="Collects your scanners' reports into one data model, scores each finding with project context and threat intelligence, and leaves the decisions to people. Self-hosted, free software under AGPL-3.0-only.">
+  <link rel="alternate" hreflang="en" href="https://sabotix.app/">
+  <link rel="alternate" hreflang="tr" href="https://sabotix.app/tr/">
+  <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/landing.css">
+  <link rel="stylesheet" href="assets/story.css">
+  <script src="assets/story-data.en.js" defer></script>
+  <script src="assets/story.js" defer></script>
+  <script src="assets/field.js" defer></script>
+  <!-- demo-form:start -->
+  <link rel="stylesheet" href="assets/demo.css">
+  <script src="assets/demo.js" defer></script>
+  <!-- demo-form:end -->
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <a class="brand" href="#top"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><path d="M54 8H25a15 15 0 0 0 0 30V26a3 3 0 0 1 0-6h29zM10 56h29a15 15 0 0 0 0-30v12a3 3 0 0 1 0 6H10z"/><path class="jam" d="M26.500 26h11v12h-11z"/></svg><span>Sabotix</span></a>
+    <nav aria-label="Sections">
+      <a class="wide" href="#story">See it work</a>
+      <a class="wide" href="#features">Features</a>
+      <a class="wide" href="#names">Works with</a>
+      <!-- demo-form:start -->
+      <a href="#demo"><span class="demo-long">Request a demo</span><span class="demo-short">Demo</span></a>
+      <!-- demo-form:end -->
+      <a href="https://docs.sabotix.app/en/">Docs</a>
+      <a href="/tr/" lang="tr" hreflang="tr">Türkçe</a>
+    </nav>
+  </header>
+
+  <div class="hero" id="top">
+    <!-- The picture (assets/field.js) draws 1,000 sample findings by score; without JavaScript the text stands alone. -->
+    <section class="opening" aria-labelledby="hero-title">
+      <h1 id="hero-title">1,000 findings.<br>7 decisions.</h1>
+      <p>Sabotix merges your scanners' reports, scores every finding, and brings people only what needs a person.</p>
+      <p class="actions"><a class="btn btn-primary" href="#story">See it work</a> <a class="btn" href="https://docs.sabotix.app/en/">Read the docs</a></p>
+    </section>
+    <div class="field" id="field" role="img" aria-label="Sample data: 1,000 findings placed by score from 0 to 1000. Seven stand apart at the high end."></div>
+    <p class="axis"><span>Score 0</span><span>Sample data</span><span>1000</span></p>
+  </div>
+
+  <main id="main" tabindex="-1">
+    <section id="story" class="band story" aria-labelledby="story-title">
+      <h2 id="story-title">If you were a vulnerability</h2>
+      <!-- The script (assets/story.js, text in assets/story-data.en.js) replaces the contents of the mount.
+           Without JavaScript, this fallback stays. -->
+      <div id="story-mount" class="story-mount">
+          <ol class="story-fallback">
+            <li><strong>Birth.</strong> A CI pipeline sends a Trivy or Dependency-Check report to the Import API, and the parser extracts you.</li>
+            <li><strong>Severity.</strong> The scanner&rsquo;s severity starts your SLA clock: 7, 30, 90 or 180 days for Critical, High, Medium or Low.</li>
+            <li><strong>Match.</strong> Sabotix compares you with earlier scans, so you are either a new finding or one it already knows.</li>
+            <li><strong>Threat.</strong> EPSS and the KEV list set your exploit factor, and a KEV listing makes you urgent.</li>
+            <li><strong>Score.</strong> Severity, exploit factor and the project&rsquo;s context give you a score from 0 to 1000 and a risk level.</li>
+            <li><strong>Notice.</strong> After 15 seconds, new Critical and High findings go into the project&rsquo;s e-mail.</li>
+            <li><strong>AI.</strong> If AI review is on, a first triage reads the local advisory evidence and leaves a note or opens a review case.</li>
+            <li><strong>Advisory.</strong> The advisory archive says whether your package and version match; a mismatch can close you as a false positive, unless you are in KEV or urgent.</li>
+            <li><strong>Fix.</strong> If a fixed version exists, an upgrade is what closes you; if none exists, you may be accepted automatically, unless you are in KEV or urgent.</li>
+            <li><strong>Night.</strong> Every night at 05:15 EPSS and KEV are refreshed, and your score can change.</li>
+            <li><strong>Person.</strong> A person can mark you a false positive, ask for a risk acceptance, or fix you.</li>
+            <li><strong>Issue.</strong> An issue can be opened for you in your tracker, and it follows your status.</li>
+            <li><strong>Scan.</strong> The next scan closes you if a full report no longer contains you.</li>
+            <li><strong>SLA.</strong> If you are still open when your SLA runs out, your name is in the 09:00 breach digest.</li>
+          </ol>
+      </div>
+    </section>
+
+    <section class="band own" aria-labelledby="own-title">
+      <h2 id="own-title">Your servers. Your data.</h2>
+      <p>Free software, self-hosted, no paid tier. It also runs without internet access. The source code opens soon on GitHub.</p>
+      <p class="actions"><a class="btn btn-primary" href="https://docs.sabotix.app/en/">Read the docs</a></p>
+    </section>
+
+    <section id="features" class="band features" aria-labelledby="features-title">
+      <h2 id="features-title">Your SecOps process.<br>One product.</h2>
+      <p class="lead">On its own, Sabotix runs vulnerability management for the whole organisation, from the first scan to the audit.</p>
+      <ol class="chain"><li>Scan</li><li>Merge</li><li>Score</li><li>Decide</li><li>Fix</li><li>Verify</li><li>Prove</li></ol>
+      <div class="big">
+        <article>
+          <div class="demo score" aria-hidden="true"><b>905</b><span class="bar"><i class="sev"></i><i class="threat"></i><i class="ctx"></i></span><small>severity</small><small>threat</small><small>context</small></div>
+          <h3>One score</h3>
+          <p>Severity, EPSS, KEV and your project's context, from 0 to 1000.</p>
+        </article>
+        <article>
+          <div class="demo verdict" aria-hidden="true"><b>Not affected?</b><span>The advisory names another package.</span><em>Note left for a person</em></div>
+          <h3>A second opinion</h3>
+          <p>AI review with your own model or provider. Off until you turn it on.</p>
+        </article>
+        <article>
+          <div class="demo sign" aria-hidden="true"><span><i>AL</i>asks to accept the risk</span><span><i>GH</i>approves it</span></div>
+          <h3>Two signatures</h3>
+          <p>Nobody approves their own risk acceptance.</p>
+        </article>
+      </div>
+      <div class="reports">
+        <h3>A report for every reader</h3>
+        <p>The same data, written for the person who opens it.</p>
+        <div class="sheets">
+          <section><h4>Manager</h4><ul><li>Where we stand this week</li><li>New against fixed, week by week</li><li>Late projects</li></ul></section>
+          <section><h4>Developer</h4><ul><li>My open findings</li><li>What to fix first</li><li>Days left</li></ul></section>
+          <section><h4>Auditor</h4><ul><li>What was scanned, and when</li><li>Control mapping</li><li>Seal and verification</li></ul></section>
+        </div>
+      </div>
+      <div class="audit">
+        <div>
+          <h3>Audit? Send one file.</h3>
+          <p>Choose the projects and the period. The pack collects the evidence and the control mapping.</p>
+          <ul class="stds" aria-label="Standards in the control mapping"><li>ISO/IEC 27001</li><li>PCI DSS</li><li>SOC 2</li><li>NIST SP 800-53</li><li>KVKK</li></ul>
+          <p class="fine">Evidence for your auditor, not a certificate.</p>
+        </div>
+        <div class="pack"><b>evidence-pack.zip</b><ul><li><code>reports/</code><span>the PDF reports</span></li><li><code>coverage.csv</code><span>what was scanned</span></li><li><code>sla.csv</code><span>fixed on time, or not</span></li><li><code>risk_acceptances.csv</code><span>who accepted what</span></li><li><code>audit_log.csv</code><span>who did what</span></li><li><code>manifest.json</code><span>SHA-256 of every file</span></li></ul></div>
+      </div>
+      <div class="more">
+        <section><h3>Scan</h3><ul>
+          <li><b>CI wizard</b> writes the pipeline step</li>
+          <li><b>Scans</b> from the dashboard or on a schedule</li>
+          <li><b>DAST</b> with ZAP</li>
+          <li><b>Parser builder</b> for any JSON, XML or CSV</li>
+        </ul></section>
+        <section><h3>Know</h3><ul>
+          <li><b>Threat intel</b> from EPSS, KEV and advisories</li>
+          <li><b>Components</b> from your SBOMs</li>
+          <li><b>Coverage</b> shows what nobody scanned</li>
+          <li><b>Trends</b> for MTTR and SLA</li>
+        </ul></section>
+        <section><h3>Govern</h3><ul>
+          <li><b>SLA</b> deadlines and breach digest</li>
+          <li><b>Licence policy</b> for open source</li>
+          <li><b>Audit log</b> and SIEM forwarding</li>
+          <li><b>Roles</b> and scoped API tokens</li>
+        </ul></section>
+        <section><h3>Report</h3><ul>
+          <li><b>Every level</b> from one scan to the whole portfolio</li>
+          <li><b>Every format</b> PDF, Word and CSV, in English or Turkish</li>
+          <li><b>Comparison</b> shows what changed between two dates</li>
+          <li><b>On schedule</b> weekly or monthly</li>
+        </ul></section>
+      </div>
+    </section>
+
+    <section class="band cases" aria-labelledby="cases-title">
+      <h2 id="cases-title">Made for days like these</h2>
+      <dl>
+        <div><dt>A new CVE is in the news.</dt><dd>Search the package. See every project that ships it, and the version that fixes it.</dd></div>
+        <div><dt>One library, a hundred projects.</dt><dd>Each team gets its own row and deadline. You see one CVE and how far it has spread.</dd></div>
+        <div><dt>Two scanners, one jar, a wall of false alarms.</dt><dd>The content check looks inside the file and closes the match that is not there.</dd></div>
+        <div><dt>A real finding was closed by mistake.</dt><dd>AI checks the decision against the evidence and can reopen it.</dd></div>
+        <div><dt>The fix is merged.</dt><dd>The next scan does not find it. The finding closes, and so does its issue.</dd></div>
+        <div><dt>A pipeline stopped sending reports.</dt><dd>Upload health shows which project went quiet, and since when.</dd></div>
+      </dl>
+    </section>
+
+    <section class="band never" aria-labelledby="never-title">
+      <h2 id="never-title">It never</h2>
+      <ul>
+        <li>closes a KEV or Urgent finding on its own</li>
+        <li>runs a rule you did not switch on</li>
+        <li>acts without a name in the audit log</li>
+      </ul>
+    </section>
+
+    <section id="names" class="band names" aria-labelledby="names-title">
+      <h2 id="names-title">Works with what you run</h2>
+      <dl>
+        <div><dt>Scanners</dt><dd>Trivy, Semgrep, ZAP, Fortify, Gitleaks, Grype, SonarQube, Snyk</dd></div>
+        <div><dt>Issues</dt><dd>GitLab, GitHub, Jira, Azure DevOps</dd></div>
+        <div><dt>Messages</dt><dd>Slack, Microsoft Teams, e-mail</dd></div>
+      </dl>
+    </section>
+
+    <!-- demo-form:start -->
+    <section id="demo" class="band request" aria-labelledby="demo-title">
+      <h2 id="demo-title">Request a demo</h2>
+      <div class="request-grid">
+        <form id="demo-form" method="post" action="/api/demo-request" data-sitekey="@LANDING_TURNSTILE_SITE_KEY@"
+              data-consent-version="2026-12-23" data-sending="Sending…" data-ok="Thank you. Your request has arrived."
+              data-invalid-email="Check the e-mail address." data-too-long="One of the fields is too long."
+              data-wait="Wait for the spam check, then send again." data-check-failed="The spam check did not finish. Try again."
+              data-unavailable="Your request was not sent. Try again later, or write to contact@sabotix.app.">
+          <input type="hidden" name="language" value="en">
+          <p class="field-row"><label for="demo-email">E-mail</label>
+            <input id="demo-email" type="email" name="email" maxlength="254" autocomplete="email" required></p>
+          <p class="field-row"><label for="demo-name">Full name <span>optional</span></label>
+            <input id="demo-name" type="text" name="full_name" maxlength="120" autocomplete="name"></p>
+          <p class="field-row"><label for="demo-company">Company <span>optional</span></label>
+            <input id="demo-company" type="text" name="company" maxlength="160" autocomplete="organization"></p>
+          <p class="field-row"><label for="demo-position">Position <span>optional</span></label>
+            <input id="demo-position" type="text" name="position" maxlength="120" autocomplete="organization-title"></p>
+          <p class="check"><input id="demo-updates" type="checkbox" name="product_updates" value="yes">
+            <label for="demo-updates">Send me occasional product e-mails. <span>Optional. You can withdraw at any time.</span></label></p>
+          <p class="hp" aria-hidden="true"><label for="demo-hp">Leave this empty</label><input id="demo-hp" type="text" name="hp_check" tabindex="-1" autocomplete="off"></p>
+          <div id="demo-turnstile"></div>
+          <noscript><p>Sending needs JavaScript for the spam check. You can also write to <a href="mailto:contact@sabotix.app">contact@sabotix.app</a>.</p></noscript>
+          <p class="actions"><button class="btn btn-primary" type="submit">Send request</button></p>
+          <p id="demo-status" class="form-status" role="status" aria-live="polite" tabindex="-1"></p>
+        </form>
+        <aside class="data-note" aria-labelledby="demo-data-title">
+          <h3 id="demo-data-title">Your data</h3>
+          <ul>
+            <li>The maintainer of Sabotix is the data controller.</li>
+            <li>Used to answer your request.</li>
+            <li>Product e-mails only if you tick the box.</li>
+            <li>Deleted after 12 months.</li>
+            <li>Stored with Cloudflare, which also runs the spam check.</li>
+          </ul>
+          <p><a href="/privacy/">Privacy notice</a></p>
+        </aside>
+      </div>
+    </section>
+    <!-- demo-form:end -->
+  </main>
+
+  <footer class="site-footer">
+      <p>&copy; 2026 Ferhat Kacar. Sabotix is free software under AGPL-3.0-only.
+        The name and logo are not part of the licence grant.</p>
+      <p><a href="mailto:contact@sabotix.app">contact@sabotix.app</a></p>
+  </footer>
+</body>
+</html>

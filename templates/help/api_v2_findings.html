@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% import 'partials/components.html' as ui %}
+{% from 'partials/icons.html' import icon %}
+
+{# The page's text is the document's own (docs/api-v2-findings.md, and .tr.md for Turkish). "API v1 / v2" is a name, so
+   the frame adds no sentence of its own to translate. #}
+{% block title %}API v1 / v2 | {{ site_name }}{% endblock %}
+
+{% block content %}
+{{ ui.page_head('API v1 / v2') }}
+
+<div class="d-flex flex-wrap gap-2 mb-3">
+  <a href="{{ url_for('help.api_v3') }}" class="btn btn-sm btn-light border py-1 px-2.5 d-inline-flex align-items-center gap-1.5" style="font-size: 11.5px;">
+    {{ icon('code', size=13) }} {{ _('Import API') }}
+  </a>
+  {% if current_user.role in ('admin', 'sec_admin') %}
+  <a href="{{ url_for('config.api_tokens') }}" class="btn btn-sm btn-light border py-1 px-2.5 d-inline-flex align-items-center gap-1.5" style="font-size: 11.5px;">
+    {{ icon('key-round', size=13) }} {{ _('API tokens') }}
+  </a>
+  {% endif %}
+</div>
+
+<div class="card border rounded-3 p-4 p-md-5 shadow-none bg-surface" style="border-color: var(--line-2) !important;">
+  {% if content %}
+  <div class="changelog-content doc-content" lang="{{ doc_lang or 'en' }}">
+    {{ content|safe }}
+  </div>
+  {% else %}
+  <p class="mb-0">{{ _('The document could not be loaded (reference %(reference)s).', reference=reference) }}</p>
+  {% endif %}
+</div>
+{% endblock %}

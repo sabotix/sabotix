@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% import 'partials/components.html' as ui %}
+{% from 'partials/icons.html' import icon %}
+{% from 'onboarding/_macros.html' import stepper %}
+
+{#- ONB-01 step 3: the preset scan definitions. A preset's options are empty, so the definition means "this installation's
+    own defaults". One that exists is shown as existing (never made again); one the Product already has as a template
+    (SCANCFG-02) is shown as inherited and makes no row; one this installation cannot run is greyed with the reason.
+    The Product's other templates follow as a read-only list. Names are slugs and are not translated. -#}
+
+{% block title %}{{ project.name }} | {{ _('Scan definitions') }} | {{ site_name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column gap-3 mb-4" data-onboarding-step="definitions" data-project-id="{{ project.id }}">
+  <a href="{{ url_for('onboarding.result', project_id=project.id) }}" class="btn btn-sm btn-outline-secondary rounded-pill px-3 align-self-start">
+    {{ icon('arrow-left', size=13, cls='me-1') }} {{ _('Back to the checklist') }}
+  </a>
+  {{ ui.page_head(_('Scan definitions'), subtitle=_('Saved scan configurations of %(project)s. A pipeline starts one by its name.', project=project.name)) }}
+  {{ stepper('definitions') }}
+  {% if error %}{{ ui.status_band(error, tone='danger', kind='onboarding-error') }}{% endif %}
+  {% if not manual_scan_enabled %}
+  {{ ui.status_band(_('Manual scans are switched off on this installation, so a pipeline cannot start a scan yet. The definitions can still be saved.'), kind='onboarding-manual-scan-off') }}
+  {% endif %}
+
+  <form method="POST" action="{{ url_for('onboarding.definitions', project_id=project.id) }}" class="card" data-onboarding-definitions-form>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="card-body d-flex flex-column gap-3">
+      <div class="small text-muted">{{ _('Each one runs with this installation\'s own defaults: nothing is narrowed, so the report never says the project skips something nobody chose. Edit a definition afterwards on its page.') }}</div>
+      {% for state in states %}
+      {% set preset = state.preset %}
+      <div class="form-check" data-preset="{{ preset.name }}" data-exists="{{ 'yes' if state.exists else 'no' }}" data-runnable="{{ 'yes' if state.runnable else 'no' }}" data-inherited="{{ 'yes' if state.inherited and not state.exists else 'no' }}">
+        <input class="form-check-input" type="checkbox" id="onb-preset-{{ loop.index }}" name="preset" value="{{ preset.name }}"
+               {% if state.exists or state.inherited or not state.runnable %}disabled{% else %}checked{% endif %}>
+        <label class="form-check-label" for="onb-preset-{{ loop.index }}">
+          <span class="fw-semibold" lang="en">{{ preset.name }}</span>
+          <span class="text-muted small">· {{ preset.scanner }}</span>
+          {% if state.exists %}{{ ui.chip(_('Exists'), icon_name='circle-check') }}
+          {% elif state.inherited %}{{ ui.chip(_('Inherited from the Product'), icon_name='circle-check') }}{% endif %}
+        </label>
+        <div class="small text-muted ms-4">{{ _(preset.description) }}</div>
+        {% if state.inherited and not state.exists %}<div class="small text-muted ms-4" data-preset-inherited>{{ _('The Product has a template of this name; the Project inherits it, so no copy is made.') }}{% if not state.inherited.enabled %} {{ _('The template is turned off.') }}{% endif %}</div>{% endif %}
+        {% if state.reason and not state.exists and not state.inherited %}<div class="small ms-4" data-preset-reason>{{ state.reason }}</div>{% endif %}
+      </div>
+      {% endfor %}
+      {% if other_templates %}
+      <div class="border-top pt-3" data-product-templates>
+        <div class="fw-semibold small mb-1">{{ _('This Product already has these templates; the Project inherits them') }}</div>
+        {% for template, overridden in other_templates %}
+        <div class="small" data-template="{{ template.name }}">
+          <span class="fw-semibold" lang="en">{{ template.name }}</span>
+          <span class="text-muted">· {{ template.scanner }}</span>
+          {% if overridden %}{{ ui.chip(_('Overridden here'), icon_name='circle-check') }}
+          {% elif not template.enabled %}{{ ui.chip(_('Turned off'), icon_name='circle-check') }}
+          {% else %}{{ ui.chip(_('Inherited from the Product'), icon_name='circle-check') }}{% endif %}
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+      <div class="d-flex gap-2 align-items-center">
+        <button type="submit" class="btn btn-sm btn-primary px-3">{{ _('Create the ticked definitions') }}</button>
+        <a href="{{ url_for('onboarding.token', project_id=project.id) }}" class="btn btn-sm btn-light border">{{ _('Skip to the token') }}</a>
+      </div>
+    </div>
+  </form>
+</div>
+{% endblock %}

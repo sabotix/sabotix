@@ -1,0 +1,43 @@
+{# What's new entries grouped by release, newest first. Imported with context for url_for. #}
+{% from 'partials/icons.html' import icon %}
+{% macro release_list(releases, heading_level='h6') %}
+{% for version, entries in releases %}
+<section class="mb-3" data-whats-new-version="{{ version }}">
+    <{{ heading_level }} class="whats-new-heading text-muted small fw-semibold mb-2">{{ _('Version %(version)s', version=version) }}</{{ heading_level }}>
+    <ul class="list-unstyled d-flex flex-column gap-2 mb-0">
+        {% for e in entries %}
+        <li class="whats-new-item d-flex gap-2 align-items-start p-2 rounded">
+            <span class="whats-new-item-icon flex-shrink-0 mt-1">{{ icon(e.icon, size=16) }}</span>
+            <div>
+                <div class="fw-semibold">{{ e.title }}</div>
+                <div class="small text-muted">{{ e.body }}</div>
+                {% if e.link_endpoint %}
+                <a class="small" href="{{ url_for(e.link_endpoint) }}">{{ _('Go to page') }}</a>
+                {% endif %}
+                {% if e.doc and doc_page_url(e.doc) %}
+                <a class="small ms-2" href="{{ doc_page_url(e.doc) }}">{{ _('Read more in the guide') }}</a>
+                {% endif %}
+            </div>
+        </li>
+        {% endfor %}
+    </ul>
+</section>
+{% endfor %}
+{% endmacro %}
+
+{# One highlight (WN-05), for the window's "Did you know?" card and the "You might have missed" list. #}
+{% macro highlight_item(h) %}
+<div class="whats-new-item d-flex gap-2 align-items-start p-2 rounded" data-highlight="{{ h.key }}">
+    <span class="whats-new-item-icon flex-shrink-0 mt-1">{{ icon(h.icon, size=16) }}</span>
+    <div>
+        <div class="fw-semibold">{{ h.title }}</div>
+        <div class="small text-muted">{{ h.body }}</div>
+        {% if h.link_endpoint %}
+        <a class="small" href="{{ url_for(h.link_endpoint) }}">{{ _('Go to page') }}</a>
+        {% endif %}
+        {% if h.doc and doc_page_url(h.doc) %}
+        <a class="small ms-2" href="{{ doc_page_url(h.doc) }}">{{ _('Read more in the guide') }}</a>
+        {% endif %}
+    </div>
+</div>
+{% endmacro %}

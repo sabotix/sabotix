@@ -1,0 +1,20 @@
+{
+  "results": [
+    {
+      "source": {
+        "path": "/src/requirements.txt",
+        "type": "lockfile"
+      },
+      "packages": [
+        {
+          "package": {
+            "name": "safelib",
+            "version": "2.1.0",
+            "ecosystem": "PyPI"
+          },
+          "vulnerabilities": []
+        }
+      ]
+    }
+  ]
+}

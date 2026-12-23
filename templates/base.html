@@ -1,0 +1,383 @@
+{% from 'partials/icons.html' import icon %}
+{% from 'partials/brand_mark.html' import brand_mark, brand_favicon %}
+{% from 'partials/components.html' import status_band -%}
+<!DOCTYPE html>
+<html lang="{{ current_locale|default('en') }}">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>{% block title %}{{ site_name }}{% endblock %}</title>
+    {% if has_custom_favicon %}<link rel="icon" href="{{ url_for('branding.get_favicon') }}">{% else %}{{ brand_favicon() }}{% endif %}
+
+    <!-- Design System: Fonts & Icons -->
+    <link rel="stylesheet" href="{{ asset_url('vendor/bootstrap-5.3.0/bootstrap.min.css') }}">
+    <link rel="stylesheet" href="{{ asset_url('vendor/ibm-plex/ibm-plex.css') }}">
+    <link rel="stylesheet" href="{{ asset_url('css/tokens.css') }}">
+    <link rel="stylesheet" href="{{ asset_url('css/components.css') }}">
+    <link rel="stylesheet" href="{{ asset_url('css/dashboard.css') }}">
+    <link rel="stylesheet" href="{{ asset_url('css/shell.css') }}">
+
+    <script>
+        // Check local storage or system preference
+        const storedTheme = localStorage.getItem('theme');
+        const getPreferredTheme = () => {
+            if (storedTheme) {
+                return storedTheme;
+            }
+            return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        }
+        document.documentElement.setAttribute('data-bs-theme', getPreferredTheme());
+    </script>
+    {% block head %}{% endblock %}
+</head>
+
+<body data-sprite-url="{{ sprite_url() }}" data-app-shell>
+
+    <div class="sidebar-backdrop no-print" onclick="toggleSidebar()"></div>
+
+    <!-- ── SIDEBAR ───────────────────────────────────────────── -->
+    <aside class="sidebar no-print">
+        <div class="brand-section">
+            <div class="d-flex align-items-center gap-2">
+                <a href="/" class="brand-logo text-decoration-none">
+                    {% if has_custom_logo %}
+                    <img src="{{ url_for('branding.get_logo') }}" alt="{{ site_name }}" style="max-height: 24px; max-width: 28px; object-fit: contain;">
+                    {% else %}
+                    {{ brand_mark(box=26) }}
+                    {% endif %}
+                </a>
+                <div class="d-flex flex-column" style="line-height: 1.2;">
+                    <a href="/" class="fw-bold text-decoration-none" style="font-size: 13px; color: var(--ink);">{{ site_name }}</a>
+                    <button type="button" class="badge p-0 text-decoration-none text-start border-0 bg-transparent m"
+                            style="font-size: 10px; color: var(--ink-3); cursor: pointer;" data-bs-toggle="modal" data-bs-target="#changelogModal" title="{{ _('What\'s New in v%(version)s', version=app_version) }}">
+                        v{{ app_version }}
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        {# NAV-01: the menu is the registry in services/navigation.py, drawn by partials/sidebar.html. #}
+        {% include 'partials/sidebar.html' %}
+
+        <div class="sidebar-footer">
+            {% if current_user and current_user.is_authenticated %}
+            {# The name block takes the row's free width and truncates; the four icon buttons sit on their own row below it. #}
+            <div class="sidebar-user mb-2" data-sidebar-user>
+                <a href="{{ url_for('developer.developer_profile', user_id=current_user.id) }}" class="sidebar-user-id text-decoration-none" title="{{ current_user.name }}" style="color: var(--ink);">
+                    <div class="m text-white rounded d-flex align-items-center justify-content-center flex-shrink-0"
+                        style="width: 28px; height: 28px; background: var(--accent); font-size: 11px; font-weight: 600;">
+                        {{ current_user.name[:2]|upper_locale if current_user.name else 'U' }}
+                    </div>
+                    <div class="sidebar-user-name">
+                        <div class="fw-bold text-truncate" style="font-size: 12px; color: var(--ink);">{{ current_user.name }}</div>
+                        <div class="u text-truncate" style="font-size: 9.5px; color: var(--ink-3);">{{ current_user.role|enum_label('role')|upper_locale }}</div>
+                    </div>
+                </a>
+                <div class="sidebar-user-actions" data-sidebar-user-actions>
+                {# Every signed-in user picks their language (user decision, 2026-09-28; opened by I18N-08). #}
+                <div class="dropup">
+                    <button type="button" class="btn btn-sm btn-light border-0 p-1 rounded" data-bs-toggle="dropdown" aria-expanded="false" title="{{ _('Language') }}" aria-label="{{ _('Language') }}" style="color: var(--ink-3);">
+                        {{ icon('globe', size=14) }}
+                    </button>
+                    <form method="POST" action="{{ url_for('preferences.set_locale') }}" class="dropdown-menu shadow-sm py-1 m-0" style="font-size: 12px;">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="hidden" name="next" value="{{ request.full_path }}">
+                        <button type="submit" name="locale" value="" class="dropdown-item{% if not user_locale %} active{% endif %}"{% if not user_locale %} aria-current="true"{% endif %}>{{ _('Default (%(language)s)', language=locale_names[default_locale]) }}</button>
+                        {% for code in supported_locales %}
+                        <button type="submit" name="locale" value="{{ code }}" lang="{{ code }}" class="dropdown-item{% if user_locale == code %} active{% endif %}"{% if user_locale == code %} aria-current="true"{% endif %}>{{ locale_names[code] }}</button>
+                        {% endfor %}
+                    </form>
+                </div>
+                {#- PROFILE-01: the person's own page (account, sign-in and security, language, hints, report e-mails). -#}
+                <a href="{{ url_for('profile.index') }}" class="btn btn-sm btn-light border-0 p-1 rounded" title="{{ _('Profile') }}" aria-label="{{ _('Profile') }}"{% if request.endpoint == 'profile.index' %} aria-current="page" style="color: var(--accent);"{% else %} style="color: var(--ink-3);"{% endif %} data-profile-link>
+                    {{ icon('user', size=14) }}
+                </a>
+                {#- NAV-01 K4: Data sources (an open-data and licence page, not daily work) sits beside What's new; the
+                    registry in services/navigation.py (FOOTER) decides who sees it. -#}
+                {% for link in sidebar_footer_links(read_only_role=read_only_role, reads_everything=reads_everything) %}
+                <a href="{{ url_for(link.endpoint, **link['values']) }}" class="btn btn-sm btn-light border-0 p-1 rounded" title="{{ link.label }}" aria-label="{{ link.label }}"{% if link.active %} aria-current="page" style="color: var(--accent);"{% else %} style="color: var(--ink-3);"{% endif %}>
+                    {{ icon(link.icon, size=14) }}
+                </a>
+                {% endfor %}
+                <a href="{{ url_for('whats_new.page') }}" class="btn btn-sm btn-light border-0 p-1 rounded" title="{{ _("What's new") }}" aria-label="{{ _("What's new") }}" style="color: var(--ink-3);">
+                    {{ icon('sparkles', size=14) }}
+                </a>
+                <form method="POST" action="{{ url_for('auth.logout') }}" class="m-0">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-sm btn-light border-0 p-1 rounded" title="{{ _('Logout') }}" style="color: var(--ink-3);">
+                        {{ icon('log-out', size=14) }}
+                    </button>
+                </form>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </aside>
+
+    <!-- ── TOPBAR ────────────────────────────────────────────── -->
+    <header class="topbar no-print">
+        <button class="mobile-nav-toggle d-lg-none me-2" onclick="toggleSidebar()" aria-label="{{ _('Toggle navigation') }}">
+            {{ icon('menu', size=16) }}
+        </button>
+
+        <div class="topbar-breadcrumb d-none d-md-flex">
+            <span>{{ site_name }}</span>
+            {{ icon('chevron-right', size=12, cls='text-muted') }}
+            {% block page_title %}
+            <span class="active">{% if self.title %}{{ self.title().split('|')[0].strip() }}{% else %}{{ _('Dashboard') }}{% endif %}</span>
+            {% endblock %}
+        </div>
+
+        <!-- Global Search Bar (Visible on all pages) -->
+        <div class="global-search-container no-print ms-md-3">
+            <div class="input-group global-search-bar">
+                <span class="input-group-text border-0 bg-transparent text-muted ps-2 pe-1">
+                    {{ icon('search', size=14) }}
+                </span>
+                <input type="text" id="globalSearchInput" class="form-control" 
+                       placeholder="{{ _('Search projects, packages, developers, #finding…') }}" 
+                       aria-label="{{ _('Global search') }}"
+                       autocomplete="off">
+                <span class="input-group-text border-0 bg-transparent text-muted pe-2 d-none d-md-flex align-items-center gap-1">
+                    <kbd class="cmd-shortcut-hint">Ctrl</kbd>+<kbd class="cmd-shortcut-hint">K</kbd>
+                </span>
+            </div>
+            <!-- Global Search Results Dropdown -->
+            <div id="globalSearchResults" class="global-search-dropdown list-group list-group-flush">
+                <div class="p-3 text-center text-muted small">{{ _('Start typing to search…') }}</div>
+            </div>
+        </div>
+
+        <div class="topbar-actions">
+            {# Scope (month) selector — shown only where the page re-queries on it.
+
+               A whitelist, not a blacklist: a page added later should not
+               inherit a control it does not honour. Verified against the
+               restored dataset by diffing each page with and without ?month=,
+               ignoring link hrefs and select state — those echo the parameter
+               back without anything else changing, which is what made three
+               of these look like they worked.
+
+               Inert, and deliberately excluded:
+                 dashboard.index, dashboard.list_products — their numbers come
+                   from get_cached_products(), which takes no date range
+                 metrics.*      — already has its own working `days` control;
+                                  a dead second time control beside a live one
+                                  is the worst of both
+                 performance.leaderboard_page — reads the range and passes it
+                   to the template, but calculate_performance() works off
+                   pre-aggregated stats with no per-finding dates. It rendered
+                   a "Clear filter" button while filtering nothing. #}
+            {% set month_scope_pages = [
+                'dashboard.all_findings',
+                'dashboard.triage_queue',
+                'dashboard.my_queue',
+                'projects.project_page'
+            ] %}
+            {% if available_months and request.endpoint in month_scope_pages %}
+            <form method="GET" class="d-none d-sm-flex align-items-center me-1" id="topbarMonthForm">
+                {% for key, val in request.args.items() %}
+                    {% if key != 'month' %}
+                    <input type="hidden" name="{{ key }}" value="{{ val }}">
+                    {% endif %}
+                {% endfor %}
+                <select name="month" class="form-select form-select-sm" style="height: 32px; font-size: 12px; max-width: 140px; background-color: var(--surface); color: var(--ink); border-color: var(--line);" onchange="this.form.submit()" aria-label="{{ _('Scope month selector') }}">
+                    <option value="">{{ _('All Time') }}</option>
+                    {% for m in available_months %}
+                    <option value="{{ m.value }}" {% if (current_month and current_month == m.value) or (request.args.get('month') == m.value) %}selected{% endif %}>{{ m.label }}</option>
+                    {% endfor %}
+                </select>
+            </form>
+            {% endif %}
+
+            <!-- Activity & Notification Trigger -->
+            <button class="btn btn-sm btn-light border position-relative px-2 rounded"
+                    data-bs-toggle="offcanvas" data-bs-target="#activityCenterDrawer" title="{{ _('Activity & Notification Center') }}" aria-label="{{ _('Activity Center') }}"
+                    style="height: 32px; width: 32px;">
+                {{ icon('bell', size=14, cls='text-muted') }}
+                <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger d-none activity-badge" style="font-size: 0.65rem;">0</span>
+            </button>
+
+            <!-- User guide (DOCS-INFRA-01); the link is the page's own chapter (DOCS-INFRA-03, userdocs/routes.yml) -->
+            <a class="btn btn-sm btn-light border px-2 rounded d-inline-flex align-items-center justify-content-center"
+               href="{{ doc_url() }}" title="{{ _('Help for this page') }}" aria-label="{{ _('Help for this page') }}"
+               style="height: 32px; width: 32px;">
+                {{ icon('circle-help', size=14, cls='text-muted') }}
+            </a>
+
+            <!-- Theme Toggle -->
+            <button id="themeToggleBtn" class="btn btn-sm btn-light border px-2 rounded" onclick="toggleTheme()"
+                    title="{{ _('Switch to dark theme') }}" aria-label="{{ _('Switch to dark theme') }}"
+                    style="height: 32px; width: 32px;">
+                {{ icon('moon', size=14, cls='text-muted', id='themeToggleIcon') }}
+            </button>
+        </div>
+    </header>
+
+    <!-- CONTENT -->
+    <main class="main-content">
+        {% if header_html %}
+        <div class="instance-broadcast-banner alert alert-info py-2 px-3 mb-4 rounded border d-flex align-items-center justify-content-center text-center small shadow-sm no-print" role="alert">
+            {{ header_html }}
+        </div>
+        {% endif %}
+        {#- INT-03 part 6: the licence band (app.py `intel_band`, licence_service.intel_band): who reads what is decided
+            there, by role. -#}
+        {% if intel_band %}
+        {{ status_band(intel_band.message, tone=intel_band.tone, detail=intel_band.detail, href=intel_band.href, link_label=intel_band.link_label, kind=intel_band.kind) }}
+        {% endif %}
+        {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+        {% for category, message in messages %}
+        <div class="alert alert-{{ category }} alert-dismissible fade show shadow-sm mb-4"
+            role="alert">
+            {{ icon('circle-check' if category == 'success' else 'circle-alert', size=16, cls='me-2') }}
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="{{ _('Close') }}"></button>
+        </div>
+        {% endfor %}
+        {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+
+        <!-- FOOTER -->
+        <footer class="mt-5 pt-4 text-center text-muted small border-top no-print">
+            {% if footer_html %}
+            <div class="instance-footer-custom mb-3">
+                {{ footer_html }}
+            </div>
+            {% endif %}
+            <div class="d-flex align-items-center justify-content-center gap-2">
+                {{ _('Copyright') }} &copy;
+                <script>document.write(new Date().getFullYear())</script>
+                <span class="fw-bold">{{ site_name }}</span>
+            </div>
+            {# OSS-01 R-02 (AGPL section 13): the licence and the source of this version, shown when the installation has
+               an address for the source (the published tree always has one; an operator can set their own). Without
+               an address the line is not shown at all. The address is http(s) by construction
+               (services/product_identity.source_code_url) and goes through |safe_href all the same. #}
+            {% if source_code_url %}
+            <div class="d-flex align-items-center justify-content-center gap-2 mt-1" data-source-footer>
+                <span data-licence>{{ _('Licensed under %(licence)s', licence=licence_name) }}</span>
+                <span aria-hidden="true">&middot;</span>
+                <a href="{{ source_code_url|safe_href }}" class="d-inline-flex align-items-center gap-1" rel="noopener noreferrer" target="_blank" data-source-link>{{ icon('code', size=12) }}{{ _('Source code') }}</a>
+            </div>
+            {% endif %}
+        </footer>
+    </main>
+
+    <script src="{{ asset_url('vendor/bootstrap-5.3.0/bootstrap.bundle.min.js') }}"></script>
+    {# SecOps.t (secops.js, charts.js) reads its texts here; |tojson escapes </script>. #}
+    <script type="application/json" id="i18nMessages">{{ js_messages()|tojson }}</script>
+    <script src="{{ asset_url('js/secops.js') }}"></script>
+
+    <!-- Command Palette Modal -->
+    <div class="modal fade" id="cmdPaletteModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-lg">
+            <div class="modal-content">
+                <input type="text" id="cmdSearchInput" class="form-control" placeholder="{{ _('Search projects, commands...') }}"
+                    autocomplete="off">
+                <div id="cmdResults" class="list-group list-group-flush" style="max-height: 400px; overflow-y: auto;">
+                    <div class="p-4 text-center text-muted small">{{ _('Type to search...') }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Changelog Modal -->
+    <div class="modal fade" id="changelogModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header border-0 pb-0">
+                    <h5 class="modal-title fw-bold d-flex align-items-center gap-2">
+                        {{ icon('scroll', size=16, cls='text-primary') }}{{ _("What's New") }}
+                        <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill small" style="font-size: 0.7rem;">v{{ app_version }}</span>
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ _('Close') }}"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <div id="changelogContent" class="changelog-content">
+                        <div class="text-center py-5 text-muted">
+                            <div class="spinner-border text-primary mb-3" role="status"></div>
+                            <p>{{ _('Loading updates...') }}</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Activity & Action Center Offcanvas Drawer -->
+    <div class="offcanvas offcanvas-end shadow-lg border-0" tabindex="-1" id="activityCenterDrawer" aria-labelledby="activityCenterDrawerLabel" style="width: min(100vw, 420px);">
+        <div class="offcanvas-header border-bottom py-3 px-4 bg-light">
+            <div class="d-flex align-items-center gap-2">
+                <div class="brand-logo" style="width: 28px; height: 28px; font-size: 14px;">{{ icon('bell', size=16) }}</div>
+                <h5 class="offcanvas-title fw-bold mb-0 text-dark" id="activityCenterDrawerLabel" style="font-size: 1.05rem;">{{ _('Activity Center') }}</h5>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+                <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill border-0 px-2" onclick="loadActivityCenter(true)" title="{{ _('Refresh') }}">
+                    {{ icon('rotate-cw', size=14, id='activityRefreshIcon', cls='text-muted') }}
+                </button>
+                <button type="button" class="btn-close text-reset" data-bs-dismiss="offcanvas" aria-label="{{ _('Close') }}"></button>
+            </div>
+        </div>
+        <div class="offcanvas-body p-0 d-flex flex-direction-column flex-column">
+            <!-- Tabs -->
+            <ul class="nav nav-tabs nav-fill px-3 pt-2 bg-light border-bottom" id="activityTab" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active small fw-bold py-2 px-1" id="alerts-tab" data-bs-toggle="tab" data-bs-target="#alerts-pane" type="button" role="tab">
+                        {{ icon('flame', size=14, cls='text-danger me-1') }} {{ _('Breaches') }} <span class="badge bg-danger rounded-pill ms-1" id="tabAlertsCount">0</span>
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link small fw-bold py-2 px-1" id="approvals-tab" data-bs-toggle="tab" data-bs-target="#approvals-pane" type="button" role="tab">
+                        {{ icon('file-pen', size=14, cls='text-warning me-1') }} {{ _('Approvals') }} <span class="badge bg-warning text-dark rounded-pill ms-1" id="tabApprovalsCount">0</span>
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link small fw-bold py-2 px-1" id="scans-tab" data-bs-toggle="tab" data-bs-target="#scans-pane" type="button" role="tab">
+                        {{ icon('target', size=14, cls='text-primary me-1') }} {{ _('Scans') }} <span class="badge bg-secondary rounded-pill ms-1" id="tabScansCount">0</span>
+                    </button>
+                </li>
+            </ul>
+
+            <!-- Tab Content -->
+            <div class="tab-content flex-grow-1 overflow-y-auto p-3" id="activityTabContent">
+                <!-- Alerts Pane -->
+                <div class="tab-pane fade show active" id="alerts-pane" role="tabpanel">
+                    <div id="alertsList" class="d-flex flex-column gap-2">
+                        <div class="text-center py-4 text-muted small"><div class="spinner-border spinner-border-sm text-primary me-2"></div> {{ _('Loading alerts...') }}</div>
+                    </div>
+                </div>
+                <!-- Approvals Pane -->
+                <div class="tab-pane fade" id="approvals-pane" role="tabpanel">
+                    <div id="approvalsList" class="d-flex flex-column gap-2">
+                        <div class="text-center py-4 text-muted small"><div class="spinner-border spinner-border-sm text-primary me-2"></div> {{ _('Loading approvals...') }}</div>
+                    </div>
+                </div>
+                <!-- Scans Pane -->
+                <div class="tab-pane fade" id="scans-pane" role="tabpanel">
+                    <div id="scansList" class="d-flex flex-column gap-2">
+                        <div class="text-center py-4 text-muted small"><div class="spinner-border spinner-border-sm text-primary me-2"></div> {{ _('Loading scans...') }}</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Footer links -->
+            <div class="p-3 border-top bg-light d-flex justify-content-between align-items-center">
+                {% if not read_only_role %}
+                <a href="{{ url_for('dashboard.my_queue') }}" class="small fw-bold text-decoration-none">{{ icon('inbox', size=14, cls='me-1') }} {{ _('My Queue') }}</a>
+                <a href="{{ url_for('dashboard.triage_queue') }}" class="small fw-bold text-decoration-none">{{ icon('triangle-alert', size=14, cls='me-1') }} {{ _('Triage') }}</a>
+                {% endif %}
+                <a href="{{ url_for('projects.risk_acceptances_list') }}" class="small fw-bold text-decoration-none">{{ icon('file-pen', size=14, cls='me-1') }} {{ _('Risk Acceptances') }}</a>
+            </div>
+        </div>
+    </div>
+
+    {% block scripts %}{% endblock %}
+</body>
+
+</html>

@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% import 'partials/components.html' as ui %}
+{% from 'partials/icons.html' import icon %}
+
+{#- ONB-01: the result, the wizard's last page, and the resume point. What the onboarding made, from the data (nothing
+    about the wizard's progress is stored): each step says done, missing or blocked and links to where it is done;
+    "Continue" goes to the first step that is not done. Below it, where to go next. Read only: no audit row. -#}
+
+{% block title %}{{ checklist.project.name }} | {{ _('Add a Project step by step') }} | {{ site_name }}{% endblock %}
+
+{% block content %}
+{% set next_step = checklist.next_step %}
+<div class="d-flex flex-column gap-3 mb-4" data-onboarding-checklist data-onboarding-result data-project-id="{{ checklist.project.id }}">
+  <a href="{{ url_for('onboarding.index') }}" class="btn btn-sm btn-outline-secondary rounded-pill px-3 align-self-start">
+    {{ icon('arrow-left', size=13, cls='me-1') }} {{ _('Back to the start') }}
+  </a>
+  {% set continues = next_step and links.get(next_step.key) and not checklist.complete %}
+  {% set head_actions %}
+  {% if follow.run %}
+  <a href="{{ follow.run }}" class="btn btn-sm {{ 'btn-light border' if continues else 'btn-primary' }} px-3 fw-semibold" data-onboarding-run>{{ _('Run a scan now') }}</a>
+  {% endif %}
+  {% if continues %}
+  <a href="{{ links[next_step.key] }}" class="btn btn-sm btn-primary px-3 fw-semibold" data-onboarding-continue>{{ _('Continue: %(step)s', step=next_step.label) }} {{ icon('arrow-right', size=12, cls='ms-1') }}</a>
+  {% endif %}
+  {% endset %}
+  {{ ui.page_head(checklist.project.name,
+                  subtitle=_('Product %(product)s', product=checklist.product.name) if checklist.product else _('No Product yet'),
+                  actions=head_actions) }}
+
+  <div class="card">
+    <ul class="list-group list-group-flush" data-onboarding-steps>
+      {% for step in checklist.steps %}
+      <li class="list-group-item d-flex align-items-start justify-content-between gap-3" data-step="{{ step.key }}" data-status="{{ step.status }}">
+        <div class="d-flex flex-column">
+          <div class="fw-semibold">{{ step.number }} · {{ step.label }}</div>
+          <div class="small text-muted text-break">{{ step.detail }}</div>
+        </div>
+        <div class="d-flex align-items-center gap-2 flex-shrink-0">
+          {% if step.status == 'done' %}{{ ui.chip(_('Done'), icon_name='circle-check') }}
+          {% elif step.status == 'blocked' %}{{ ui.chip(_('Blocked'), icon_name='ban') }}
+          {% elif step.derived %}{{ ui.chip(_('Missing'), icon_name='circle-alert') }}
+          {% endif %}
+          {% if links.get(step.key) %}<a href="{{ links[step.key] }}" class="btn btn-sm btn-light border">{{ pgettext('action', 'Open') }}</a>{% endif %}
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+  </div>
+
+  <div class="card" data-onboarding-follow>
+    <div class="card-header fw-semibold">{{ _('Where to go next') }}</div>
+    <ul class="list-group list-group-flush">
+      <li class="list-group-item d-flex justify-content-between align-items-center gap-3">
+        <span>{{ _('The Project page') }}</span>
+        <a href="{{ follow.project }}" class="btn btn-sm btn-light border" data-follow="project">{{ pgettext('action', 'Open') }}</a>
+      </li>
+      <li class="list-group-item d-flex justify-content-between align-items-center gap-3">
+        <span>{{ _('Scan definitions: edit options, scope and bindings') }}</span>
+        <a href="{{ follow.definitions }}" class="btn btn-sm btn-light border" data-follow="definitions">{{ pgettext('action', 'Open') }}</a>
+      </li>
+      <li class="list-group-item d-flex justify-content-between align-items-center gap-3">
+        <span>{{ _('API Tokens: revoke or review this Project\'s token') }}</span>
+        <a href="{{ follow.tokens }}" class="btn btn-sm btn-light border" data-follow="tokens">{{ pgettext('action', 'Open') }}</a>
+      </li>
+      {% if follow.run %}
+      <li class="list-group-item d-flex justify-content-between align-items-center gap-3">
+        <span>{{ _('Run a scan now') }}</span>
+        <a href="{{ follow.run }}" class="btn btn-sm btn-light border" data-follow="run">{{ pgettext('action', 'Open') }}</a>
+      </li>
+      {% endif %}
+      <li class="list-group-item d-flex justify-content-between align-items-center gap-3">
+        <span>{{ _('Schedule scans') }}</span>
+        <a href="{{ follow.schedules }}" class="btn btn-sm btn-light border" data-follow="schedules">{{ pgettext('action', 'Open') }}</a>
+      </li>
+      <li class="list-group-item d-flex justify-content-between align-items-center gap-3">
+        <span>{{ _('CI upload health: whether this Project\'s pipelines deliver reports') }}</span>
+        <a href="{{ follow.upload_health }}" class="btn btn-sm btn-light border" data-follow="upload_health">{{ pgettext('action', 'Open') }}</a>
+      </li>
+      {% if follow.wizard %}
+      <li class="list-group-item d-flex justify-content-between align-items-center gap-3">
+        <span>{{ _('A pipeline that runs a scanner in your CI and uploads its report: the CI wizard') }}</span>
+        <a href="{{ follow.wizard }}" class="btn btn-sm btn-light border" data-follow="wizard">{{ pgettext('action', 'Open') }}</a>
+      </li>
+      {% endif %}
+    </ul>
+  </div>
+</div>
+{% endblock %}

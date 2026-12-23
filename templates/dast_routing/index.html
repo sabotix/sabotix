@@ -1,0 +1,292 @@
+{% extends "base.html" %}
+{% import 'partials/components.html' as ui %}
+{% from 'partials/icons.html' import icon %}
+
+{# DAST-02: a Product's DAST routing page (internal plan DAST-02; the approved mock is
+   internal review evidence DAST-02). The write buttons show only for `can_manage`; the routes check it again. #}
+
+{% block title %}{{ product.name }} | {{ _('DAST routing') }}{% endblock %}
+
+{# Edit, and disable or enable. Deleting is on the edit page. Disabling the last enabled rule asks first: it clears the
+   routing marks of the Product's findings. #}
+{% macro rule_actions(rule, height, font, last_enabled) %}
+<a href="{{ url_for('dast_routing.edit_rule', product_type_id=product.id, rule_id=rule.id) }}" class="btn btn-sm btn-light border py-0 px-2 d-inline-flex align-items-center gap-1" style="height: {{ height }}px; font-size: {{ font }}px;">
+  {{ icon('edit-3', size=11) }} <span>{{ _('Edit') }}</span>
+</a>
+<form method="POST" class="d-inline m-0" action="{{ url_for('dast_routing.toggle_rule', product_type_id=product.id, rule_id=rule.id) }}"
+      {% if last_enabled %}data-confirm-message="{{ _('This is the last enabled rule of the Product. Disabling it clears the routing marks of its findings. Disable it?') }}"{% endif %}>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <button type="submit" class="btn btn-sm btn-light border py-0 px-2 d-inline-flex align-items-center gap-1" style="height: {{ height }}px; font-size: {{ font }}px;">
+    {{ icon('circle-pause' if rule.enabled else 'circle-check', size=11) }} <span>{{ _('Disable') if rule.enabled else _('Enable') }}</span>
+  </button>
+</form>
+{% endmacro %}
+
+{% block content %}
+{% set reasons = overview.reasons %}
+{% set enabled_rules = rules|selectattr('enabled')|list|length %}
+{# DAST-12: what a Product with no enabled rule does. Read on the empty Rules tab and, when every rule is disabled,
+   in a band above the list. #}
+{% set no_rule_message = _('Every DAST finding of this Product stays in the Project it is uploaded to. Unmatched URLs will be marked unrouted once the first rule exists.') %}
+<div class="d-flex flex-column gap-3 mb-4">
+
+  <nav aria-label="{{ _('breadcrumb') }}" class="mb-1">
+    <ol class="breadcrumb small mb-0">
+      <li class="breadcrumb-item"><a href="{{ url_for('dashboard.list_products') }}" class="text-decoration-none text-muted">{{ _('Products') }}</a></li>
+      <li class="breadcrumb-item"><a href="{{ url_for('dashboard.product_detail', product_type_id=product.id) }}" class="text-decoration-none text-muted">{{ product.name }}</a></li>
+      <li class="breadcrumb-item active text-body" aria-current="page">{{ _('DAST routing') }}</li>
+    </ol>
+  </nav>
+
+  <div class="d-flex align-items-start justify-content-between gap-3 flex-wrap">
+  <div>
+    <h1 class="mb-1 text-body d-flex align-items-center gap-2" style="font-size: 24px; font-weight: 700; letter-spacing: -0.025em;">
+      {{ icon('git-fork', size=22, cls='text-primary') }} <span>{{ _('DAST routing') }}</span>
+    </h1>
+    <p class="text-muted mb-0" style="font-size: 12.5px;">
+      {{ _('Which Project each DAST finding belongs to, by its URL. Rules apply to every DAST upload of %(product)s.', product=product.name) }}
+    </p>
+  </div>
+  {% if can_manage %}
+  <a href="{{ url_for('dast_routing.new_rule', product_type_id=product.id) }}" class="btn btn-sm btn-primary d-inline-flex align-items-center gap-1.5" style="height: 32px; font-size: 12px;">
+    {{ icon('plus', size=14) }} {{ _('New rule') }}
+  </a>
+  {% endif %}
+  </div>
+
+  <div>
+    {# DAST-04 (K4 a): the Suggestions tab exists only for those who may write rules; the route refuses it otherwise. #}
+    {% set tabs = [
+        {'label': _('Unrouted findings'), 'value': 'unrouted', 'count': overview.open,
+         'href': url_for('dast_routing.index', product_type_id=product.id, tab='unrouted')},
+        {'label': _('Rules'), 'value': 'rules', 'count': rules|length,
+         'href': url_for('dast_routing.index', product_type_id=product.id, tab='rules')}] %}
+    {# SEC-082b I10: the suggestions are built only on their own tab, so the other tabs show it without a count. #}
+    {% if can_manage %}
+    {% set tabs = tabs + [{'label': _('Suggestions'), 'value': 'suggestions',
+                           'count': suggestions.count if suggestions is not none else none,
+                           'href': url_for('dast_routing.index', product_type_id=product.id, tab='suggestions')}] %}
+    {% endif %}
+    {# DAST-20-A: the Hosts tab is for everyone who reads the page; only its writes are the owners'. Its count is read
+       on its own tab, as the suggestions' is. #}
+    {% set tabs = tabs + [{'label': _('Hosts'), 'value': 'hosts',
+                           'count': host_view.rows|length if host_view is not none else none,
+                           'href': url_for('dast_routing.index', product_type_id=product.id, tab='hosts')}] %}
+    {{ ui.segmented(tabs, active_val=tab, name='tab') }}
+  </div>
+
+  {% if tab == 'hosts' %}
+  {% include 'dast_routing/_hosts.html' %}
+  {% elif tab == 'suggestions' %}
+  {% include 'dast_routing/_suggestions.html' %}
+  {% elif tab == 'unrouted' %}
+  {% set last = overview.last_routed %}
+  {{ ui.kpi_strip([
+      {'label': _('Unrouted, open'), 'value': overview.open, 'tone': 'critical' if overview.open else 'default'},
+      {'label': _('No URL'), 'value': reasons.no_url},
+      {'label': _('Target excluded'), 'value': reasons.target_excluded},
+      {'label': _('Last routed upload'), 'value': (last.at|ldate('yMMMd')) if last else '—',
+       'trend': (ngettext('%(num)s URL visited', '%(num)s URLs visited', last.visited_urls) if last and last.visited_urls is not none else '')},
+  ]) }}
+
+  <div class="card border rounded-3 overflow-hidden shadow-none bg-surface" style="border-color: var(--line-2) !important;">
+    <div class="card-header bg-transparent d-flex align-items-center justify-content-between px-3 py-2 border-bottom flex-wrap gap-2" style="min-height: 44px; border-color: var(--line-2) !important;">
+      <h2 class="mb-0 text-body d-flex align-items-center gap-2" style="font-size: 13.5px; font-weight: 600;">
+        {{ icon('globe', size=14, cls='text-primary') }} {{ _('Unrouted findings by host and path') }}
+      </h2>
+      <div class="d-flex align-items-center gap-2 flex-wrap">
+        {{ ui.chip(_('No matching rule: %(num)s', num=reasons.no_matching_rule), active=True) }}
+        {% if reasons.target_excluded %}{{ ui.chip(_('Target excluded: %(num)s', num=reasons.target_excluded)) }}{% endif %}
+        {% if reasons.token_scope %}{{ ui.chip(_("Outside the uploading token's projects: %(num)s", num=reasons.token_scope)) }}{% endif %}
+        <a href="{{ url_for('dashboard.all_findings', dast_route='unrouted', product_type_id=product.id) }}" class="small text-decoration-none d-inline-flex align-items-center gap-1" style="font-size: 12px;">
+          {{ _('Open in Findings') }} {{ icon('arrow-right', size=12) }}
+        </a>
+      </div>
+    </div>
+
+    {% if overview.hosts %}
+    <div class="table-responsive d-none d-md-block">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="bg-sunken">
+          <tr style="font-size: 10.5px;">
+            <th scope="col" class="ps-3">{{ _('Host and path') }}</th>
+            <th scope="col" class="text-center">{{ _('Open') }}</th>
+            <th scope="col" class="text-center">{{ _('Closed') }}</th>
+            <th scope="col">{{ _('Severity') }}</th>
+            <th scope="col">{{ _('Now in') }}</th>
+            <th scope="col">{{ _('Last seen') }}</th>
+            <th scope="col" class="text-end pe-3"><span class="visually-hidden">{{ _('Actions') }}</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for group in overview.hosts %}
+          <tr class="bg-sunken">
+            <td class="ps-3" colspan="7">
+              <div class="d-flex align-items-center gap-2" style="font-size: 12.5px;">
+                {{ icon('globe', size=13, cls='text-muted') }}
+                <span class="m fw-semibold text-body">{{ group.host }}</span>
+                <span class="text-muted">{{ ngettext('%(num)s open', '%(num)s open', group.count) }}</span>
+              </div>
+            </td>
+          </tr>
+          {% for row in group.rows %}
+          <tr>
+            <td class="ps-3">
+              <div class="d-flex align-items-center gap-2" style="padding-left: {{ row.depth * 16 }}px;">
+                {{ icon('folder-open' if row.depth < 2 else 'folder', size=13, cls='text-primary opacity-75') }}
+                <span class="m text-body" style="font-size: 12.5px;">{% if row.host_only %}{{ _('Whole host') }}{% else %}{{ row.path }}{% endif %}</span>
+              </div>
+            </td>
+            <td class="text-center"><span class="m fw-semibold" style="font-size: 13px;">{{ row.count }}</span></td>
+            <td class="text-center" data-closed-count><span class="m {{ 'text-body' if row.closed else 'text-muted' }}" style="font-size: 13px;">{{ row.closed }}</span></td>
+            <td>{{ ui.severity_mix(*row.mix) }}</td>
+            <td class="small text-muted" style="font-size: 12px;">
+              {{ row.where }}{% if row.more_places %} {{ ngettext('and %(num)s other place', 'and %(num)s other places', row.more_places) }}{% endif %}
+              {% if row.excluded %}<div>{{ ui.chip(ngettext('%(num)s target excluded', '%(num)s target excluded', row.excluded), dot='var(--sev-medium)') }}</div>{% endif %}
+            </td>
+            <td class="small text-muted" style="font-size: 12px;">{{ row.seen|ldate('yMMMd') }}</td>
+            <td class="text-end pe-3 text-nowrap">
+              <a href="{{ url_for('dashboard.all_findings', dast_route='unrouted', dast_prefix=group.host ~ ('/*' if row.host_only else row.path), product_type_id=product.id) }}" class="btn btn-sm btn-light border py-0 px-2 d-inline-flex align-items-center gap-1" style="height: 26px; font-size: 11.5px;">
+                {{ icon('eye', size=11) }} <span>{{ _('Findings') }}</span>
+              </a>
+              {% if can_manage %}
+              <a href="{{ url_for('dast_routing.new_rule', product_type_id=product.id, host=group.host, prefix=('' if row.host_only else row.path)) }}" class="btn btn-sm btn-primary py-0 px-2 ms-1 d-inline-flex align-items-center gap-1" style="height: 26px; font-size: 11.5px;">
+                {{ icon('plus', size=11) }} <span>{{ _('Create rule') }}</span>
+              </a>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {# Phone: one card per path, the link in reach. #}
+    <div class="d-md-none">
+      {% for group in overview.hosts %}
+      <div class="px-3 py-2 bg-sunken d-flex align-items-center gap-2 border-bottom" style="font-size: 12.5px; border-color: var(--line-2) !important;">
+        {{ icon('globe', size=13, cls='text-muted') }}<span class="m fw-semibold text-body">{{ group.host }}</span>
+        <span class="text-muted">{{ ngettext('%(num)s open', '%(num)s open', group.count) }}</span>
+      </div>
+      {% for row in group.rows %}
+      <div class="px-3 py-2 d-flex flex-column gap-2 border-bottom" style="border-color: var(--line-2) !important; padding-left: {{ 2 + row.depth * 14 }}px !important;">
+        <div class="d-flex align-items-center justify-content-between gap-2">
+          <span class="m text-body" style="font-size: 12.5px;">{% if row.host_only %}{{ _('Whole host') }}{% else %}{{ row.path }}{% endif %}</span>
+          <span class="m fw-semibold" style="font-size: 13px;">{{ row.count }}</span>
+        </div>
+        {{ ui.severity_mix(*row.mix) }}
+        <div class="text-muted" style="font-size: 11.5px;">{{ ngettext('%(num)s closed', '%(num)s closed', row.closed) }}</div>
+        <div class="text-muted" style="font-size: 11.5px;">{{ row.where }} · {{ row.seen|ldate('yMMMd') }}</div>
+        {% if row.excluded %}<div>{{ ui.chip(ngettext('%(num)s target excluded', '%(num)s target excluded', row.excluded), dot='var(--sev-medium)') }}</div>{% endif %}
+        <div>
+          <a href="{{ url_for('dashboard.all_findings', dast_route='unrouted', dast_prefix=group.host ~ ('/*' if row.host_only else row.path), product_type_id=product.id) }}" class="btn btn-sm btn-light border py-0 px-2 d-inline-flex align-items-center gap-1" style="height: 28px; font-size: 12px;">{{ icon('eye', size=12) }} {{ _('Findings') }}</a>
+          {% if can_manage %}
+          <a href="{{ url_for('dast_routing.new_rule', product_type_id=product.id, host=group.host, prefix=('' if row.host_only else row.path)) }}" class="btn btn-sm btn-primary py-0 px-2 ms-1 d-inline-flex align-items-center gap-1" style="height: 28px; font-size: 12px;">{{ icon('plus', size=12) }} {{ _('Create rule') }}</a>
+          {% endif %}
+        </div>
+      </div>
+      {% endfor %}
+      {% endfor %}
+    </div>
+    <div class="px-3 py-2 text-muted" style="font-size: 11.5px;">{{ _("A path's count includes the paths below it.") }}</div>
+    {% if overview.hosts|map(attribute='rows')|sum(start=[])|selectattr('host_only')|list %}
+    <div class="px-3 pb-2 text-muted" style="font-size: 11.5px;">{{ _('A "Whole host" row holds findings of host-only scanners (Nessus, OpenVAS): they report a host and a port, no path. Only a rule for the whole host, with no path, routes them; Create rule fills that in.') }}</div>
+    {% endif %}
+    <div class="px-3 pb-2 text-muted" style="font-size: 11.5px;">{{ _('Closed counts the fixed, false positive, duplicate, out of scope and risk-accepted findings under the path that no rule routes. A new rule moves them with the open ones; its preview lists both.') }}</div>
+    {% else %}
+    {{ ui.empty_state(icon='circle-check', title=_('No unrouted findings'),
+                      message=_('Every open DAST finding of this Product that has a URL is in the Project its rules name, or this Product has no DAST findings.')) }}
+    {% endif %}
+  </div>
+
+  <div class="row g-3">
+    <div class="col-12 col-lg-6">
+      <div class="card border rounded-3 shadow-none bg-surface h-100" style="border-color: var(--line-2) !important;">
+        <div class="card-body p-3 d-flex flex-column gap-2">
+          <h2 class="mb-0 text-body d-flex align-items-center gap-2" style="font-size: 13.5px; font-weight: 600;">
+            {{ icon('link-2-off', size=14, cls='text-muted') }} {{ _('Findings without a URL') }} <span class="chip">{{ reasons.no_url }}</span>
+          </h2>
+          <p class="text-muted mb-0" style="font-size: 12.5px;">
+            {{ _('A rule matches a URL, so these cannot be routed. They stay in the Project the scan was uploaded to. Usually a site-level alert or a scanner that reports hosts only.') }}
+          </p>
+        </div>
+      </div>
+    </div>
+    <div class="col-12 col-lg-6">
+      {% include 'dast_routing/_how_rules_match.html' %}
+    </div>
+  </div>
+
+  {% else %}
+  <div class="card border rounded-3 overflow-hidden shadow-none bg-surface" style="border-color: var(--line-2) !important;">
+    <div class="card-header bg-transparent d-flex align-items-center justify-content-between px-3 py-2 border-bottom flex-wrap gap-2" style="min-height: 44px; border-color: var(--line-2) !important;">
+      <h2 class="mb-0 text-body d-flex align-items-center gap-2" style="font-size: 13.5px; font-weight: 600;">
+        {{ icon('list-checks', size=14, cls='text-primary') }} {{ _('Rules of %(product)s', product=product.name) }}
+      </h2>
+      <span class="text-muted" style="font-size: 12px;">{{ _('The longest matching prefix wins.') }}</span>
+    </div>
+    {% if rules and not enabled_rules %}
+    <div class="p-3 pb-0" data-no-enabled-rule>
+      {{ ui.status_band(no_rule_message, tone='info', kind='dast-no-enabled-rule') }}
+    </div>
+    {% endif %}
+    {% if rules %}
+    <div class="table-responsive d-none d-md-block">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="bg-sunken">
+          <tr style="font-size: 10.5px;">
+            <th scope="col" class="ps-3">{{ _('Host') }}</th>
+            <th scope="col">{{ _('Path prefix') }}</th>
+            <th scope="col">{{ _('Project') }}</th>
+            <th scope="col">{{ _('Status') }}</th>
+            <th scope="col" class="text-center">{{ _('Routed, open') }}</th>
+            <th scope="col">{{ _('Last matched') }}</th>
+            <th scope="col" class="{{ '' if can_manage else 'pe-3' }}">{{ _('Created by') }}</th>
+            {% if can_manage %}<th scope="col" class="text-end pe-3"><span class="visually-hidden">{{ _('Actions') }}</span></th>{% endif %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for rule in rules %}
+          <tr>
+            <td class="ps-3 m" style="font-size: 12.5px;">{{ rule.host }}</td>
+            <td class="m" style="font-size: 12.5px;">{{ rule.path_prefix or _('(all paths)') }}</td>
+            <td><span class="d-inline-flex align-items-center gap-1.5" style="font-size: 12.5px;">{{ icon('folder-open', size=13, cls='text-primary opacity-75') }}{{ rule.target }}</span></td>
+            <td>{{ ui.chip(_('Enabled') if rule.enabled else _('Disabled'), dot=('var(--ok)' if rule.enabled else 'var(--ink-4)')) }}</td>
+            <td class="text-center m">{{ rule.routed_open }}</td>
+            <td class="small text-muted" style="font-size: 12px;">{{ rule.last_matched|ldate('yMMMd') if rule.last_matched else _('Never') }}</td>
+            <td class="small text-muted {{ '' if can_manage else 'pe-3' }}" style="font-size: 12px;">{{ rule.created_by or '—' }}</td>
+            {% if can_manage %}
+            <td class="text-end pe-3 text-nowrap">{{ rule_actions(rule, 26, 11.5, rule.enabled and enabled_rules == 1) }}</td>
+            {% endif %}
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="d-md-none">
+      {% for rule in rules %}
+      <div class="px-3 py-2 d-flex flex-column gap-1 border-bottom" style="border-color: var(--line-2) !important;">
+        <div class="d-flex align-items-center justify-content-between gap-2">
+          <span class="m text-body" style="font-size: 12.5px;">{{ rule.host }}{{ rule.path_prefix or '/' }}</span>
+          {{ ui.chip(_('Enabled') if rule.enabled else _('Disabled'), dot=('var(--ok)' if rule.enabled else 'var(--ink-4)')) }}
+        </div>
+        <div class="d-flex align-items-center gap-1.5" style="font-size: 12.5px;">{{ icon('arrow-right', size=12, cls='text-muted') }}{{ rule.target }}</div>
+        <div class="text-muted" style="font-size: 11.5px;">
+          {{ ngettext('%(num)s routed, open', '%(num)s routed, open', rule.routed_open) }} ·
+          {{ _('last matched %(date)s', date=rule.last_matched|ldate('yMMMd')) if rule.last_matched else _('never matched') }}
+        </div>
+        {% if can_manage %}<div class="d-flex gap-1 pt-1">{{ rule_actions(rule, 28, 12, rule.enabled and enabled_rules == 1) }}</div>{% endif %}
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    {{ ui.empty_state(icon='git-fork', title=_('No routing rules'),
+                      message=no_rule_message,
+                      action_url=url_for('dast_routing.new_rule', product_type_id=product.id) if can_manage else None,
+                      action_label=_('New rule')) }}
+    {% endif %}
+  </div>
+  {% include 'dast_routing/_how_rules_match.html' %}
+  {% endif %}
+</div>
+{% endblock %}

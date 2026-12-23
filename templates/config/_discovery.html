@@ -1,0 +1,88 @@
+{#- Repository discovery (INTG-04 part B): the provider icon and the visibility chips, shared by the list, review and
+    result pages. Labels are translated here (`_` is a Jinja global). -#}
+{% import 'partials/components.html' as ui %}
+{% from 'partials/icons.html' import icon %}
+
+{% macro provider_icon(provider, size=14) -%}
+{%- if provider == 'azure_devops' %}{{ icon('cloud', size=size, cls='flex-shrink-0 text-muted') }}
+{%- elif provider == 'github' %}{{ icon('github', size=size, cls='flex-shrink-0 text-muted') }}
+{%- elif provider == 'bitbucket' %}{{ icon('git-branch', size=size, cls='flex-shrink-0 text-muted') }}
+{%- else %}{{ icon('gitlab', size=size, cls='flex-shrink-0 text-muted') }}{% endif %}
+{%- endmacro %}
+
+{#- Private (or internal) repositories and public ones; public is a warning tone, not red: it can be imported and
+    scanned, but an issue is never opened in it (K10, INTG-02). Nothing when the host did not say. An Azure DevOps
+    repository's visibility is its project's (INTG-07 D18), and the chips say "project". -#}
+{% macro visibility_chips(repo) -%}
+{% if repo.provider == 'azure_devops' %}
+{% if repo.private is sameas true %}{{ ui.chip(_('Private project'), dot='var(--ok)') }}
+{% elif repo.private is sameas false %}{{ ui.public_repository_chip(project=True) }}
+{% endif %}
+{% elif repo.visibility == 'private' %}{{ ui.chip(_('Private'), dot='var(--ok)') }}
+{% elif repo.visibility == 'internal' %}{{ ui.chip(_('Internal'), dot='var(--accent)') }}
+{% elif repo.visibility == 'public' %}{{ ui.public_repository_chip() }}
+{% elif repo.private is sameas true %}{{ ui.chip(_('Private'), dot='var(--ok)') }}
+{% elif repo.private is sameas false %}{{ ui.public_repository_chip() }}
+{% endif %}
+{% if repo.archived %}{{ ui.chip(_('Archived'), dot='var(--ink-4)') }}{% endif %}
+{%- endmacro %}
+
+{#- INTG-14 part D: the account's role in a GitLab project (`role` is `scopes.RoleHint`; nothing when it was not read: the
+    project list carries no permissions, only the single project read does). A project the account is not a member of
+    stays listed and importable (K43 a); the role says which features work. -#}
+{% macro role_chip(role) -%}
+{% if role %}<span data-role-chip data-role-reporter="{{ 'true' if role.reporter else 'false' }}">{{ ui.chip(role.label, dot=role.dot) }}</span>{% endif %}
+{%- endmacro %}
+
+{#- A Bitbucket repository's project (INTG-08 part B): its name and key ("Payments (PAY)"); a Data Center user's own
+    repository says so. Cloud has projects too, but not for every repository: with none the workspace stands in. -#}
+{% macro bitbucket_project(repo) -%}
+<span data-project-key="{{ repo.project_key or '' }}">{{ repo.namespace }}{% if repo.project_key %} <span class="text-muted">({{ repo.project_key }})</span>{% endif %}</span>
+{%- if repo.personal %} <span data-personal>{{ ui.chip(_('Personal repository'), dot='var(--ink-4)') }}</span>{% endif %}
+{%- endmacro %}
+
+{#- DISC-02: the list page's table head and row, written once for both panels (Importable / Already imported). Macros
+    are imported without context: everything they need is an argument. `p` is a RepositoryInfo, `st` its
+    `imported_status` value (None for a new one), `looked_up` whether it came from the path lookup. The row's
+    `data-search` is what the filter box reads: path, name and project/namespace, lower case. -#}
+{#- UX-1 D4: `select_all` puts a header checkbox in the first cell (the Importable panel): it ticks the visible,
+    importable rows (script in discover_projects.html). The Already imported panel has nothing to tick. -#}
+{% macro table_head(provider, show_visibility, select_all=False) -%}
+<thead>
+    <tr>
+        <th scope="col" style="width: 44px;">{% if select_all %}<input type="checkbox" class="form-check-input" data-discovery-select-all aria-label="{{ _('Select all repositories shown') }}" title="{{ _('Select all repositories shown') }}">{% else %}<span class="visually-hidden">{{ _('Select') }}</span>{% endif %}</th>
+        <th scope="col">{{ _('Repository') }}</th>
+        {% if provider in ('azure_devops', 'bitbucket') %}<th scope="col">{{ _('Project') }}</th>{% endif %}
+        <th scope="col">{{ _('Repository URL') }}</th>
+        {% if show_visibility %}<th scope="col">{{ _('Visibility') }}</th>{% endif %}
+        <th scope="col">{{ _('Default branch') }}</th>
+        <th scope="col">{{ _('Status') }}</th>
+    </tr>
+</thead>
+{%- endmacro %}
+
+{% macro repository_row(p, st, provider, provider_label, show_visibility, looked_up=False, role=None) -%}
+<tr data-repository-id="{{ p.id }}"{% if looked_up %} data-looked-up{% endif %}
+    data-search="{{ (p.full_path ~ ' ' ~ p.name ~ ' ' ~ (p.namespace or '') ~ ' ' ~ (p.project_key or ''))|lower }}">
+    <td>
+        <input type="checkbox" class="form-check-input" name="project_ids" value="{{ p.id }}"
+               aria-label="{{ _('Select %(path)s', path=p.full_path) }}"
+               {% if st == 'imported' %}disabled{% endif %}>
+    </td>
+    <td>
+        <div class="d-flex align-items-center gap-2">{{ provider_icon(provider) }}<span class="fw-semibold text-nowrap">{{ p.full_path }}</span>{% if looked_up %}{{ ui.chip(_('Looked up'), active=True) }}{% endif %}</div>
+        {% if p.name != p.full_path.split('/')[-1] %}<div class="text-muted small">{{ p.name }}</div>{% endif %}
+    </td>
+    {% if provider == 'azure_devops' %}<td class="small text-nowrap">{{ p.namespace }}</td>{% endif %}
+    {% if provider == 'bitbucket' %}<td class="small text-nowrap">{{ bitbucket_project(p) }}</td>{% endif %}
+    <td class="small text-nowrap">{{ p.web_url or '—' }}</td>
+    {% if show_visibility %}<td><div class="d-flex flex-wrap gap-1" data-visibility="{{ p.visibility or '' }}">{{ visibility_chips(p) }}{{ role_chip(role) }}</div></td>{% endif %}
+    <td>{% if p.default_branch %}<code class="small text-nowrap">{{ p.default_branch }}</code>{% else %}—{% endif %}</td>
+    <td data-status="{{ st or 'new' }}">
+        {% if st == 'imported' %}{{ ui.chip(_('Imported')) }}
+        {% elif st == 'renamed' %}{{ ui.chip(_('Imported, renamed on %(provider)s (matched by repository id)', provider=provider_label), dot='var(--sev-medium)') }}
+        {% elif st == 'host_differs' %}{{ ui.chip(_('Imported (URI host differs)'), dot='var(--warning)') }}
+        {% else %}{{ ui.chip(_('New'), active=True) }}{% endif %}
+    </td>
+</tr>
+{%- endmacro %}

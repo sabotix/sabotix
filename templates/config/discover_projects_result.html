@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% from 'partials/icons.html' import icon %}
+{% import 'partials/components.html' as ui %}
+
+{% block title %}{{ _('Import complete') }} | {{ site_name }}{% endblock %}
+
+{% block content %}
+{{ ui.page_head(_('Import complete'),
+                subtitle=_('Created %(p)s product(s), %(j)s project(s) and %(e)s environment(s); reused %(rj)s project(s) and %(re)s environment(s).',
+                           p=summary.created.portfolios, j=summary.created.projects, e=summary.created.environments,
+                           rj=summary.reused.projects, re=summary.reused.environments)) }}
+
+<div class="card mb-4">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table align-middle mb-0" data-discovery-result>
+                <thead>
+                    {#- UX-1 D6: the names the person just chose; the CI variable each one is sent as is in the title. -#}
+                    <tr>
+                        <th scope="col">{{ _('Repository') }}</th>
+                        <th scope="col"><span title="{{ _('Sent by the CI job as %(variable)s', variable='product_name') }}">{{ _('Product') }}</span></th>
+                        <th scope="col"><span title="{{ _('Sent by the CI job as %(variable)s', variable='project_name') }}">{{ _('Project') }}</span></th>
+                        <th scope="col"><span title="{{ _('Sent by the CI job as %(variable)s', variable='environment') }}">{{ _('Environment') }}</span></th>
+                        <th scope="col">{{ _('SCM URI') }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in rows %}
+                    <tr data-repository-id="{{ row.repo_id }}">
+                        <td class="fw-semibold text-nowrap">{{ row.repo.full_path }}</td>
+                        <td class="font-monospace small">{{ row.portfolio_label }}</td>
+                        <td class="font-monospace small">{% if row.project_id %}<a href="{{ url_for('config.config_environments', product_id=row.project_id) }}" data-result-project-link>{{ row.project_name }}</a>{% else %}{{ row.project_name }}{% endif %}</td>
+                        <td class="font-monospace small">{{ row.environment_name }}</td>
+                        <td class="small text-break">{{ row.web_url }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% if provider in ('github', 'azure_devops', 'bitbucket') %}
+<p class="small text-muted">{{ _('Pick these Projects in the CI integration wizard: the job it writes sends their names as they are.') }}</p>
+{% else %}
+<p class="small text-muted">{{ _('A CI upload with these names adds to these projects. If a row differs from the CI template defaults, set PRODUCT_NAME / DD_PRODUCT_TYPE in that project\'s CI.') }}</p>
+{% endif %}
+<div class="d-flex flex-wrap gap-2">
+    <a href="{{ url_for('integration.wizard') }}" class="btn btn-primary btn-sm" data-result-wizard-link>{{ icon('arrow-right', size=13, cls='me-1') }} {{ _('Open the CI integration wizard') }}</a>
+    <a href="{{ url_for('config.config_products') }}" class="btn btn-outline-secondary btn-sm">{{ _('Back to Projects') }}</a>
+</div>
+{% endblock %}

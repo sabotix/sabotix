@@ -1,0 +1,188 @@
+{% extends "base.html" %}
+{% import 'partials/components.html' as ui %}
+{% from 'partials/icons.html' import icon %}
+
+{# DAST-02: create or edit one routing rule (the mock's "New rule" and "Edit" screens). `rule` is None for a new rule.
+   Part 3: the move box and the live preview (`preview`, refreshed by static/js/secops.js), and the rule's moves with
+   their undo. #}
+
+{% set editing = rule is not none %}
+{% set heading = _('Edit rule') if editing else _('New rule') %}
+{% block title %}{{ product.name }} | {{ heading }}{% endblock %}
+
+{% block content %}
+{% set rules_url = url_for('dast_routing.index', product_type_id=product.id, tab='rules') %}
+<div class="d-flex flex-column gap-3 mb-4">
+
+  <nav aria-label="{{ _('breadcrumb') }}" class="mb-1">
+    <ol class="breadcrumb small mb-0">
+      <li class="breadcrumb-item"><a href="{{ url_for('dashboard.list_products') }}" class="text-decoration-none text-muted">{{ _('Products') }}</a></li>
+      <li class="breadcrumb-item"><a href="{{ url_for('dashboard.product_detail', product_type_id=product.id) }}" class="text-decoration-none text-muted">{{ product.name }}</a></li>
+      <li class="breadcrumb-item"><a href="{{ rules_url }}" class="text-decoration-none text-muted">{{ _('DAST routing') }}</a></li>
+      <li class="breadcrumb-item active text-body" aria-current="page">{{ heading }}</li>
+    </ol>
+  </nav>
+
+  {% if values.via %}
+  {# DAST-04: the form was opened from a suggestion's Accept link. The band says where the values came from; nothing
+     is saved until the button below, and the audit of that save notes the suggestion (`via`). #}
+  {% from 'dast_routing/_suggestion_bits.html' import confidence, evidence, badges %}
+  {% set suggestions_url = url_for('dast_routing.index', product_type_id=product.id, tab='suggestions') %}
+  <div class="d-flex gap-2 p-2 rounded-2 align-items-start" style="background: var(--accent-weak); border: 1px solid var(--accent-line);" data-dast-suggestion-band>
+    {{ icon('lightbulb', size=15, cls='flex-shrink-0 mt-0.5 text-primary') }}
+    <div style="font-size: 12px;" class="flex-grow-1">
+      <div class="d-flex align-items-center gap-2 flex-wrap">
+        <b class="text-body">{{ _('Prefilled from a suggestion') }}</b>
+        {% if suggestion and suggestion.confidence %}{{ confidence(suggestion.confidence, suggestion.reason) }}{% endif %}
+        {% if suggestion %}{{ badges(suggestion.badges) }}{% endif %}
+        <a href="{{ suggestions_url }}" class="small text-decoration-none d-inline-flex align-items-center gap-1 ms-auto" style="font-size: 12px;">{{ _('Back to suggestions') }} {{ icon('arrow-right', size=12) }}</a>
+      </div>
+      {% if suggestion %}
+      <div class="d-flex flex-column gap-1 mt-1">
+        {% for e in suggestion.evidence %}{{ evidence(e) }}{% endfor %}
+      </div>
+      {% endif %}
+      <div class="text-muted mt-1">{{ _('Nothing is saved yet. Change anything; the rule is created only by the button below, and the audit notes it came via this suggestion.') }}</div>
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="row g-3">
+    <div class="col-12 col-xl-6">
+      {% set move_on = values.move and preview.movable %}
+      <form method="POST" class="card border rounded-3 shadow-none bg-surface" style="border-color: var(--line-2) !important;"
+            action="{{ url_for('dast_routing.edit_rule', product_type_id=product.id, rule_id=rule.id) if editing else url_for('dast_routing.create_rule', product_type_id=product.id) }}"
+            data-dast-preview-url="{{ url_for('dast_routing.preview', product_type_id=product.id) }}"
+            {% if editing %}data-dast-rule-id="{{ rule.id }}"{% endif %}
+            data-dast-movable="{{ '1' if preview.movable else '0' }}"
+            data-dast-submit-label="{{ preview.submit_label }}" data-dast-submit-move-label="{{ preview.submit_move_label }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        {% if values.via %}<input type="hidden" name="via" value="{{ values.via }}">{% endif %}
+        <div class="card-header bg-transparent px-3 py-2 border-bottom" style="min-height: 44px; border-color: var(--line-2) !important;">
+          <h1 class="mb-0 text-body d-flex align-items-center gap-2" style="font-size: 13.5px; font-weight: 600;">
+            {% if editing %}
+            {{ icon('edit-3', size=14, cls='text-primary') }} {{ _('Edit rule') }} <span class="m">{{ rule.host }}{{ rule.path_prefix or '/' }}</span>
+            {% else %}
+            {{ icon('git-fork', size=14, cls='text-primary') }} {{ _('New rule') }}
+            {% endif %}
+          </h1>
+        </div>
+        <div class="card-body p-3 d-flex flex-column gap-3">
+          <div>
+            <label class="form-label small fw-semibold mb-1" for="rule-host">{{ _('Host') }}</label>
+            <input id="rule-host" name="host" class="form-control form-control-sm m" value="{{ values.host }}" required maxlength="255"
+                   autocomplete="off" spellcheck="false" aria-describedby="rule-host-help">
+            <div id="rule-host-help" class="form-text" style="font-size: 11.5px;">
+              {% trans %}With a port when it is not 80 or 443: <span class="m">admin.example.com:8443</span>.{% endtrans %}
+            </div>
+          </div>
+          <div>
+            <label class="form-label small fw-semibold mb-1" for="rule-prefix">{{ _('Path prefix') }}</label>
+            <input id="rule-prefix" name="path_prefix" class="form-control form-control-sm m" value="{{ values.path_prefix }}" maxlength="1024"
+                   autocomplete="off" spellcheck="false" aria-describedby="rule-prefix-help">
+            <div id="rule-prefix-help" class="form-text" style="font-size: 11.5px;">
+              {% trans %}Covers the prefix and everything below it: <span class="m">/api/payments</span> takes <span class="m">/api/payments/7</span>, not <span class="m">/api/paymentsx</span>. Empty: the whole host.{% endtrans %}
+            </div>
+          </div>
+          <div>
+            {#- SELECTOR-STD-01 A18: the Projects of this Product the person may manage (`options_for(user, 'manage')`
+                narrowed to the Product); `_save` asks `require_offered` over the same set. -#}
+            {{ ui.scope_select(project_options, mode='project', kind='action', name='target_project_id', id='rule-target',
+                               value=values.target_project_id, label=_('Send to Project'),
+                               attrs='aria-describedby="rule-target-help"'|safe,
+                               verb=_('send findings to')) }}
+            <div id="rule-target-help" class="form-text" style="font-size: 11.5px;">
+              {{ _('Projects of %(product)s only. Findings land in its environment of the same name.', product=product.name) }}
+            </div>
+          </div>
+          <div class="form-check form-switch">
+            <input class="form-check-input" type="checkbox" id="rule-enabled" name="enabled" {{ 'checked' if values.enabled }}>
+            <label class="form-check-label small" for="rule-enabled">{{ _('Enabled: route the next uploads') }}</label>
+          </div>
+          <div class="p-2 rounded-2" style="background: var(--sunken); border: 1px solid var(--line-2);">
+            <div class="form-check mb-0">
+              <input class="form-check-input" type="checkbox" id="rule-move" name="move" aria-describedby="rule-move-help"
+                     {{ 'checked' if move_on }} {{ 'disabled' if not preview.movable }}>
+              <label class="form-check-label small fw-semibold" for="rule-move" data-dast-move-label>{{ preview.move_label }}</label>
+            </div>
+            <div id="rule-move-help" class="text-muted ps-4" style="font-size: 11.5px;">
+              {{ _('Moved findings keep their notes, triage, risk acceptance, issue links and dates. Unticked, only later uploads are routed; the findings already uploaded stay where they are until a scan closes them there.') }}
+            </div>
+          </div>
+        </div>
+        <div class="card-footer bg-transparent d-flex justify-content-between gap-2 px-3 py-2 flex-wrap" style="border-color: var(--line-2) !important;">
+          <div>
+            {% if editing %}
+            <button type="submit" form="rule-delete-form" class="btn btn-sm btn-light border text-danger d-inline-flex align-items-center gap-1.5">
+              {{ icon('trash-2', size=14) }} {{ _('Delete rule') }}
+            </button>
+            {% endif %}
+          </div>
+          <div class="d-flex gap-2">
+            <a href="{{ rules_url }}" class="btn btn-sm btn-light border">{{ _('Cancel') }}</a>
+            <button type="submit" class="btn btn-sm btn-primary d-inline-flex align-items-center gap-1.5">
+              {{ icon('check', size=14) }} <span data-dast-submit-label>{{ preview.submit_move_label if move_on else preview.submit_label }}</span>
+            </button>
+          </div>
+        </div>
+      </form>
+      {% if editing %}
+      {# Its own form: a form cannot hold another. The button above submits it through its `form` attribute. #}
+      <form id="rule-delete-form" method="POST" class="d-none"
+            action="{{ url_for('dast_routing.delete_rule', product_type_id=product.id, rule_id=rule.id) }}"
+            data-confirm-message="{{ _('Delete this rule? The findings it routed stay where they are. If it is the last enabled rule of the Product, the routing marks of its findings are cleared.') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      </form>
+      {% endif %}
+    </div>
+
+    <div class="col-12 col-xl-6 d-flex flex-column gap-3">
+      <div class="card border rounded-3 overflow-hidden shadow-none bg-surface" style="border-color: var(--line-2) !important;"
+           data-dast-preview aria-live="polite">{{ preview.html|safe }}</div>
+      {% if editing %}
+      <div class="card border rounded-3 shadow-none bg-surface" style="border-color: var(--line-2) !important;">
+        <div class="card-header bg-transparent px-3 py-2 border-bottom d-flex align-items-center justify-content-between flex-wrap gap-2" style="min-height: 44px; border-color: var(--line-2) !important;">
+          <h2 class="mb-0 text-body d-flex align-items-center gap-2" style="font-size: 13.5px; font-weight: 600;">
+            {{ icon('history', size=14, cls='text-primary') }} {{ _('Moves by this rule') }}
+          </h2>
+          {% if stats %}
+          <div class="d-flex flex-wrap gap-2">
+            {{ ui.chip(ngettext('%(num)s routed, open', '%(num)s routed, open', stats.routed_open)) }}
+            {{ ui.chip(_('last matched %(date)s', date=stats.last_matched|ldate('yMMMd')) if stats.last_matched else _('never matched')) }}
+            {% if stats.created_by %}{{ ui.chip(_('Created by %(name)s', name=stats.created_by)) }}{% endif %}
+          </div>
+          {% endif %}
+        </div>
+        <div class="card-body p-3 d-flex flex-column gap-3">
+          {% for move, blocker in rule_moves %}
+          <div class="d-flex align-items-start justify-content-between gap-2 flex-wrap">
+            <div style="font-size: 12.5px;">
+              <div class="text-body">{{ ngettext('%(num)s finding to %(project)s', '%(num)s findings to %(project)s', move.finding_count, project=move.target_project.name) }}</div>
+              <div class="text-muted" style="font-size: 11.5px;">
+                {{ move.created_by or '—' }} · {{ move.created_at|ldate('yMMMd') }}{% if move.collisions %} · {{ ngettext('%(num)s already open there', '%(num)s already open there', move.collisions) }}{% endif %}
+                {% if move.undone_at %} · {{ _('undone by %(name)s', name=move.undone_by or '—') }}{% endif %}
+              </div>
+              {% if blocker and not move.undone_at %}<div class="text-muted" style="font-size: 11.5px;">{{ blocker }}</div>{% endif %}
+            </div>
+            {% if not blocker %}
+            <form method="POST" class="m-0" action="{{ url_for('dast_routing.undo_move', product_type_id=product.id, move_id=move.id) }}"
+                  data-confirm-message="{{ ngettext('Undo this move? The %(num)s finding goes back where it was, and the rule is disabled.', 'Undo this move? The %(num)s findings go back where they were, and the rule is disabled.', move.finding_count) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="btn btn-sm btn-light border d-inline-flex align-items-center gap-1.5" style="height: 28px; font-size: 12px;">
+                {{ icon('rotate-ccw', size=13) }} {{ _('Undo move') }}
+              </button>
+            </form>
+            {% endif %}
+          </div>
+          {% else %}
+          <div class="text-muted" style="font-size: 12.5px;">{{ _('This rule has not moved any findings. It routes the uploads after it.') }}</div>
+          {% endfor %}
+          <div class="text-muted" style="font-size: 11.5px;">{{ _('A move can be undone until the next scan of its target Project. Undo returns its findings to where they were and disables the rule.') }}</div>
+        </div>
+      </div>
+      {% endif %}
+      <div>{% include 'dast_routing/_how_rules_match.html' %}</div>
+    </div>
+  </div>
+</div>
+{% endblock %}

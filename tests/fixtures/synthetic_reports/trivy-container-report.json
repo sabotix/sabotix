@@ -1,0 +1,709 @@
+{
+  "SchemaVersion": 2,
+  "ReportID": "00000000-0000-7000-8000-00000000c001",
+  "CreatedAt": "2026-03-14T09:30:00.123456789Z",
+  "ArtifactID": "sha256:c7c5c1d70c5dec4416ab6158afd0b223ef40c29b1dc1f97ed9428b94d4cadb1c",
+  "ArtifactName": "registry.example.test/demo/orders-api:1a2b3c4d",
+  "ArtifactType": "container_image",
+  "Metadata": {
+    "Size": 1048576,
+    "OS": {
+      "Family": "amazon",
+      "Name": "2023.11.20260101 (Amazon Linux)"
+    },
+    "ImageID": "sha256:6105d6cc76af400325e94d588ce511be5bfdbb73b437dc51eca43917d7a43e3d",
+    "DiffIDs": [
+      "sha256:2cfde16b1d4ecbc2ead88bc65c0776ee1097fc7d5b0dc11456c8921213431766",
+      "sha256:d41ed1b76a517ccccbb391ace47443b06e53dc2a03f7d8e54d32cb8c60341627"
+    ],
+    "RepoTags": [
+      "registry.example.test/demo/orders-api:1a2b3c4d"
+    ],
+    "RepoDigests": [
+      "registry.example.test/demo/orders-api@sha256:071ca2227754705837aa3ef9748ed59e9f8a015fd765c42f391a4cbc271c6d5e"
+    ]
+  },
+  "Results": [
+    {
+      "Target": "registry.example.test/demo/orders-api:1a2b3c4d (amazon 2023.11.20260101 (Amazon Linux))",
+      "Class": "os-pkgs",
+      "Type": "amazon",
+      "Packages": [
+        {
+          "ID": "libdemo1@1.1-1.amzn2023.x86_64",
+          "Name": "libdemo1",
+          "Identifier": {
+            "PURL": "pkg:rpm/amazon/libdemo1@1.1?arch=x86_64",
+            "UID": "0000000000000001"
+          },
+          "Version": "1.1",
+          "Release": "1.amzn2023",
+          "Arch": "x86_64"
+        },
+        {
+          "ID": "libdemo2@1.2-1.amzn2023.x86_64",
+          "Name": "libdemo2",
+          "Identifier": {
+            "PURL": "pkg:rpm/amazon/libdemo2@1.2?arch=x86_64",
+            "UID": "0000000000000002"
+          },
+          "Version": "1.2",
+          "Release": "1.amzn2023",
+          "Arch": "x86_64"
+        }
+      ]
+    },
+    {
+      "Target": "Java",
+      "Class": "lang-pkgs",
+      "Type": "jar",
+      "Packages": [
+        {
+          "Name": "org.example.logging:logger-core",
+          "Identifier": {
+            "PURL": "pkg:maven/org.example.logging/logger-core@3.4.1",
+            "UID": "1a727a7f198a2db8"
+          },
+          "Version": "3.4.1",
+          "Layer": {
+            "Digest": "sha256:3ee14acfad37be3ea3ce1783847b190715c3041905cc0db12406bc4255178dff",
+            "DiffID": "sha256:d41ed1b76a517ccccbb391ace47443b06e53dc2a03f7d8e54d32cb8c60341627"
+          },
+          "FilePath": "app/service.jar/lib/logger-core-3.4.1.jar"
+        },
+        {
+          "Name": "org.example.logging:logger-api",
+          "Identifier": {
+            "PURL": "pkg:maven/org.example.logging/logger-api@3.4.1",
+            "UID": "c17c7e7d7eb73fff"
+          },
+          "Version": "3.4.1",
+          "Layer": {
+            "Digest": "sha256:3ee14acfad37be3ea3ce1783847b190715c3041905cc0db12406bc4255178dff",
+            "DiffID": "sha256:d41ed1b76a517ccccbb391ace47443b06e53dc2a03f7d8e54d32cb8c60341627"
+          },
+          "FilePath": "app/service.jar/lib/logger-api-3.4.1.jar"
+        },
+        {
+          "Name": "com.example.compress:zip-kit",
+          "Identifier": {
+            "PURL": "pkg:maven/com.example.compress/zip-kit@2.1.0",
+            "UID": "039d71f5cf4affef"
+          },
+          "Version": "2.1.0",
+          "Layer": {
+            "Digest": "sha256:3ee14acfad37be3ea3ce1783847b190715c3041905cc0db12406bc4255178dff",
+            "DiffID": "sha256:d41ed1b76a517ccccbb391ace47443b06e53dc2a03f7d8e54d32cb8c60341627"
+          },
+          "FilePath": "app/service.jar/lib/zip-kit-2.1.0.jar"
+        },
+        {
+          "Name": "com.example.web:web-server",
+          "Identifier": {
+            "PURL": "pkg:maven/com.example.web/web-server@1.8.0",
+            "UID": "81a66f96be1f1adb"
+          },
+          "Version": "1.8.0",
+          "Layer": {
+            "Digest": "sha256:3ee14acfad37be3ea3ce1783847b190715c3041905cc0db12406bc4255178dff",
+            "DiffID": "sha256:d41ed1b76a517ccccbb391ace47443b06e53dc2a03f7d8e54d32cb8c60341627"
+          },
+          "FilePath": "app/service.jar/lib/web-server-1.8.0.jar"
+        },
+        {
+          "Name": "com.example.json:json-lib",
+          "Identifier": {
+            "PURL": "pkg:maven/com.example.json/json-lib@0.9.0",
+            "UID": "b97eaf3aa0d6e090"
+          },
+          "Version": "0.9.0",
+          "Layer": {
+            "Digest": "sha256:3ee14acfad37be3ea3ce1783847b190715c3041905cc0db12406bc4255178dff",
+            "DiffID": "sha256:d41ed1b76a517ccccbb391ace47443b06e53dc2a03f7d8e54d32cb8c60341627"
+          },
+          "FilePath": "app/service.jar/lib/json-lib-0.9.0.jar"
+        },
+        {
+          "Name": "com.example.json:json-extras",
+          "Identifier": {
+            "PURL": "pkg:maven/com.example.json/json-extras@0.9.0",
+            "UID": "440a1e6598b65e5b"
+          },
+          "Version": "0.9.0",
+          "Layer": {
+            "Digest": "sha256:3ee14acfad37be3ea3ce1783847b190715c3041905cc0db12406bc4255178dff",
+            "DiffID": "sha256:d41ed1b76a517ccccbb391ace47443b06e53dc2a03f7d8e54d32cb8c60341627"
+          },
+          "FilePath": "app/service.jar/lib/json-extras-0.9.0.jar"
+        },
+        {
+          "Name": "com.example.yaml:yaml-reader",
+          "Identifier": {
+            "PURL": "pkg:maven/com.example.yaml/yaml-reader@4.0.2",
+            "UID": "981da7f062a5c51f"
+          },
+          "Version": "4.0.2",
+          "Layer": {
+            "Digest": "sha256:3ee14acfad37be3ea3ce1783847b190715c3041905cc0db12406bc4255178dff",
+            "DiffID": "sha256:d41ed1b76a517ccccbb391ace47443b06e53dc2a03f7d8e54d32cb8c60341627"
+          },
+          "FilePath": "app/service.jar/lib/yaml-reader-4.0.2.jar"
+        },
+        {
+          "Name": "com.example.crypto:crypto-helper",
+          "Identifier": {
+            "PURL": "pkg:maven/com.example.crypto/crypto-helper@1.2.0",
+            "UID": "0fb6bdac5ba594d7"
+          },
+          "Version": "1.2.0",
+          "Layer": {
+            "Digest": "sha256:3ee14acfad37be3ea3ce1783847b190715c3041905cc0db12406bc4255178dff",
+            "DiffID": "sha256:d41ed1b76a517ccccbb391ace47443b06e53dc2a03f7d8e54d32cb8c60341627"
+          },
+          "FilePath": "app/service.jar/lib/crypto-helper-1.2.0.jar"
+        },
+        {
+          "Name": "com.example.http:http-client",
+          "Identifier": {
+            "PURL": "pkg:maven/com.example.http/http-client@5.1.0",
+            "UID": "40cafbe01ca40683"
+          },
+          "Version": "5.1.0",
+          "Layer": {
+            "Digest": "sha256:3ee14acfad37be3ea3ce1783847b190715c3041905cc0db12406bc4255178dff",
+            "DiffID": "sha256:d41ed1b76a517ccccbb391ace47443b06e53dc2a03f7d8e54d32cb8c60341627"
+          },
+          "FilePath": "app/service.jar/lib/http-client-5.1.0.jar"
+        },
+        {
+          "Name": "com.example.template:template-engine",
+          "Identifier": {
+            "PURL": "pkg:maven/com.example.template/template-engine@2.3.0",
+            "UID": "e49864b9fdffe6e3"
+          },
+          "Version": "2.3.0",
+          "Layer": {
+            "Digest": "sha256:3ee14acfad37be3ea3ce1783847b190715c3041905cc0db12406bc4255178dff",
+            "DiffID": "sha256:d41ed1b76a517ccccbb391ace47443b06e53dc2a03f7d8e54d32cb8c60341627"
+          },
+          "FilePath": "app/service.jar/lib/template-engine-2.3.0.jar"
+        }
+      ],
+      "Vulnerabilities": [
+        {
+          "VulnerabilityID": "CVE-2099-10001",
+          "PkgName": "org.example.logging:logger-core",
+          "PkgPath": "app/service.jar/lib/logger-core-3.4.1.jar",
+          "PkgIdentifier": {
+            "PURL": "pkg:maven/org.example.logging/logger-core@3.4.1",
+            "UID": "1a727a7f198a2db8"
+          },
+          "InstalledVersion": "3.4.1",
+          "FixedVersion": "3.4.2",
+          "Status": "fixed",
+          "Layer": {
+            "Digest": "sha256:3ee14acfad37be3ea3ce1783847b190715c3041905cc0db12406bc4255178dff",
+            "DiffID": "sha256:d41ed1b76a517ccccbb391ace47443b06e53dc2a03f7d8e54d32cb8c60341627"
+          },
+          "SeveritySource": "ghsa",
+          "PrimaryURL": "https://avd.example.test/cve-2099-10001",
+          "DataSource": {
+            "ID": "ghsa",
+            "Name": "Example Advisory Database Maven",
+            "URL": "https://advisories.example.test/maven"
+          },
+          "Fingerprint": "sha256:998facbcd0f1010971c2aa70c6417ef539c6d2b154c06b66484db1d731f9c2e3",
+          "Title": "org.example.logging:logger-core: synthetic weakness 10001",
+          "Description": "Synthetic description of CVE-2099-10001 in org.example.logging:logger-core. Invented for the test suite.",
+          "Severity": "MEDIUM",
+          "CweIDs": [
+            "CWE-117",
+            "CWE-684"
+          ],
+          "VendorSeverity": {
+            "ghsa": 2,
+            "nvd": 2,
+            "redhat": 2
+          },
+          "CVSS": {
+            "ghsa": {
+              "V40Vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:N/VI:N/VA:N/SC:N/SI:L/SA:N",
+              "V40Score": 6.9
+            },
+            "nvd": {
+              "V3Vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:H/A:N",
+              "V3Score": 7.5
+            },
+            "redhat": {
+              "V3Vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:C/C:N/I:L/A:N",
+              "V3Score": 5.8
+            }
+          },
+          "References": [
+            "https://advisories.example.test/cve-2099-10001/ref-1",
+            "https://advisories.example.test/cve-2099-10001/ref-2",
+            "https://advisories.example.test/cve-2099-10001/ref-3",
+            "https://advisories.example.test/cve-2099-10001/ref-4",
+            "https://advisories.example.test/cve-2099-10001/ref-5",
+            "https://advisories.example.test/cve-2099-10001/ref-6",
+            "https://advisories.example.test/cve-2099-10001/ref-7",
+            "https://advisories.example.test/cve-2099-10001/ref-8",
+            "https://advisories.example.test/cve-2099-10001/ref-9",
+            "https://advisories.example.test/cve-2099-10001/ref-10"
+          ],
+          "PublishedDate": "2026-02-10T16:16:31.07Z",
+          "LastModifiedDate": "2026-02-24T18:10:57.37Z"
+        },
+        {
+          "VulnerabilityID": "CVE-2099-10001",
+          "PkgName": "org.example.logging:logger-api",
+          "PkgPath": "app/service.jar/lib/logger-api-3.4.1.jar",
+          "PkgIdentifier": {
+            "PURL": "pkg:maven/org.example.logging/logger-api@3.4.1",
+            "UID": "c17c7e7d7eb73fff"
+          },
+          "InstalledVersion": "3.4.1",
+          "FixedVersion": "3.4.2",
+          "Status": "fixed",
+          "Layer": {
+            "Digest": "sha256:3ee14acfad37be3ea3ce1783847b190715c3041905cc0db12406bc4255178dff",
+            "DiffID": "sha256:d41ed1b76a517ccccbb391ace47443b06e53dc2a03f7d8e54d32cb8c60341627"
+          },
+          "SeveritySource": "ghsa",
+          "PrimaryURL": "https://avd.example.test/cve-2099-10001",
+          "DataSource": {
+            "ID": "ghsa",
+            "Name": "Example Advisory Database Maven",
+            "URL": "https://advisories.example.test/maven"
+          },
+          "Fingerprint": "sha256:064ac127456011f342826c615a0449b5dd5c4e888b47bd8f9e1d60e70cf53bae",
+          "Title": "org.example.logging:logger-api: synthetic weakness 10001",
+          "Description": "Synthetic description of CVE-2099-10001 in org.example.logging:logger-api. Invented for the test suite.",
+          "Severity": "MEDIUM",
+          "CweIDs": [
+            "CWE-117",
+            "CWE-684"
+          ],
+          "VendorSeverity": {
+            "ghsa": 2,
+            "nvd": 2,
+            "redhat": 2
+          },
+          "CVSS": {
+            "ghsa": {
+              "V40Vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:N/VI:N/VA:N/SC:N/SI:L/SA:N",
+              "V40Score": 6.9
+            },
+            "nvd": {
+              "V3Vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:H/A:N",
+              "V3Score": 7.5
+            },
+            "redhat": {
+              "V3Vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:C/C:N/I:L/A:N",
+              "V3Score": 5.8
+            }
+          },
+          "References": [
+            "https://advisories.example.test/cve-2099-10001/ref-1",
+            "https://advisories.example.test/cve-2099-10001/ref-2",
+            "https://advisories.example.test/cve-2099-10001/ref-3",
+            "https://advisories.example.test/cve-2099-10001/ref-4",
+            "https://advisories.example.test/cve-2099-10001/ref-5",
+            "https://advisories.example.test/cve-2099-10001/ref-6",
+            "https://advisories.example.test/cve-2099-10001/ref-7",
+            "https://advisories.example.test/cve-2099-10001/ref-8",
+            "https://advisories.example.test/cve-2099-10001/ref-9",
+            "https://advisories.example.test/cve-2099-10001/ref-10"
+          ],
+          "PublishedDate": "2026-02-10T16:16:31.07Z",
+          "LastModifiedDate": "2026-02-24T18:10:57.37Z"
+        },
+        {
+          "VulnerabilityID": "CVE-2099-10002",
+          "PkgName": "com.example.compress:zip-kit",
+          "PkgPath": "app/service.jar/lib/zip-kit-2.1.0.jar",
+          "PkgIdentifier": {
+            "PURL": "pkg:maven/com.example.compress/zip-kit@2.1.0",
+            "UID": "039d71f5cf4affef"
+          },
+          "InstalledVersion": "2.1.0",
+          "FixedVersion": "2.1.1",
+          "Status": "fixed",
+          "Layer": {
+            "Digest": "sha256:3ee14acfad37be3ea3ce1783847b190715c3041905cc0db12406bc4255178dff",
+            "DiffID": "sha256:d41ed1b76a517ccccbb391ace47443b06e53dc2a03f7d8e54d32cb8c60341627"
+          },
+          "SeveritySource": "nvd",
+          "PrimaryURL": "https://avd.example.test/cve-2099-10002",
+          "DataSource": {
+            "ID": "ghsa",
+            "Name": "Example Advisory Database Maven",
+            "URL": "https://advisories.example.test/maven"
+          },
+          "Fingerprint": "sha256:39fa84d3f4d958863821673aba5620934f42618e27d7be64b3d6b2587ffe4ad0",
+          "Title": "com.example.compress:zip-kit: synthetic weakness 10002",
+          "Description": "Synthetic description of CVE-2099-10002 in com.example.compress:zip-kit. Invented for the test suite.",
+          "Severity": "HIGH",
+          "CweIDs": [
+            "CWE-190"
+          ],
+          "VendorSeverity": {
+            "nvd": 3
+          },
+          "CVSS": {
+            "nvd": {
+              "V3Vector": "CVSS:3.1/AV:L/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:H",
+              "V3Score": 7.8,
+              "V2Vector": "AV:N/AC:L/Au:N/C:P/I:N/A:N",
+              "V2Score": 5.0
+            }
+          },
+          "References": [
+            "https://advisories.example.test/cve-2099-10002/ref-1",
+            "https://advisories.example.test/cve-2099-10002/ref-2",
+            "https://advisories.example.test/cve-2099-10002/ref-3",
+            "https://advisories.example.test/cve-2099-10002/ref-4",
+            "https://advisories.example.test/cve-2099-10002/ref-5",
+            "https://advisories.example.test/cve-2099-10002/ref-6"
+          ],
+          "PublishedDate": "2026-01-05T08:00:00Z",
+          "LastModifiedDate": "2026-01-20T09:30:00Z"
+        },
+        {
+          "VulnerabilityID": "CVE-2099-10003",
+          "PkgName": "com.example.web:web-server",
+          "PkgPath": "app/service.jar/lib/web-server-1.8.0.jar",
+          "PkgIdentifier": {
+            "PURL": "pkg:maven/com.example.web/web-server@1.8.0",
+            "UID": "81a66f96be1f1adb"
+          },
+          "InstalledVersion": "1.8.0",
+          "FixedVersion": "1.8.3",
+          "Status": "fixed",
+          "Layer": {
+            "Digest": "sha256:3ee14acfad37be3ea3ce1783847b190715c3041905cc0db12406bc4255178dff",
+            "DiffID": "sha256:d41ed1b76a517ccccbb391ace47443b06e53dc2a03f7d8e54d32cb8c60341627"
+          },
+          "SeveritySource": "ghsa",
+          "PrimaryURL": "https://avd.example.test/cve-2099-10003",
+          "DataSource": {
+            "ID": "ghsa",
+            "Name": "Example Advisory Database Maven",
+            "URL": "https://advisories.example.test/maven"
+          },
+          "Fingerprint": "sha256:84be3576f2595aed386940d3fcffd5cd0a6ee240fe4afca5fe945db54c520e64",
+          "Title": "com.example.web:web-server: synthetic weakness 10003",
+          "Description": "Synthetic description of CVE-2099-10003 in com.example.web:web-server. Invented for the test suite.",
+          "Severity": "MEDIUM",
+          "CweIDs": [
+            "CWE-79",
+            "CWE-80"
+          ],
+          "VendorSeverity": {
+            "ghsa": 2
+          },
+          "CVSS": {
+            "ghsa": {
+              "V3Vector": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:N/A:N",
+              "V3Score": 6.5
+            }
+          },
+          "References": [
+            "https://advisories.example.test/cve-2099-10003/ref-1",
+            "https://advisories.example.test/cve-2099-10003/ref-2",
+            "https://advisories.example.test/cve-2099-10003/ref-3",
+            "https://advisories.example.test/cve-2099-10003/ref-4",
+            "https://advisories.example.test/cve-2099-10003/ref-5"
+          ],
+          "PublishedDate": "2026-01-12T10:00:00Z",
+          "LastModifiedDate": "2026-01-14T11:00:00Z"
+        },
+        {
+          "VulnerabilityID": "CVE-2099-10004",
+          "PkgName": "com.example.json:json-lib",
+          "PkgPath": "app/service.jar/lib/json-lib-0.9.0.jar",
+          "PkgIdentifier": {
+            "PURL": "pkg:maven/com.example.json/json-lib@0.9.0",
+            "UID": "b97eaf3aa0d6e090"
+          },
+          "InstalledVersion": "0.9.0",
+          "FixedVersion": "0.9.1",
+          "Status": "fixed",
+          "Layer": {
+            "Digest": "sha256:3ee14acfad37be3ea3ce1783847b190715c3041905cc0db12406bc4255178dff",
+            "DiffID": "sha256:d41ed1b76a517ccccbb391ace47443b06e53dc2a03f7d8e54d32cb8c60341627"
+          },
+          "SeveritySource": "nvd",
+          "PrimaryURL": "https://avd.example.test/cve-2099-10004",
+          "DataSource": {
+            "ID": "ghsa",
+            "Name": "Example Advisory Database Maven",
+            "URL": "https://advisories.example.test/maven"
+          },
+          "Fingerprint": "sha256:fbe3adc1ed0882a9eeeced1a0150b318ea276a89c71d5e6387d1778e14db775b",
+          "Title": "com.example.json:json-lib: synthetic weakness 10004",
+          "Description": "Synthetic description of CVE-2099-10004 in com.example.json:json-lib. Invented for the test suite.",
+          "Severity": "LOW",
+          "CweIDs": [],
+          "VendorSeverity": {
+            "nvd": 1
+          },
+          "CVSS": {
+            "nvd": {
+              "V3Vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:L/I:L/A:L",
+              "V3Score": 5.6
+            }
+          },
+          "References": [
+            "https://advisories.example.test/cve-2099-10004/ref-1",
+            "https://advisories.example.test/cve-2099-10004/ref-2",
+            "https://advisories.example.test/cve-2099-10004/ref-3"
+          ],
+          "PublishedDate": "2026-02-01T12:00:00Z",
+          "LastModifiedDate": "2026-02-02T12:00:00Z"
+        },
+        {
+          "VulnerabilityID": "CVE-2099-10004",
+          "PkgName": "com.example.json:json-extras",
+          "PkgPath": "app/service.jar/lib/json-extras-0.9.0.jar",
+          "PkgIdentifier": {
+            "PURL": "pkg:maven/com.example.json/json-extras@0.9.0",
+            "UID": "440a1e6598b65e5b"
+          },
+          "InstalledVersion": "0.9.0",
+          "FixedVersion": "0.9.1",
+          "Status": "fixed",
+          "Layer": {
+            "Digest": "sha256:3ee14acfad37be3ea3ce1783847b190715c3041905cc0db12406bc4255178dff",
+            "DiffID": "sha256:d41ed1b76a517ccccbb391ace47443b06e53dc2a03f7d8e54d32cb8c60341627"
+          },
+          "SeveritySource": "nvd",
+          "PrimaryURL": "https://avd.example.test/cve-2099-10004",
+          "DataSource": {
+            "ID": "ghsa",
+            "Name": "Example Advisory Database Maven",
+            "URL": "https://advisories.example.test/maven"
+          },
+          "Fingerprint": "sha256:3015224ef88efd2063006e9f47184f69587aa4a85568557345103b49338e0d82",
+          "Title": "com.example.json:json-extras: synthetic weakness 10004",
+          "Description": "Synthetic description of CVE-2099-10004 in com.example.json:json-extras. Invented for the test suite.",
+          "Severity": "LOW",
+          "CweIDs": [],
+          "VendorSeverity": {
+            "nvd": 1
+          },
+          "CVSS": {
+            "nvd": {
+              "V3Vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:L/I:L/A:L",
+              "V3Score": 5.6
+            }
+          },
+          "References": [
+            "https://advisories.example.test/cve-2099-10004/ref-1",
+            "https://advisories.example.test/cve-2099-10004/ref-2",
+            "https://advisories.example.test/cve-2099-10004/ref-3"
+          ],
+          "PublishedDate": "2026-02-01T12:00:00Z",
+          "LastModifiedDate": "2026-02-02T12:00:00Z"
+        },
+        {
+          "VulnerabilityID": "CVE-2099-10005",
+          "PkgName": "com.example.yaml:yaml-reader",
+          "PkgPath": "app/service.jar/lib/yaml-reader-4.0.2.jar",
+          "PkgIdentifier": {
+            "PURL": "pkg:maven/com.example.yaml/yaml-reader@4.0.2",
+            "UID": "981da7f062a5c51f"
+          },
+          "InstalledVersion": "4.0.2",
+          "FixedVersion": "4.1.0",
+          "Status": "fixed",
+          "Layer": {
+            "Digest": "sha256:3ee14acfad37be3ea3ce1783847b190715c3041905cc0db12406bc4255178dff",
+            "DiffID": "sha256:d41ed1b76a517ccccbb391ace47443b06e53dc2a03f7d8e54d32cb8c60341627"
+          },
+          "SeveritySource": "ghsa",
+          "PrimaryURL": "https://avd.example.test/cve-2099-10005",
+          "DataSource": {
+            "ID": "ghsa",
+            "Name": "Example Advisory Database Maven",
+            "URL": "https://advisories.example.test/maven"
+          },
+          "Fingerprint": "sha256:cec15a8bed869447856b57847c515067561e6788b7bc7c781bd308e99d4ed16b",
+          "Title": "com.example.yaml:yaml-reader: synthetic weakness 10005",
+          "Description": "Synthetic description of CVE-2099-10005 in com.example.yaml:yaml-reader. Invented for the test suite.",
+          "Severity": "CRITICAL",
+          "CweIDs": [
+            "CWE-502"
+          ],
+          "VendorSeverity": {
+            "ghsa": 4,
+            "nvd": 4
+          },
+          "CVSS": {
+            "ghsa": {
+              "V40Vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N",
+              "V40Score": 8.7
+            },
+            "nvd": {
+              "V3Vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H",
+              "V3Score": 7.5
+            }
+          },
+          "References": [
+            "https://advisories.example.test/cve-2099-10005/ref-1",
+            "https://advisories.example.test/cve-2099-10005/ref-2",
+            "https://advisories.example.test/cve-2099-10005/ref-3",
+            "https://advisories.example.test/cve-2099-10005/ref-4",
+            "https://advisories.example.test/cve-2099-10005/ref-5",
+            "https://advisories.example.test/cve-2099-10005/ref-6",
+            "https://advisories.example.test/cve-2099-10005/ref-7",
+            "https://advisories.example.test/cve-2099-10005/ref-8"
+          ],
+          "PublishedDate": "2026-02-18T07:45:00Z",
+          "LastModifiedDate": "2026-02-19T07:45:00Z"
+        },
+        {
+          "VulnerabilityID": "CVE-2099-10006",
+          "PkgName": "com.example.crypto:crypto-helper",
+          "PkgPath": "app/service.jar/lib/crypto-helper-1.2.0.jar",
+          "PkgIdentifier": {
+            "PURL": "pkg:maven/com.example.crypto/crypto-helper@1.2.0",
+            "UID": "0fb6bdac5ba594d7"
+          },
+          "InstalledVersion": "1.2.0",
+          "FixedVersion": "1.2.5",
+          "Status": "fixed",
+          "Layer": {
+            "Digest": "sha256:3ee14acfad37be3ea3ce1783847b190715c3041905cc0db12406bc4255178dff",
+            "DiffID": "sha256:d41ed1b76a517ccccbb391ace47443b06e53dc2a03f7d8e54d32cb8c60341627"
+          },
+          "SeveritySource": "nvd",
+          "PrimaryURL": "https://avd.example.test/cve-2099-10006",
+          "DataSource": {
+            "ID": "ghsa",
+            "Name": "Example Advisory Database Maven",
+            "URL": "https://advisories.example.test/maven"
+          },
+          "Fingerprint": "sha256:9f1f8dc1f95ac6c511808b69601a8437ada01a6d4b967d97e709b4f68939fea3",
+          "Title": "com.example.crypto:crypto-helper: synthetic weakness 10006",
+          "Description": "Synthetic description of CVE-2099-10006 in com.example.crypto:crypto-helper. Invented for the test suite.",
+          "Severity": "HIGH",
+          "CweIDs": [
+            "CWE-327",
+            "CWE-326"
+          ],
+          "VendorSeverity": {
+            "nvd": 3
+          },
+          "CVSS": {
+            "nvd": {
+              "V3Vector": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:N/A:N",
+              "V3Score": 6.5
+            }
+          },
+          "References": [
+            "https://advisories.example.test/cve-2099-10006/ref-1",
+            "https://advisories.example.test/cve-2099-10006/ref-2",
+            "https://advisories.example.test/cve-2099-10006/ref-3",
+            "https://advisories.example.test/cve-2099-10006/ref-4"
+          ],
+          "PublishedDate": "2026-01-25T00:00:00Z",
+          "LastModifiedDate": "2026-01-26T00:00:00Z"
+        },
+        {
+          "VulnerabilityID": "CVE-2099-10007",
+          "PkgName": "com.example.http:http-client",
+          "PkgPath": "app/service.jar/lib/http-client-5.1.0.jar",
+          "PkgIdentifier": {
+            "PURL": "pkg:maven/com.example.http/http-client@5.1.0",
+            "UID": "40cafbe01ca40683"
+          },
+          "InstalledVersion": "5.1.0",
+          "FixedVersion": "5.1.4",
+          "Status": "fixed",
+          "Layer": {
+            "Digest": "sha256:3ee14acfad37be3ea3ce1783847b190715c3041905cc0db12406bc4255178dff",
+            "DiffID": "sha256:d41ed1b76a517ccccbb391ace47443b06e53dc2a03f7d8e54d32cb8c60341627"
+          },
+          "SeveritySource": "redhat",
+          "PrimaryURL": "https://avd.example.test/cve-2099-10007",
+          "DataSource": {
+            "ID": "ghsa",
+            "Name": "Example Advisory Database Maven",
+            "URL": "https://advisories.example.test/maven"
+          },
+          "Fingerprint": "sha256:5e41889b0d74e04e42643da4d32a5b116f7b74d4e1ee478af5c5edd5ab2daab8",
+          "Title": "com.example.http:http-client: synthetic weakness 10007",
+          "Description": "Synthetic description of CVE-2099-10007 in com.example.http:http-client. Invented for the test suite.",
+          "Severity": "MEDIUM",
+          "CweIDs": [
+            "CWE-295"
+          ],
+          "VendorSeverity": {
+            "redhat": 2
+          },
+          "CVSS": {
+            "redhat": {
+              "V3Vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:C/C:N/I:L/A:N",
+              "V3Score": 5.8
+            }
+          },
+          "References": [
+            "https://advisories.example.test/cve-2099-10007/ref-1",
+            "https://advisories.example.test/cve-2099-10007/ref-2",
+            "https://advisories.example.test/cve-2099-10007/ref-3",
+            "https://advisories.example.test/cve-2099-10007/ref-4",
+            "https://advisories.example.test/cve-2099-10007/ref-5",
+            "https://advisories.example.test/cve-2099-10007/ref-6",
+            "https://advisories.example.test/cve-2099-10007/ref-7"
+          ],
+          "PublishedDate": "2026-02-05T15:20:00Z",
+          "LastModifiedDate": "2026-02-06T15:20:00Z"
+        },
+        {
+          "VulnerabilityID": "CVE-2099-10008",
+          "PkgName": "com.example.template:template-engine",
+          "PkgPath": "app/service.jar/lib/template-engine-2.3.0.jar",
+          "PkgIdentifier": {
+            "PURL": "pkg:maven/com.example.template/template-engine@2.3.0",
+            "UID": "e49864b9fdffe6e3"
+          },
+          "InstalledVersion": "2.3.0",
+          "FixedVersion": "2.3.1",
+          "Status": "fixed",
+          "Layer": {
+            "Digest": "sha256:3ee14acfad37be3ea3ce1783847b190715c3041905cc0db12406bc4255178dff",
+            "DiffID": "sha256:d41ed1b76a517ccccbb391ace47443b06e53dc2a03f7d8e54d32cb8c60341627"
+          },
+          "SeveritySource": "ghsa",
+          "PrimaryURL": "https://avd.example.test/cve-2099-10008",
+          "DataSource": {
+            "ID": "ghsa",
+            "Name": "Example Advisory Database Maven",
+            "URL": "https://advisories.example.test/maven"
+          },
+          "Fingerprint": "sha256:8eefefd84f6b351de1e37ea0691b8e2ed3bcdb35e76b1870b6e38639b605808a",
+          "Title": "com.example.template:template-engine: synthetic weakness 10008",
+          "Description": "Synthetic description of CVE-2099-10008 in com.example.template:template-engine. Invented for the test suite.",
+          "Severity": "LOW",
+          "CweIDs": [],
+          "VendorSeverity": {
+            "ghsa": 1
+          },
+          "CVSS": {
+            "ghsa": {
+              "V3Vector": "CVSS:3.1/AV:L/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:H",
+              "V3Score": 7.8
+            }
+          },
+          "References": [
+            "https://advisories.example.test/cve-2099-10008/ref-1",
+            "https://advisories.example.test/cve-2099-10008/ref-2"
+          ],
+          "PublishedDate": "2026-02-08T09:00:00Z",
+          "LastModifiedDate": "2026-02-09T09:00:00Z"
+        }
+      ]
+    }
+  ]
+}

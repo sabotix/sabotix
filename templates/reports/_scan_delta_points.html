@@ -1,0 +1,19 @@
+{#- RPT-06 part 4: one point of a comparison (`scan_report_delta.describe_points`) as text, the same on the report
+    page and in its e-mail. Imported WITHOUT context: only the point comes in; `_`, `utc_to_ist` and `ldate` are
+    globals and filters. Whole sentences per kind: word order differs between languages. -#}
+{% macro point_label(p) -%}
+{%- if p and p.kind == 'report' -%}
+{% trans report_no=p.report_no, when=(p.when|utc_to_ist|ldate('yMMMdHm') if p.when else '—') %}Report {{ report_no }} of {{ when }}{% endtrans %}
+{%- elif p and p.kind == 'import' -%}
+{% trans id=p.id, when=(p.when|utc_to_ist|ldate('yMMMdHm') if p.when else '—') %}Scan run #{{ id }} of {{ when }}{% endtrans %}{% if p.tool %} · {{ p.tool }}{% endif %}
+{%- elif p and p.kind == 'latest' -%}
+{{ _("Now (today's data)") }}
+{%- else -%}
+{{ _('No longer exists') }}
+{%- endif -%}
+{%- endmacro %}
+
+{#- The point as the comparison form posts it (`report:<id>`, `import:<id>`, `latest`); empty when it is gone. -#}
+{% macro point_token(p) -%}
+{%- if p and p.kind in ('report', 'import') -%}{{ p.kind ~ ':' ~ p.id }}{%- elif p and p.kind == 'latest' -%}{{ p.kind }}{%- endif -%}
+{%- endmacro %}

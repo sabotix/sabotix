@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% from 'partials/icons.html' import icon %}
+{% import 'partials/components.html' as ui %}
+
+{#- RUNNER-01 part 1.2: create (runner is None) and edit. No scope field: every runner belongs to the installation.
+    `values` is what the form shows (the stored row, or what was posted when it was refused); `error` is the
+    registry's fixed sentence, already translated. -#}
+
+{% set editing = runner is not none %}
+{% block title %}{% if editing %}{{ _('Edit runner') }}{% else %}{{ _('Create a runner') }}{% endif %} | {{ site_name }}{% endblock %}
+
+{% block content %}
+{{ ui.page_head(_('Edit runner') if editing else _('Create a runner'),
+                subtitle=_('The token is shown once after the runner is created.') if not editing else _('Change its name, its tags or whether it runs jobs without a tag.')) }}
+
+{% if error %}
+{{ ui.status_band(error, tone='danger', kind='runner-form-error', attrs='data-form-error') }}
+{% endif %}
+
+<div class="card mb-3" style="max-width: 720px;">
+    <form method="POST" action="{{ url_for('scan_runners.edit_runner', runner_id=runner.id) if editing else url_for('scan_runners.new_runner') }}" class="card-body" data-runner-form>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="mb-3">
+            <label for="runner-name" class="form-label">{{ _('Name') }}</label>
+            <input id="runner-name" name="name" type="text" class="form-control" maxlength="{{ name_max }}" required value="{{ values.name }}" autocomplete="off"{% if not editing %} autofocus{% endif %}>
+            <div class="form-text">{{ _('A name people recognise, for example the machine it runs on. It need not be unique.') }}</div>
+        </div>
+        <div class="mb-3">
+            <label for="runner-tags" class="form-label">{{ _('Tags') }}</label>
+            <input id="runner-tags" name="tags" type="text" class="form-control" value="{{ values.tags }}" autocomplete="off" aria-describedby="runner-tags-help">
+            <div id="runner-tags-help" class="form-text">{{ _('Separate tags with spaces or commas. At most %(num)s tags; each is lowercase letters, digits, "_" or "-". A job that asks for a tag goes only to a runner that has it.', num=max_tags) }}</div>
+            <div class="form-text" data-runner-tags-meaning>{{ _('Two tags mean something to the dashboard: "dast" for scans of a running application, and "build-sandbox" for scans that build a project first. "build-sandbox" counts only for a runner that runs jobs as Kubernetes pods; a runner that runs scanners inside its own container ignores it.') }}</div>
+        </div>
+        <div class="form-check mb-4">
+            <input id="runner-untagged" name="run_untagged" type="checkbox" value="1" class="form-check-input"{% if values.run_untagged %} checked{% endif %}>
+            <label for="runner-untagged" class="form-check-label">{{ _('Run jobs that have no tag') }}</label>
+            <div class="form-text">{{ _('Leave it ticked for a general runner. Untick it for a runner that serves only the jobs which ask for one of its tags.') }}</div>
+        </div>
+        <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary btn-sm">{% if editing %}{{ _('Save changes') }}{% else %}{{ _('Create the runner') }}{% endif %}</button>
+            <a href="{{ url_for('scan_runners.list_runners') }}" class="btn btn-light border btn-sm">{{ _('Cancel') }}</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

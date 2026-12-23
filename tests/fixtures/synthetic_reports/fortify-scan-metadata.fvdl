@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Hand-written for the test suite: a clean scan (no vulnerabilities) that carries the run's own record.
+     Every name, path, version and count is invented. -->
+<FVDL xmlns="xmlns://www.fortifysoftware.com/schema/fvdl" version="1.12">
+  <CreatedTS date="2026-03-10" time="10:10:00"/>
+  <WriteDate date="2026-03-10">10:15:30</WriteDate>
+  <UUID>00000000-0000-4000-8000-0000000000a1</UUID>
+  <Build>
+    <Project>demo-web</Project>
+    <Version>demo-web</Version>
+    <BuildID>demo-web</BuildID>
+    <NumberFiles>42</NumberFiles>
+    <LOC type="Fortify">9000</LOC>
+    <LOC type="Line Count">12345</LOC>
+    <SourceBasePath>/work/demo-web</SourceBasePath>
+    <ScanTime value="123"/>
+  </Build>
+  <Vulnerabilities/>
+  <EngineData>
+    <EngineVersion>26.1.0.0001</EngineVersion>
+    <RulePacks>
+      <RulePack>
+        <RulePackID>00000000-0000-4000-8000-0000000000b1</RulePackID>
+        <SKU>RUL00001</SKU>
+        <Name>Example Rules, Core, Cloud</Name>
+        <Version>2026.1.0.0001</Version>
+      </RulePack>
+      <RulePack>
+        <RulePackID>00000000-0000-4000-8000-0000000000b2</RulePackID>
+        <SKU>RUL00002</SKU>
+        <Name>Example Rules, Core, Universal</Name>
+        <Version>2026.1.0.0001</Version>
+      </RulePack>
+      <RulePack>
+        <RulePackID>00000000-0000-4000-8000-0000000000b3</RulePackID>
+        <SKU>RUL00003</SKU>
+        <Name>Example Rules, Core, JavaScript</Name>
+        <Version>2026.1.0.0001</Version>
+      </RulePack>
+    </RulePacks>
+    <CommandLine>
+      <Argument>-Dcom.example.sca.ThreadCount=4</Argument>
+      <Argument>-quick</Argument>
+      <Argument>-scan-policy</Argument>
+      <Argument>demo-policy</Argument>
+      <Argument>-b</Argument>
+      <Argument>demo-web</Argument>
+    </CommandLine>
+    <FilterResult>
+      <Category>Example Category One</Category>
+      <Category>Example Category Two</Category>
+      <Category>Example Category Three</Category>
+    </FilterResult>
+    <Errors>
+      <Error code="245">Could not resolve a symbol in a demo file</Error>
+    </Errors>
+    <MachineInfo>
+      <Hostname>build-host-01</Hostname>
+      <Username>builduser</Username>
+      <Platform>Linux</Platform>
+    </MachineInfo>
+  </EngineData>
+</FVDL>

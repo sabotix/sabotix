@@ -1,0 +1,728 @@
+{% extends "base.html" %}
+{% import 'partials/components.html' as ui %}
+{% from 'partials/icons.html' import icon %}
+{% from 'partials/brand_mark.html' import brand_mark, brand_favicon %}
+{% from 'config/partials/network_note.html' import network_note %}
+
+{% block title %}{{ category_meta.title }} | {{ site_name }}{% endblock %}
+
+{% block content %}
+{% set cat_icon = 'shield' if current_category == 'authentication' else ('send' if current_category == 'mail' else ('flask-conical' if current_category == 'scans' else ('bot' if current_category == 'ai-review' else ('network' if current_category == 'siem' else ('id-card' if current_category == 'branding' else 'sliders-horizontal'))))) %}
+{# I18N-05: the scan settings' labels, one source: the field label and the switch text both read it. #}
+<div class="mb-5">
+    <nav aria-label="{{ _('breadcrumb') }}">
+        <ol class="breadcrumb mb-2" style="font-size: 0.85rem;">
+            <li class="breadcrumb-item"><a href="{{ url_for('config.index') }}"
+                    class="text-decoration-none">{{ _('Configurations') }}</a></li>
+            <li class="breadcrumb-item active">{{ category_meta.title }}</li>
+        </ol>
+    </nav>
+    <div class="d-flex align-items-center gap-3">
+        <div class="bg-primary text-white rounded-3 d-flex align-items-center justify-content-center"
+            style="width: 48px; height: 48px;">
+            {{ icon(cat_icon, size=22) }}
+        </div>
+        <div>
+            <h1 class="h3 fw-bold mb-0">{{ category_meta.title }}</h1>
+            <p class="text-muted mb-0 small">{{ _('Configure your %(name)s integration parameters.', name=category_meta.title) }}</p>
+        </div>
+    </div>
+</div>
+
+{#- ONBOARD-01 part E: installation-level AI review status band (`off` and `no_provider` only; `ready`, `paused` and
+    `unknown` add no band so installations using AI review look unchanged). -#}
+{% if current_category == 'ai-review' and ai_state %}
+{% if ai_state.kind == 'off' %}
+{{ ui.status_band(_('AI review is off. Nothing is sent to a model, and every other part of the dashboard works without it. To use it, connect a provider below, then turn it on.'), tone='info', kind='ai_review_off') }}
+{% elif ai_state.kind == 'no_provider' %}
+{{ ui.status_band(_('AI review is on, but no provider is connected, so nothing is sent. Add a key under a provider tab, then select Test Connection.'), tone='warning', kind='ai_review_no_provider') }}
+{% endif %}
+{% endif %}
+
+{#- INT-03 part 6: the licence is active but does not include AI review (routes/config.py _ai_review_licence_note). -#}
+{% if current_category == 'ai-review' and ai_review_licence %}
+{{ ui.status_band(_('AI review is not included in the licence, so no finding is sent for AI review. These settings are kept and apply once a licence that includes AI review is installed.'), tone='info', href=ai_review_licence.href, link_label=_('Open the licence'), kind='ai_review_not_licensed') }}
+{% endif %}
+
+{#- PROD-05-E: the licence's AI review limit and its use (routes/config.py _ai_review_limit_note); only with
+    SECOPS_LICENCE_REQUIRED and a licence that names a limit. -#}
+{% if current_category == 'ai-review' and ai_review_limit %}
+{% from 'licence/_ai_usage.html' import period_note, retake_note %}
+{#- The limit stops only the included AI service: with an own provider usable the band keeps the count and says reviews
+    continue (info, no "wait"); without one the reviews through the included service wait. -#}
+{% set ai_limit_waits = ai_review_limit.reached and not ai_review_limit.own_provider %}
+{% set ai_limit_detail %}{{ period_note(ai_review_limit) }}
+    {%- if ai_review_limit.reached %} {% if ai_review_limit.own_provider %}{{ _('Reviews through your own provider continue.') }}{% elif ai_review_limit.period == 'month' %}{{ _('Reviews through the included AI service wait until the count starts again.') }}{% else %}{{ _('Reviews through the included AI service wait until a licence with a higher limit is installed.') }}{% endif %}{% endif %}
+    {% if ai_limit_waits or not ai_review_limit.reached %}{{ retake_note(ai_review_limit) }}{% endif %}{% endset %}
+{{ ui.status_band(
+    (_('The included AI service has used its %(limit)s reviews for this period.', limit=ai_review_limit.limit) if ai_review_limit.reached
+     else _('Included AI service reviews used: %(used)s of %(limit)s.', used=ai_review_limit.used, limit=ai_review_limit.limit)),
+    tone=('warning' if ai_limit_waits else 'info'), detail=ai_limit_detail,
+    href=ai_review_limit.href, link_label=_('Open the licence'), kind='ai_review_limit') }}
+{% endif %}
+
+{#- INT-06-H: the administrator's "Included AI service" card (routes/config.py _ai_gateway_card; None for every other role). -#}
+{% if current_category == 'ai-review' and ai_gateway %}
+{% include 'config/partials/ai_gateway_card.html' %}
+{% endif %}
+
+{# A tab drawn only from the setting registry (Advisory) has no rows of its own: no empty form, no Save bar. #}
+{% if grouped_settings %}
+<form id="settingsForm" action="{{ url_for('config.update_settings') }}" method="POST" class="pb-5" autocomplete="off">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="active_category" value="{{ current_category }}">
+
+    <input type="hidden" name="active_section" value="">
+    {% set section_names = grouped_settings.keys()|list %}
+    {% set as_tabs = section_names|length > 1 %}
+
+    {# SET-06: the sections are tabs above the content (the app already has a menu on the left); every tab stays in
+       this one form, so switching tabs never loses what was typed. One section: no tab bar. #}
+    {% if as_tabs %}
+    <div class="mb-4">
+        {{ ui.tab_bar(section_names, id='settings-tabs', label=_('%(title)s sections', title=category_meta.title), labels=group_labels) }}
+    </div>
+    {% endif %}
+
+    <div style="max-width: 1080px;">
+            <div class="d-flex flex-column gap-5">
+                {% for sub_cat, sub_settings in grouped_settings.items() %}
+
+                <!-- Section: {{ sub_cat }} -->
+                <section id="section-{{ sub_cat|replace(' ', '-') }}" class="settings-section"{% if as_tabs %} role="tabpanel" aria-labelledby="tab-{{ sub_cat|replace(' ', '-') }}" tabindex="0"{% if not loop.first %} hidden{% endif %}{% endif %}>
+                    <!-- Section Header -->
+                    {% set moved = (moved_notes or {}).get((current_category, sub_cat)) %}
+                    {% if moved %}
+                    <div class="mb-3 small" data-moved-note="{{ moved[0] }}">{{ icon('arrow-right', size=12, cls='me-1') }}{{ moved[1] }} <a href="{{ url_for('config.settings', category=moved[0]) }}">{{ _('Open the Advisory tab') }}</a></div>
+                    {% endif %}
+                    <div class="d-flex align-items-center gap-2 mb-3">
+                        <h4 class="fw-bold mb-0 text-primary">{{ group_labels.get(sub_cat, sub_cat) }}</h4>
+                        {% if current_category == 'authentication' and sub_cat == 'General' %}
+                        <span
+                            class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill small">{{ _('Required') }}</span>
+                        {% endif %}
+                    </div>
+                    <p class="text-muted mb-4 border-bottom pb-3">
+                        {% if current_category == 'authentication' %}
+                        {{ _('Configure identity providers for secure access.') }}
+                        {% elif current_category == 'branding' %}
+                        {{ _("Configure %(name)s for your organization's instance.", name=group_labels.get(sub_cat, sub_cat)) }}
+                        {% elif current_category == 'scans' %}
+                        {% if sub_cat == 'Scanner selection' %}{{ _('Choose the scanners that are allowed for new scans and configure their optional data sources.') }}{% else %}{{ _('Configure the scan runtime and how runner jobs connect to the dashboard.') }}{% endif %}
+                        {% else %}
+                        {{ _('Configure settings for %(name)s.', name=group_labels.get(sub_cat, sub_cat)) }}
+                        {% endif %}
+                    </p>
+
+                    {% if sub_cat == 'Visual Assets' %}
+                    <div class="row g-4">
+                        <!-- Custom Logo Card -->
+                        <div class="col-md-6">
+                            <div class="card border-0 shadow-sm h-100">
+                                <div class="card-body p-4 d-flex flex-column">
+                                    <div class="d-flex align-items-center justify-content-between mb-3">
+                                        <h5 class="fw-bold mb-0">{{ _('Custom Logo') }}</h5>
+                                        {% if has_custom_logo %}
+                                        <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill small">{{ _('Custom Active') }}</span>
+                                        {% else %}
+                                        <span class="badge bg-secondary-subtle text-secondary rounded-pill small">{{ _('Default') }}</span>
+                                        {% endif %}
+                                    </div>
+                                    <p class="text-muted small mb-3">
+                                        {{ _('Displayed in the sidebar and login screen. Supports PNG, JPEG, ICO, WEBP, GIF (max 300 KB).') }}
+                                    </p>
+                                    <div class="p-3 border rounded-3 text-center mb-4 d-flex align-items-center justify-content-center bg-body-tertiary" style="min-height: 90px;">
+                                        {% if has_custom_logo %}
+                                        <img src="{{ url_for('branding.get_logo') }}" alt="{{ _('Custom Logo') }}" class="img-fluid" style="max-height: 64px; max-width: 180px; object-fit: contain;">
+                                        {% else %}
+                                        <div class="text-muted d-flex align-items-center gap-2">
+                                            {{ brand_mark(box=32) }}
+                                            <span class="small fw-semibold">{{ _('Default') }}</span>
+                                        </div>
+                                        {% endif %}
+                                    </div>
+                                    {% if not is_readonly %}
+                                    <div class="mt-auto d-flex gap-2">
+                                        <button type="button" class="btn btn-outline-primary btn-sm rounded-pill px-3" data-bs-toggle="modal" data-bs-target="#uploadLogoModal">
+                                            {{ icon('upload', size=13, cls='me-1') }} {{ _('Upload Logo') }}
+                                        </button>
+                                        {% if has_custom_logo %}
+                                        <button type="button" class="btn btn-outline-danger btn-sm rounded-pill px-3" data-bs-toggle="modal" data-bs-target="#resetLogoModal">
+                                            {{ icon('trash-2', size=13, cls='me-1') }} {{ _('Reset') }}
+                                        </button>
+                                        {% endif %}
+                                    </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Custom Favicon Card -->
+                        <div class="col-md-6">
+                            <div class="card border-0 shadow-sm h-100">
+                                <div class="card-body p-4 d-flex flex-column">
+                                    <div class="d-flex align-items-center justify-content-between mb-3">
+                                        <h5 class="fw-bold mb-0">{{ _('Custom Favicon') }}</h5>
+                                        {% if has_custom_favicon %}
+                                        <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill small">{{ _('Custom Active') }}</span>
+                                        {% else %}
+                                        <span class="badge bg-secondary-subtle text-secondary rounded-pill small">{{ _('Default') }}</span>
+                                        {% endif %}
+                                    </div>
+                                    <p class="text-muted small mb-3">
+                                        {{ _('Displayed in browser tabs and bookmarks. Supports ICO, PNG, GIF, WEBP (max 100 KB).') }}
+                                    </p>
+                                    <div class="p-3 border rounded-3 text-center mb-4 d-flex align-items-center justify-content-center bg-body-tertiary" style="min-height: 90px;">
+                                        {% if has_custom_favicon %}
+                                        <img src="{{ url_for('branding.get_favicon') }}" alt="{{ _('Custom Favicon') }}" style="width: 32px; height: 32px; object-fit: contain;">
+                                        {% else %}
+                                        <div class="text-muted d-flex align-items-center gap-2">
+                                            {{ icon('globe', size=20, cls='text-primary') }}
+                                            <span class="small fw-semibold">{{ _('Default Browser Favicon') }}</span>
+                                        </div>
+                                        {% endif %}
+                                    </div>
+                                    {% if not is_readonly %}
+                                    <div class="mt-auto d-flex gap-2">
+                                        <button type="button" class="btn btn-outline-primary btn-sm rounded-pill px-3" data-bs-toggle="modal" data-bs-target="#uploadFaviconModal">
+                                            {{ icon('upload', size=13, cls='me-1') }} {{ _('Upload Favicon') }}
+                                        </button>
+                                        {% if has_custom_logo %}
+                                        {# BUG-04: its form sits outside #settingsForm (below, with the upload/reset
+                                           forms): forms do not nest, and a nested one closed the settings form early. #}
+                                        <button type="submit" form="favicon-from-logo-form" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+                                            {{ icon('sparkles', size=13, cls='me-1') }} {{ _('Generate from Logo') }}
+                                        </button>
+                                        {% endif %}
+                                        {% if has_custom_favicon %}
+                                        <button type="button" class="btn btn-outline-danger btn-sm rounded-pill px-3" data-bs-toggle="modal" data-bs-target="#resetFaviconModal">
+                                            {{ icon('trash-2', size=13, cls='me-1') }} {{ _('Reset') }}
+                                        </button>
+                                        {% endif %}
+                                    </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% else %}
+
+                    {% if current_category == 'ai-review' and sub_cat == 'General' %}
+                    <div class="card border shadow-none bg-surface mb-4" data-ai-what-is-sent style="border-color: var(--line-2) !important;">
+                        <div class="card-body p-4">
+                            <h5 class="fw-semibold mb-2" style="font-size: 14px;">{{ _('What is sent') }}</h5>
+                            <p class="small text-muted mb-2" data-ai-what-is-sent-body>{{ _("A review sends the provider you connect the finding's title, severity, description, CWE and scanner name; for source findings, the file path, line, code snippet, commit and branch; for dependency findings, the package name, version, CVE and advisory evidence; and for a decision review, the person's name and note. Keys and passwords found in the description, code snippet and note are masked by pattern first; this is not a guarantee that none is left.") }}</p>
+                            <p class="small text-muted mb-0">
+                                {{ _('You can connect a hosted provider with your own key, or a model you run yourself through the Custom OpenAI-Compatible tab.') }}
+                                {% set ai_guide_url = doc_page_url('findings/ai-review') %}
+                                {% if ai_guide_url %}
+                                <a href="{{ ai_guide_url }}" class="ms-1 text-decoration-none" data-ai-guide-link>{{ _('Read more in the guide') }}</a>
+                                {% endif %}
+                            </p>
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <div class="card border-0 shadow-sm">
+                        <div class="card-body p-4">
+
+
+                            {% for setting in sub_settings %}
+                            {% if setting.key == 'AUTH_PROVIDER' %}
+                            <input type="hidden" name="{{ setting.key }}" id="hidden-{{ setting.key }}"
+                                value="{{ setting.value|lower }}">
+                            {% else %}
+                            <div class="mb-4 last-child-mb-0"{% if setting.key == 'API_KEY' %} style="border: 1px solid var(--warning); border-radius: var(--radius-lg); padding: 12px 14px;"{% endif %}>
+                                {% if setting.key == 'API_KEY' %}
+                                {# SET-06: the per-client tokens replaced this key; it is kept until its removal is decided. #}
+                                <div class="d-flex align-items-center gap-2 mb-2">
+                                    <span class="fw-semibold">{{ _('Legacy shared API key') }}</span>
+                                    {{ ui.chip(_('Deprecated'), dot='var(--warning)') }}
+                                </div>
+                                {% endif %}
+                                <label class="form-label d-flex align-items-center justify-content-between mb-2">
+                                    {# I18N-08 (F6): the translated label, with the key under it for admins who set it as an
+                                       environment variable. A key without a label (tests/test_i18n_08_settings_labels.py
+                                       prevents that) shows the key itself. #}
+                                    <span class="d-flex flex-column">
+                                        <span class="fw-semibold small text-body-secondary">
+                                            {{ setting_labels.get(setting.key) or setting.key.replace('_', ' ') }}
+                                        </span>
+                                        {% if setting.key in setting_labels %}
+                                        <code class="text-muted" style="font-size: 10.5px;" data-setting-key>{{ setting.key }}</code>
+                                        {% endif %}
+                                    </span>
+                                    {% if setting.is_secret %}
+                                    <span class="badge rounded-pill text-muted border fw-normal"
+                                        style="background: var(--bs-secondary-bg); font-size: 0.6rem;">
+                                        {{ icon('lock', size=11, cls='me-1') }}{{ _('SECURE') }}
+                                    </span>
+                                    {% endif %}
+                                </label>
+
+                                {% if setting.key in switches %}
+                                <div class="form-check form-switch p-3 border rounded-3 mb-3"
+                                    style="background: var(--bs-secondary-bg);">
+                                    <input class="form-check-input ms-0 me-3" type="checkbox" role="switch"
+                                        name="{{ setting.key }}" id="input-{{ setting.key }}" value="true" {% if
+                                        setting.value|setting_on(switches[setting.key]) %}checked{% endif %} {% if is_readonly %}disabled{%
+                                        endif %}>
+                                    <label class="form-check-label fw-medium" for="input-{{ setting.key }}">
+                                        {% if setting.key.startswith('MANUAL_SCAN_') %}{{ setting_labels[setting.key] }}{% elif setting.key == 'MAIL_USE_TLS' %}{{ _('Enable TLS Encryption') }}{% else %}{{ _('Enabled') }}{% endif %}
+                                    </label>
+                                    {# Fallback for unchecked state (must be after checkbox) #}
+                                    <input type="hidden" name="{{ setting.key }}" value="false">
+                                </div>
+                                 {% elif setting.key == 'MANUAL_SCAN_SCANNERS' %}
+                                 {% set selected_scanners = (setting.value or shown_defaults['MANUAL_SCAN_SCANNERS']).split(',')|map('trim')|list %}
+                                 <div class="border rounded-3 p-3 d-flex flex-wrap gap-3">
+                                     {% for scanner in repository_scanners %}
+                                     <div class="form-check mb-0">
+                                         <input class="form-check-input" type="checkbox" name="{{ setting.key }}"
+                                                id="input-{{ setting.key }}-{{ loop.index }}" value="{{ scanner }}"
+                                                {% if scanner in selected_scanners %}checked{% endif %}
+                                                {% if is_readonly %}disabled{% endif %}>
+                                         <label class="form-check-label" for="input-{{ setting.key }}-{{ loop.index }}">{{ scanner }}</label>
+                                     </div>
+                                     {% endfor %}
+                                 </div>
+                                 {# RUNNER-01 F10: ZAP is the DAST scanner, not a repository one; it posts with the same field, so one save writes one list. #}
+                                 <div class="border rounded-3 p-3 mt-2">
+                                     <div class="form-check mb-0">
+                                         <input class="form-check-input" type="checkbox" name="{{ setting.key }}"
+                                                id="input-{{ setting.key }}-dast" value="{{ dast_scanner }}"
+                                                {% if dast_scanner in selected_scanners %}checked{% endif %}
+                                                {% if is_readonly %}disabled{% endif %}>
+                                         <label class="form-check-label" for="input-{{ setting.key }}-dast">{{ dast_scanner }} (DAST)</label>
+                                     </div>
+                                     <div class="form-text mb-0">{{ _('ZAP scans a running web address from a saved ZAP scan definition and is not offered for repository scans. A DAST scan also needs the pinned ZAP image (Settings, Runner) or, when scan runners take the jobs, a runner that carries the dast tag and has ZAP.') }}</div>
+                                 </div>
+                                 <div class="form-text">{{ _('Enabled scanners appear as selectable options when a scan is run. Trivy and Semgrep scan source; OSV-Scanner checks dependency metadata; Syft creates an SBOM; Grype checks dependencies against its own vulnerability database, which comes from grype.anchore.io: a scan downloads it, or a scan runner that keeps its own scanner data keeps a copy and refreshes it (not available while the intel feed is on or a scanner database volume is set); Gitleaks looks for secrets in the checked-out files. Dependency-Check and Trivy Image require their separate feature toggles.') }}</div>
+                                 {% elif setting.key == 'MANUAL_SCAN_SEMGREP_RULESET' %}
+                                 <div class="input-group">
+                                     <span class="input-group-text border-secondary-subtle" style="background: var(--bs-secondary-bg); color: var(--bs-body-color);">{{ icon('file-text', size=13, cls='text-muted') }}</span>
+                                     <input type="text" name="{{ setting.key }}" class="form-control border-secondary-subtle shadow-none" value="{{ setting.value or shown_defaults['MANUAL_SCAN_SEMGREP_RULESET'] }}" placeholder="{{ shown_defaults['MANUAL_SCAN_SEMGREP_RULESET'] }}" {% if is_readonly %}readonly{% endif %}>
+                                 </div>
+                                 <div class="form-text">{% trans %}Empty means the bundled open rules. A Registry pack such as <code>p/default</code> (a high-signal mixed profile that can include non-security rules) or <code>p/security-audit</code> (broader, with more findings that need analyst review) is used only once <em>Semgrep Registry rules</em> is turned on under Scans → Runner; they are under the Semgrep Rules License v1.0, for your organization's own internal business purposes only. Combine entries with commas.{% endtrans %}</div>
+                                 {% if semgrep_registry_ignored %}
+                                 <div class="form-text text-warning">{{ _('Semgrep Registry rules are off, so these entries are not used: %(packs)s. Scans run the bundled open rules.', packs=semgrep_registry_ignored|join(', ')) }}</div>
+                                 {% endif %}
+                                 <div class="form-text">{% trans %}<code>/opt/scan-runner/rules/bundled</code> is the bundled open rules, the default: MIT-licensed and far narrower than <code>p/default</code>. On its own it is the choice for an installation with neither internet access nor its own rules. See docs/semgrep-rules.md.{% endtrans %}</div>
+                                 {% if feed_mode %}
+                                 <div class="form-text">{{ _('The intel feed is on: while this field is empty, Semgrep runs the bundled open rules and does not contact the Semgrep Registry. Writing a Registry pack here is an explicit choice to fetch it from semgrep.dev, outside the feed.') }}</div>
+                                 {% endif %}
+                                 {% elif 'EXCLUDED_TYPES' in setting.key or 'INCLUDED_PROJECTS' in setting.key or 'OPENROUTER_PROVIDER_ORDER' in setting.key or 'OPENROUTER_PROVIDER_IGNORE' in setting.key or setting.key in ['HEADER_TEXT', 'FOOTER_TEXT'] %}
+                                 <textarea name="{{ setting.key }}"
+                                     class="form-control border-secondary-subtle shadow-none p-3" rows="{% if setting.key in ['HEADER_TEXT', 'FOOTER_TEXT'] %}4{% else %}3{% endif %}"
+                                     placeholder="{% if setting.key == 'HEADER_TEXT' %}{{ _('Header broadcast banner markdown (e.g. **Announcement:** Scheduled maintenance tonight)') }}{% elif setting.key == 'FOOTER_TEXT' %}{{ _('Footer markdown or custom text') }}{% else %}{{ _('Value1, Value2, Value3...') }}{% endif %}"
+                                     style="background: var(--bs-body-bg); color: var(--bs-body-color); font-family: {% if setting.key in ['HEADER_TEXT', 'FOOTER_TEXT'] %}inherit{% else %}'JetBrains Mono', monospace{% endif %}; font-size: 0.85rem;"
+                                     {% if is_readonly %}readonly{% endif %}>{{ setting.value or '' }}</textarea>
+                                 {% if setting.key == 'EXCLUDED_TYPES' %}
+                                 <div class="form-text mt-1 text-muted">{% trans %}Comma-separated product names. Projects under these products are hidden from active dashboards and <strong>all new scan intake is rejected</strong>. API imports and re-imports return <code>403 project_excluded</code>; manual scan creation is blocked; due schedules are skipped; and already queued or running work terminates without importing a new report. To override exclusion for a specific project, add its current name to <code>INCLUDED_PROJECTS</code>. A blank database value restores the environment/default exclusion list.{% endtrans %}</div>
+                                 <a class="btn btn-sm btn-outline-secondary mt-2" href="{{ url_for('config.exclusion_inventory') }}">
+                                     {{ icon('clipboard-list', size=14) }} {{ _('View affected-project inventory (JSON)') }}
+                                 </a>
+                                 {% elif setting.key == 'INCLUDED_PROJECTS' %}
+                                 <div class="form-text mt-1 text-muted">{% trans %}Comma-separated current project names. Projects listed here are explicitly included in active monitoring and scan intake, overriding product-level exclusion from <code>EXCLUDED_TYPES</code>; a historical project name does not grant an exception.{% endtrans %}</div>
+                                 {% endif %}
+                                 {% elif setting.key in select_toggles %}
+                                 <div class="input-group">
+                                     <span class="input-group-text border-secondary-subtle" style="background: var(--bs-secondary-bg); color: var(--bs-body-color);">
+                                         {{ icon('sliders-horizontal', size=13, cls='text-muted') }}
+                                     </span>
+                                     <select name="{{ setting.key }}" class="form-select border-secondary-subtle shadow-none" style="background: var(--bs-body-bg); font-size: 0.9rem;" {% if is_readonly %}disabled{% endif %}>
+                                         {% set is_on = setting.value|setting_on(select_toggles[setting.key]) %}
+                                         <option value="1" {% if is_on %}selected{% endif %}>{{ _('Enabled (True)') }}</option>
+                                         <option value="0" {% if not is_on %}selected{% endif %}>{{ _('Disabled (False)') }}</option>
+                                     </select>
+                                     {% if is_readonly %}
+                                     <input type="hidden" name="{{ setting.key }}" value="{{ setting.value }}">
+                                     {% endif %}
+                                 </div>
+                                 {% elif setting.key == 'OPENROUTER_PROVIDER_SORT' %}
+                                 <div class="input-group">
+                                     <span class="input-group-text border-secondary-subtle" style="background: var(--bs-secondary-bg); color: var(--bs-body-color);">
+                                         {{ icon('arrow-down-narrow-wide', size=13, cls='text-muted') }}
+                                     </span>
+                                     <select name="{{ setting.key }}" class="form-select border-secondary-subtle shadow-none" style="background: var(--bs-body-bg); font-size: 0.9rem;" {% if is_readonly %}disabled{% endif %}>
+                                         <option value="" {% if not setting.value %}selected{% endif %}>{{ _('Default (Provider Default)') }}</option>
+                                         <option value="price" {% if setting.value == 'price' %}selected{% endif %}>{{ _('Price (Lowest Cost)') }}</option>
+                                         <option value="throughput" {% if setting.value == 'throughput' %}selected{% endif %}>{{ _('Throughput (Highest Speed)') }}</option>
+                                         <option value="latency" {% if setting.value == 'latency' %}selected{% endif %}>{{ _('Latency (Lowest TTFT)') }}</option>
+                                     </select>
+                                     {% if is_readonly %}
+                                     <input type="hidden" name="{{ setting.key }}" value="{{ setting.value }}">
+                                     {% endif %}
+                                 </div>
+                                 {% elif setting.key == 'HINTS_DEFAULT_FREQUENCY' %}
+                                 <div class="input-group">
+                                     <span class="input-group-text border-secondary-subtle" style="background: var(--bs-secondary-bg); color: var(--bs-body-color);">
+                                         {{ icon('lightbulb', size=13, cls='text-muted') }}
+                                     </span>
+                                     <select name="{{ setting.key }}" class="form-select border-secondary-subtle shadow-none" style="background: var(--bs-body-bg); font-size: 0.9rem;" {% if is_readonly %}disabled{% endif %}>
+                                         <option value="daily" {% if (setting.value or shown_defaults['HINTS_DEFAULT_FREQUENCY']) == 'daily' %}selected{% endif %}>{{ _('At most once a day') }}</option>
+                                         <option value="weekly" {% if setting.value == 'weekly' %}selected{% endif %}>{{ _('At most once a week') }}</option>
+                                         <option value="session" {% if setting.value == 'session' %}selected{% endif %}>{{ _('Once per sign-in') }}</option>
+                                     </select>
+                                     {% if is_readonly %}
+                                     <input type="hidden" name="{{ setting.key }}" value="{{ setting.value }}">
+                                     {% endif %}
+                                 </div>
+                                 {% elif setting.key == 'DEFAULT_LOCALE' %}
+                                 <div class="input-group">
+                                     <span class="input-group-text border-secondary-subtle" style="background: var(--bs-secondary-bg); color: var(--bs-body-color);">
+                                         {{ icon('globe', size=13, cls='text-muted') }}
+                                     </span>
+                                     <select name="{{ setting.key }}" class="form-select border-secondary-subtle shadow-none" style="background: var(--bs-body-bg); font-size: 0.9rem;" {% if is_readonly %}disabled{% endif %}>
+                                         {% for code in supported_locales %}
+                                         <option value="{{ code }}" {% if (setting.value or shown_defaults['DEFAULT_LOCALE']) == code %}selected{% endif %}>{{ locale_names[code] }}</option>
+                                         {% endfor %}
+                                     </select>
+                                     {% if is_readonly %}
+                                     <input type="hidden" name="{{ setting.key }}" value="{{ setting.value }}">
+                                     {% endif %}
+                                 </div>
+                                {% elif setting.key in ('CUSTOM_OPENAI_MAX_TOKENS', 'OPENROUTER_MAX_TOKENS') %}
+                                <div class="input-group">
+                                    <span class="input-group-text border-secondary-subtle"
+                                        style="background: var(--bs-secondary-bg); color: var(--bs-body-color);">
+                                        {{ icon('hash', size=13, cls='text-muted') }}
+                                    </span>
+                                    <input type="number" name="{{ setting.key }}" id="input-{{ setting.key }}"
+                                        class="form-control border-secondary-subtle shadow-none"
+                                        value="{{ setting.value or shown_defaults[setting.key] }}" min="256" max="65536" step="1"
+                                        style="font-size: 0.9rem;" {% if is_readonly %}readonly{% endif %}>
+                                </div>
+                                {% elif setting.key == 'AI_REVIEW_MAX_CONCURRENT_JOBS' %}
+                                <div class="input-group">
+                                    <span class="input-group-text border-secondary-subtle"
+                                        style="background: var(--bs-secondary-bg); color: var(--bs-body-color);">
+                                        {{ icon('hash', size=13, cls='text-muted') }}
+                                    </span>
+                                    <input type="number" name="{{ setting.key }}" id="input-{{ setting.key }}"
+                                        class="form-control border-secondary-subtle shadow-none"
+                                        value="{{ setting.value or shown_defaults['AI_REVIEW_MAX_CONCURRENT_JOBS'] }}" min="1" max="16" step="1"
+                                        style="font-size: 0.9rem;" {% if is_readonly %}readonly{% endif %}>
+                                </div>
+                                {% elif setting.key == 'MANAGER_REPORT_RECIPIENTS' %}
+                                <div class="border rounded-3 p-3 bg-body shadow-sm" id="managerRecipientsWrapper">
+                                    <div class="d-flex flex-wrap gap-2 align-items-center mb-2" id="managerRecipientsChipsList">
+                                        <!-- Chips populated dynamically -->
+                                    </div>
+                                    {% if not is_readonly %}
+                                    <div class="input-group input-group-sm">
+                                        <span class="input-group-text bg-light text-muted border-secondary-subtle">{{ icon('mail', size=13) }}</span>
+                                        <input type="text" id="managerRecipientInput" class="form-control border-secondary-subtle shadow-none" placeholder="{{ _('Type email and press Enter or comma...') }}" style="font-size: 0.85rem;" autocomplete="off">
+                                        <button type="button" class="btn btn-outline-primary px-3 fw-bold" id="addManagerRecipientBtn">
+                                            {{ icon('plus', size=12, cls='me-1') }}{{ _('Add') }}
+                                        </button>
+                                    </div>
+                                    <div id="managerRecipientError" class="text-danger small mt-1 d-none" style="font-size: 0.75rem;"></div>
+                                    {% endif %}
+                                    <input type="hidden" name="MANAGER_REPORT_RECIPIENTS" id="input-MANAGER_REPORT_RECIPIENTS" value="{{ setting.value or '' }}">
+                                </div>
+                                {% else %}
+                                <div class="input-group">
+                                    <span class="input-group-text border-secondary-subtle"
+                                        style="background: var(--bs-secondary-bg); color: var(--bs-body-color);">
+                                        {% if 'URL' in setting.key %}{{ icon('link-2', size=13, cls='text-muted') }}
+                                        {% elif 'TOKEN' in setting.key or 'SECRET' in setting.key or 'PASSWORD' in
+                                        setting.key %}{{ icon('key', size=13, cls='text-muted') }}
+                                        {% elif 'USER' in setting.key or (setting.value and '@' in setting.value|string)
+                                        %}{{ icon('user', size=13, cls='text-muted') }}
+                                        {% elif 'PORT' in setting.key %}{{ icon('plug', size=13, cls='text-muted') }}
+                                        {% else %}{{ icon('file-pen', size=13, cls='text-muted') }}
+                                        {% endif %}
+                                    </span>
+                                    <input type="{{ 'password' if setting.is_secret else 'text' }}"
+                                        name="{{ setting.key }}" id="input-{{ setting.key }}"
+                                        class="form-control border-secondary-subtle shadow-none {% if setting.is_secret %}bg-body-secondary{% endif %}"
+                                        {# A stored secret is never put in the page: the field is empty with a placeholder that says it
+                                           is set, a blank submit keeps it, and the eye button fetches the value on demand (reveal_setting). #}
+                                        {% if setting.is_secret %}
+                                        value="" autocomplete="new-password" spellcheck="false"
+                                        placeholder="{{ _('Set — leave blank to keep') if setting.value else _('Not set') }}"
+                                        {% if setting.value %} data-secret-set="true" {% endif %}
+                                        {% else %}
+                                        value="{{ setting.value or '' }}"
+                                        {% endif %}
+                                        style="font-size: 0.9rem;" {% if is_readonly %}readonly{% endif %}>
+                                    {% if setting.is_secret and not is_readonly %}
+                                    <button
+                                        class="btn btn-outline-light border border-start-0 border-light-subtle text-muted px-3"
+                                        type="button" data-secret-toggle="{{ setting.key }}"
+                                        aria-label="{{ _('Show or hide the value') }}">
+                                        <span id="icon-input-{{ setting.key }}">{{ icon('eye', size=14) }}</span>
+                                    </button>
+                                    {% if setting.value %}
+                                    <span class="input-group-text border-secondary-subtle" style="background: var(--bs-secondary-bg);">
+                                        <label class="mb-0 d-flex align-items-center gap-1 small text-muted" style="cursor: pointer;">
+                                            <input class="form-check-input mt-0" type="checkbox" name="clear_secret__{{ setting.key }}" value="1">
+                                            {{ _('Clear') }}
+                                        </label>
+                                    </span>
+                                    {% endif %}
+                                    {% endif %}
+                                </div>
+                                {% endif %}
+
+                                {# I18N-05: the SETTINGS_META description, translated; the stored one only for a key META lacks. #}
+                                {% set shown_description = display_descriptions.get(setting.key) or setting.description %}
+                                {% if shown_description and setting.key not in ['MANUAL_SCAN_SCANNERS', 'MANUAL_SCAN_SEMGREP_RULESET'] %}
+                                <p class="mt-2 mb-0 text-muted" style="font-size: 0.75rem;">{# F11: a lazy_gettext value is not escaped on its own ("Token <key>" lost "<key>"). #}{{ shown_description|forceescape }}
+                                </p>
+                                {% endif %}
+                                {{ network_note(setting.key, network_notes.get(setting.key)) }}
+                                {% if setting.key == 'API_KEY' %}
+                                <p class="mt-1 mb-0 text-muted" style="font-size: 0.75rem;">{{ icon('key-round', size=12, cls='me-1') }}{% trans url=url_for('config.api_tokens') %}<a href="{{ url }}">Create a token per client under API Tokens</a>, then clear this key.{% endtrans %}</p>
+                                {% endif %}
+                                {% if setting.key == 'APP_MODE' %}
+                                <p class="mt-1 mb-0 text-muted" style="font-size: 0.75rem;">{{ _('Emails and chat notifications follow this value immediately. The security side (required FLASK_SECRET_KEY, Secure session cookie, HSTS) is applied at restart, and choosing development here does not switch it off while the environment says production.') }}</p>
+                                {% endif %}
+
+                                {% if setting.key == 'MANAGER_REPORT_RECIPIENTS' and (next_report_time or last_report_log) %}
+                                <div class="d-flex flex-column gap-2 mt-2">
+                                    {% if next_report_time %}
+                                    <div class="p-2 rounded-2 small border text-muted d-flex align-items-center"
+                                        style="background: var(--bs-secondary-bg); font-size: 0.75rem;">
+                                        {{ icon('clock', size=13, cls='me-2 text-primary') }}
+                                        <div>{% trans time=next_report_time %}<strong>Next scheduled run:</strong> {{ time }}{% endtrans %}</div>
+                                    </div>
+                                    {% endif %}
+                                    {% if last_report_log %}
+                                    {% set is_success = 'sent' in last_report_log.action %}
+                                    <div class="p-2 rounded-2 small border d-flex align-items-center {% if is_success %}text-success-emphasis bg-success-subtle border-success-subtle{% else %}text-danger-emphasis bg-danger-subtle border-danger-subtle{% endif %}"
+                                        style="font-size: 0.75rem;">
+                                        {{ icon('circle-check' if is_success else 'circle-x', size=14, cls='me-2 text-success' if is_success else 'me-2 text-danger') }}
+                                        <div>
+                                            {% trans time=last_report_log.timestamp|ldate('yMMMdHm') %}<strong>Last delivery:</strong> {{ time }} UTC{% endtrans %}
+                                            <span class="badge {% if is_success %}bg-success text-white{% else %}bg-danger text-white{% endif %} ms-1 rounded-pill" style="font-size: 0.65rem;">
+                                                {% if is_success %}{{ _('Success') }}{% else %}{{ _('Failed') }}{% endif %}
+                                            </span>
+                                            {% if last_report_log.action == 'weekly_report_sent_manual' %}
+                                            <span class="badge bg-light text-muted border ms-1 rounded-pill" style="font-size: 0.65rem;">{{ _('Manual') }}</span>
+                                            {% else %}
+                                            <span class="badge bg-light text-muted border ms-1 rounded-pill" style="font-size: 0.65rem;">{{ _('Scheduled') }}</span>
+                                            {% endif %}
+                                            {% if last_report_log.detail %}
+                                            <div class="text-muted small mt-0.5" style="font-size: 0.7rem;">{{ last_report_log.detail }}</div>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                    {% endif %}
+                                </div>
+                                {% endif %}
+                                {# OPS-02 S4: the day and time are in the "Weekly report schedule" section below. #}
+                                {% if setting.key == 'ENABLE_DEV_REPORTS' and next_dev_report_time %}
+                                <div class="p-2 rounded-2 small border text-muted d-flex align-items-center mt-2"
+                                    style="background: var(--bs-secondary-bg); font-size: 0.75rem;">
+                                    {{ icon('clock', size=13, cls='me-2 text-primary') }}
+                                    <div>{% trans time=next_dev_report_time %}<strong>Next scheduled run:</strong> {{ time }}{% endtrans %}</div>
+                                </div>
+                                {% endif %}
+                            </div>
+                            {% endif %}
+                            {% endfor %}
+                        </div>
+                        {% if sub_cat == 'Weekly Reports' and not is_readonly %}
+                        <div class="card-footer border-0 p-4 pt-0 d-flex justify-content-end align-items-center gap-2"
+                            style="background: transparent;">
+                            <a href="{{ url_for('config.test_manager_report') }}" target="_blank"
+                                id="previewManagerReportBtn"
+                                class="btn btn-outline-info btn-sm rounded-pill px-3">
+                                {{ icon('file-text', size=13, cls='me-2') }}{{ _('Preview Report') }}
+                            </a>
+                            <button type="button" class="btn btn-outline-primary btn-sm rounded-pill px-3"
+                                id="openSendManagerReportModalBtn"
+                                data-bs-toggle="modal" data-bs-target="#sendManagerReportModal">
+                                {{ icon('send', size=13, cls='me-2') }}{{ _('Send Now') }}
+                            </button>
+                        </div>
+                        {% elif sub_cat in test_endpoints and not is_readonly %}
+                        {# SET-06: only where a real test exists (routes/config.py SETTINGS_TEST_ENDPOINTS). #}
+                        <div class="card-footer border-0 p-4 pt-0 d-flex justify-content-between align-items-center"
+                            style="background: transparent;">
+                            <div id="test-result-{{ sub_cat|replace(' ', '-') }}" class="small" aria-live="polite"></div>
+                            <button type="button" class="btn btn-outline-primary btn-sm rounded-pill px-4"
+                                data-settings-test="{{ test_endpoints[sub_cat] }}" data-section="{{ sub_cat|replace(' ', '-') }}">
+                                {{ icon('flask-conical', size=13, cls='me-2') }}{{ _('Test Connection') }}
+                            </button>
+                        </div>
+                        {% endif %}
+                    </div>
+                    {% endif %}
+                    {% if current_category == 'application' and sub_cat == 'Filters' %}
+                    <p class="text-muted small mt-3 mb-0">{{ icon('flask-conical', size=13, cls='me-1') }}{% trans url=url_for('config.settings', category='scans') %}Scan settings have their own page. <a href="{{ url }}">Open scan settings</a>{% endtrans %}</p>
+                    {% endif %}
+                    {% if sub_cat == 'False Positive Automation' and fp_gate %}
+                    {% include 'partials/fp_gate_panel.html' %}
+                    {% endif %}
+                </section>
+                {% endfor %}
+
+            </div>
+    </div>
+
+    {% if not is_readonly %}
+    <!-- Sticky Bottom Bar -->
+    <div id="saveBar" class="sticky-save shadow-lg d-none">
+        <div class="d-flex align-items-center justify-content-between p-3 px-4 text-white">
+            <div class="small" aria-live="polite">
+                {{ icon('circle-dot', size=14, cls='me-2 opacity-75') }}
+                <span id="settingsUnsavedSummary" class="opacity-75">{{ _('Unsaved changes') }}</span>
+            </div>
+            <div class="d-flex gap-2">
+                <a href="{{ url_for('config.settings', category=current_category) }}" id="settingsDiscard"
+                    class="btn btn-link text-white text-decoration-none px-4">{{ _('Discard') }}</a>
+                <button type="submit" class="btn btn-light px-5 fw-bold shadow-sm">
+                    {{ icon('save', size=14, cls='me-2 text-primary') }} {{ _('Save changes') }}
+                </button>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</form>
+{% endif %}
+
+{# SET-02: keys that used to be set only through the environment; each group its own validated form. #}
+{% for registry_section, registry_title, registry_template in registry_sections or [] %}
+<div class="mt-4">{% include registry_template %}</div>
+{% endfor %}
+
+{# UX-4 (A5): the page's script is static/js/settings_page.js (loaded in the scripts block below). The server's values
+   reach it here, as data attributes; the words are translated on the server (I18N-05). #}
+<div id="settingsPageConfig" hidden
+     data-reveal-url="{{ url_for('config.reveal_setting') }}"
+     data-readonly="{{ 'true' if is_readonly else 'false' }}"
+     data-msg-no-recipients="{{ _('No recipients added yet.') }}"
+     data-msg-invalid-email="{{ _('"%(email)s" is not a valid email address.', email='__EMAIL__') }}"
+     data-msg-duplicate-email="{{ _('"%(email)s" is already added.', email='__EMAIL__') }}"
+     data-msg-remove-email="{{ _('Remove %(email)s', email='__EMAIL__') }}"
+     data-msg-generating="{{ _('Generating...') }}"
+     data-msg-sending="{{ _('Sending...') }}"></div>
+
+{% if current_category == 'mail' and not is_readonly %}
+{{ ui.confirm_modal(
+    modal_id='sendManagerReportModal',
+    title=_('Send Weekly Manager Report Now'),
+    message=_('This will generate the executive security aggregation PDF report and email it immediately to all configured manager recipients. Are you sure you want to proceed?'),
+    confirm_text=_('Send Now'),
+    confirm_tone='primary'
+) }}
+<form id="sendManagerReportForm" action="{{ url_for('config.send_manager_report_now') }}" method="POST" class="d-none">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+</form>
+{% endif %}
+
+{% if current_category == 'branding' and not is_readonly %}
+{% if has_custom_logo %}
+<form id="favicon-from-logo-form" action="{{ url_for('branding.favicon_from_logo') }}" method="POST" class="d-none">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+</form>
+{% endif %}
+<!-- Upload Logo Modal -->
+<div class="modal fade" id="uploadLogoModal" tabindex="-1" aria-labelledby="uploadLogoModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <form action="{{ url_for('branding.upload_logo') }}" method="POST" enctype="multipart/form-data">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold" id="uploadLogoModalLabel">{{ icon('upload', size=16, cls='me-2 text-primary') }}{{ _('Upload Instance Logo') }}</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ _('Close') }}"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="text-muted small mb-3">
+                        {{ _('Choose an image file for your instance navbar and login page. Allowed formats: PNG, JPEG, ICO, WEBP, GIF. Maximum file size: 300 KB.') }}
+                    </p>
+                    <div class="mb-3">
+                        <label for="logo_file" class="form-label fw-semibold small">{{ _('Select Logo File') }}</label>
+                        <input type="file" class="form-control" id="logo_file" name="logo_file" accept="image/png,image/jpeg,image/x-icon,image/webp,image/gif" required>
+                    </div>
+                </div>
+                <div class="modal-footer border-0">
+                    <button type="button" class="btn btn-link text-muted text-decoration-none" data-bs-dismiss="modal">{{ _('Cancel') }}</button>
+                    <button type="submit" class="btn btn-primary fw-semibold px-4 rounded-pill">{{ _('Upload Logo') }}</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Reset Logo Modal -->
+<div class="modal fade" id="resetLogoModal" tabindex="-1" aria-labelledby="resetLogoModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <form action="{{ url_for('branding.reset_logo') }}" method="POST">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold text-danger" id="resetLogoModalLabel">{{ icon('triangle-alert', size=16, cls='me-2') }}{{ _('Reset Logo') }}</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ _('Close') }}"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="mb-0">{{ _('Are you sure you want to remove the custom logo and revert to the default shield icon?') }}</p>
+                </div>
+                <div class="modal-footer border-0">
+                    <button type="button" class="btn btn-link text-muted text-decoration-none" data-bs-dismiss="modal">{{ _('Cancel') }}</button>
+                    <button type="submit" class="btn btn-danger fw-semibold px-4 rounded-pill">{{ _('Reset to Default') }}</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Upload Favicon Modal -->
+<div class="modal fade" id="uploadFaviconModal" tabindex="-1" aria-labelledby="uploadFaviconModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <form action="{{ url_for('branding.upload_favicon') }}" method="POST" enctype="multipart/form-data">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold" id="uploadFaviconModalLabel">{{ icon('upload', size=16, cls='me-2 text-primary') }}{{ _('Upload Instance Favicon') }}</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ _('Close') }}"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="text-muted small mb-3">
+                        {{ _('Choose an icon file for browser tabs and bookmarks. Allowed formats: ICO, PNG, GIF, WEBP. Maximum file size: 100 KB.') }}
+                    </p>
+                    <div class="mb-3">
+                        <label for="favicon_file" class="form-label fw-semibold small">{{ _('Select Favicon File') }}</label>
+                        <input type="file" class="form-control" id="favicon_file" name="favicon_file" accept="image/x-icon,image/png,image/gif,image/webp" required>
+                    </div>
+                </div>
+                <div class="modal-footer border-0">
+                    <button type="button" class="btn btn-link text-muted text-decoration-none" data-bs-dismiss="modal">{{ _('Cancel') }}</button>
+                    <button type="submit" class="btn btn-primary fw-semibold px-4 rounded-pill">{{ _('Upload Favicon') }}</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Reset Favicon Modal -->
+<div class="modal fade" id="resetFaviconModal" tabindex="-1" aria-labelledby="resetFaviconModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <form action="{{ url_for('branding.reset_favicon') }}" method="POST">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold text-danger" id="resetFaviconModalLabel">{{ icon('triangle-alert', size=16, cls='me-2') }}{{ _('Reset Favicon') }}</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ _('Close') }}"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="mb-0">{{ _('Are you sure you want to remove the custom favicon and revert to the default browser favicon?') }}</p>
+                </div>
+                <div class="modal-footer border-0">
+                    <button type="button" class="btn btn-link text-muted text-decoration-none" data-bs-dismiss="modal">{{ _('Cancel') }}</button>
+                    <button type="submit" class="btn btn-danger fw-semibold px-4 rounded-pill">{{ _('Reset to Default') }}</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ asset_url('js/settings_page.js') }}"></script>
+{% endblock %}

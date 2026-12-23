@@ -1,0 +1,64 @@
+{
+  "parser": "Snyk Scan",
+  "source": "DefectDojo unittests/scans/snyk/all-projects_many_vulns.json@8b12d80ae30904fed44f5a84ff71f28da14bebaf (BSD-3-Clause)",
+  "checked_by_hand": "Three projects; SNYK-JAVA-COMGOOGLEGUAVA-1015415 on guava 29.0-jre (pom.xml), 22.0 (project-a) and 29.0-jre (project-b) is three findings (D10).",
+  "format_valid": true,
+  "scan_complete": true,
+  "count": 4,
+  "severities": {
+    "Medium": 4
+  },
+  "findings": [
+    {
+      "unique_id_from_tool": "SNYK-JAVA-COMGOOGLEGUAVA-1015415|com.google.guava:guava@29.0-jre|pom.xml",
+      "title": "com.google.guava:guava - Information Disclosure",
+      "severity": "Medium",
+      "cve": "CVE-2020-8908",
+      "cwe": "",
+      "component_name": "com.google.guava:guava",
+      "component_version": "29.0-jre",
+      "file_path": "pom.xml",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "SNYK-JAVA-COMGOOGLEGUAVA-1015415|com.google.guava:guava@22.0|project-a\\pom.xml",
+      "title": "com.google.guava:guava - Information Disclosure",
+      "severity": "Medium",
+      "cve": "CVE-2020-8908",
+      "cwe": "",
+      "component_name": "com.google.guava:guava",
+      "component_version": "22.0",
+      "file_path": "project-a\\pom.xml",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "SNYK-JAVA-COMGOOGLEGUAVA-32236|com.google.guava:guava@22.0|project-a\\pom.xml",
+      "title": "com.google.guava:guava - Deserialization of Untrusted Data",
+      "severity": "Medium",
+      "cve": "CVE-2018-10237",
+      "cwe": "",
+      "component_name": "com.google.guava:guava",
+      "component_version": "22.0",
+      "file_path": "project-a\\pom.xml",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "SNYK-JAVA-COMGOOGLEGUAVA-1015415|com.google.guava:guava@29.0-jre|project-b\\pom.xml",
+      "title": "com.google.guava:guava - Information Disclosure",
+      "severity": "Medium",
+      "cve": "CVE-2020-8908",
+      "cwe": "",
+      "component_name": "com.google.guava:guava",
+      "component_version": "29.0-jre",
+      "file_path": "project-b\\pom.xml",
+      "line": null
+    }
+  ],
+  "defectdojo": {
+    "test": "unittests/tools/test_snyk_parser.py::test_snykParser_allprojects_has_many_findings",
+    "count": 4,
+    "notes": [
+      "Equal (these used to collapse into two identities)."
+    ]
+  }
+}

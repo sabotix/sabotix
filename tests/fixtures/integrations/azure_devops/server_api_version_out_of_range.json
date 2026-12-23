@@ -1,0 +1,9 @@
+{
+  "$id": "1",
+  "innerException": null,
+  "message": "The requested REST API version of 7.1 is out of range for this server. The latest REST API version for this server is 6.0.",
+  "typeName": "Microsoft.VisualStudio.Services.WebApi.VssVersionOutOfRangeException, Microsoft.VisualStudio.Services.WebApi",
+  "typeKey": "VssVersionOutOfRangeException",
+  "errorCode": 0,
+  "eventId": 3000
+}

@@ -1,0 +1,29 @@
+{
+  "version": "14.1.2",
+  "vulnerabilities": [
+    {
+      "id": "0e7f6a2b-0000-4000-8000-000000000101",
+      "category": "sast",
+      "message": "Use of hard-coded password",
+      "description": "The application contains a hard-coded password.",
+      "cve": "app/settings.py:1c9d...:B105",
+      "severity": "Low",
+      "confidence": "Medium",
+      "scanner": {"id": "bandit", "name": "Bandit"},
+      "identifiers": [
+        {"type": "bandit_test_id", "name": "Bandit Test ID B105", "value": "B105"},
+        {"type": "cwe", "name": "CWE-259", "value": "259"}
+      ],
+      "location": {"file": "app/settings.py", "start_line": 21, "end_line": 21}
+    }
+  ],
+  "remediations": [],
+  "scan": {
+    "analyzer": {"id": "bandit", "name": "Bandit", "version": "2.1.0", "vendor": {"name": "GitLab"}},
+    "scanner": {"id": "bandit", "name": "Bandit", "version": "1.7.0", "vendor": {"name": "GitLab"}},
+    "type": "sast",
+    "start_time": "2026-09-29T08:00:00",
+    "end_time": "2026-09-29T08:01:00",
+    "status": "success"
+  }
+}

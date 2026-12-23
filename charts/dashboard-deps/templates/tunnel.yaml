@@ -1,0 +1,227 @@
+{{- if .Values.tunnel.enabled }}
+{{- if not .Values.keycloak.enabled }}{{ fail "tunnel.enabled needs keycloak.enabled: the gateway publishes both" }}{{ end }}
+{{- $_ := include "deps.dashboardUrl" . }}
+{{- $_ := include "deps.keycloakUrl" . }}
+{{- $tunnel := dict "root" $ "component" "tunnel" }}
+{{- $gateway := dict "root" $ "component" "tunnel-gateway" }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: tunnel-gateway
+  labels:
+    {{- include "deps.labels" $gateway | nindent 4 }}
+data:
+  gateway.conf: |
+    {{- tpl (.Files.Get "files/gateway.conf.tpl") . | nindent 4 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: tunnel-gateway
+  labels:
+    {{- include "deps.labels" $gateway | nindent 4 }}
+spec:
+  selector:
+    {{- include "deps.selectorLabels" $gateway | nindent 4 }}
+  ports:
+    - {name: public, port: 8080, targetPort: public}
+---
+# Keycloak's public name for the dashboard's pods (hostAliases of the dashboard chart).
+apiVersion: v1
+kind: Service
+metadata:
+  name: tunnel-gateway-internal
+  labels:
+    {{- include "deps.labels" $gateway | nindent 4 }}
+spec:
+  clusterIP: {{ required "tunnel.internalClusterIP is required: a free address of the cluster's Service range" .Values.tunnel.internalClusterIP }}
+  selector:
+    {{- include "deps.selectorLabels" $gateway | nindent 4 }}
+  ports:
+    - {name: internal, port: 443, targetPort: internal}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: tunnel-gateway
+  labels:
+    {{- include "deps.labels" $gateway | nindent 4 }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "deps.selectorLabels" $gateway | nindent 6 }}
+  template:
+    metadata:
+      annotations:
+        checksum/config: {{ tpl (.Files.Get "files/gateway.conf.tpl") . | sha256sum }}
+      labels:
+        {{- include "deps.labels" $gateway | nindent 8 }}
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        {{- include "deps.podSecurityContext" 101 | nindent 8 }}
+      containers:
+        - name: gateway
+          image: {{ .Values.tunnel.gatewayImage }}
+          command:
+            - /bin/sh
+            - -c
+            - |
+              set -eu
+              dns=$(awk '$1 == "nameserver" {print $2; exit}' /etc/resolv.conf)
+              case "$dns" in *:*) dns="[$dns]" ;; esac
+              echo "resolver $dns valid=10s;" > /tmp/resolver.conf
+              exec nginx -c /etc/gateway/gateway.conf -g 'daemon off;'
+          ports:
+            - {name: public, containerPort: 8080}
+            - {name: internal, containerPort: 8443}
+          securityContext:
+            {{- include "deps.containerSecurityContext" . | nindent 12 }}
+          readinessProbe:
+            httpGet: {path: /gateway-health, port: public}
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: {path: /gateway-health, port: public}
+            periodSeconds: 20
+            failureThreshold: 6
+          resources:
+            requests: {cpu: 25m, memory: 16Mi}
+            limits: {memory: 64Mi}
+          volumeMounts:
+            - {name: config, mountPath: /etc/gateway, readOnly: true}
+            - {name: tls, mountPath: /etc/gateway-tls, readOnly: true}
+            # Uploads wait here before they are passed on.
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - name: config
+          configMap:
+            name: tunnel-gateway
+        - name: tls
+          secret:
+            secretName: {{ .Values.tunnel.internalTlsSecret }}
+            defaultMode: 0440
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: tunnel
+  labels:
+    {{- include "deps.labels" $tunnel | nindent 4 }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "deps.selectorLabels" $tunnel | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "deps.labels" $tunnel | nindent 8 }}
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        {{- include "deps.podSecurityContext" 65532 | nindent 8 }}
+      containers:
+        - name: cloudflared
+          image: {{ .Values.tunnel.image }}
+          args: [tunnel, --no-autoupdate, run]
+          env:
+            - {name: TUNNEL_TOKEN_FILE, value: /run/tunnel/token}
+            - {name: TUNNEL_METRICS, value: "0.0.0.0:2000"}
+          ports:
+            - {name: metrics, containerPort: 2000}
+          securityContext:
+            {{- include "deps.containerSecurityContext" . | nindent 12 }}
+          # /ready is 200 only with a connection to Cloudflare. Liveness does not ask for one: a restart mends no outage.
+          readinessProbe:
+            httpGet: {path: /ready, port: metrics}
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet: {path: /healthcheck, port: metrics}
+            periodSeconds: 20
+            timeoutSeconds: 5
+            failureThreshold: 6
+          resources:
+            requests: {cpu: 25m, memory: 32Mi}
+            limits: {memory: 128Mi}
+          volumeMounts:
+            - {name: token, mountPath: /run/tunnel, readOnly: true}
+      volumes:
+        - name: token
+          secret:
+            secretName: {{ .Values.tunnel.existingSecret }}
+            defaultMode: 0440
+            items:
+              - {key: token, path: token}
+---
+# The routes of a tunnel are kept in the Cloudflare account, not here. So that a wrong (or a hostile) route there cannot
+# publish Keycloak's /admin/, the database or the Kubernetes API, cloudflared reaches the gateway's public port, the
+# cluster's DNS and Cloudflare's own port 7844, and nothing else of the cluster or of a private network.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: tunnel
+  labels:
+    {{- include "deps.labels" $tunnel | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "deps.selectorLabels" $tunnel | nindent 6 }}
+  policyTypes: [Ingress, Egress]
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              {{- include "deps.selectorLabels" $gateway | nindent 14 }}
+      ports:
+        - port: 8080
+    {{- include "deps.dnsEgress" . | nindent 4 }}
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except: [10.0.0.0/8, 100.64.0.0/10, 127.0.0.0/8, 169.254.0.0/16, 172.16.0.0/12, 192.168.0.0/16]
+      ports:
+        - {port: 7844, protocol: UDP}
+        - {port: 7844, protocol: TCP}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: tunnel-gateway
+  labels:
+    {{- include "deps.labels" $gateway | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "deps.selectorLabels" $gateway | nindent 6 }}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    # The public port trusts CF-Connecting-IP, so only cloudflared may reach it.
+    - from:
+        - podSelector:
+            matchLabels:
+              {{- include "deps.selectorLabels" $tunnel | nindent 14 }}
+      ports:
+        - port: 8080
+    - from:
+        - {{- include "deps.dashboardPeer" . | nindent 10 }}
+      ports:
+        - port: 8443
+  egress:
+    {{- include "deps.dnsEgress" . | nindent 4 }}
+    - to:
+        - podSelector:
+            matchLabels:
+              {{- include "deps.selectorLabels" (dict "root" $ "component" "keycloak") | nindent 14 }}
+      ports:
+        - port: 8080
+    - to:
+        - {{- include "deps.dashboardPeer" . | nindent 10 }}
+      ports:
+        - port: 5000
+{{- end }}

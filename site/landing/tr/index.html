@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="tr" class="no-js">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="color-scheme" content="light dark">
+  <title>Sabotix: kendi sunucunuzda çalışan zafiyet yönetimi</title>
+  <meta name="description" content="Tarayıcı raporlarınızı tek veri modelinde birleştirir, her bulguyu proje bağlamı ve tehdit istihbaratıyla puanlar, kararı insana bırakır. AGPL-3.0-only lisanslı özgür yazılım.">
+  <link rel="alternate" hreflang="en" href="https://sabotix.app/">
+  <link rel="alternate" hreflang="tr" href="https://sabotix.app/tr/">
+  <link rel="icon" href="../assets/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../assets/landing.css">
+  <link rel="stylesheet" href="../assets/story.css">
+  <script src="../assets/story-data.tr.js" defer></script>
+  <script src="../assets/story.js" defer></script>
+  <script src="../assets/field.js" defer></script>
+  <!-- demo-form:start -->
+  <link rel="stylesheet" href="../assets/demo.css">
+  <script src="../assets/demo.js" defer></script>
+  <!-- demo-form:end -->
+</head>
+<body>
+  <a class="skip-link" href="#main">İçeriğe geç</a>
+
+  <header class="site-header">
+    <a class="brand" href="#top"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><path d="M54 8H25a15 15 0 0 0 0 30V26a3 3 0 0 1 0-6h29zM10 56h29a15 15 0 0 0 0-30v12a3 3 0 0 1 0 6H10z"/><path class="jam" d="M26.500 26h11v12h-11z"/></svg><span>Sabotix</span></a>
+    <nav aria-label="Bölümler">
+      <a class="wide" href="#story">Nasıl çalışır</a>
+      <a class="wide" href="#features">Özellikler</a>
+      <a class="wide" href="#names">Birlikte çalıştıkları</a>
+      <!-- demo-form:start -->
+      <a href="#demo"><span class="demo-long">Demo isteyin</span><span class="demo-short">Demo</span></a>
+      <!-- demo-form:end -->
+      <a href="https://docs.sabotix.app/tr/">Kılavuz</a>
+      <a href="/" lang="en" hreflang="en">English</a>
+    </nav>
+  </header>
+
+  <div class="hero" id="top">
+    <!-- The picture (assets/field.js) draws 1,000 sample findings by score; without JavaScript the text stands alone. -->
+    <section class="opening" aria-labelledby="hero-title">
+      <h1 id="hero-title">1.000 bulgu.<br>7 karar.</h1>
+      <p>Sabotix tarayıcı raporlarınızı birleştirir, her bulguyu puanlar ve insanlara yalnızca insan gerektireni getirir.</p>
+      <p class="actions"><a class="btn btn-primary" href="#story">İzleyin</a> <a class="btn" href="https://docs.sabotix.app/tr/">Kılavuzu okuyun</a></p>
+    </section>
+    <div class="field" id="field" role="img" aria-label="Örnek veri: 0 ile 1000 arasındaki puanına göre dizilmiş 1.000 bulgu. Yedisi yüksek uçta ayrı duruyor."></div>
+    <p class="axis"><span>Puan 0</span><span>Örnek veri</span><span>1000</span></p>
+  </div>
+
+  <main id="main" tabindex="-1">
+    <section id="story" class="band story" aria-labelledby="story-title">
+      <h2 id="story-title">Bir zafiyet olsaydınız</h2>
+      <!-- The script (assets/story.js, text in assets/story-data.tr.js) replaces the contents of the mount.
+           Without JavaScript, this fallback stays. -->
+      <div id="story-mount" class="story-mount">
+          <p>Bir zafiyeti, onu doğuran tarama raporundan SLA'sının dolduğu güne kadar izleyin. Bu etkileşimli hikâye JavaScript ister.</p>
+      </div>
+    </section>
+
+    <section class="band own" aria-labelledby="own-title">
+      <h2 id="own-title">Sizin sunucunuz. Sizin veriniz.</h2>
+      <p>Özgür yazılım, ücretli sürümü yok, kendi sunucunuzda çalışır. İnternet olmadan da çalışır. Kaynak kodu yakında GitHub'da.</p>
+      <p class="actions"><a class="btn btn-primary" href="https://docs.sabotix.app/tr/">Kılavuzu okuyun</a></p>
+    </section>
+
+    <section id="features" class="band features" aria-labelledby="features-title">
+      <h2 id="features-title">SecOps süreciniz.<br>Tek ürün.</h2>
+      <p class="lead">Sabotix, ilk taramadan denetime kadar tüm kurumun zafiyet yönetimini tek başına yürütür.</p>
+      <ol class="chain"><li>Tara</li><li>Birleştir</li><li>Puanla</li><li>Karar ver</li><li>Düzelt</li><li>Doğrula</li><li>Kanıtla</li></ol>
+      <div class="big">
+        <article>
+          <div class="demo score" aria-hidden="true"><b>905</b><span class="bar"><i class="sev"></i><i class="threat"></i><i class="ctx"></i></span><small>önem</small><small>tehdit</small><small>bağlam</small></div>
+          <h3>Tek puan</h3>
+          <p>Önem derecesi, EPSS, KEV ve projenizin bağlamı: 0 ile 1000 arasında.</p>
+        </article>
+        <article>
+          <div class="demo verdict" aria-hidden="true"><b>Etkilenmiyor mu?</b><span>Güvenlik duyurusu başka bir paketi gösteriyor.</span><em>Bir insana not bırakıldı</em></div>
+          <h3>İkinci görüş</h3>
+          <p>Kendi modeliniz ya da sağlayıcınızla AI incelemesi. Siz açana kadar kapalı.</p>
+        </article>
+        <article>
+          <div class="demo sign" aria-hidden="true"><span><i>AL</i>riskin kabulünü istiyor</span><span><i>GH</i>onaylıyor</span></div>
+          <h3>İki imza</h3>
+          <p>Kimse kendi risk kabulünü onaylayamaz.</p>
+        </article>
+      </div>
+      <div class="reports">
+        <h3>Her okura kendi raporu</h3>
+        <p>Aynı veri, raporu açan kişiye göre yazılır.</p>
+        <div class="sheets">
+          <section><h4>Yönetici</h4><ul><li>Bu hafta neredeyiz</li><li>Hafta hafta yeni ve düzeltilen</li><li>Geciken projeler</li></ul></section>
+          <section><h4>Geliştirici</h4><ul><li>Açık bulgularım</li><li>Önce hangisini düzeltmeliyim</li><li>Kalan süre</li></ul></section>
+          <section><h4>Denetçi</h4><ul><li>Ne, ne zaman tarandı</li><li>Kontrol eşlemesi</li><li>Mühür ve doğrulama</li></ul></section>
+        </div>
+      </div>
+      <div class="audit">
+        <div>
+          <h3>Denetim mi var? Tek dosya gönderin.</h3>
+          <p>Projeleri ve dönemi seçin. Paket, kanıtları ve kontrol eşlemesini toplar.</p>
+          <ul class="stds" aria-label="Kontrol eşlemesindeki standartlar"><li>ISO/IEC 27001</li><li>PCI DSS</li><li>SOC 2</li><li>NIST SP 800-53</li><li>KVKK</li></ul>
+          <p class="fine">Denetçiniz için kanıttır, sertifika değildir.</p>
+        </div>
+        <div class="pack"><b>evidence-pack.zip</b><ul><li><code>reports/</code><span>PDF raporlar</span></li><li><code>coverage.csv</code><span>ne tarandı</span></li><li><code>sla.csv</code><span>süresinde kapandı mı</span></li><li><code>risk_acceptances.csv</code><span>kim neyi kabul etti</span></li><li><code>audit_log.csv</code><span>kim ne yaptı</span></li><li><code>manifest.json</code><span>her dosyanın SHA-256'sı</span></li></ul></div>
+      </div>
+      <div class="more">
+        <section><h3>Tarama</h3><ul>
+          <li><b>CI sihirbazı</b> pipeline adımını yazar</li>
+          <li><b>Taramalar</b> panelden ya da zamanlanmış</li>
+          <li><b>DAST</b> ZAP ile</li>
+          <li><b>Ayrıştırıcı oluşturucu</b> JSON, XML ve CSV için</li>
+        </ul></section>
+        <section><h3>Görünürlük</h3><ul>
+          <li><b>Tehdit istihbaratı</b> EPSS, KEV ve güvenlik duyurularından</li>
+          <li><b>Bileşenler</b> SBOM'larınızdan</li>
+          <li><b>Kapsam</b> neyin taranmadığını gösterir</li>
+          <li><b>Eğilimler</b> MTTR ve SLA için</li>
+        </ul></section>
+        <section><h3>Yönetişim</h3><ul>
+          <li><b>SLA</b> süreleri ve aşım özeti</li>
+          <li><b>Lisans politikası</b> açık kaynak için</li>
+          <li><b>Denetim kaydı</b> ve SIEM'e aktarım</li>
+          <li><b>Roller</b> ve kapsamlı API token'ları</li>
+        </ul></section>
+        <section><h3>Raporlama</h3><ul>
+          <li><b>Her düzeyde</b> tek taramadan tüm portföye</li>
+          <li><b>Her biçimde</b> PDF, Word ve CSV, Türkçe ya da İngilizce</li>
+          <li><b>Karşılaştırma</b> iki tarih arasında ne değişti</li>
+          <li><b>Zamanlanmış</b> haftalık ya da aylık</li>
+        </ul></section>
+      </div>
+    </section>
+
+    <section class="band cases" aria-labelledby="cases-title">
+      <h2 id="cases-title">Böyle günler için</h2>
+      <dl>
+        <div><dt>Haberlerde yeni bir CVE var.</dt><dd>Paketi aratın. Onu kullanan her projeyi ve düzelten sürümü görün.</dd></div>
+        <div><dt>Tek kütüphane, yüz proje.</dt><dd>Her ekibin kendi satırı ve süresi olur. Siz tek bir CVE'yi ve ne kadar yayıldığını görürsünüz.</dd></div>
+        <div><dt>İki tarayıcı, tek jar, bir yığın yanlış alarm.</dt><dd>İçerik denetimi dosyanın içine bakar, orada olmayan eşleşmeyi kapatır.</dd></div>
+        <div><dt>Gerçek bir bulgu yanlışlıkla kapatıldı.</dt><dd>AI kararı kanıtla karşılaştırır, gerekirse bulguyu yeniden açar.</dd></div>
+        <div><dt>Düzeltme yayına alındı.</dt><dd>Sonraki tarama onu bulamaz. Bulgu kapanır, bağlı kaydı da kapanır.</dd></div>
+        <div><dt>Bir pipeline rapor göndermeyi bıraktı.</dt><dd>Yükleme sağlığı hangi projenin ne zamandır sustuğunu gösterir.</dd></div>
+      </dl>
+    </section>
+
+    <section class="band never" aria-labelledby="never-title">
+      <h2 id="never-title">Asla</h2>
+      <ul>
+        <li>KEV'deki ya da Acil bir bulguyu kendiliğinden kapatmaz</li>
+        <li>sizin açmadığınız bir kuralı çalıştırmaz</li>
+        <li>denetim kaydına ad yazmadan iş yapmaz</li>
+      </ul>
+    </section>
+
+    <section id="names" class="band names" aria-labelledby="names-title">
+      <h2 id="names-title">Kullandıklarınızla çalışır</h2>
+      <dl>
+        <div><dt>Tarayıcılar</dt><dd>Trivy, Semgrep, ZAP, Fortify, Gitleaks, Grype, SonarQube, Snyk</dd></div>
+        <div><dt>İş takibi</dt><dd>GitLab, GitHub, Jira, Azure DevOps</dd></div>
+        <div><dt>Mesajlar</dt><dd>Slack, Microsoft Teams, e-posta</dd></div>
+      </dl>
+    </section>
+
+    <!-- demo-form:start -->
+    <section id="demo" class="band request" aria-labelledby="demo-title">
+      <h2 id="demo-title">Demo isteyin</h2>
+      <div class="request-grid">
+        <form id="demo-form" method="post" action="/api/demo-request" data-sitekey="@LANDING_TURNSTILE_SITE_KEY@"
+              data-consent-version="2026-12-23" data-sending="Gönderiliyor…" data-ok="Teşekkürler. İsteğiniz ulaştı."
+              data-invalid-email="E-posta adresini kontrol edin." data-too-long="Alanlardan biri çok uzun."
+              data-wait="Spam kontrolünün bitmesini bekleyip yeniden gönderin." data-check-failed="Spam kontrolü tamamlanmadı. Yeniden deneyin."
+              data-unavailable="İsteğiniz gönderilmedi. Daha sonra yeniden deneyin ya da contact@sabotix.app adresine yazın.">
+          <input type="hidden" name="language" value="tr">
+          <p class="field-row"><label for="demo-email">E-posta</label>
+            <input id="demo-email" type="email" name="email" maxlength="254" autocomplete="email" required></p>
+          <p class="field-row"><label for="demo-name">Ad soyad <span>isteğe bağlı</span></label>
+            <input id="demo-name" type="text" name="full_name" maxlength="120" autocomplete="name"></p>
+          <p class="field-row"><label for="demo-company">Şirket <span>isteğe bağlı</span></label>
+            <input id="demo-company" type="text" name="company" maxlength="160" autocomplete="organization"></p>
+          <p class="field-row"><label for="demo-position">Pozisyon <span>isteğe bağlı</span></label>
+            <input id="demo-position" type="text" name="position" maxlength="120" autocomplete="organization-title"></p>
+          <p class="check"><input id="demo-updates" type="checkbox" name="product_updates" value="yes">
+            <label for="demo-updates">Bana ara sıra ürün e-postaları gönderin. <span>İsteğe bağlı. Onayınızı istediğiniz an geri çekebilirsiniz.</span></label></p>
+          <p class="hp" aria-hidden="true"><label for="demo-hp">Burayı boş bırakın</label><input id="demo-hp" type="text" name="hp_check" tabindex="-1" autocomplete="off"></p>
+          <div id="demo-turnstile"></div>
+          <noscript><p>Göndermek için JavaScript gerekir (spam kontrolü). Dilerseniz <a href="mailto:contact@sabotix.app">contact@sabotix.app</a> adresine de yazabilirsiniz.</p></noscript>
+          <p class="actions"><button class="btn btn-primary" type="submit">İsteği gönderin</button></p>
+          <p id="demo-status" class="form-status" role="status" aria-live="polite" tabindex="-1"></p>
+        </form>
+        <aside class="data-note" aria-labelledby="demo-data-title">
+          <h3 id="demo-data-title">Verileriniz</h3>
+          <ul>
+            <li>Veri sorumlusu, Sabotix projesini yürüten kişidir.</li>
+            <li>İsteğinizi yanıtlamak için kullanılır.</li>
+            <li>Ürün e-postası yalnızca kutuyu işaretlerseniz gönderilir.</li>
+            <li>12 ay sonra silinir.</li>
+            <li>Cloudflare üzerinde saklanır; spam kontrolünü de Cloudflare yapar.</li>
+          </ul>
+          <p><a href="/tr/privacy/">Aydınlatma metni</a></p>
+        </aside>
+      </div>
+    </section>
+    <!-- demo-form:end -->
+  </main>
+
+  <footer class="site-footer">
+      <p>&copy; 2026 Ferhat Kacar. Sabotix, AGPL-3.0-only lisanslı özgür yazılımdır.
+        Ad ve logo lisansın kapsamında değildir.</p>
+      <p><a href="mailto:contact@sabotix.app">contact@sabotix.app</a></p>
+  </footer>
+</body>
+</html>

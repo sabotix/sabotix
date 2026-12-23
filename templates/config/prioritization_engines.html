@@ -1,0 +1,319 @@
+{% extends "base.html" %}
+{% import 'partials/components.html' as ui %}
+{% from 'partials/icons.html' import icon %}
+
+{% block title %}{{ _('Prioritization') }} | {{ site_name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column gap-3 mb-4">
+
+  {% set head_actions %}
+  <div class="no-print">
+    <button class="btn btn-sm btn-primary px-3 fw-semibold" data-bs-toggle="modal" data-bs-target="#createEngineModal" style="height: 32px; font-size: 12.5px;">
+      {{ icon('plus', size=13, cls='me-1') }} {{ _('Create Engine') }}
+    </button>
+  </div>
+  {% endset %}
+  {{ ui.page_head(_('Prioritization'),
+                  subtitle=_('Configure custom scoring weights and risk thresholds to prioritize vulnerability remediation.'),
+                  actions=head_actions) }}
+
+  <!-- Prioritization Overview Card -->
+  <div class="card border rounded-3 p-4 shadow-none bg-surface" style="border-color: var(--line-2) !important;">
+    <h2 class="mb-3 text-body d-flex align-items-center gap-2" style="font-size: 14px; font-weight: 600; letter-spacing: -0.01em;">
+      {{ icon('info', size=14, cls='text-primary') }} {{ _('Prioritization Engine Overview') }}
+    </h2>
+    <div class="row g-3">
+      <div class="col-md-4">
+        <div class="p-3 rounded border bg-sunken h-100" style="border-color: var(--line-2) !important;">
+          <span class="u text-primary d-block mb-1.5">{{ icon('brain', size=12, cls='me-1') }} {{ _('Per-Finding Priority Score') }}</span>
+          <p class="small text-muted mb-0" style="font-size: 12px; line-height: 1.5;">
+            {{ _('Assigns an absolute score (0–1000) per finding by combining pure technical severity with EPSS, CISA KEV, and business context.') }}
+          </p>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="p-3 rounded border bg-sunken h-100" style="border-color: var(--line-2) !important;">
+          <span class="u text-primary d-block mb-1.5">{{ icon('pie-chart', size=12, cls='me-1') }} {{ _('Weighted Factors') }}</span>
+          <ul class="small text-muted ps-3 mb-0" style="font-size: 11.5px; line-height: 1.45;">
+            <li>{% trans %}<strong>Severity:</strong> Scanner base score.{% endtrans %}</li>
+            <li>{% trans %}<strong>Exploitability:</strong> EPSS probability + KEV tags.{% endtrans %}</li>
+            <li>{% trans %}<strong>Business Context:</strong> Exposure & data tier.{% endtrans %}</li>
+          </ul>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="p-3 rounded border bg-sunken h-100" style="border-color: var(--line-2) !important;">
+          <span class="u text-primary d-block mb-1.5">{{ icon('shield', size=12, cls='me-1') }} {{ _('Assigned Risk Levels') }}</span>
+          <ul class="small text-muted ps-3 mb-0" style="font-size: 11.5px; line-height: 1.45;">
+            <li>{% trans %}<strong>Urgent:</strong> Strict critical SLA workflows.{% endtrans %}</li>
+            <li>{% trans %}<strong>Needs Action / Medium:</strong> Standard patch window.{% endtrans %}</li>
+            <li>{% trans %}<strong>Low:</strong> Routine monitoring cycles.{% endtrans %}</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Engines Table Card -->
+  <div class="card border rounded-3 overflow-hidden shadow-none bg-surface">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="bg-sunken">
+          <tr style="font-size: 10.5px;">
+            <th scope="col" class="ps-3">{{ _('Engine Name') }}</th>
+            <th scope="col">{{ _('Assignments') }}</th>
+            <th scope="col">{{ _('Weights Summary') }}</th>
+            <th scope="col">{{ _('Thresholds') }}</th>
+            <th scope="col" class="text-end pe-3">{{ _('Actions') }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for e in engines %}
+          <tr>
+            <td class="ps-3">
+              <span class="fw-semibold text-body d-block" style="font-size: 13px;">{{ e.name }}</span>
+              {% if e.description %}
+              <span class="text-muted small" style="font-size: 11px;">{{ e.description }}</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if e.is_default %}
+              <span class="chip text-success" style="font-size: 11px;">{{ icon('globe', size=11, cls='me-1') }} {{ _('Global Default') }}</span>
+              {% else %}
+                {% if prod_counts[e.id] > 0 %}
+                <span class="chip text-primary me-1 mb-1" style="font-size: 11px;">{{ icon('box', size=11, cls='me-1') }} {{ ngettext('%(num)s Product', '%(num)s Products', prod_counts[e.id]) }}</span>
+                {% endif %}
+                {% if prj_counts[e.id] > 0 %}
+                <span class="chip text-info mb-1" style="font-size: 11px;">{{ icon('folder-git-2', size=11, cls='me-1') }} {{ ngettext('%(num)s Project', '%(num)s Projects', prj_counts[e.id]) }}</span>
+                {% endif %}
+                {% if prod_counts[e.id] == 0 and prj_counts[e.id] == 0 %}
+                <span class="chip text-muted" style="font-size: 11px;">{{ _('None') }}</span>
+                {% endif %}
+              {% endif %}
+            </td>
+            <td class="small text-muted" style="font-size: 12px;">
+              {{ _('Sev: %(sev)s%%, Exp: %(exp)s%%, Crit: %(crit)s%%', sev=e.weights.get('severity', 35), exp=e.weights.get('exploitability', 25), crit=e.weights.get('criticality', 20)) }}
+            </td>
+            <td>
+              <div class="d-inline-flex gap-1">
+                <span class="chip text-danger" style="font-size: 10.5px;">{{ _('Urgent: &ge;%(n)s', n=e.risk_thresholds.get('urgent', 700)) }}</span>
+                <span class="chip text-warning" style="font-size: 10.5px;">{{ _('Action: &ge;%(n)s', n=e.risk_thresholds.get('needs_action', 450)) }}</span>
+              </div>
+            </td>
+            <td class="text-end pe-3">
+              <div class="d-inline-flex align-items-center gap-1">
+                {% if not e.is_default %}
+                <form action="{{ url_for('config.prioritization_engines') }}" method="POST" style="display: inline;">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <input type="hidden" name="action" value="set_default">
+                  <input type="hidden" name="engine_id" value="{{ e.id }}">
+                  <button type="submit" class="btn btn-sm btn-light border py-0 px-2" style="height: 26px; font-size: 11.5px;">
+                    {{ _('Make Default') }}
+                  </button>
+                </form>
+                {% endif %}
+                <a href="{{ url_for('config.edit_prioritization_engine', id=e.id) }}" class="btn btn-sm btn-light border py-0 px-2" title="{{ _('Edit Engine') }}" style="height: 26px; font-size: 11.5px;">
+                  {{ icon('edit-3', size=12) }}
+                </a>
+              </div>
+            </td>
+          </tr>
+          {% else %}
+          <tr>
+            <td colspan="5" class="text-center py-5 text-muted small">
+              {{ icon('sliders', size=32, cls='mb-2 opacity-50 d-block mx-auto') }}
+              {{ _('No prioritization engines defined.') }}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<!-- Create Modal -->
+<div class="modal fade" id="createEngineModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-content border shadow-none" style="border-color: var(--line) !important; border-radius: var(--radius-lg);">
+      <form action="{{ url_for('config.prioritization_engines') }}" method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="action" value="create">
+
+        <div class="modal-header px-4 py-3 bg-sunken border-bottom" style="border-color: var(--line-2) !important;">
+          <h5 class="modal-title fw-bold text-body" style="font-size: 15px;">
+            {{ icon('plus', size=14, cls='me-1.5 text-primary') }} {{ _('Create Engine') }}
+          </h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ _('Close') }}"></button>
+        </div>
+        <div class="modal-body p-4">
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">{{ _('Engine Name') }} <span class="text-danger">*</span></label>
+            <input type="text" name="name" class="form-control" required placeholder="{{ _('e.g. PCI-DSS Compliance Engine') }}">
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">{{ _('Description') }}</label>
+            <textarea name="description" class="form-control" rows="2" placeholder="{{ _('Enter rationale/context...') }}"></textarea>
+          </div>
+
+          <div class="form-check form-switch mb-3">
+            <input class="form-check-input" type="checkbox" name="is_default" id="flexDefault">
+            <label class="form-check-label small fw-semibold" for="flexDefault">{{ _('Set as Global Default') }}</label>
+          </div>
+
+          <hr class="my-3" style="border-color: var(--line-2);">
+          <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-1" id="weightSumAlert">
+            <span class="u text-primary">{{ _('Weights (Must sum to 100%%)') }}</span>
+            <span class="small d-inline-flex align-items-center gap-2" role="status">
+              <span>{% trans %}Total weight sum: <strong id="weightTotal" class="text-body">100</strong>%{% endtrans %}</span>
+              <span id="weightStatus" class="chip text-success">{{ _('Valid') }}</span>
+            </span>
+          </div>
+          <div class="form-text mt-0 mb-2">{{ _('How much each factor counts toward a finding\'s priority score. The nine weights must add up to 100.') }}</div>
+          <div class="row g-3 mb-3">
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">{{ _('Severity (scanner base)') }}</label>
+              <div class="input-group input-group-sm">
+                <input type="number" name="w_severity" class="form-control weight-input" value="25" min="0" max="100" required>
+                <span class="input-group-text bg-sunken">%</span>
+              </div>
+              <div class="form-text">{{ _("The scanner's severity rating of the finding, or its CVSS score when there is one.") }}</div>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">{{ _('Exploitability (EPSS + KEV)') }}</label>
+              <div class="input-group input-group-sm">
+                <input type="number" name="w_exploit" class="form-control weight-input" value="20" min="0" max="100" required>
+                <span class="input-group-text bg-sunken">%</span>
+              </div>
+              <div class="form-text">{{ _("How likely the flaw is to be exploited: the EPSS probability, raised when the CVE is on the CISA KEV list.") }}</div>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">{{ _('Business Criticality') }}</label>
+              <div class="input-group input-group-sm">
+                <input type="number" name="w_criticality" class="form-control weight-input" value="12" min="0" max="100" required>
+                <span class="input-group-text bg-sunken">%</span>
+              </div>
+              <div class="form-text">{{ _("The Criticality set on the project, from None to Very High.") }}</div>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">{{ _('Data Classification') }}</label>
+              <div class="input-group input-group-sm">
+                <input type="number" name="w_data_classification" class="form-control weight-input" value="10" min="0" max="100" required>
+                <span class="input-group-text bg-sunken">%</span>
+              </div>
+              <div class="form-text">{{ _("The data classification of the project.") }}</div>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">{{ _('Compliance Scope') }}</label>
+              <div class="input-group input-group-sm">
+                <input type="number" name="w_compliance" class="form-control weight-input" value="8" min="0" max="100" required>
+                <span class="input-group-text bg-sunken">%</span>
+              </div>
+              <div class="form-text">{{ _("The compliance frameworks the project is in scope for.") }}</div>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">{{ _('Environment') }}</label>
+              <div class="input-group input-group-sm">
+                <input type="number" name="w_environment" class="form-control weight-input" value="2" min="0" max="100" required>
+                <span class="input-group-text bg-sunken">%</span>
+              </div>
+              <div class="form-text">{{ _("The tier of the environment where the finding was found.") }}</div>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold">{{ _('Authentication') }}</label>
+              <div class="input-group input-group-sm">
+                <input type="number" name="w_has_auth" class="form-control weight-input" value="5" min="0" max="100" required>
+                <span class="input-group-text bg-sunken">%</span>
+              </div>
+              <div class="form-text">{{ _("Whether the project handles authentication.") }}</div>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold">{{ _('External Audience') }}</label>
+              <div class="input-group input-group-sm">
+                <input type="number" name="w_ext" class="form-control weight-input" value="3" min="0" max="100" required>
+                <span class="input-group-text bg-sunken">%</span>
+              </div>
+              <div class="form-text">{{ _("Whether people outside the organization use the project.") }}</div>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold">{{ _('Internet Accessible') }}</label>
+              <div class="input-group input-group-sm">
+                <input type="number" name="w_net" class="form-control weight-input" value="15" min="0" max="100" required>
+                <span class="input-group-text bg-sunken">%</span>
+              </div>
+              <div class="form-text">{{ _("Whether the project can be reached from the internet.") }}</div>
+            </div>
+          </div>
+
+          <hr class="my-3" style="border-color: var(--line-2);">
+          <span class="u text-primary d-block mb-1">{{ _('Risk Cutoff Thresholds (0–1000)') }}</span>
+          <div class="form-text mt-0 mb-2">{{ _('Each finding gets a priority score from 0 to 1000. The cutoffs below set the score where its risk level changes; moving one reclassifies every finding the engine scores.') }}</div>
+          <div class="row g-3">
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold text-danger">{{ _('Urgent Cutoff') }} <span class="text-muted fw-normal">{{ _('score 0–1000') }}</span></label>
+              <input type="number" name="t_urgent" class="form-control form-control-sm" value="700" min="0" max="1000" required>
+              <div class="form-text">{{ _("A score at or above this is Urgent.") }}</div>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold text-warning">{{ _('Needs Action Cutoff') }} <span class="text-muted fw-normal">{{ _('score 0–1000') }}</span></label>
+              <input type="number" name="t_needs_action" class="form-control form-control-sm" value="450" min="0" max="1000" required>
+              <div class="form-text">{{ _("A score at or above this and below the Urgent cutoff is Needs Action.") }}</div>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold text-info">{{ _('Medium Cutoff') }} <span class="text-muted fw-normal">{{ _('score 0–1000') }}</span></label>
+              <input type="number" name="t_medium" class="form-control form-control-sm" value="200" min="0" max="1000" required>
+              <div class="form-text">{{ _("A score at or above this and below the Needs Action cutoff is Medium; anything lower is Low.") }}</div>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer px-4 py-3 bg-sunken border-top" style="border-color: var(--line-2) !important;">
+          <button type="button" class="btn btn-sm btn-light border" data-bs-dismiss="modal">{{ _('Cancel') }}</button>
+          <button type="submit" class="btn btn-sm btn-primary px-3 fw-semibold" id="submitBtn">{{ _('Create') }}</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const ENGINE_T = {valid: {{ _('Valid')|tojson }}, mustEqual: {{ _('Must equal 100%%')|tojson }}};
+document.addEventListener('DOMContentLoaded', function() {
+  const inputs = document.querySelectorAll('.weight-input');
+  const totalSpan = document.getElementById('weightTotal');
+  const statusSpan = document.getElementById('weightStatus');
+  const submitBtn = document.getElementById('submitBtn');
+  
+  function updateSum() {
+    let sum = 0;
+    inputs.forEach(input => {
+      sum += parseInt(input.value || 0);
+    });
+    if (totalSpan) totalSpan.textContent = sum;
+    
+    if (sum === 100) {
+      if (statusSpan) {
+        statusSpan.className = 'chip text-success';
+        statusSpan.textContent = ENGINE_T.valid;
+      }
+      if (submitBtn) submitBtn.removeAttribute('disabled');
+    } else {
+      if (statusSpan) {
+        statusSpan.className = 'chip text-danger';
+        statusSpan.textContent = ENGINE_T.mustEqual;
+      }
+      if (submitBtn) submitBtn.setAttribute('disabled', 'disabled');
+    }
+  }
+  
+  inputs.forEach(input => {
+    input.addEventListener('input', updateSum);
+  });
+
+  updateSum();
+});
+</script>
+{% endblock %}

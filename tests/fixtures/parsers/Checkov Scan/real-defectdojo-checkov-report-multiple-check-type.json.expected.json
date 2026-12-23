@@ -1,0 +1,135 @@
+{
+  "source": "https://github.com/DefectDojo/django-DefectDojo/blob/8b12d80ae30904fed44f5a84ff71f28da14bebaf/unittests/scans/checkov/checkov-report-multiple-check_type.json",
+  "license": "BSD-3-Clause (DefectDojo)",
+  "retrieved": "2026-09-29",
+  "checked": "Count and severity distribution re-derived from the raw report by a separate reader that does not use services/parsers (the tool's own severity field: riskcode, severity attribute, CVSS score, ...), and the values DefectDojo's unit test asserts for this file compared field by field. 2026-09-29, ea.",
+  "defectdojo": {
+    "test": "https://github.com/DefectDojo/django-DefectDojo/blob/8b12d80ae30904fed44f5a84ff71f28da14bebaf/unittests/tools/test_checkov_parser.py",
+    "count": 13,
+    "notes": [
+      "Same count (11 terraform + 2 dockerfile) and the first terraform finding matches: Medium, /aws/db-app.tf line 1.",
+      "Every check here has severity null: Medium, as in DefectDojo (PARSE-03 decision).",
+      "DefectDojo puts the resource in component_name; we keep it in the identity and the description, and leave component_name empty (IaC has no package)."
+    ]
+  },
+  "parser_key": "Checkov Scan",
+  "format_valid": true,
+  "scan_complete": true,
+  "count": 13,
+  "severities": {
+    "Medium": 13
+  },
+  "uids_sha256": "5e3661dd9f6c7ca4cf7e47726f8dc70e92b7de8520277b7c3ec26227878fb789",
+  "first_findings_by_uid": [
+    {
+      "unique_id_from_tool": "CKV2_AWS_17|/aws/db-app.tf|aws_instance.db_app",
+      "title": "Ensure that EC2 instances belong to a VPC",
+      "severity": "Medium",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "/aws/db-app.tf",
+      "line": 242
+    },
+    {
+      "unique_id_from_tool": "CKV_AWS_118|/aws/db-app.tf|aws_db_instance.default",
+      "title": "Ensure that enhanced monitoring is enabled for Amazon RDS instances",
+      "severity": "Medium",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "/aws/db-app.tf",
+      "line": 1
+    },
+    {
+      "unique_id_from_tool": "CKV_AWS_126|/aws/db-app.tf|aws_instance.db_app",
+      "title": "Ensure that detailed monitoring is enabled for EC2 instances",
+      "severity": "Medium",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "/aws/db-app.tf",
+      "line": 242
+    },
+    {
+      "unique_id_from_tool": "CKV_AWS_129|/aws/db-app.tf|aws_db_instance.default",
+      "title": "Ensure that respective logs of Amazon Relational Database Service (Amazon RDS) are enabled",
+      "severity": "Medium",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "/aws/db-app.tf",
+      "line": 1
+    },
+    {
+      "unique_id_from_tool": "CKV_AWS_135|/aws/db-app.tf|aws_instance.db_app",
+      "title": "Ensure that EC2 is EBS optimized",
+      "severity": "Medium",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "/aws/db-app.tf",
+      "line": 242
+    },
+    {
+      "unique_id_from_tool": "CKV_AWS_157|/aws/db-app.tf|aws_db_instance.default",
+      "title": "Ensure that RDS instances have Multi-AZ enabled",
+      "severity": "Medium",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "/aws/db-app.tf",
+      "line": 1
+    },
+    {
+      "unique_id_from_tool": "CKV_AWS_161|/aws/db-app.tf|aws_db_instance.default",
+      "title": "Ensure RDS database has IAM authentication enabled",
+      "severity": "Medium",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "/aws/db-app.tf",
+      "line": 1
+    },
+    {
+      "unique_id_from_tool": "CKV_AWS_16|/aws/db-app.tf|aws_db_instance.default",
+      "title": "Ensure all data stored in the RDS is securely encrypted at rest",
+      "severity": "Medium",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "/aws/db-app.tf",
+      "line": 1
+    },
+    {
+      "unique_id_from_tool": "CKV_AWS_17|/aws/db-app.tf|aws_db_instance.default",
+      "title": "Ensure all data stored in RDS is not publicly accessible",
+      "severity": "Medium",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "/aws/db-app.tf",
+      "line": 1
+    },
+    {
+      "unique_id_from_tool": "CKV_AWS_79|/aws/db-app.tf|aws_instance.db_app",
+      "title": "Ensure Instance Metadata Service Version 1 is not enabled",
+      "severity": "Medium",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "/aws/db-app.tf",
+      "line": 242
+    }
+  ]
+}

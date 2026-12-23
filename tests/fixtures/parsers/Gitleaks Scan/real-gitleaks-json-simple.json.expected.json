@@ -1,0 +1,31 @@
+{
+  "parser": "Gitleaks Scan",
+  "source": "gitleaks/gitleaks testdata/expected/report/json_simple.json@b58d3f102cf3a2c84cb7f923d05c25c9b1aed84b (MIT)",
+  "checked_by_hand": "One result: RuleID test-rule, auth.py:1; \"a secret\" is Gitleaks own placeholder.",
+  "format_valid": true,
+  "scan_complete": true,
+  "count": 1,
+  "severities": {
+    "High": 1
+  },
+  "findings": [
+    {
+      "unique_id_from_tool": "test-rule|auth.py|1",
+      "title": "Hardcoded Secret: test-rule",
+      "severity": "High",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "auth.py",
+      "line": 1
+    }
+  ],
+  "defectdojo": {
+    "test": null,
+    "count": null,
+    "notes": [
+      "Not a DefectDojo sample."
+    ]
+  }
+}

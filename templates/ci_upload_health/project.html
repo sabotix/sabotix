@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% import 'partials/components.html' as ui %}
+{% from 'partials/icons.html' import icon %}
+
+{#- CIH-01 part 2. One project's CI uploads, one row per scanner: the last accepted upload, the last attempt, the
+    refusals and the warnings of the recent days and a status. Open to everyone who can view the project; the rows
+    come from `services/ci_upload_health_service.rows(project_ids=[project])`. Read only. -#}
+
+{% block title %}{{ _('Upload health') }} - {{ project_name }} | {{ site_name }}{% endblock %}
+
+{% block content %}
+{% set head_actions %}
+<a href="{{ url_for('projects.project_page', project_id=project_id, environment_id=environment_id) }}" class="btn btn-outline-secondary btn-sm" data-cih-project-back>
+    {{ icon('arrow-left', size=14, cls='me-2') }}{{ _('Back to project') }}
+</a>
+{% if reads_everything %}
+<a href="{{ url_for('ci_upload_health.uploads', product_id=project_id) }}" class="btn btn-outline-secondary btn-sm" data-cih-installation-link>
+    {{ icon('upload', size=14, cls='me-2') }}{{ _('All projects') }}
+</a>
+{% endif %}
+{% endset %}
+{{ ui.page_head(_('Upload health'), meta=project_name|e, actions=head_actions) }}
+
+{% if environments|length > 1 or environment_id %}
+{% call ui.filter_bar(id='cihEnvironmentFilter', method='GET', action=url_for('ci_upload_health.project_uploads', project_id=project_id)) %}
+    {{ ui.scope_select(environment_options, mode='environment', kind='filter', name='environment_id', id='cihEnvironment',
+                       value=environment_id, label=_('Environment'), hide_label=True, project_id=project_id) }}
+    <button type="submit" class="btn btn-sm btn-primary">{{ icon('search', size=13) }} {{ _('Apply') }}</button>
+    {% if environment_id %}
+    <a href="{{ url_for('ci_upload_health.project_uploads', project_id=project_id) }}" class="btn btn-sm btn-light border">{{ _('Clear') }}</a>
+    {% endif %}
+{% endcall %}
+{% endif %}
+
+{% if rows %}
+<div class="card" id="cihResults" data-cih-total="{{ rows|length }}" data-cih-project="{{ project_id }}">
+    {% with show_project=False %}{% include 'ci_upload_health/_table.html' %}{% endwith %}
+</div>
+<p class="text-muted small mt-3">{{ _('A refused upload or a warning is kept for 30 days. The scanner of a refusal is the scan_type the pipeline sent; one that matches no scanner is listed as unknown. A warning is an accepted upload the server had something to say about; it does not change the status.') }}</p>
+{% else %}
+<div data-no-rows>
+{{ ui.empty_state(icon='upload', title=_('No uploads to show'),
+                  message=_('No upload or refusal was recorded for this project.')) }}
+</div>
+{% endif %}
+{% endblock %}

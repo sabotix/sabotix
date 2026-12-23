@@ -1,0 +1,33 @@
+{% from 'partials/icons.html' import icon %}
+
+{# The modal-panel twin of the page's "Assign Team" modal. #}
+<div class="collapse mb-3" id="assignTeamInline">
+    <div class="border rounded p-3 bg-light">
+        <form action="{{ team_grant_url }}" method="POST">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            {% if return_url %}<input type="hidden" name="return_url" value="{{ return_url }}">{% endif %}
+            <div class="mb-3">
+                <label class="form-label fw-semibold small">{{ _('Operational Team') }}</label>
+                <select name="team_id" class="form-select form-select-sm" required>
+                    <option value="">{{ _('-- Select Team --') }}</option>
+                    {% for t in teams %}
+                    <option value="{{ t.id }}">{{ t.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="mb-3">
+                <label class="form-label fw-semibold small">{{ _('Capabilities Level') }}</label>
+                <select name="access_level" class="form-select form-select-sm">
+                    <option value="viewer">{{ _('Viewer (Read-Only)') }}</option>
+                    <option value="developer">{{ _('Developer (Remediation & Notes)') }}</option>
+                    <option value="maintainer">{{ _('Maintainer (Configuration Access)') }}</option>
+                    <option value="owner">{{ _('Owner (Authorization Controls)') }}</option>
+                </select>
+            </div>
+            <div class="d-flex justify-content-end gap-2">
+                <button type="button" class="btn btn-sm btn-secondary rounded-pill px-3" data-bs-toggle="collapse" data-bs-target="#assignTeamInline">{{ _('Cancel') }}</button>
+                <button type="submit" class="btn btn-sm btn-primary fw-bold rounded-pill px-3">{{ _('Map Team') }}</button>
+            </div>
+        </form>
+    </div>
+</div>

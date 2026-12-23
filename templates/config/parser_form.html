@@ -1,0 +1,247 @@
+{% extends "base.html" %}
+{% from 'partials/icons.html' import icon %}
+
+{% block title %}{{ _('Edit Custom Parser') if parser else _('New Custom Parser') }} | {{ _('Configurations') }} | {{ site_name }}{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+    <nav aria-label="{{ _('breadcrumb') }}">
+        <ol class="breadcrumb mb-2" style="font-size: 0.85rem;">
+            <li class="breadcrumb-item"><a href="{{ url_for('config.index') }}" class="text-decoration-none">{{ _('Configurations') }}</a></li>
+            <li class="breadcrumb-item"><a href="{{ url_for('config.list_parsers') }}" class="text-decoration-none">{{ _('Parsers') }}</a></li>
+            <li class="breadcrumb-item active">{{ _('Edit') if parser else _('New') }}</li>
+        </ol>
+    </nav>
+    <h1 class="dashboard-title mb-1">{{ _('Edit Custom Security Parser') if parser else _('Create Custom Security Parser') }}</h1>
+    <p class="text-muted mb-0 small">{{ _('Map paths for raw JSON, XML, or CSV outputs onto internal relational attributes safely.') }}</p>
+    <p class="mb-0 small mt-1">
+      {% if parser %}
+      <a href="{{ url_for('config.parser_builder', definition=parser.id) }}" class="text-decoration-none">{{ icon('sparkles', size=12, cls='me-1') }}{{ _('Open in the builder (schema v2: sections, parent context, transforms, dry run)') }}</a>
+      {% else %}
+      <a href="{{ url_for('config.parser_builder') }}" class="text-decoration-none">{{ icon('sparkles', size=12, cls='me-1') }}{{ _('Use the builder instead (from a sample report, with a dry run)') }}</a>
+      {% endif %}
+    </p>
+</div>
+
+<div class="row g-4">
+    <!-- Main Form Panel -->
+    <div class="col-lg-8">
+        <div class="card border-0 shadow-sm mb-5">
+            <div class="card-body p-4">
+                <form method="POST">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    
+                    <!-- Step 1: Identity -->
+                    <h5 class="fw-bold mb-3 text-primary">{{ icon('id-card', size=16, cls='me-2') }} {{ _('Step 1: Parser Identity') }}</h5>
+                    <div class="row g-3 mb-4 pb-3 border-bottom">
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold small">{{ _('Parser Name') }}</label>
+                            <input type="text" class="form-control form-control-sm" name="name" value="{{ parser.name if parser else '' }}" placeholder="{{ _('e.g., Custom Scanner') }}" required>
+                            <div class="form-text" style="font-size: 0.7rem;">{{ _('Unique name matching your pipeline input parameters.') }}</div>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold small">{{ _('File Format') }}</label>
+                            <select class="form-select form-select-sm" name="file_format" required>
+                                <option value="json" {% if parser and parser.file_format == 'json' %}selected{% endif %}>JSON</option>
+                                <option value="xml" {% if parser and parser.file_format == 'xml' %}selected{% endif %}>XML</option>
+                                <option value="csv" {% if parser and parser.file_format == 'csv' %}selected{% endif %}>CSV</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold small">{{ _('Findings Path') }}</label>
+                            <input type="text" class="form-control form-control-sm" name="findings_path" value="{{ parser.findings_path if parser else '' }}" placeholder="{{ _('$.Results[*].Vulnerabilities or .//finding') }}">
+                            <div class="form-text" style="font-size: 0.7rem;">{{ _('JSONPath or XPath to vulnerabilities array (leave blank for root list).') }}</div>
+                        </div>
+                    </div>
+
+                    <!-- Step 2: Field Mappings -->
+                    <h5 class="fw-bold mb-3 text-primary">{{ icon('map', size=16, cls='me-2') }} {{ _('Step 2: Field Extraction Mappings') }}</h5>
+                    <div class="row g-3 mb-4 pb-3 border-bottom font-monospace" style="font-size: 0.85rem;">
+                        
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold small text-dark">{{ _('Title (Required)') }}</label>
+                            <input type="text" class="form-control form-control-sm" name="map_title" value="{{ parser.field_mappings.get('title', '') if parser and parser.field_mappings else '' }}" placeholder="{{ _('VulnerabilityID or title') }}" required>
+                        </div>
+                        
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold small text-dark">{{ _('Severity (Required)') }}</label>
+                            <input type="text" class="form-control form-control-sm" name="map_severity" value="{{ parser.field_mappings.get('severity', '') if parser and parser.field_mappings else '' }}" placeholder="{{ _('Severity or level') }}" required>
+                        </div>
+
+                        <div class="col-md-12">
+                            <label class="form-label fw-semibold small text-muted">{{ _('Description (Required)') }}</label>
+                            <input type="text" class="form-control form-control-sm" name="map_description" value="{{ parser.field_mappings.get('description', '') if parser and parser.field_mappings else '' }}" placeholder="{{ _('Description or summary') }}" required>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold small text-muted">{{ _('Mitigation / Solution') }}</label>
+                            <input type="text" class="form-control form-control-sm" name="map_mitigation" value="{{ parser.field_mappings.get('mitigation', '') if parser and parser.field_mappings else '' }}" placeholder="{{ _('FixedVersion or remediation') }}">
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold small text-muted">{{ _('Unique ID from Tool') }}</label>
+                            <input type="text" class="form-control form-control-sm" name="map_unique_id" value="{{ parser.field_mappings.get('unique_id', '') if parser and parser.field_mappings else '' }}" placeholder="{{ _('id or ruleId') }}">
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold small text-muted">{{ _('Component Name') }}</label>
+                            <input type="text" class="form-control form-control-sm" name="map_component_name" value="{{ parser.field_mappings.get('component_name', '') if parser and parser.field_mappings else '' }}" placeholder="{{ _('PkgName or library') }}">
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold small text-muted">{{ _('Component Version') }}</label>
+                            <input type="text" class="form-control form-control-sm" name="map_component_version" value="{{ parser.field_mappings.get('component_version', '') if parser and parser.field_mappings else '' }}" placeholder="{{ _('InstalledVersion or ver') }}">
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold small text-muted">{{ _('File Path / Location') }}</label>
+                            <input type="text" class="form-control form-control-sm" name="map_file_path" value="{{ parser.field_mappings.get('file_path', '') if parser and parser.field_mappings else '' }}" placeholder="{{ _('Target or file') }}">
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold small text-muted">{{ _('Line Number') }}</label>
+                            <input type="text" class="form-control form-control-sm" name="map_line" value="{{ parser.field_mappings.get('line', '') if parser and parser.field_mappings else '' }}" placeholder="{{ _('lineNumber or line') }}">
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold small text-muted">{{ _('CVE Code') }}</label>
+                            <input type="text" class="form-control form-control-sm" name="map_cve" value="{{ parser.field_mappings.get('cve', '') if parser and parser.field_mappings else '' }}" placeholder="{{ _('CVE[0] or cve') }}">
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold small text-muted">{{ _('CWE Reference') }}</label>
+                            <input type="text" class="form-control form-control-sm" name="map_cwe" value="{{ parser.field_mappings.get('cwe', '') if parser and parser.field_mappings else '' }}" placeholder="{{ _('cweCode or cwe') }}">
+                        </div>
+                    </div>
+
+                    <!-- Step 3: Severity Mappings -->
+                    <h5 class="fw-bold mb-3 text-primary">{{ icon('sliders', size=16, cls='me-2') }} {{ _('Step 3: Severity Value Normalization') }}</h5>
+                    <div class="row g-2 mb-4 pb-3 border-bottom font-monospace" style="font-size: 0.85rem;">
+                        <div class="col-12 mb-2 text-muted small">
+                            {% trans %}Map raw scanner values to standard: <strong>Critical, High, Medium, Low, Info</strong>. If blank, standard heuristics apply.{% endtrans %}
+                        </div>
+                        {% for i in range(1, 6) %}
+                        {% set existing_key = (parser.severity_mapping.keys()|list)[i-1] if parser and parser.severity_mapping and (parser.severity_mapping.keys()|list)|length >= i else None %}
+                        <div class="col-md-6">
+                            <div class="input-group input-group-sm">
+                                <span class="input-group-text">{{ _('Value') }}</span>
+                                <input type="text" class="form-control" name="sev_key_{{ i }}" value="{{ existing_key if existing_key else '' }}" placeholder="{{ _('e.g., 5 / critical') }}">
+                                <span class="input-group-text">{{ icon('arrow-right', size=12) }}</span>
+                                <select class="form-select" name="sev_val_{{ i }}">
+                                    <option value="">{{ _('-- Select --') }}</option>
+                                    <option value="Critical" {% if parser and parser.severity_mapping.get(existing_key) == 'Critical' %}selected{% endif %}>{{ 'Critical'|enum_label('severity') }}</option>
+                                    <option value="High" {% if parser and parser.severity_mapping.get(existing_key) == 'High' %}selected{% endif %}>{{ 'High'|enum_label('severity') }}</option>
+                                    <option value="Medium" {% if parser and parser.severity_mapping.get(existing_key) == 'Medium' %}selected{% endif %}>{{ 'Medium'|enum_label('severity') }}</option>
+                                    <option value="Low" {% if parser and parser.severity_mapping.get(existing_key) == 'Low' %}selected{% endif %}>{{ 'Low'|enum_label('severity') }}</option>
+                                    <option value="Info" {% if parser and parser.severity_mapping.get(existing_key) == 'Info' %}selected{% endif %}>{{ 'Info'|enum_label('severity') }}</option>
+                                </select>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+
+                    <div class="d-flex gap-3">
+                        <button type="submit" class="btn btn-success btn-sm fw-bold px-4">
+                            {{ icon('save', size=13, cls='me-1') }} {{ _('Save Parser Configuration') }}
+                        </button>
+                        <a href="{{ url_for('config.list_parsers') }}" class="btn btn-light btn-sm px-3 border text-secondary">{{ _('Cancel') }}</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Educational Sidebar Reference -->
+    <div class="col-lg-4">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-dark text-white py-3">
+                <h6 class="fw-bold mb-0 small">{{ icon('circle-help', size=14, cls='me-2 text-info') }} {{ _('Mapping Syntax Guide') }}</h6>
+            </div>
+            <div class="card-body p-3 font-sans-serif" style="font-size: 0.85rem; line-height: 1.5;">
+                
+                <div class="accordion accordion-flush" id="syntaxGuide">
+                    
+                    <!-- JSON Mappings -->
+                    <div class="accordion-item bg-transparent">
+                        <h2 class="accordion-header">
+                            <button class="accordion-button px-0 fw-bold text-dark" type="button" data-bs-toggle="collapse" data-bs-target="#jsonHelp">
+                                {{ icon('code', size=14, cls='text-warning me-2') }} <span lang="en">JSON (JSONPath)</span>
+                            </button>
+                        </h2>
+                        <div id="jsonHelp" class="accordion-collapse collapse show" data-bs-parent="#syntaxGuide">
+                            <div class="accordion-body px-0 text-muted py-2">
+                                <p class="mb-2">{% trans %}Uses standard <strong>JSONPath</strong> pointers to extract structural elements.{% endtrans %}</p>
+                                <ul class="ps-3 mb-2 small font-monospace">
+                                    <li><strong>$</strong>: {{ _('Root object') }}</li>
+                                    <li><strong>{{ '$.vulns[*]' }}</strong>: {{ _('Iterates array elements') }}</li>
+                                    <li><strong>{{ 'cve.id' }}</strong>: {{ _('Relative key mapping') }}</li>
+                                </ul>
+                                <div class="bg-light p-2 border rounded small font-monospace mb-2">
+                                    {{ '{ "issues": [{ "name": "XSS", "lvl": "H" }] }' }}<br>
+                                    <span class="text-primary">{{ _('Findings Path') }}</span>: {{ '$.issues[*]' }}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- XML Mappings -->
+                    <div class="accordion-item bg-transparent">
+                        <h2 class="accordion-header">
+                            <button class="accordion-button collapsed px-0 fw-bold text-dark" type="button" data-bs-toggle="collapse" data-bs-target="#xmlHelp">
+                                {{ icon('code-xml', size=14, cls='text-primary me-2') }} <span lang="en">XML (XPath)</span>
+                            </button>
+                        </h2>
+                        <div id="xmlHelp" class="accordion-collapse collapse" data-bs-parent="#syntaxGuide">
+                            <div class="accordion-body px-0 text-muted py-2">
+                                <p class="mb-2">{% trans %}Utilizes standard <strong>XPath</strong> selectors to drill down into nodes.{% endtrans %}</p>
+                                <ul class="ps-3 mb-2 small font-monospace">
+                                    <li><strong>{{ './/vulnerability' }}</strong>: {{ _('Deep nodes') }}</li>
+                                    <li><strong>{{ './name' }}</strong>: {{ _('Direct node value') }}</li>
+                                </ul>
+                                <div class="bg-light p-2 border rounded small font-monospace">
+                                    {{ '<report><item><title>SQLi</title></item></report>' }}<br>
+                                    <span class="text-primary">{{ _('Findings Path') }}</span>: {{ './/item' }}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- CSV Mappings -->
+                    <div class="accordion-item bg-transparent">
+                        <h2 class="accordion-header">
+                            <button class="accordion-button collapsed px-0 fw-bold text-dark" type="button" data-bs-toggle="collapse" data-bs-target="#csvHelp">
+                                {{ icon('file-spreadsheet', size=14, cls='text-success me-2') }} {{ _('CSV (Headers)') }}
+                            </button>
+                        </h2>
+                        <div id="csvHelp" class="accordion-collapse collapse" data-bs-parent="#syntaxGuide">
+                            <div class="accordion-body px-0 text-muted py-2">
+                                <p class="mb-2">{% trans %}Provide exact case-sensitive <strong>column header titles</strong>.{% endtrans %}</p>
+                                <div class="bg-light p-2 border rounded small font-monospace">
+                                    {{ 'Vulnerability,Risk,Summary' }}<br>
+                                    <span class="text-primary">{{ _('Title Mapping') }}</span>: {{ 'Vulnerability' }}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Normalization -->
+                    <div class="accordion-item bg-transparent border-0">
+                        <h2 class="accordion-header">
+                            <button class="accordion-button collapsed px-0 fw-bold text-dark" type="button" data-bs-toggle="collapse" data-bs-target="#normHelp">
+                                {{ icon('sliders', size=14, cls='text-info me-2') }} {{ _('Severity Overrides') }}
+                            </button>
+                        </h2>
+                        <div id="normHelp" class="accordion-collapse collapse" data-bs-parent="#syntaxGuide">
+                            <div class="accordion-body px-0 text-muted py-2">
+                                <p class="mb-0">{% trans %}If the scanner provides numeric values (e.g., <code>5</code>, <code>1</code>) or custom classifications, map them here to standardize aggregation constraints securely.{% endtrans %}</p>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

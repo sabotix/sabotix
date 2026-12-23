@@ -1,0 +1,50 @@
+{#- SET-02 group D: MANUAL_SCAN_RESOURCES__{scanner}__{field} as a table (user decision 3). Rows are the scanners
+    with a runner adapter; no key name can be typed. Same save as every registry section: only changed cells are
+    written, a request may not exceed its limit, CPU at most 8, memory and disk at most 16Gi. -#}
+{% from 'partials/icons.html' import icon %}
+{% set section = registry_section %}
+{# I18N-05: column headings (the header row is upper-cased by CSS). #}
+{% set column_labels = {'CPU_REQUEST': _('CPU request'), 'CPU_LIMIT': _('CPU limit'), 'MEMORY_REQUEST': _('Memory request'),
+                        'MEMORY_LIMIT': _('Memory limit'), 'STORAGE_REQUEST': _('Storage request'),
+                        'STORAGE_LIMIT': _('Storage limit')} %}
+<section id="{{ section.anchor }}" class="card border rounded-3 overflow-hidden shadow-none bg-surface mb-4" style="border-color: var(--line-2) !important;" data-registry-group="{{ section.group }}">
+  <div class="card-header bg-transparent px-3 py-2 border-bottom" style="border-color: var(--line-2) !important;">
+    <h2 class="mb-0 text-body d-flex align-items-center gap-2" style="font-size: 13.5px; font-weight: 600;">{{ icon('cpu', size=14, cls='text-primary') }} {{ registry_title }}</h2>
+    <p class="text-muted mb-0" style="font-size: 12px;">{% trans %}Requests and limits of each scanner container, for the next scan. CPU in cores or millicores (<code>2</code>, <code>500m</code>), memory and disk in <code>Mi</code>/<code>Gi</code>. A value in <strong>bold</strong> is saved here; the others come from the environment or the default.{% endtrans %}</p>
+  </div>
+  <form action="{{ url_for('config.save_registry_settings') }}" method="POST">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="group" value="{{ section.group }}">
+    <div class="table-responsive">
+      <table class="table table-sm align-middle mb-0" style="font-size: 12.5px;">
+        <thead class="bg-sunken">
+          <tr style="font-size: 10.5px;">
+            <th scope="col" class="ps-3">{{ _('Scanner') }}</th>
+            {% for column in section.columns %}<th scope="col">{{ column_labels.get(column, column.replace('_', ' ').lower()) }}</th>{% endfor %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for scanner, cells in section.grid %}
+          <tr data-resource-scanner="{{ scanner }}">
+            <td class="ps-3 fw-semibold text-body text-nowrap" lang="en">{{ scanner }}</td>
+            {% for f in cells %}
+            <td data-setting="{{ f.spec.key }}" data-source="{{ f.source }}">
+              <input type="hidden" name="original__{{ f.spec.key }}" value="{{ f.value }}">
+              <div class="d-flex align-items-center gap-1">
+                <input type="text" name="{{ f.spec.key }}" value="{{ f.value }}" aria-label="{{ f.spec.label }}" class="form-control form-control-sm m {% if f.source == 'database' %}fw-bold{% endif %}" style="width: 88px;" spellcheck="false" autocomplete="off" {% if not f.editable %}disabled{% endif %}>
+                {% if f.source == 'database' and f.editable %}<button type="submit" formaction="{{ url_for('config.reset_registry_setting') }}" name="key" value="{{ f.spec.key }}" class="btn btn-link btn-sm p-0 text-muted" title="{{ _('Reset %(name)s to the environment or default value', name=f.spec.label) }}" aria-label="{{ _('Reset %(name)s', name=f.spec.label) }}">{{ icon('rotate-ccw', size=11) }}</button>{% endif %}
+              </div>
+              {% if f.error %}<div style="font-size: 11px; color: var(--sev-critical);" data-error="{{ f.spec.key }}">{{ f.error }}</div>{% endif %}
+            </td>
+            {% endfor %}
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="px-3 py-3 d-flex align-items-center gap-3 flex-wrap">
+      {% if section.fields[0].editable %}<button type="submit" class="btn btn-sm btn-primary px-3">{{ icon('save', size=13, cls='me-1') }}{{ _('Save changes') }}</button>{% endif %}
+      {% if not section.fields[0].editable %}<span class="text-muted" style="font-size: 12px;">{{ _('Admin only.') }}</span>{% endif %}
+    </div>
+  </form>
+</section>

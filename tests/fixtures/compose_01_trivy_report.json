@@ -1,0 +1,90 @@
+{
+  "SchemaVersion": 2,
+  "CreatedAt": "2026-12-20T09:00:00Z",
+  "ArtifactName": "acceptance/sample-service",
+  "ArtifactType": "filesystem",
+  "Results": [
+    {
+      "Target": "sample-service/requirements.txt",
+      "Class": "lang-pkgs",
+      "Type": "pip",
+      "Vulnerabilities": [
+        {
+          "VulnerabilityID": "CVE-2018-18074",
+          "PkgName": "requests",
+          "PkgIdentifier": {
+            "PURL": "pkg:pypi/requests@2.19.1"
+          },
+          "InstalledVersion": "2.19.1",
+          "FixedVersion": "2.20.0",
+          "Status": "fixed",
+          "SeveritySource": "nvd",
+          "PrimaryURL": "https://nvd.nist.gov/vuln/detail/CVE-2018-18074",
+          "Title": "Insecure credential handling on redirect",
+          "Description": "Insecure credential handling on redirect. Synthetic fixture entry for the Compose acceptance run.",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2019-11324",
+          "PkgName": "urllib3",
+          "PkgIdentifier": {
+            "PURL": "pkg:pypi/urllib3@1.24.1"
+          },
+          "InstalledVersion": "1.24.1",
+          "FixedVersion": "1.24.2",
+          "Status": "fixed",
+          "SeveritySource": "nvd",
+          "PrimaryURL": "https://nvd.nist.gov/vuln/detail/CVE-2019-11324",
+          "Title": "Certificate validation bypass",
+          "Description": "Certificate validation bypass. Synthetic fixture entry for the Compose acceptance run.",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2017-18342",
+          "PkgName": "PyYAML",
+          "PkgIdentifier": {
+            "PURL": "pkg:pypi/pyyaml@3.12"
+          },
+          "InstalledVersion": "3.12",
+          "FixedVersion": "4.1",
+          "Status": "fixed",
+          "SeveritySource": "nvd",
+          "PrimaryURL": "https://nvd.nist.gov/vuln/detail/CVE-2017-18342",
+          "Title": "Unsafe load of untrusted YAML",
+          "Description": "Unsafe load of untrusted YAML. Synthetic fixture entry for the Compose acceptance run.",
+          "Severity": "CRITICAL"
+        },
+        {
+          "VulnerabilityID": "CVE-2019-10906",
+          "PkgName": "Jinja2",
+          "PkgIdentifier": {
+            "PURL": "pkg:pypi/jinja2@2.10"
+          },
+          "InstalledVersion": "2.10",
+          "FixedVersion": "2.10.1",
+          "Status": "fixed",
+          "SeveritySource": "nvd",
+          "PrimaryURL": "https://nvd.nist.gov/vuln/detail/CVE-2019-10906",
+          "Title": "Sandbox escape",
+          "Description": "Sandbox escape. Synthetic fixture entry for the Compose acceptance run.",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2019-6975",
+          "PkgName": "Django",
+          "PkgIdentifier": {
+            "PURL": "pkg:pypi/django@2.1.5"
+          },
+          "InstalledVersion": "2.1.5",
+          "FixedVersion": "2.1.6",
+          "Status": "fixed",
+          "SeveritySource": "nvd",
+          "PrimaryURL": "https://nvd.nist.gov/vuln/detail/CVE-2019-6975",
+          "Title": "Memory exhaustion in a numeric conversion",
+          "Description": "Memory exhaustion in a numeric conversion. Synthetic fixture entry for the Compose acceptance run.",
+          "Severity": "CRITICAL"
+        }
+      ]
+    }
+  ]
+}

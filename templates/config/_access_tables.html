@@ -1,0 +1,125 @@
+{% import 'partials/components.html' as ui %}
+{% from 'partials/icons.html' import icon %}
+
+{#
+  The two access tables, shared by the standalone Access Management page and by
+  the modal on the project page. `inline_forms` picks how "Grant User" and
+  "Assign Team" open: the page has room for nested modals, the modal does not
+  (Bootstrap cannot stack them), so there the forms expand in place instead.
+#}
+<div class="row">
+    <!-- Direct Members Panel -->
+    <div class="col-xl-6 mb-4">
+        <div class="card border-0 shadow-sm bg-glass">
+            <div class="card-body p-4">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h5 class="fw-bold text-dark mb-0">{{ icon('shield-check', size=16, cls='text-success me-2') }}{{ members_panel_title }}</h5>
+                    <button class="btn btn-sm btn-success fw-bold rounded-pill px-3" type="button"
+                            {% if inline_forms %}data-bs-toggle="collapse" data-bs-target="#grantUserInline" aria-expanded="false" aria-controls="grantUserInline"{% else %}data-bs-toggle="modal" data-bs-target="#addUserModal"{% endif %}>
+                        {{ icon('user-plus', size=13, cls='me-1') }} {{ _('Grant User') }}
+                    </button>
+                </div>
+
+                {% if inline_forms %}{% include 'config/_access_grant_user_form.html' %}{% endif %}
+
+                <table class="table align-middle mb-0" style="--bs-table-bg: transparent;">
+                    <thead class="bg-light small fw-bold text-muted">
+                        <tr>
+                            <th class="px-3 py-3">{{ _('User') }}</th>
+                            <th class="px-3 py-3">{{ _('Access') }}</th>
+                            <th class="px-3 py-3 text-end">{{ _('Actions') }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for m in direct_members %}
+                        <tr class="border-bottom">
+                            <td class="px-3 py-3">
+                                <span class="fw-bold text-dark d-block">{{ user_map.get(m.user_id, _('Unknown')) }}</span>
+                                <span class="text-muted small">{{ m.user_id }}</span>
+                                {% if m.source %}
+                                    <small class="text-muted d-block mt-1 inherited-info" style="font-size: 0.75rem;">{{ icon('link-2', size=11, cls='me-1') }}{{ _('Inherited from %(source)s', source=m.source) }}</small>
+                                {% endif %}
+                            </td>
+                            <td class="px-3 py-3">
+                                {{ ui.access_level_badge(m.access_level, editable=True, change_url=user_grant_url, user_id=m.user_id, return_url=return_url) }}
+                            </td>
+                            <td class="px-3 py-3 text-end">
+                                {% if m.source %}
+                                    <span class="badge bg-light text-muted border small" data-bs-toggle="tooltip" data-bs-placement="left" title="{{ _('Inherited permissions cannot be revoked here. Manage at the %(source)s level or select a higher role to override.', source=m.source) }}">
+                                        {{ icon('lock', size=11, cls='me-1') }}{{ _('Inherited') }}
+                                    </span>
+                                {% else %}
+                                    <form action="{{ url_for(user_delete_endpoint, id=target_id, uid=m.user_id) }}" method="POST" class="d-inline" data-confirm-message="{{ _('Revoke access?') }}">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        {% if return_url %}<input type="hidden" name="return_url" value="{{ return_url }}">{% endif %}
+                                        <button type="submit" class="btn btn-sm btn-outline-danger border-0 rounded-circle" title="{{ _('Revoke Access') }}" aria-label="{{ _('Revoke user access') }}">{{ icon('trash', size=12) }}</button>
+                                    </form>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="3" class="text-center py-4 text-muted">{{ _('No direct members mapped.') }}</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Teams Panel -->
+    <div class="col-xl-6 mb-4">
+        <div class="card border-0 shadow-sm bg-glass">
+            <div class="card-body p-4">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h5 class="fw-bold text-dark mb-0">{{ icon('users', size=16, cls='text-primary me-2') }}{{ _('Assigned Operational Teams') }}</h5>
+                    <button class="btn btn-sm btn-primary fw-bold rounded-pill px-3" type="button"
+                            {% if inline_forms %}data-bs-toggle="collapse" data-bs-target="#assignTeamInline" aria-expanded="false" aria-controls="assignTeamInline"{% else %}data-bs-toggle="modal" data-bs-target="#addTeamModal"{% endif %}>
+                        {{ icon('plus', size=13, cls='me-1') }} {{ _('Assign Team') }}
+                    </button>
+                </div>
+
+                {% if inline_forms %}{% include 'config/_access_team_form.html' %}{% endif %}
+
+                <table class="table align-middle mb-0" style="--bs-table-bg: transparent;">
+                    <thead class="bg-light small fw-bold text-muted">
+                        <tr>
+                            <th class="px-3 py-3">{{ _('Team') }}</th>
+                            <th class="px-3 py-3">{{ _('Access') }}</th>
+                            <th class="px-3 py-3 text-end">{{ _('Actions') }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for tl in team_links %}
+                        <tr class="border-bottom">
+                            <td class="px-3 py-3">
+                                <span class="fw-bold text-dark d-block">{{ team_map.get(tl.team_id, _('Unknown')) }}</span>
+                                {% if tl.source %}
+                                    <small class="text-muted d-block mt-1 inherited-info" style="font-size: 0.75rem;">{{ icon('link-2', size=11, cls='me-1') }}{{ _('Inherited from %(source)s', source=tl.source) }}</small>
+                                {% endif %}
+                            </td>
+                            <td class="px-3 py-3">
+                                {{ ui.access_level_badge(tl.access_level, editable=True, change_url=team_grant_url, team_id=tl.team_id, return_url=return_url) }}
+                            </td>
+                            <td class="px-3 py-3 text-end">
+                                {% if tl.source %}
+                                    <span class="badge bg-light text-muted border small" data-bs-toggle="tooltip" data-bs-placement="left" title="{{ _('Inherited permissions cannot be unassigned here. Manage at the %(source)s level or select a higher role to override.', source=tl.source) }}">
+                                        {{ icon('lock', size=11, cls='me-1') }}{{ _('Inherited') }}
+                                    </span>
+                                {% else %}
+                                    <form action="{{ url_for(team_delete_endpoint, id=target_id, tid=tl.team_id) }}" method="POST" class="d-inline" data-confirm-message="{{ _('Unassign team?') }}">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        {% if return_url %}<input type="hidden" name="return_url" value="{{ return_url }}">{% endif %}
+                                        <button type="submit" class="btn btn-sm btn-outline-danger border-0 rounded-circle" title="{{ _('Unassign Team') }}" aria-label="{{ _('Unassign team') }}">{{ icon('trash', size=12) }}</button>
+                                    </form>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="3" class="text-center py-4 text-muted">{{ _('No operational teams mapped.') }}</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

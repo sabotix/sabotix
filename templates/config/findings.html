@@ -1,0 +1,232 @@
+{% extends "base.html" %}
+{% import 'partials/components.html' as ui %}
+{% from 'partials/icons.html' import icon %}
+
+{% block title %}{{ _('Manual Findings') }} | {{ site_name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column gap-3 mb-4">
+
+  <!-- Header -->
+  <div class="d-flex justify-content-between align-items-start gap-3 flex-wrap">
+    <div>
+      <div class="mb-1">
+        {# product_id is populated for every environment; project_id is not, so a
+           back link built from it dead-ends on any environment created outside
+           the Projects flow. #}
+        <a href="/config/products/{{ environment.product_id }}/environments" class="btn btn-sm btn-light border py-1 px-2.5" style="font-size: 11.5px;">
+          {{ icon('arrow-left', size=11, cls='me-1') }} {{ _('Back to Environments') }}
+        </a>
+      </div>
+      <h1 class="mb-1 text-body" style="font-size: 24px; font-weight: 700; letter-spacing: -0.025em;">{{ _('Manual Findings for %(name)s', name=environment.name) }}</h1>
+      <p class="text-muted mb-0 small">{{ _('Manually register and track security vulnerabilities for this scope.') }}</p>
+    </div>
+    <div class="no-print">
+      <button class="btn btn-sm btn-primary px-3 fw-semibold" data-bs-toggle="modal" data-bs-target="#createFindingModal" style="height: 32px; font-size: 12.5px;">
+        {{ icon('plus', size=13, cls='me-1') }} {{ _('Add Finding') }}
+      </button>
+    </div>
+  </div>
+
+  <!-- Table Card -->
+  <div class="card border rounded-3 overflow-hidden shadow-none bg-surface">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="bg-sunken">
+          <tr style="font-size: 10.5px;">
+            {{ ui.sortable_th(_('Title'), column_idx=0, extra_class='ps-3') }}
+            {{ ui.sortable_th(_('Severity'), column_idx=1, style='width: 100px;') }}
+            {{ ui.sortable_th(_('Component'), column_idx=2) }}
+            {{ ui.sortable_th(_('Status'), column_idx=3) }}
+            <th scope="col" class="text-end pe-3">{{ _('Actions') }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for f in findings %}
+          <tr>
+            <td class="ps-3 fw-semibold text-body" style="font-size: 13px;">{{ f.title }}</td>
+            <td>
+              {{ ui.severity_chip(f.severity) }}
+            </td>
+            <td class="small" style="font-size: 12px;">
+              {% if f.component_name %}
+              <span class="m text-body fw-medium">{{ f.component_name }}</span>
+              <span class="text-muted">v{{ f.component_version or _('N/A') }}</span>
+              {% else %}
+              <span class="text-muted">{{ _('None') }}</span>
+              {% endif %}
+            </td>
+            <td>
+              <span class="chip {% if f.active %}text-success{% else %}text-muted{% endif %}" style="font-size: 11px;">
+                {{ _('Active') if f.active else _('Inactive') }}
+              </span>
+            </td>
+            <td class="text-end pe-3">
+              <div class="d-inline-flex align-items-center gap-1">
+                <button class="btn btn-sm btn-light border py-0 px-2" title="{{ _('Edit') }}"
+                        data-bs-toggle="modal" data-bs-target="#editFindingModal"
+                        data-id="{{ f.id }}"
+                        data-title="{{ f.title|escape }}"
+                        data-severity="{{ f.severity }}"
+                        data-desc="{{ (f.description or '')|escape }}"
+                        data-mit="{{ (f.mitigation or '')|escape }}"
+                        data-comp-name="{{ (f.component_name or '')|escape }}"
+                        data-comp-ver="{{ (f.component_version or '')|escape }}"
+                        data-active="{{ 1 if f.active else 0 }}" style="height: 26px; font-size: 11.5px;">
+                  {{ icon('edit-3', size=12) }}
+                </button>
+                <form action="/config/environments/{{ environment.id }}/findings" method="POST" class="d-inline" data-confirm-message="{{ _('Delete this finding?') }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <input type="hidden" name="action" value="delete">
+                  <input type="hidden" name="id" value="{{ f.id }}">
+                  <button type="submit" class="btn btn-sm btn-light border py-0 px-2 text-danger" title="{{ _('Delete') }}" style="height: 26px; font-size: 11.5px;">
+                    {{ icon('trash', size=12) }}
+                  </button>
+                </form>
+              </div>
+            </td>
+          </tr>
+          {% else %}
+          <tr>
+            <td colspan="5" class="text-center py-5 text-muted small">{{ _('No manual findings recorded.') }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<!-- Create Modal -->
+<div class="modal fade" id="createFindingModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-content border shadow-none" style="border-color: var(--line) !important; border-radius: var(--radius-lg);">
+      <form action="/config/environments/{{ environment.id }}/findings" method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="action" value="create">
+        <div class="modal-header px-4 py-3 bg-sunken border-bottom" style="border-color: var(--line-2) !important;">
+          <h5 class="modal-title fw-bold text-body" style="font-size: 15px;">{{ _('Add Manual Finding') }}</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ _('Close') }}"></button>
+        </div>
+        <div class="modal-body p-4">
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">{{ _('Title') }} <span class="text-danger">*</span></label>
+            <input type="text" class="form-control" name="title" required placeholder="{{ _('e.g. SQL Injection in auth parameters') }}">
+          </div>
+          <div class="row g-3 mb-3">
+            <div class="col-md-6">
+              <label class="form-label fw-semibold small">{{ _('Severity') }}</label>
+              <select class="form-select" name="severity">
+                <option value="Critical">{{ 'Critical'|enum_label('severity') }}</option>
+                <option value="High">{{ 'High'|enum_label('severity') }}</option>
+                <option value="Medium" selected>{{ 'Medium'|enum_label('severity') }}</option>
+                <option value="Low">{{ 'Low'|enum_label('severity') }}</option>
+                <option value="Info">{{ 'Info'|enum_label('severity') }}</option>
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold small">{{ _('Status') }}</label>
+              <select class="form-select" name="active">
+                <option value="1" selected>{{ _('Active') }}</option>
+                <option value="0">{{ _('Inactive') }}</option>
+              </select>
+            </div>
+          </div>
+          <div class="row g-3 mb-3">
+            <div class="col-md-6">
+              <label class="form-label fw-semibold small">{{ _('Component Name') }}</label>
+              <input type="text" class="form-control" name="component_name" placeholder="{{ _('e.g. werkzeug') }}">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold small">{{ _('Component Version') }}</label>
+              <input type="text" class="form-control" name="component_version" placeholder="{{ _('e.g. 3.x') }}">
+            </div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">{{ _('Description') }}</label>
+            <textarea class="form-control" name="description" rows="3"></textarea>
+          </div>
+          <div class="mb-1">
+            <label class="form-label fw-semibold small">{{ _('Mitigation') }}</label>
+            <textarea class="form-control" name="mitigation" rows="3"></textarea>
+          </div>
+        </div>
+        <div class="modal-footer px-4 py-3 bg-sunken border-top" style="border-color: var(--line-2) !important;">
+          <button type="button" class="btn btn-sm btn-light border" data-bs-dismiss="modal">{{ _('Cancel') }}</button>
+          <button type="submit" class="btn btn-sm btn-primary px-3 fw-semibold">{{ _('Add Finding') }}</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Edit Modal -->
+<div class="modal fade" id="editFindingModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-content border shadow-none" style="border-color: var(--line) !important; border-radius: var(--radius-lg);">
+      <form action="/config/environments/{{ environment.id }}/findings" method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="action" value="edit">
+        <input type="hidden" name="id" id="edit_finding_id">
+        <div class="modal-header px-4 py-3 bg-sunken border-bottom" style="border-color: var(--line-2) !important;">
+          <h5 class="modal-title fw-bold text-body" style="font-size: 15px;">{{ _('Edit Manual Finding') }}</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ _('Close') }}"></button>
+        </div>
+        <div class="modal-body p-4">
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">{{ _('Title') }} <span class="text-danger">*</span></label>
+            <input type="text" class="form-control" name="title" id="edit_finding_title" required>
+          </div>
+          <div class="row g-3 mb-3">
+            <div class="col-md-6">
+              <label class="form-label fw-semibold small">{{ _('Severity') }}</label>
+              <select class="form-select" name="severity" id="edit_finding_severity">
+                <option value="Critical">{{ 'Critical'|enum_label('severity') }}</option>
+                <option value="High">{{ 'High'|enum_label('severity') }}</option>
+                <option value="Medium">{{ 'Medium'|enum_label('severity') }}</option>
+                <option value="Low">{{ 'Low'|enum_label('severity') }}</option>
+                <option value="Info">{{ 'Info'|enum_label('severity') }}</option>
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold small">{{ _('Status') }}</label>
+              <select class="form-select" name="active" id="edit_finding_active">
+                <option value="1">{{ _('Active') }}</option>
+                <option value="0">{{ _('Inactive') }}</option>
+              </select>
+            </div>
+          </div>
+          <div class="row g-3 mb-3">
+            <div class="col-md-6">
+              <label class="form-label fw-semibold small">{{ _('Component Name') }}</label>
+              <input type="text" class="form-control" name="component_name" id="edit_finding_comp_name">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold small">{{ _('Component Version') }}</label>
+              <input type="text" class="form-control" name="component_version" id="edit_finding_comp_ver">
+            </div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">{{ _('Description') }}</label>
+            <textarea class="form-control" name="description" id="edit_finding_desc" rows="3"></textarea>
+          </div>
+          <div class="mb-1">
+            <label class="form-label fw-semibold small">{{ _('Mitigation') }}</label>
+            <textarea class="form-control" name="mitigation" id="edit_finding_mit" rows="3"></textarea>
+          </div>
+        </div>
+        <div class="modal-footer px-4 py-3 bg-sunken border-top" style="border-color: var(--line-2) !important;">
+          <button type="button" class="btn btn-sm btn-light border" data-bs-dismiss="modal">{{ _('Cancel') }}</button>
+          <button type="submit" class="btn btn-sm btn-primary px-3 fw-semibold">{{ _('Save Changes') }}</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+</script>
+{% endblock %}

@@ -1,0 +1,19 @@
+# Hosts a PUBLIC page may link to with <a href> (DOCS-INFRA-07, tools/check_public.py). Anything else is a build
+# failure, so an internal address or a customer site cannot slip into a link. The site's own host
+# (DOCS_PUBLIC_URL) is always allowed.
+#
+# One entry per line, then two spaces, "#", a space and why. An entry is a host name ("owasp.org") or a suffix that
+# starts with a dot (".owasp.org" allows owasp.org and every host below it). Links must be https (or http to these
+# hosts); mailto:, tel: and javascript: links are never allowed.
+#
+# Documentation and reference sites the guide may point to. The organizer maintains the list.
+
+.owasp.org  # OWASP Top 10, cheat sheets
+.first.org  # CVSS and EPSS
+.cisa.gov  # the Known Exploited Vulnerabilities catalogue
+nvd.nist.gov  # the National Vulnerability Database
+docs.gitlab.com  # GitLab documentation
+docs.github.com  # GitHub documentation
+.atlassian.com  # Jira and Bitbucket documentation
+learn.microsoft.com  # Azure DevOps and Entra documentation
+.cloudflare.com  # Cloudflare documentation

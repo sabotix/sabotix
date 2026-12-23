@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% import 'partials/components.html' as ui %}
+{% from 'partials/icons.html' import icon %}
+{% from 'onboarding/_macros.html' import stepper %}
+
+{#- ONB-01 step 1: the Product. An existing one, or a new name through the same rules as /config/products/new. -#}
+
+{% block title %}{{ _('Add a Project step by step') }} | {{ site_name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column gap-3 mb-4" data-onboarding-step="product">
+  <a href="{{ url_for('onboarding.index') }}" class="btn btn-sm btn-outline-secondary rounded-pill px-3 align-self-start">
+    {{ icon('arrow-left', size=13, cls='me-1') }} {{ _('Back to the start') }}
+  </a>
+  {{ ui.page_head(_('Product'), subtitle=_('A Product holds its Projects. Pick one that exists, or name a new one.')) }}
+  {{ stepper('product') }}
+  {% if error %}{{ ui.status_band(error, tone='danger', kind='onboarding-error') }}{% endif %}
+
+  <form method="POST" action="{{ url_for('onboarding.product') }}" class="card" data-onboarding-product-form>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="card-body d-flex flex-column gap-3">
+      <div>
+        {#- SELECTOR-STD-01 P10 (A11): ui.scope_select over options_for(user, 'manage'); "New product…" is the step's own choice. -#}
+        {{ ui.scope_select(product_options, mode='product', kind='action', name='product_id', id='onb-product', label=_('Product'),
+                           value=(form.product_id or 'new'), extra_options=[('new', _('New product…'))], extra_first=true) }}
+      </div>
+      <div>
+        <label for="onb-product-name" class="form-label small fw-semibold">{{ _('New product name') }}</label>
+        <input id="onb-product-name" name="name" value="{{ form.name }}" maxlength="255" class="form-control form-control-sm"
+               style="max-width: 420px;" autocomplete="off" aria-describedby="onb-product-name-help">
+        <div class="form-text small" id="onb-product-name-help">{{ _('Used only when "New product…" is chosen. The name is written into generated pipelines, so no secret and no control character.') }}</div>
+      </div>
+      <div>
+        <button type="submit" class="btn btn-sm btn-primary px-3">{{ _('Continue') }} {{ icon('arrow-right', size=12, cls='ms-1') }}</button>
+      </div>
+    </div>
+  </form>
+</div>
+{% endblock %}

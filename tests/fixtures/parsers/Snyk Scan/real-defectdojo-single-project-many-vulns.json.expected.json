@@ -1,0 +1,131 @@
+{
+  "parser": "Snyk Scan",
+  "source": "DefectDojo unittests/scans/snyk/single_project_many_vulns.json@8b12d80ae30904fed44f5a84ff71f28da14bebaf (BSD-3-Clause)",
+  "checked_by_hand": "First 10 checked: id, packageName@version, severity, identifiers.CVE[0] -> cve, displayTargetFile -> file_path.",
+  "format_valid": true,
+  "scan_complete": true,
+  "count": 41,
+  "severities": {
+    "High": 12,
+    "Medium": 29
+  },
+  "findings": [
+    {
+      "unique_id_from_tool": "SNYK-JAVA-COMBEUST-174815|com.beust:jcommander@1.72|pom.xml",
+      "title": "com.beust:jcommander - Unsafe Dependency Resolution",
+      "severity": "Medium",
+      "cve": "",
+      "cwe": "",
+      "component_name": "com.beust:jcommander",
+      "component_version": "1.72",
+      "file_path": "pom.xml",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "SNYK-JAVA-COMFASTERXMLJACKSONCORE-1048302|com.fasterxml.jackson.core:jackson-databind@2.10.5|pom.xml",
+      "title": "com.fasterxml.jackson.core:jackson-databind - XML External Entity (XXE) Injection",
+      "severity": "High",
+      "cve": "CVE-2020-25649",
+      "cwe": "",
+      "component_name": "com.fasterxml.jackson.core:jackson-databind",
+      "component_version": "2.10.5",
+      "file_path": "pom.xml",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "SNYK-JAVA-COMMONSFILEUPLOAD-30079|commons-fileupload:commons-fileupload@1.2|pom.xml",
+      "title": "commons-fileupload:commons-fileupload - Time of Check Time of Use (TOCTOU)",
+      "severity": "Medium",
+      "cve": "CVE-2013-0248",
+      "cwe": "",
+      "component_name": "commons-fileupload:commons-fileupload",
+      "component_version": "1.2",
+      "file_path": "pom.xml",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "SNYK-JAVA-COMMONSFILEUPLOAD-30080|commons-fileupload:commons-fileupload@1.2|pom.xml",
+      "title": "commons-fileupload:commons-fileupload - Arbitrary File Write",
+      "severity": "High",
+      "cve": "CVE-2013-2186",
+      "cwe": "",
+      "component_name": "commons-fileupload:commons-fileupload",
+      "component_version": "1.2",
+      "file_path": "pom.xml",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "SNYK-JAVA-COMMONSFILEUPLOAD-30081|commons-fileupload:commons-fileupload@1.2|pom.xml",
+      "title": "commons-fileupload:commons-fileupload - Denial of Service (DoS)",
+      "severity": "High",
+      "cve": "CVE-2014-0050",
+      "cwe": "",
+      "component_name": "commons-fileupload:commons-fileupload",
+      "component_version": "1.2",
+      "file_path": "pom.xml",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "SNYK-JAVA-COMMONSFILEUPLOAD-30401|commons-fileupload:commons-fileupload@1.2|pom.xml",
+      "title": "commons-fileupload:commons-fileupload - Arbitrary Code Execution",
+      "severity": "High",
+      "cve": "CVE-2016-1000031",
+      "cwe": "",
+      "component_name": "commons-fileupload:commons-fileupload",
+      "component_version": "1.2",
+      "file_path": "pom.xml",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "SNYK-JAVA-COMMONSFILEUPLOAD-31540|commons-fileupload:commons-fileupload@1.2|pom.xml",
+      "title": "commons-fileupload:commons-fileupload - Information Exposure",
+      "severity": "Medium",
+      "cve": "",
+      "cwe": "",
+      "component_name": "commons-fileupload:commons-fileupload",
+      "component_version": "1.2",
+      "file_path": "pom.xml",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "SNYK-JAVA-COMMONSHTTPCLIENT-30083|commons-httpclient:commons-httpclient@3.1|pom.xml",
+      "title": "commons-httpclient:commons-httpclient - Improper Certificate Validation",
+      "severity": "Medium",
+      "cve": "CVE-2012-5783",
+      "cwe": "",
+      "component_name": "commons-httpclient:commons-httpclient",
+      "component_version": "3.1",
+      "file_path": "pom.xml",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "SNYK-JAVA-COMMONSHTTPCLIENT-31660|commons-httpclient:commons-httpclient@3.1|pom.xml",
+      "title": "commons-httpclient:commons-httpclient - Man-in-the-Middle (MitM)",
+      "severity": "Medium",
+      "cve": "CVE-2012-6153",
+      "cwe": "",
+      "component_name": "commons-httpclient:commons-httpclient",
+      "component_version": "3.1",
+      "file_path": "pom.xml",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "SNYK-JAVA-COMTHOUGHTWORKSXSTREAM-1051966|com.thoughtworks.xstream:xstream@1.4.14|pom.xml",
+      "title": "com.thoughtworks.xstream:xstream - Arbitrary File Deletion",
+      "severity": "Medium",
+      "cve": "CVE-2020-26259",
+      "cwe": "",
+      "component_name": "com.thoughtworks.xstream:xstream",
+      "component_version": "1.4.14",
+      "file_path": "pom.xml",
+      "line": null
+    }
+  ],
+  "defectdojo": {
+    "test": "unittests/tools/test_snyk_parser.py::test_snykParser_single_has_many_findings",
+    "count": 41,
+    "notes": [
+      "Equal."
+    ]
+  }
+}

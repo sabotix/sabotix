@@ -1,0 +1,47 @@
+{% import 'partials/components.html' as ui %}
+<div class="row g-3 mb-3">
+    <div class="col-md-3"><label class="form-label">{{ _('Name') }}</label><input class="form-control" name="name" value="{{ current.name if current else '' }}" required placeholder="{{ _('Internal PyPI') }}"></div>
+    <div class="col-md-2"><label class="form-label">{{ _('Ecosystem') }}</label><select class="form-select" name="ecosystem" required><option value="pypi" {% if current and current.ecosystem == 'pypi' %}selected{% endif %}>{{ 'PyPI' }}</option><option value="npm" {% if current and current.ecosystem == 'npm' %}selected{% endif %}>{{ 'npm' }}</option><option value="maven" {% if current and current.ecosystem == 'maven' %}selected{% endif %}>{{ 'Maven' }}</option><option value="nuget" {% if current and current.ecosystem == 'nuget' %}selected{% endif %}>{{ 'NuGet' }}</option><option value="oci" {% if current and current.ecosystem == 'oci' %}selected{% endif %}>{{ _('Container image registry (OCI)') }}</option></select></div>
+    <div class="col-md-3"><label class="form-label">{{ _('Protocol') }}</label><select class="form-select" name="protocol" required><option value="pypi_simple" {% if current and current.protocol == 'pypi_simple' %}selected{% endif %}>{{ 'PyPI Simple (PEP 503)' }}</option><option value="npm_registry" {% if current and current.protocol == 'npm_registry' %}selected{% endif %}>{{ 'npm Registry' }}</option><option value="maven_layout" {% if current and current.protocol == 'maven_layout' %}selected{% endif %}>{{ 'Maven Layout' }}</option><option value="nuget_v3" {% if current and current.protocol == 'nuget_v3' %}selected{% endif %}>{{ 'NuGet v3' }}</option><option value="oci_registry" {% if current and current.protocol == 'oci_registry' %}selected{% endif %}>{{ _('OCI image registry') }}</option></select></div>
+    <div class="col-md-4"><label class="form-label">{{ _('Base URL') }}</label><input type="url" class="form-control" name="base_url" value="{{ current.base_url if current else '' }}" required placeholder="{{ 'https://registry.example/repository/pypi/simple/' }}"><div class="form-text">{{ _('PyPI Simple root, npm/Maven repository root, or NuGet v3 index URL.') }}</div><div class="form-text">{{ _('Container image registry (OCI): https://<host>[:port] only, with basic or bearer authentication and a read-only account. Trivy Image manual scans use it for images on this host. A host may have several profiles, each with its own name and its own Projects.') }}</div><div class="form-text">{{ _('NuGet: the build sandbox restores .NET projects through this feed (the v3 index URL, https) with no authentication or basic: a user name and a password or token, such as an Azure Artifacts PAT. A NuGet API key is for pushing packages and does not work here. Without a routing rule the profile is not used by the No-Fix catalog; one feed has one profile.') }}</div></div>
+    <div class="col-md-2"><label class="form-label">{{ _('Authentication') }}</label><select class="form-select" name="auth_type"><option value="none" {% if not current or current.auth_type == 'none' %}selected{% endif %}>{{ _('None') }}</option><option value="bearer" {% if current and current.auth_type == 'bearer' %}selected{% endif %}>{{ _('Bearer token') }}</option><option value="basic" {% if current and current.auth_type == 'basic' %}selected{% endif %}>{{ _('Basic auth') }}</option><option value="header" {% if current and current.auth_type == 'header' %}selected{% endif %}>{{ _('Custom header') }}</option></select></div>
+    <div class="col-md-3"><label class="form-label">{{ _('Username') }}</label><input class="form-control" name="username" value="{{ current.username if current else '' }}" autocomplete="off" placeholder="{{ _('Basic auth only') }}"></div>
+    <div class="col-md-3"><label class="form-label">{{ _('Header name') }}</label><input class="form-control" name="auth_header" value="{{ current.auth_header if current else '' }}" autocomplete="off" placeholder="{{ 'Private-Token / X-JFrog-Art-Api' }}"></div>
+    <div class="col-md-4"><label class="form-label">{{ _('Credential') }}</label><input type="password" class="form-control" name="secret" autocomplete="new-password" placeholder="{{ _('Leave blank to keep current credential') if current and current.secret_setting_key else _('Token or password') }}"></div>
+    <div class="col-md-2"><label class="form-label">{{ _('Timeout') }}</label><div class="input-group"><input type="number" class="form-control" name="timeout_seconds" value="{{ current.timeout_seconds if current else 10 }}" min="1" max="60"><span class="input-group-text">{{ _('sec') }}</span></div></div>
+    <div class="col-md-2 d-flex align-items-end"><div class="form-check form-switch mb-2"><input class="form-check-input" type="checkbox" name="enabled" value="1" id="registryEnabled{{ current.id if current else 'New' }}" {% if not current or current.enabled %}checked{% endif %}><label class="form-check-label" for="registryEnabled{{ current.id if current else 'New' }}">{{ _('Enabled') }}</label></div></div>
+    {% set ca_id = 'registryCa' ~ (current.id if current else 'New') %}
+    <div class="col-12">
+        {% if current and not current.verify_tls %}
+        {{ ui.status_band(_('TLS verification is turned off for this profile (set before the switch was removed).'), tone='warning', detail=_('Saving turns it on. If the server uses an internal CA or a self-signed certificate, paste it below first.')) }}
+        {% endif %}
+        <label class="form-label" for="{{ ca_id }}">{{ _('Corporate CA (PEM)') }}</label>
+        <textarea class="form-control form-control-sm font-monospace" id="{{ ca_id }}" name="ca_bundle_pem" rows="3" maxlength="65536" placeholder="{{ '-----BEGIN CERTIFICATE-----' }}">{{ current.ca_bundle_pem if current and current.ca_bundle_pem else '' }}</textarea>
+        <div class="form-text">{{ _('Optional, for this registry only: the CA that signed its certificate, root and intermediate, or the server certificate itself when it is self-signed. Used by the checks the dashboard runs. TLS verification cannot be turned off.') }}</div>
+        <div class="form-text">{{ _('The build sandbox and image scans use this CA only with a current scan image.') }}</div>
+    </div>
+    {#- MS-07C-SEL: which Projects may use an image registry login. Shown for an OCI profile only (initRegistryBindings);
+        the server keeps no rows for any other ecosystem, and "Every Project" keeps none either. -#}
+    {% set bind_prefix = 'regBind' ~ (current.id if current else 'New') %}
+    {% set held = bindings.get(current.id) if current and bindings is defined and bindings.get(current.id) else {'product_ids': [], 'project_ids': []} %}
+    <div class="col-12" data-oci-only{% if not current or current.ecosystem != 'oci' %} hidden{% endif %}>
+        <div role="group" aria-labelledby="{{ bind_prefix }}Title" data-registry-bindings>
+            <div class="form-label" id="{{ bind_prefix }}Title">{{ _('Which Projects may use this login') }}</div>
+            <div class="form-check">
+                <input class="form-check-input" type="radio" name="bound_only" value="0" id="{{ bind_prefix }}Every" {% if not current or not current.bound_only %}checked{% endif %}>
+                <label class="form-check-label" for="{{ bind_prefix }}Every">{{ _('Every Project') }}</label>
+            </div>
+            <div class="form-check">
+                <input class="form-check-input" type="radio" name="bound_only" value="1" id="{{ bind_prefix }}Only" {% if current and current.bound_only %}checked{% endif %}>
+                <label class="form-check-label" for="{{ bind_prefix }}Only">{{ _('Only the Products and Projects below') }}</label>
+            </div>
+            <div class="mt-1" data-registry-binding-lists>
+                {#- SELECTOR-STD-01 P2: one scope list; a ticked Product greys its Projects (a covered Project's own binding row is not posted). -#}
+                {{ ui.scope_select(scope_options, mode='scope', kind='filter', id=bind_prefix ~ 'Scope',
+                                   product_name='binding_product', project_name='binding_project',
+                                   selected_products=held.product_ids, selected_projects=held.project_ids) }}
+            </div>
+            <div class="form-text">{{ _('A Product covers every Project in it. With "Only" and nothing ticked, no Project can use this login. Run scan offers a Project only the logins it may use; another login on the same host has its own name.') }}</div>
+        </div>
+    </div>
+</div>

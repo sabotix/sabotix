@@ -1,0 +1,98 @@
+{
+  "parser": "CycloneDX SBOM",
+  "source": "DefectDojo unittests/scans/cyclonedx/jake2.json@8b12d80ae30904fed44f5a84ff71f28da14bebaf (BSD-3-Clause)",
+  "checked_by_hand": "Seven OSS Index vulnerabilities on Django 2.0, named by UUID; the CVE comes from references (e.g. CVE-2021-33203). high/medium ratings -> High/Medium.",
+  "format_valid": true,
+  "scan_complete": true,
+  "count": 7,
+  "severities": {
+    "High": 3,
+    "Medium": 4
+  },
+  "findings": [
+    {
+      "unique_id_from_tool": "c7129ff8-08bc-4afe-82ec-7d97b9491741|Django@2.0",
+      "title": "c7129ff8-08bc-4afe-82ec-7d97b9491741 in Django",
+      "severity": "High",
+      "cve": "CVE-2021-33203",
+      "cwe": "",
+      "component_name": "Django",
+      "component_version": "2.0",
+      "file_path": "",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "c9b6a6a5-01a4-4d4c-b480-b9d6825dc4d0|Django@2.0",
+      "title": "c9b6a6a5-01a4-4d4c-b480-b9d6825dc4d0 in Django",
+      "severity": "Medium",
+      "cve": "CVE-2018-7536",
+      "cwe": "",
+      "component_name": "Django",
+      "component_version": "2.0",
+      "file_path": "",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "40fb7665-767b-40f5-bb08-3d0ed295cfaf|Django@2.0",
+      "title": "40fb7665-767b-40f5-bb08-3d0ed295cfaf in Django",
+      "severity": "Medium",
+      "cve": "CVE-2018-7537",
+      "cwe": "",
+      "component_name": "Django",
+      "component_version": "2.0",
+      "file_path": "",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "87a595e6-8e97-40a3-8677-13bd76364267|Django@2.0",
+      "title": "87a595e6-8e97-40a3-8677-13bd76364267 in Django",
+      "severity": "Medium",
+      "cve": "CVE-2018-14574",
+      "cwe": "",
+      "component_name": "Django",
+      "component_version": "2.0",
+      "file_path": "",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "4fe076be-8570-4056-beec-dd93d99543bd|Django@2.0",
+      "title": "4fe076be-8570-4056-beec-dd93d99543bd in Django",
+      "severity": "Medium",
+      "cve": "CVE-2019-3498",
+      "cwe": "",
+      "component_name": "Django",
+      "component_version": "2.0",
+      "file_path": "",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "eeeaf73f-4e79-4d40-b6c1-75c75f5460a1|Django@2.0",
+      "title": "eeeaf73f-4e79-4d40-b6c1-75c75f5460a1 in Django",
+      "severity": "High",
+      "cve": "CVE-2019-6975",
+      "cwe": "",
+      "component_name": "Django",
+      "component_version": "2.0",
+      "file_path": "",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "90cfba6a-ddc9-4708-b131-5d875e8c558d|Django@2.0",
+      "title": "90cfba6a-ddc9-4708-b131-5d875e8c558d in Django",
+      "severity": "High",
+      "cve": "CVE-2018-6188",
+      "cwe": "",
+      "component_name": "Django",
+      "component_version": "2.0",
+      "file_path": "",
+      "line": null
+    }
+  ],
+  "defectdojo": {
+    "test": "unittests/tools/test_cyclonedx_parser.py::test_cyclonedx_1_4_jake_json",
+    "count": 7,
+    "notes": [
+      "Equal."
+    ]
+  }
+}

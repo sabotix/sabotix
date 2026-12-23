@@ -1,0 +1,6 @@
+Repository: https://github.com/0xdea/semgrep-rules
+Commit: dae50da6e6e629750f1daec73a01ef9206a372ab
+Tarball sha256: 2fe6c11b0c9b031d9e601d6a9966e28c5b15ba3bf246cb06e2c48c653e2d8b34
+Included: rules/ (rule files only; test fixtures left out)
+License: MIT (LICENSE, unchanged)
+Note: C/C++ rules for vulnerability research (memory safety, integer handling, format strings).

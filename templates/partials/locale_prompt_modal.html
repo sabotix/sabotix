@@ -1,0 +1,26 @@
+{# I18N-11 first-sign-in language dialog: the /locale-prompt fragment, rendered in the language it suggests.
+   initLocalePrompt inserts it, fills `next` and shows it (no inline JS). Save posts to the language selector's own
+   route; the choices are endonyms and are never translated. #}
+{% import 'partials/components.html' as ui %}
+{% from 'partials/icons.html' import icon %}
+{% set footer %}
+<button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">{{ _('Not now') }}</button>
+<button type="submit" form="localePromptForm" class="btn btn-primary btn-sm">{{ _('Save') }}</button>
+{% endset %}
+{% call ui.modal('localePromptModal', _('Choose your language'), footer=footer, attrs='data-locale-prompt') %}
+<form id="localePromptForm" method="POST" action="{{ set_locale_url }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="next" value="/" data-locale-prompt-next>
+    <p class="mb-3">{{ _('Pick the language you want this application in. You can change it at any time with the globe button at the foot of the sidebar.') }}</p>
+    <div class="d-flex flex-column gap-2" role="radiogroup" aria-label="{{ _('Language') }}">
+        {% for code, name in choices %}
+        <label class="locale-option d-flex align-items-center gap-2 p-2 rounded" lang="{{ code }}">
+            <input class="form-check-input m-0 flex-shrink-0" type="radio" name="locale" value="{{ code }}"{% if code == preselected %} checked{% endif %}>
+            <span class="fw-semibold">{{ name }}</span>
+        </label>
+        {% endfor %}
+    </div>
+    {% if from_browser %}<p class="small text-muted mt-2 mb-0">{{ icon('globe', size=13, cls='me-1') }}{{ _("Preselected from your browser's language.") }}</p>{% endif %}
+</form>
+<p class="small text-muted mt-3 mb-0">{{ _('If you close this without saving, nothing changes and we will ask again the next time you sign in.') }}</p>
+{% endcall %}

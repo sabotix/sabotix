@@ -1,0 +1,13 @@
+{#- ONB-01 part 5: the chosen Project has saved scan definitions (SCANCFG-01). The pipeline the wizard writes here still runs
+    the scanner with the options of step 3 and uploads its report. Included by steps 3 and 4 of the upload pipelines.
+    ONB-01 K11: GitLab gets a second link, into the mode that starts the definitions from CI instead
+    (`platform_href`, None for the other CI tools). -#}
+{% import 'partials/components.html' as ui %}
+{% if result.project_id and result.definitions %}
+{% call ui.status_band(_('This Project has saved scan definitions; a CI-triggered run can use them.'), tone='info',
+                  detail=_('The pipeline on this page does not read them: it runs the scanner with the options you choose here and uploads the report.'),
+                  href=url_for('scan_definitions.project_definitions', project_id=result.project_id),
+                  link_label=_('Open the scan definitions'), kind='saved-definitions') %}
+{% if platform_href %}<div class="status-band-detail"><a href="{{ platform_href }}" class="status-band-link" data-start-from-ci>{{ _('Start them from CI') }}</a></div>{% endif %}
+{% endcall %}
+{% endif %}

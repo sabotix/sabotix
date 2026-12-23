@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% import 'partials/components.html' as ui %}
+{% from 'partials/icons.html' import icon %}
+
+{#- ONB-01: the Projects an onboarding was begun for (a repository address) and not finished (no scan definition, or no
+    live `scan` token that covers them), computed from the data; nothing about the wizard is stored. -#}
+
+{% block title %}{{ _('Add a Project step by step') }} | {{ site_name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column gap-3 mb-4">
+  {% set head_actions %}
+  <a href="{{ url_for('onboarding.product') }}" class="btn btn-sm btn-primary px-3 fw-semibold d-inline-flex align-items-center gap-1" data-onboarding-new>
+    {{ icon('plus', size=13) }} {{ _('Add a Project step by step') }}
+  </a>
+  {% endset %}
+  {{ ui.page_head(_('Add a Project step by step'),
+                  subtitle=_('Set up a Project in order: Product, Project and repository, scan definitions, a scan token and the CI snippet. What is missing is read from the data, so a half-finished setup can be resumed from here.'),
+                  actions=head_actions) }}
+
+  <div class="card">
+    <div class="card-header fw-semibold">{{ _('Not finished yet') }}</div>
+    {% if rows %}
+    <div class="table-responsive">
+      <table class="table table-sm align-middle mb-0" data-onboarding-unfinished>
+        <thead>
+          <tr><th>{{ _('Project') }}</th><th>{{ _('Product') }}</th><th>{{ _('Scan definitions') }}</th><th>{{ _('Scan token') }}</th><th></th></tr>
+        </thead>
+        <tbody>
+          {% for row in rows %}
+          <tr data-project-id="{{ row.project_id }}">
+            <td class="fw-semibold">{{ row.project }}</td>
+            <td>{{ row.product or '—' }}</td>
+            <td>{% if row.has_definitions %}{{ ui.chip(_('Done'), icon_name='circle-check') }}{% else %}{{ ui.chip(_('Missing'), icon_name='circle-alert') }}{% endif %}</td>
+            <td>{% if row.has_token %}{{ ui.chip(_('Done'), icon_name='circle-check') }}{% else %}{{ ui.chip(_('Missing'), icon_name='circle-alert') }}{% endif %}</td>
+            <td class="text-end"><a href="{{ url_for('onboarding.result', project_id=row.project_id) }}" class="btn btn-sm btn-light border">{{ _('Continue') }} {{ icon('arrow-right', size=12, cls='ms-1') }}</a></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {{ ui.pagination(page, pages, url_for('onboarding.index'), total_count=total, start_index=start, end_index=end, item_label=_('projects')) }}
+    {% else %}
+    <div class="card-body">
+      {{ ui.empty_state(icon='circle-check', title=_('Nothing is waiting'),
+                        subtitle=_('Every Project that has a repository address also has a scan definition and a scan token. Start here when you have a new Project.'),
+                        action_url=url_for('onboarding.product'), action_label=_('Add a Project step by step')) }}
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,97 @@
+{
+  "parser": "pip-audit Scan",
+  "source": "DefectDojo unittests/scans/pip_audit/many_vulns.json@8b12d80ae30904fed44f5a84ff71f28da14bebaf (BSD-3-Clause)",
+  "checked_by_hand": "Seven PYSEC advisories on aiohttp, django, lxml, twisted; pip-audit writes no severity, so Medium (NO_SEVERITY_FIELD_MODULES). One dependency pip-audit could not audit is named in the diagnostics.",
+  "format_valid": true,
+  "scan_complete": true,
+  "count": 7,
+  "severities": {
+    "Medium": 7
+  },
+  "findings": [
+    {
+      "unique_id_from_tool": "PYSEC-2019-128|pypi|twisted",
+      "title": "twisted - PYSEC-2019-128",
+      "severity": "Medium",
+      "cve": "",
+      "cwe": "",
+      "component_name": "twisted",
+      "component_version": "18.9.0",
+      "file_path": "",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "PYSEC-2019-129|pypi|twisted",
+      "title": "twisted - PYSEC-2019-129",
+      "severity": "Medium",
+      "cve": "",
+      "cwe": "",
+      "component_name": "twisted",
+      "component_version": "18.9.0",
+      "file_path": "",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "PYSEC-2020-259|pypi|twisted",
+      "title": "twisted - PYSEC-2020-259",
+      "severity": "Medium",
+      "cve": "",
+      "cwe": "",
+      "component_name": "twisted",
+      "component_version": "18.9.0",
+      "file_path": "",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "PYSEC-2020-260|pypi|twisted",
+      "title": "twisted - PYSEC-2020-260",
+      "severity": "Medium",
+      "cve": "",
+      "cwe": "",
+      "component_name": "twisted",
+      "component_version": "18.9.0",
+      "file_path": "",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "PYSEC-2021-439|pypi|django",
+      "title": "django - PYSEC-2021-439",
+      "severity": "Medium",
+      "cve": "",
+      "cwe": "",
+      "component_name": "django",
+      "component_version": "3.2.9",
+      "file_path": "",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "PYSEC-2021-76|pypi|aiohttp",
+      "title": "aiohttp - PYSEC-2021-76",
+      "severity": "Medium",
+      "cve": "",
+      "cwe": "",
+      "component_name": "aiohttp",
+      "component_version": "3.6.2",
+      "file_path": "",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "PYSEC-2021-852|pypi|lxml",
+      "title": "lxml - PYSEC-2021-852",
+      "severity": "Medium",
+      "cve": "",
+      "cwe": "",
+      "component_name": "lxml",
+      "component_version": "4.6.4",
+      "file_path": "",
+      "line": null
+    }
+  ],
+  "defectdojo": {
+    "test": "unittests/tools/test_pip_audit_parser.py::test_parser_many_vulns",
+    "count": 7,
+    "notes": [
+      "Equal."
+    ]
+  }
+}

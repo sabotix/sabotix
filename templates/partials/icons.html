@@ -1,0 +1,9 @@
+{# Lucide sprite ikon makrosu.
+
+   sprite_url() bir Jinja GLOBAL'idir (app.py). Context processor değişkeni
+   DEĞİL — bu dosya `{% from ... import icon %}` ile bağlamsız import
+   edildiği için app_version buradan görünmez. #}
+{% macro icon(name, size=16, cls='', id=None) %}
+<svg class="ic {{ cls }}" {% if id %}id="{{ id }}"{% endif %} width="{{ size }}" height="{{ size }}"
+     aria-hidden="true" focusable="false"><use href="{{ sprite_url() }}#{{ name }}"></use></svg>
+{% endmacro %}

@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<analysis xmlns="https://jeremylong.github.io/DependencyCheck/dependency-check.4.0.xsd">
+  <scanInfo><engineVersion>12.1.0</engineVersion></scanInfo>
+  <projectInfo><name>collapsed-names</name></projectInfo>
+  <dependencies>
+    <dependency isVirtual="false">
+      <fileName>spring-orm-6.1.1.jar</fileName>
+      <filePath>/srv/app/lib/spring-orm-6.1.1.jar</filePath>
+      <identifiers><package confidence="HIGH"><id>pkg:maven/org.springframework/spring-core@6.1.1</id></package></identifiers>
+      <vulnerabilities>
+        <vulnerability source="NVD">
+          <name>CVE-2024-22262</name>
+          <severity>HIGH</severity>
+          <description>Scanner collapsed this jar onto spring-core.</description>
+        </vulnerability>
+      </vulnerabilities>
+    </dependency>
+    <dependency isVirtual="false">
+      <fileName>netty-codec-dns-4.1.132.Final.jar</fileName>
+      <filePath>/srv/app/lib/netty-codec-dns-4.1.132.Final.jar</filePath>
+      <identifiers><package confidence="HIGH"><id>pkg:maven/io.netty/netty-codec@4.1.132.Final</id></package></identifiers>
+      <vulnerabilities>
+        <vulnerability source="NVD">
+          <name>CVE-2025-55163</name>
+          <severity>HIGH</severity>
+          <description>The scanner name is a prefix of the jar name.</description>
+        </vulnerability>
+      </vulnerabilities>
+    </dependency>
+    <dependency isVirtual="false">
+      <fileName>netty-transport-native-epoll-4.1.100.Final-linux-x86_64.jar</fileName>
+      <filePath>/srv/app/lib/netty-transport-native-epoll-4.1.100.Final-linux-x86_64.jar</filePath>
+      <identifiers><package confidence="HIGH"><id>pkg:maven/io.netty/netty-transport-native-epoll@4.1.100.Final</id></package></identifiers>
+      <vulnerabilities>
+        <vulnerability source="NVD">
+          <name>CVE-2023-44487</name>
+          <severity>HIGH</severity>
+          <description>Same artifact; the classifier follows the version.</description>
+        </vulnerability>
+      </vulnerabilities>
+    </dependency>
+    <dependency isVirtual="false">
+      <fileName>spring-context-6.1.2.jar</fileName>
+      <filePath>/srv/app/lib/spring-context-6.1.2.jar</filePath>
+      <identifiers><package confidence="HIGH"><id>pkg:maven/org.springframework/spring-core@6.1.1</id></package></identifiers>
+      <vulnerabilities>
+        <vulnerability source="NVD">
+          <name>CVE-2024-38808</name>
+          <severity>MEDIUM</severity>
+          <description>Another artifact and another version: the jar version wins.</description>
+        </vulnerability>
+      </vulnerabilities>
+    </dependency>
+    <dependency isVirtual="false">
+      <fileName>log4j-1.2-api-2.17.1.jar</fileName>
+      <filePath>/srv/app/lib/log4j-1.2-api-2.17.1.jar</filePath>
+      <identifiers><package confidence="HIGH"><id>pkg:maven/org.apache.logging.log4j/log4j-core@2.17.1</id></package></identifiers>
+      <vulnerabilities>
+        <vulnerability source="NVD">
+          <name>CVE-2021-44832</name>
+          <severity>MEDIUM</severity>
+          <description>An ambiguous file name gives no identity.</description>
+        </vulnerability>
+      </vulnerabilities>
+    </dependency>
+    <dependency isVirtual="false">
+      <fileName>hbase-shaded-netty-4.1.7.jar (shaded: io.netty:netty-all:4.1.100.Final)</fileName>
+      <filePath>/srv/app/lib/hbase-shaded-netty-4.1.7.jar</filePath>
+      <identifiers><package confidence="HIGH"><id>pkg:maven/io.netty/netty-all@4.1.100.Final</id></package></identifiers>
+      <vulnerabilities>
+        <vulnerability source="NVD">
+          <name>CVE-2023-34462</name>
+          <severity>MEDIUM</severity>
+          <description>A shaded component is not the file.</description>
+        </vulnerability>
+      </vulnerabilities>
+    </dependency>
+    <dependency isVirtual="false">
+      <fileName>app.ear: spring-webmvc-6.1.1.jar</fileName>
+      <filePath>/srv/app/app.ear/lib/spring-webmvc-6.1.1.jar</filePath>
+      <identifiers><package confidence="HIGH"><id>pkg:maven/org.springframework/spring-core@6.1.1</id></package></identifiers>
+      <vulnerabilities>
+        <vulnerability source="NVD">
+          <name>CVE-2024-22243</name>
+          <severity>HIGH</severity>
+          <description>An embedded jar collapsed onto spring-core.</description>
+        </vulnerability>
+      </vulnerabilities>
+    </dependency>
+    <dependency isVirtual="false">
+      <fileName>requirements.txt</fileName>
+      <filePath>/srv/tools/requirements.txt</filePath>
+      <identifiers><package confidence="HIGH"><id>pkg:pypi/django@4.2.0</id></package></identifiers>
+      <vulnerabilities>
+        <vulnerability source="NVD">
+          <name>CVE-2023-31047</name>
+          <severity>HIGH</severity>
+          <description>Not a Maven archive: left alone.</description>
+        </vulnerability>
+      </vulnerabilities>
+    </dependency>
+  </dependencies>
+</analysis>

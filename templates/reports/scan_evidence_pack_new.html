@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+{% import 'partials/components.html' as ui %}
+{% from 'partials/icons.html' import icon %}
+
+{#- AUD-01 part 6: the request form of an audit evidence pack: one zip of the evidence an auditor asks for (the sealed
+    reports of the period, coverage, SLA, risk acceptances, false positives, the audit log, the control mapping and a
+    sealed manifest) for a scope and a period. It is made in the background. What the form lists is what the person may
+    request (services/audit_evidence_pack_form.py); the queue checks the rule again. The scope is `ui.scope_select`
+    in scope mode over `options_for(user, 'report')`: ticking a product means all its projects, a project all its
+    environments, and the ticks add up; without script every box posts its own name. -#}
+
+{% block title %}{{ _('New evidence pack') }} · {{ site_name }}{% endblock %}
+
+{% block content %}
+{% set chosen = values.chosen %}
+<div class="container-fluid py-4" data-evidence-pack-form>
+    <nav aria-label="{{ _('breadcrumb') }}" class="mb-2">
+        <ol class="breadcrumb mb-0 small">
+            <li class="breadcrumb-item"><a href="{{ url_for('reports.scan_reports') }}">{{ _('Scan reports') }}</a></li>
+            <li class="breadcrumb-item active" aria-current="page">{{ _('New evidence pack') }}</li>
+        </ol>
+    </nav>
+
+    {{ ui.page_head(_('New audit evidence pack'), subtitle=_('One zip file of the evidence an auditor asks for, for the products, projects and environments you choose and a period of at most %(days)d days: the reports issued in the period, scan coverage, SLA, risk acceptances, false positives and the audit log. It is made in the background; you get an e-mail with a link to its page when it is ready.', days=max_days)) }}
+
+    {% if error %}
+    <div class="alert alert-danger border-0 shadow-sm mb-3" role="alert" data-scan-report-error>{{ error }}</div>
+    {% endif %}
+
+    {% if options.empty %}
+    <div class="card border-0 shadow-sm mb-3">
+        <div class="card-body">
+            {{ ui.empty_state(icon='archive', title=_('Nothing to put in a pack'), message=_('There is no project you may request an evidence pack for yet.')) }}
+        </div>
+    </div>
+    {% else %}
+    <form method="POST" action="{{ url_for('reports.scan_evidence_pack_create') }}" class="card border-0 shadow-sm mb-3" data-evidence-pack-request>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="card-header bg-white py-3 border-0">
+            <div class="u text-muted">{{ _('Scope') }}</div>
+            <div class="text-muted small">{{ _('Tick a product for all its projects, a project for all its environments, or single environments. Ticks add up. You may request a pack only for projects you own; a product is offered only when you own every project in it.') }}</div>
+        </div>
+        <div class="card-body">
+            <div class="mb-4" data-evidence-pack-picker>
+                {{ ui.scope_select(options, mode='scope', kind='action', id='packScope', label=_('Scope'), hide_label=True,
+                                   product_name='product_type_id', project_name='project_id', environment_name='environment_id',
+                                   selected_products=chosen.product_type_id, selected_projects=chosen.project_id,
+                                   selected_environments=chosen.environment_id) }}
+            </div>
+
+            <div class="row g-3">
+                <div class="col-md-3">
+                    <label class="u text-muted d-block mb-1" for="packPeriodFrom">{{ _('Period from') }}</label>
+                    <input type="date" class="form-control form-control-sm" id="packPeriodFrom" name="period_from" value="{{ values.period_from }}" required>
+                </div>
+                <div class="col-md-3">
+                    <label class="u text-muted d-block mb-1" for="packPeriodTo">{{ _('Period to') }}</label>
+                    <input type="date" class="form-control form-control-sm" id="packPeriodTo" name="period_to" value="{{ values.period_to }}" required>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-text mt-4">{{ _('Calendar days in UTC, both ends included, at most %(days)d days. A report is in the period by the day its file was generated.', days=max_days) }}</div>
+                </div>
+                <div class="col-md-6">
+                    <label class="u text-muted d-block mb-1" for="packLanguage">{{ _('Language') }}</label>
+                    <select class="form-select form-select-sm" id="packLanguage" name="language">
+                        {% for code, name in languages.items() %}
+                        <option value="{{ code }}" {% if values.language == code %}selected{% endif %}>{{ name }}</option>
+                        {% endfor %}
+                    </select>
+                    <div class="form-text">{{ _('The language of the tables, the control mapping and the manifest. The reports in the pack keep the language they were issued in.') }}</div>
+                </div>
+                <div class="col-md-6">
+                    <label class="u text-muted d-block mb-1" for="packPreparedFor">{{ _('Prepared for') }}</label>
+                    <input type="text" class="form-control form-control-sm" id="packPreparedFor" name="prepared_for" maxlength="200" value="{{ values.prepared_for or '' }}">
+                    <div class="form-text">{{ _('Optional. Printed in the manifest, for example the auditor or the audit.') }}</div>
+                </div>
+            </div>
+        </div>
+        <div class="card-footer bg-white border-0 d-flex flex-wrap justify-content-between align-items-center gap-2 pb-3">
+            <span class="text-muted small">{{ _('A pack holds at most %(reports)d reports and %(rows)d audit log rows; a larger scope or period is refused when the pack is made, with a hint to narrow it.', reports=max_reports, rows=max_audit_rows) }}</span>
+            <button type="submit" class="btn btn-primary btn-sm d-inline-flex align-items-center gap-1">
+                {{ icon('archive', size=14) }} {{ _('Queue evidence pack') }}
+            </button>
+        </div>
+    </form>
+    {% endif %}
+
+    {#- The "What you get" panel of the report forms describes one report, so the pack has its own: what is in the zip,
+        what the seal covers, what it says about people, and what it is not. The list of controls is the one the reports'
+        Appendix B prints (`what_you_get.evidence`). -#}
+    <section class="card border-0 shadow-sm mb-3" data-what-you-get="evidence-pack" aria-labelledby="packWhatYouGetTitle">
+        <div class="card-header bg-white py-3 border-0 d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <h2 class="h6 mb-0 d-inline-flex align-items-center gap-2" id="packWhatYouGetTitle">{{ icon('shield-check', size=16) }} {{ _('What you get') }}</h2>
+            <a href="{{ doc_page_url('notifications/using-reports-in-an-audit') }}" class="small" data-what-you-get-guide>{{ _('Using reports in an audit') }}</a>
+        </div>
+        <div class="card-body pt-0 small">
+            <div class="row g-3">
+                <div class="col-lg-6" data-evidence-pack-contents>
+                    <div class="u text-muted mb-1">{{ _('In the zip file') }}</div>
+                    <ul class="mb-0 ps-3">
+                        <li>{{ _('reports/: the PDF reports of the scope issued in the period, as they were issued (sealed when a certificate was set).') }}</li>
+                        <li>{{ _('coverage.csv: for each environment and scan category, how many successful runs in the period, the first and the last, and the state at the end.') }}</li>
+                        <li>{{ _('sla.csv: findings opened, closed, closed within their SLA and overdue at the end, by severity.') }}</li>
+                        <li>{{ _('risk_acceptances.csv and false_positives.csv: the decisions of the period and who requested, approved or decided them; the false positives with their justification.') }}</li>
+                        <li>{{ _('audit_log.csv: the recorded actions on the scope in the period.') }}</li>
+                        <li>{{ _('control_mapping.pdf: which controls these files are evidence for, in our words.') }}</li>
+                        <li>{{ _('manifest.pdf and manifest.json: the scope, the period, and the name, size and SHA-256 of every file.') }}</li>
+                    </ul>
+                </div>
+                <div class="col-lg-6">
+                    <div class="mb-3" data-evidence-pack-seal="{{ 'sealed' if what_you_get and what_you_get.sealed else 'unsealed' }}">
+                        <div class="u text-muted mb-1">{{ _('Origin and integrity') }}</div>
+                        {% if what_you_get and what_you_get.sealed %}
+                        <div>{{ _("manifest.pdf is electronically sealed with your organisation's own certificate; the zip itself is not. The seal is not a qualified electronic seal. The SHA-256 of the zip is stored with the pack number, and the verification page checks a copy against it.") }}</div>
+                        {% else %}
+                        <div>{{ _('No signing certificate is set, so manifest.pdf is not sealed. The SHA-256 of the zip is stored with the pack number, and the verification page checks a copy against it. That shows the file is as it was issued; it does not show who issued it.') }}</div>
+                        {% endif %}
+                    </div>
+                    <div class="mb-3" data-evidence-pack-people>
+                        <div class="u text-muted mb-1">{{ _('People in the pack') }}</div>
+                        <div>{{ _('The pack names people by name and role: who asked, approved or decided, and who acted in the audit log. It holds no e-mail address, IP address or identity number. Share it only with those who need it.') }}</div>
+                    </div>
+                    <div data-evidence-pack-not>
+                        <div class="u text-muted mb-1">{{ _('It is not') }}</div>
+                        <div>{{ _('An audit result, a certification or a statement of compliance. It is evidence for the auditor to assess.') }}</div>
+                    </div>
+                </div>
+                {% if what_you_get and what_you_get.evidence %}
+                <div class="col-12" data-what-you-get-evidence>
+                    <div class="u text-muted mb-1">{{ _('It can be used as evidence for') }}</div>
+                    <ul class="list-unstyled mb-0 d-flex flex-wrap column-gap-3">
+                        {% for e in what_you_get.evidence %}
+                        <li data-evidence="{{ e.scheme }}:{{ e.code }}"><span class="fw-semibold">{{ e.scheme_label }} {{ e.code }}</span>{% if e.name %} · <span class="text-muted">{{ e.name }}</span>{% endif %}</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </section>
+</div>
+{% endblock %}

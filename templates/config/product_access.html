@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+
+{% block title %}{{ _('Manage Access') }} | {{ product.name }} | {{ site_name }}{% endblock %}
+
+{% block content %}
+{% with
+    target_name=product.name,
+    target_id=product.id,
+    back_url=url_for('dashboard.product_detail', product_type_id=product.id),
+    back_label=_('Back to Product Details'),
+    subtitle=_('Grant top-level access boundaries to independent users or assign operational teams across all projects in this Product.'),
+    members_panel_title=_('Direct Product Members'),
+    user_grant_url=url_for('config.add_product_type_user', id=product.id),
+    user_delete_endpoint='config.delete_product_type_user',
+    team_grant_url=url_for('config.add_product_type_team', id=product.id),
+    team_delete_endpoint='config.delete_product_type_team'
+%}
+    {% include 'config/_access_management.html' %}
+{% endwith %}
+{% endblock %}

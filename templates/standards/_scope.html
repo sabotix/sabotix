@@ -1,0 +1,17 @@
+{# OWASP-07: code and dependency findings are two views, never summed.
+   `link_args` are the endpoint's own arguments (e.g. version/code). #}
+{% import 'partials/components.html' as ui %}
+
+{% macro scope_switch(scope, endpoint, link_args={}) %}
+{# Scrolls inside its own box on a narrow screen instead of widening the page. #}
+<div style="max-width: 100%; overflow-x: auto;">
+{{ ui.segmented([
+    {'label': _('Code vulnerabilities'), 'value': 'code', 'href': url_for(endpoint, **link_args)},
+    {'label': _('Dependency vulnerabilities'), 'value': 'dependency', 'href': url_for(endpoint, scope='dependency', **link_args)},
+], active_val=scope) }}
+</div>
+{% endmacro %}
+
+{% macro kind_label(kind) -%}
+{{ _('Library dependencies') if kind == 'library' else _('Operating system packages') }}
+{%- endmacro %}

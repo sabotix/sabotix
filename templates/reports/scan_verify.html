@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% import 'partials/components.html' as ui %}
+{% from 'partials/icons.html' import icon %}
+
+{#- RPT-01 part 4, K4: is this file the scan report issued under this number? Signed-in users only. The file's
+    SHA-256 is compared with the one stored when the report was generated; the report's project is named only to
+    someone who may open the report (the route decides, `report` is None otherwise). RPT-01-F1: the unknown, not-ready,
+    failed and unchanged answers reach only someone who may open the report; the route turns them into the mismatch
+    answer for anyone else. -#}
+
+{% block title %}{{ _('Verify a scan report') }} · {{ site_name }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <nav aria-label="{{ _('breadcrumb') }}" class="mb-2">
+        <ol class="breadcrumb mb-0 small">
+            <li class="breadcrumb-item"><a href="{{ url_for('reports.scan_reports') }}">{{ _('Scan reports') }}</a></li>
+            <li class="breadcrumb-item active" aria-current="page">{{ _('Verify a scan report') }}</li>
+        </ol>
+    </nav>
+
+    {{ ui.page_head(
+        _('Verify a scan report'),
+        subtitle=_('Enter the report number printed in the document and choose the report file, or paste its SHA-256. The answer says whether the file is exactly the one that was issued.')
+    ) }}
+
+    {% if result == 'match' %}
+    {{ ui.status_band(_('This file is report %(report_no)s, unchanged.', report_no=report_no|upper), tone='info', detail=((_('Audit evidence pack: the zip file as it was issued.') if report.kind == 'evidence_pack' else _('Product report, product: %(product)s.', product=report.portfolio.name if report.portfolio else '—') if report.kind == 'portfolio' else _('Project report, project: %(project)s.', project=report.project.name if report.project else '—') if report.kind == 'project' else _('Project: %(project)s, environment: %(environment)s.', project=report.project.name if report.project else '—', environment=report.environment.name if report.environment else '—')) if report else None), kind='scan-report-verify-match') }}
+    {% elif result == 'mismatch' %}
+    {{ ui.status_band(_('This file is not the report issued as %(report_no)s.', report_no=report_no|upper), detail=(_('The file is larger than any stored report.') if file_too_large else _('It was changed after it was issued, or it is another document.')), kind='scan-report-verify-mismatch') }}
+    {% elif result == 'unknown_report' %}
+    {{ ui.status_band(_('No report has the number %(report_no)s.', report_no=report_no|upper), kind='scan-report-verify-unknown') }}
+    {% elif result == 'not_ready' %}
+    {{ ui.status_band(_('Report %(report_no)s has not been generated yet.', report_no=report_no|upper), kind='scan-report-verify-not-ready') }}
+    {% elif result == 'failed' %}
+    {{ ui.status_band(_('Report %(report_no)s failed: no file was issued under this number.', report_no=report_no|upper), kind='scan-report-verify-failed') }}
+    {% elif result == 'unchanged' %}
+    {{ ui.status_band(_('Report %(report_no)s has no PDF of its own: its data had not changed since the previous report of its schedule.', report_no=report_no|upper), kind='scan-report-verify-unchanged') }}
+    {% elif result == 'invalid_hash' %}
+    {{ ui.status_band(_('Choose the report file or paste a SHA-256 of 64 hexadecimal characters.'), kind='scan-report-verify-invalid') }}
+    {% endif %}
+    {#- RPT-03: the seal of a matching report, for someone who may open it (the route passes `report` only then). -#}
+    {% if result == 'match' and report and report.signature_info %}
+    {% set seal = report.signature_info %}
+    {% if report.kind == 'evidence_pack' %}
+    {#- AUD-01 part 5: the zip is not sealed; the seal is the one on the pack's manifest.pdf. -#}
+    {{ ui.status_band(_('The manifest.pdf in this pack is sealed by %(name)s on %(date)s UTC, PAdES %(level)s. The zip file itself is not sealed.', name=seal.subject_cn, date=seal.signed_at[:16]|replace('T', ' '), level=seal.level), tone='info', kind='scan-report-verify-sealed') }}
+    {% else %}
+    {{ ui.status_band(_('Sealed by %(name)s on %(date)s UTC, PAdES %(level)s.', name=seal.subject_cn, date=seal.signed_at[:16]|replace('T', ' '), level=seal.level), tone='info', kind='scan-report-verify-sealed') }}
+    {% endif %}
+    {% endif %}
+    {#- RPT-02 part 3: a report whose file the retention job removed is still checked by its hash; only someone who may
+        open the report is told (the route passes `report` only then). -#}
+    {% if result in ('match', 'mismatch') and report and report.pruned_at %}
+    {{ ui.status_band(_('The file of report %(report_no)s is no longer stored here (removed on %(date)s under the retention policy). The check above uses the SHA-256 kept on record.', report_no=report.report_no, date=report.pruned_at|utc_to_ist|ldate('yMMMd')), tone='info', kind='scan-report-verify-removed') }}
+    {% endif %}
+
+    <form method="POST" action="{{ url_for('reports.scan_report_verify') }}" enctype="multipart/form-data" class="card border-0 shadow-sm">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <label class="u text-muted d-block mb-1" for="verifyReportNo">{{ _('Report number') }}</label>
+                    <input type="text" class="form-control form-control-sm m" id="verifyReportNo" name="report_no" maxlength="32" required value="{{ report_no }}" placeholder="{{ 'SR-2026-000001' }}">
+                </div>
+                <div class="col-md-8">
+                    <label class="u text-muted d-block mb-1" for="verifyFile">{{ _('Report file') }}</label>
+                    <input type="file" class="form-control form-control-sm" id="verifyFile" name="file" accept="application/pdf,.pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,.docx,text/csv,.csv">
+                </div>
+                <div class="col-12">
+                    <label class="u text-muted d-block mb-1" for="verifySha256">{{ _('or its SHA-256') }}</label>
+                    <input type="text" class="form-control form-control-sm m" id="verifySha256" name="sha256" maxlength="128" autocomplete="off" spellcheck="false">
+                    {% if shown_hash and result %}<div class="form-text m text-break">{{ _('Checked: %(hash)s', hash=shown_hash) }}</div>{% endif %}
+                </div>
+            </div>
+        </div>
+        <div class="card-footer bg-white border-0 d-flex justify-content-end pb-3">
+            <button type="submit" class="btn btn-primary btn-sm d-inline-flex align-items-center gap-1">
+                {{ icon('shield-check', size=14) }} {{ _('Verify') }}
+            </button>
+        </div>
+    </form>
+    <p class="text-muted small mt-3 mb-0" data-scan-report-verify-seal-note>{{ _('A sealed PDF also shows its seal in the signature panel of Acrobat Reader, without this page.') }}</p>
+</div>
+{% endblock %}

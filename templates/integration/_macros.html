@@ -1,0 +1,66 @@
+{#- CIGEN-03: small pieces of the wizard's pages. Imported WITHOUT context: everything arrives as an argument. -#}
+{% from 'partials/icons.html' import icon %}
+
+{#- The four steps as chips: finished ones link back (`links` maps a step number to its address), the current one is
+    the accent chip, later ones are dimmed. -#}
+{% macro stepper(current, links) %}
+{% set steps = [(1, _('CI tool')), (2, _('Scanner')), (3, _('Project and options')), (4, _('Pipeline code'))] %}
+<nav aria-label="{{ _('Steps') }}" class="d-flex align-items-center gap-2 flex-wrap mb-1">
+  {% for n, label in steps %}
+    {% if n == current %}
+      <span class="chip chip-accent active" aria-current="step">{{ n }} · {{ label }}</span>
+    {% elif n < current and links.get(n) %}
+      <a href="{{ links.get(n) }}" class="chip">{{ icon('circle-check', size=12) }}<span>{{ n }} · {{ label }}</span></a>
+    {% else %}
+      <span class="chip cig-dim">{{ n }} · {{ label }}</span>
+    {% endif %}
+    {% if not loop.last %}{{ icon('chevron-right', size=12, cls='text-muted') }}{% endif %}
+  {% endfor %}
+</nav>
+{% endmacro %}
+
+{#- Hidden inputs for the choices a step's form does not own (the state lives in the query string). -#}
+{% macro hidden_fields(pairs) %}{% for key, value in pairs %}<input type="hidden" name="{{ key }}" value="{{ value }}">
+{% endfor %}{% endmacro %}
+
+{#- A field's problem, as plain escaped text under the field. -#}
+{% macro field_error(errors, key) %}{% if errors.get(key) %}<div class="text-danger cig-xs mt-1" id="err-{{ key }}" role="alert">{{ errors.get(key) }}</div>{% endif %}{% endmacro %}
+
+{#- "What has been chosen so far": rows are (label, value, change_address); no value reads "not yet". -#}
+{% macro rail(rows, note=None) %}
+<div class="card border rounded-3 shadow-none bg-surface cig-card">
+  <div class="cig-head"><h2>{{ icon('list-checks', size=14, cls='text-primary') }} {{ _('Your choices') }}</h2></div>
+  <div class="card-body p-3 d-flex flex-column gap-2 cig-sm">
+    {% for label, value, href in rows %}
+    <div class="d-flex justify-content-between align-items-start gap-3">
+      <span class="text-muted flex-shrink-0">{{ label }}</span>
+      <span class="text-end text-break">
+        {% if value %}<span class="fw-semibold text-body">{{ value }}</span>
+          {% if href %}<a href="{{ href }}" class="ms-1 text-decoration-none cig-xs">{{ _('Change') }}</a>{% endif %}
+        {% else %}<span class="text-muted fst-italic">{{ _('not yet') }}</span>{% endif %}
+      </span>
+    </div>
+    {% endfor %}
+    {% if note %}<div class="text-muted pt-2 border-top cig-xs" style="border-color: var(--line-2) !important;">{{ note }}</div>{% endif %}
+  </div>
+</div>
+{% endmacro %}
+
+{#- A documentation card's head, the same bar the wizard's cards use; `extra` is the caller's own markup (a tab bar). -#}
+{% macro card_head(title, icon_name, extra='') %}
+<div class="cig-head">
+  <h2>{{ icon(icon_name, size=14, cls='text-primary') }} {{ title }}</h2>
+  {% if extra %}<div class="d-flex align-items-center gap-2 flex-wrap" style="min-width: 0; max-width: 100%;">{{ extra }}</div>{% endif %}
+</div>
+{% endmacro %}
+
+{#- Breadcrumb of a documentation page: CI integration > the directory > this page. -#}
+{% macro crumbs(wizard_href, index_href, index_label, current, lang_en=True) %}
+<nav aria-label="{{ _('Breadcrumb') }}" class="mb-0">
+  <ol class="breadcrumb small mb-0">
+    <li class="breadcrumb-item"><a href="{{ wizard_href }}" class="text-decoration-none text-muted">{{ _('CI integration') }}</a></li>
+    <li class="breadcrumb-item"><a href="{{ index_href }}" class="text-decoration-none text-muted">{{ index_label }}</a></li>
+    <li class="breadcrumb-item active text-body" aria-current="page"{% if lang_en %} lang="en"{% endif %}>{{ current }}</li>
+  </ol>
+</nav>
+{% endmacro %}

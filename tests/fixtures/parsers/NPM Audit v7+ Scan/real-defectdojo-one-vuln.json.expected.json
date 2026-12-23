@@ -1,0 +1,43 @@
+{
+  "parser": "NPM Audit v7+ Scan",
+  "source": "DefectDojo unittests/scans/npm_audit_7_plus/one_vuln.json@8b12d80ae30904fed44f5a84ff71f28da14bebaf (BSD-3-Clause)",
+  "checked_by_hand": "debug carries two advisories (GHSA-gxpj-cx7g-858c moderate, GHSA-9vvw-cc9w-f27h high).",
+  "format_valid": true,
+  "scan_complete": true,
+  "count": 2,
+  "severities": {
+    "High": 1,
+    "Medium": 1
+  },
+  "findings": [
+    {
+      "unique_id_from_tool": "GHSA-9vvw-cc9w-f27h|npm|debug",
+      "title": "debug Inefficient Regular Expression Complexity vulnerability",
+      "severity": "High",
+      "cve": "",
+      "cwe": "",
+      "component_name": "debug",
+      "component_version": "",
+      "file_path": "",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "GHSA-gxpj-cx7g-858c|npm|debug",
+      "title": "Regular Expression Denial of Service in debug",
+      "severity": "Medium",
+      "cve": "",
+      "cwe": "",
+      "component_name": "debug",
+      "component_version": "",
+      "file_path": "",
+      "line": null
+    }
+  ],
+  "defectdojo": {
+    "test": "unittests/tools/test_npm_audit_7_plus_parser.py::test_npm_audit_7_plus_parser_with_one_vuln_has_one_findings",
+    "count": 1,
+    "notes": [
+      "2 vs 1: DefectDojo aggregates per package (High); we keep one finding per advisory (no aggregation)."
+    ]
+  }
+}

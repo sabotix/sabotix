@@ -1,0 +1,10 @@
+# Bold texts the lint accepts although the dashboard does not show them as a label (DOCS-INFRA-02, LBL-01, LBL-02).
+#
+# Bold is for UI labels, copied exactly from the dashboard (translations/tr/LC_MESSAGES/messages.po: the msgid on an
+# English page, the msgstr on a Turkish page). Only a real exception goes here, one per line, with its reason after
+# two spaces, "#" and a space. The organizer adds entries; a content agent asks for one in its task file instead.
+# An entry applies to both languages.
+
+Light and dark  # start page (DOCS-INFRA-01): a list lead-in, not a UI label
+Arama  # start page (DOCS-INFRA-01): a list lead-in ("Search"), not a UI label
+Açık ve koyu  # start page (DOCS-INFRA-01): a list lead-in ("Light and dark"), not a UI label

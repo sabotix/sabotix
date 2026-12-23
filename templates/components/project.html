@@ -1,0 +1,185 @@
+{% extends "base.html" %}
+{% import 'partials/components.html' as ui %}
+{% from 'partials/icons.html' import icon %}
+
+{#- INV-01 part 1. The packages one project's environments list (`n_scan_component`), newest list of each scan stream.
+    An environment with no list is "no inventory", never an empty table: what is installed there is unknown.
+    Read only; the data comes from `services/component_inventory_service.environment_components`. -#}
+
+{% block title %}{{ _('Components') }} | {{ project.name }} | {{ site_name }}{% endblock %}
+
+{% block content %}
+{% set back_url = url_for('projects.project_page', project_id=project.id, environment_id=environment_id) if environment_id else url_for('projects.project_page', project_id=project.id) %}
+<nav aria-label="{{ _('breadcrumb') }}" class="mb-2">
+    <ol class="breadcrumb mb-0">
+        <li class="breadcrumb-item"><a href="{{ url_for('dashboard.list_products') }}">{{ _('Products') }}</a></li>
+        {% if portfolio %}
+        <li class="breadcrumb-item"><a href="{{ url_for('dashboard.product_detail', product_type_id=portfolio.id) }}">{{ portfolio.name }}</a></li>
+        {% endif %}
+        <li class="breadcrumb-item"><a href="{{ url_for('projects.project_page', project_id=project.id) }}">{{ project.name }}</a></li>
+        <li class="breadcrumb-item active" aria-current="page">{{ _('Components') }}</li>
+    </ol>
+</nav>
+
+{% set head_actions %}
+<a href="{{ back_url }}" class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-1" data-components-back>
+    {{ icon('arrow-left', 14) }} {{ _('Back to project') }}
+</a>
+{#- INV-02: one CycloneDX 1.6 file per environment; the route asks for a developer grant, so the menu is shown to those
+    who hold one. The document says what the scans listed and what people decided, never more.
+    INV-05: under an environment with two or more scan streams, one row per stream (the stream's own document); the
+    whole-environment row stays first. A single stream would only repeat the environment's document. -#}
+{% if can_export_sbom and data.environments %}
+<div class="dropdown" data-sbom-menu>
+    <button type="button" class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-1 dropdown-toggle"
+        data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true"
+        title="{{ _('Download the package list of an environment, or of one of its scan streams, as a CycloneDX SBOM, with the decisions on its findings as VEX') }}">
+        {{ icon('download', 14) }} {{ _('SBOM') }}
+    </button>
+    <ul class="dropdown-menu dropdown-menu-end shadow-sm" style="font-size: 13px; max-height: 24rem; overflow-y: auto;">
+        {% for env_id, env_name in data.environments if not environment_id or env_id == environment_id %}
+        <li><h6 class="dropdown-header">{{ env_name }}</h6></li>
+        <li><a class="dropdown-item" data-sbom-link="{{ env_id }}" href="{{ url_for('components.environment_sbom', project_id=project.id, env_id=env_id) }}">{{ _('SBOM with VEX') }}</a></li>
+        <li><a class="dropdown-item" data-sbom-link-plain="{{ env_id }}" href="{{ url_for('components.environment_sbom', project_id=project.id, env_id=env_id, vex=0) }}">{{ _('SBOM only') }}</a></li>
+        {% set env_streams = data.streams.get(env_id, []) %}
+        {% if env_streams|length > 1 %}
+        <li><hr class="dropdown-divider"></li>
+        <li><h6 class="dropdown-header">{{ _('Scan streams') }}</h6></li>
+        {% for stream_test_id, scanner, title, service in env_streams %}
+        <li class="dropdown-item-text d-flex flex-wrap align-items-baseline justify-content-between gap-2" data-sbom-stream="{{ stream_test_id }}">
+            <span class="text-break">{{ stream_label(scanner, title, service) }}</span>
+            <span class="d-inline-flex gap-2 text-nowrap">
+                <a href="{{ url_for('components.stream_sbom', project_id=project.id, env_id=env_id, test_id=stream_test_id) }}" data-sbom-stream-link="{{ stream_test_id }}">{{ _('SBOM with VEX') }}</a>
+                <a href="{{ url_for('components.stream_sbom', project_id=project.id, env_id=env_id, test_id=stream_test_id, vex=0) }}" data-sbom-stream-link-plain="{{ stream_test_id }}">{{ _('SBOM only') }}</a>
+            </span>
+        </li>
+        {% endfor %}
+        {% endif %}
+        {% endfor %}
+    </ul>
+</div>
+{% endif %}
+{% endset %}
+{{ ui.page_head(_('Components'),
+                subtitle=_('The packages the latest scan of each stream listed for this project: name, version and ecosystem, most open findings first. A package no scan lists is not shown, and an environment with no list says nothing about what it contains.')|e,
+                actions=head_actions) }}
+
+{% if data.environments %}
+{% call ui.filter_bar(id='componentsFilter', method='GET', action=url_for('components.project_components', project_id=project.id)) %}
+    {{ ui.scope_select(environment_options, mode='environment', kind='filter', name='environment_id', id='componentsEnvironment',
+                       value=environment_id, label=_('Environment'), hide_label=True, project_id=project.id) }}
+    {#- INV-06: the ecosystem filter offers what the scope's lists hold: languages, `jdk`, and the OS keys (`amazon:2023`). -#}
+    {% if data.ecosystems %}
+    <label for="componentsEcosystem" class="visually-hidden">{{ _('Ecosystem') }}</label>
+    <select name="eco" id="componentsEcosystem" class="form-select form-select-sm" style="max-width: 14rem;">
+        <option value="">{{ _('Any ecosystem') }}</option>
+        {% for eco, count in data.ecosystems %}
+        <option value="{{ eco }}" {% if data.ecosystem == eco %}selected{% endif %}>{{ eco }} ({{ count }})</option>
+        {% endfor %}
+    </select>
+    {% endif %}
+    <button type="submit" class="btn btn-sm btn-primary">{{ icon('funnel', size=13) }} {{ _('Apply') }}</button>
+    {% if environment_id or data.ecosystem %}
+    <a href="{{ url_for('components.project_components', project_id=project.id) }}" class="btn btn-sm btn-light border">{{ _('Clear') }}</a>
+    {% endif %}
+{% endcall %}
+{% endif %}
+
+{#- INV-07: a stream whose newest list is older than the stale threshold stopped uploading; what it listed may be gone,
+    so its packages are not read (and the SBOM menu does not offer it). Said here, with the streams named. -#}
+{% if data.stale_streams %}
+{% call ui.status_band(ngettext('%(num)s scan stream has not uploaded for more than %(days)s days; its packages are not shown.', '%(num)s scan streams have not uploaded for more than %(days)s days; their packages are not shown.', data.stale_streams|length, days=data.stale_days), tone='warning', kind='components-stale-streams') %}
+<div class="d-flex flex-wrap gap-1 mt-1" data-stale-stream-list>
+    {% for row in data.stale_streams %}
+    {% set stream_text = stream_label(row.scanner, row.title, row.service) %}
+    {{ ui.chip((row.environment ~ ' · ' ~ stream_text) if not environment_id and data.scope|length > 1 else stream_text) }}
+    {% endfor %}
+</div>
+{% endcall %}
+{% endif %}
+
+{% if data.without_list and data.rows %}
+{% call ui.status_band(ngettext('%(num)s environment has no inventory: what it contains is unknown, not empty.', '%(num)s environments have no inventory: what they contain is unknown, not empty.', data.without_list|length), tone='warning', kind='components-no-inventory') %}
+<div class="d-flex flex-wrap gap-1 mt-1" data-no-inventory-list>
+    {% for env_id, env_name in data.without_list %}
+    {{ ui.chip(env_name, href=url_for('projects.project_page', project_id=project.id, environment_id=env_id)) }}
+    {% endfor %}
+</div>
+{% endcall %}
+{% endif %}
+
+{#- INV-06: the distribution row of a list (`os`) is the environment's operating system, not a package. One environment
+    in scope: a line above the table; several: under each environment's name in its column. -#}
+{% if data.os and (environment_id or data.scope|length == 1) %}
+<p class="small text-muted mb-2" data-environment-os>
+    {% for env_id, names in data.os.items() %}{{ _('Operating system') }}: <span class="m">{{ names|join(', ') }}</span>{% endfor %}
+</p>
+{% endif %}
+
+{% if data.rows %}
+<div class="card" id="componentsResults" data-components-total="{{ data.total }}">
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead>
+                <tr>
+                    <th scope="col">{{ _('Package') }}</th>
+                    <th scope="col">{{ _('Version') }}</th>
+                    <th scope="col">{{ _('Ecosystem') }}</th>
+                    {% if not environment_id %}<th scope="col">{{ _('Environment') }}</th>{% endif %}
+                    <th scope="col">{{ _('Scanners') }}</th>
+                    <th scope="col" class="text-end">{{ _('Open findings') }}</th>
+                    <th scope="col">{{ _('Last seen') }}</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for row in data.rows %}
+                <tr data-component-row data-package="{{ row.package }}" data-version="{{ row.version }}" data-environment-id="{{ row.environment_id }}">
+                    <td class="fw-semibold">{{ row.name }}</td>
+                    <td><span class="m">{{ row.version }}</span></td>
+                    <td>
+                        {{ ui.chip(row.ecosystem) }}
+                        {% if row.ecosystem == 'jdk' %}<span data-runtime-badge>{{ ui.chip(_('Runtime')) }}</span>{% endif %}
+                    </td>
+                    {% if not environment_id %}
+                    <td class="small"><a href="{{ url_for('components.project_components', project_id=project.id, environment_id=row.environment_id) }}" class="text-decoration-none">{{ row.environment }}</a>
+                        {% if data.os.get(row.environment_id) and data.scope|length > 1 %}<div class="text-muted" data-environment-os-cell>{{ data.os[row.environment_id]|join(', ') }}</div>{% endif %}
+                    </td>
+                    {% endif %}
+                    <td class="small">{{ row.scanners|join(', ') }}</td>
+                    <td class="text-end" data-open-findings="{{ row.open_findings }}">
+                        {% if row.open_findings %}<a href="{{ url_for('dashboard.all_findings', environment_id=row.environment_id, component_ecosystem=row.ecosystem, component_package=row.package, component_version=row.version) }}" class="fw-semibold text-decoration-none" data-open-findings-link title="{{ _('Show these open findings') }}">{{ row.open_findings }}</a>{% else %}<span class="text-muted">0</span>{% endif %}
+                    </td>
+                    <td class="small text-muted">{% if row.scan_date %}{{ row.scan_date|ldate('yMMMd') }}{% else %}-{% endif %}</td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% set first = (data.page - 1) * data.page_size + 1 %}
+    {{ ui.pagination(data.page, data.pages, url_for('components.project_components', project_id=project.id),
+                     querystring_params={'environment_id': environment_id, 'eco': data.ecosystem}, total_count=data.total,
+                     start_index=first, end_index=first + data.rows|length - 1, item_label=_('packages'),
+                     anchor='componentsResults') }}
+</div>
+{% elif data.ecosystem and data.ecosystems %}
+<div data-no-ecosystem-match>
+{{ ui.empty_state(icon='package-open', title=_('No package in this ecosystem'),
+                  message=_('The latest lists of this scope hold no package of the chosen ecosystem. Clear the filter to see the rest.')) }}
+</div>
+{% elif not data.environments %}
+{{ ui.empty_state(icon='package-open', title=_('This project has no environments'),
+                  message=_('Components are listed per environment, once a scan of it reports its packages.')) }}
+{% else %}
+<div data-no-inventory>
+{{ ui.empty_state(icon='package-open', title=_('No inventory'),
+                  message=_('No scan has listed its packages for this scope yet, so what is installed there is unknown. A scan that lists every package it examined (Dependency-Check, a CycloneDX BOM, or Trivy with --list-all-pkgs) fills this page.')) }}
+</div>
+{% if data.without_list %}
+<div class="d-flex flex-wrap gap-1 justify-content-center" data-no-inventory-list>
+    {% for env_id, env_name in data.without_list %}
+    {{ ui.chip(env_name, href=url_for('projects.project_page', project_id=project.id, environment_id=env_id)) }}
+    {% endfor %}
+</div>
+{% endif %}
+{% endif %}
+{% endblock %}

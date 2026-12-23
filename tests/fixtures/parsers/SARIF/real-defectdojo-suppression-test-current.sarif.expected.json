@@ -1,0 +1,65 @@
+{
+  "parser": "SARIF",
+  "source": "DefectDojo unittests/scans/sarif/SuppressionTestCurrent.sarif@8b12d80ae30904fed44f5a84ff71f28da14bebaf (BSD-3-Clause)",
+  "checked_by_hand": "Four results without level whose rules have no default level -> warning -> Medium; three carry suppressions (kind external, no status): PARSE-08 reads them as suppressed (ParsedFinding.suppression) and import makes them false positives, as DefectDojo does; identities and the fields below are unchanged.",
+  "format_valid": true,
+  "scan_complete": true,
+  "count": 4,
+  "severities": {
+    "Medium": 4
+  },
+  "findings": [
+    {
+      "unique_id_from_tool": "TST0001|file:///C:/code/file1.c|None",
+      "title": "Tst0001 (file:///C:/code/file1.c)",
+      "severity": "Medium",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "file:///C:/code/file1.c",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "TST0002|file:///C:/code/file2.c|None",
+      "title": "Tst0002 (file:///C:/code/file2.c)",
+      "severity": "Medium",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "file:///C:/code/file2.c",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "TST0003|file:///C:/code/file3.c|None",
+      "title": "Tst0003 (file:///C:/code/file3.c)",
+      "severity": "Medium",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "file:///C:/code/file3.c",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "TST0004|file:///C:/code/file4.c|None",
+      "title": "Tst0004 (file:///C:/code/file4.c)",
+      "severity": "Medium",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "file:///C:/code/file4.c",
+      "line": null
+    }
+  ],
+  "defectdojo": {
+    "test": "unittests/tools/test_sarif_parser.py::test_example_report_ms",
+    "count": 4,
+    "notes": [
+      "Count equal.",
+      "Known difference (organizer decision D12): DefectDojo imports the three suppressed results as false positives; we import them as active today. Follow-up: SARIF suppressions (accepted/underReview), after a read-only production check."
+    ]
+  }
+}

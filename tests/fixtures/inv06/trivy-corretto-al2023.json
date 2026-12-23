@@ -1,0 +1,124 @@
+{
+ "SchemaVersion": 2,
+ "ReportID": "01a16994-da64-7b5a-8ee9-9a9833ed065d",
+ "CreatedAt": "2026-10-23T19:25:25.348747+03:00",
+ "ArtifactID": "sha256:8d0f2d9310450d28d9530f585364974df5a2b9405a15cf95aae0eebb0ce804ce",
+ "ArtifactName": "amazoncorretto:21-al2023-headless",
+ "ArtifactType": "container_image",
+ "Metadata": {
+  "Size": 404336128,
+  "OS": {
+   "Family": "amazon",
+   "Name": "2023.12.20261021 (Amazon Linux)"
+  },
+  "ImageID": "sha256:2e077f0a51b155351bfe2683aa843307bd1498d29b3cc722d9e1c9bcbffbf91f",
+  "Reference": "amazoncorretto:21-al2023-headless",
+  "Layers": [
+   {
+    "Size": 155780096,
+    "DiffID": "sha256:74635040b5e7967efb2c8c4a362e7dd1316232c28e9e22a60f112b738d20cca1"
+   },
+   {
+    "Size": 248556032,
+    "DiffID": "sha256:947bc1b9e305d56251dd4a42334859064522f91e480bb980838c5b0a147ce27b"
+   }
+  ]
+ },
+ "Results": [
+  {
+   "Target": "amazoncorretto:21-al2023-headless (amazon 2023.12.20261021 (Amazon Linux))",
+   "Class": "os-pkgs",
+   "Type": "amazon",
+   "Packages": [
+    {
+     "ID": "bash@5.2.15-1.amzn2023.0.2.x86_64",
+     "Name": "bash",
+     "Identifier": {
+      "PURL": "pkg:rpm/amazon/bash@5.2.15-1.amzn2023.0.2?arch=x86_64&distro=amazon-2023.12.20261021+%28Amazon+Linux%29",
+      "UID": "847d790a15ab5d9d"
+     },
+     "Version": "5.2.15",
+     "Release": "1.amzn2023.0.2",
+     "Arch": "x86_64",
+     "SrcName": "bash",
+     "SrcVersion": "5.2.15",
+     "SrcRelease": "1.amzn2023.0.2"
+    },
+    {
+     "ID": "glibc@2.34-231.amzn2023.0.5.x86_64",
+     "Name": "glibc",
+     "Identifier": {
+      "PURL": "pkg:rpm/amazon/glibc@2.34-231.amzn2023.0.5?arch=x86_64&distro=amazon-2023.12.20261021+%28Amazon+Linux%29",
+      "UID": "733b6d5e65a2b8ba"
+     },
+     "Version": "2.34",
+     "Release": "231.amzn2023.0.5",
+     "Arch": "x86_64",
+     "SrcName": "glibc",
+     "SrcVersion": "2.34",
+     "SrcRelease": "231.amzn2023.0.5"
+    },
+    {
+     "ID": "gdbm-libs@1.19-2.amzn2023.0.2.x86_64",
+     "Name": "gdbm-libs",
+     "Identifier": {
+      "PURL": "pkg:rpm/amazon/gdbm-libs@1.19-2.amzn2023.0.2?arch=x86_64&distro=amazon-2023.12.20261021+%28Amazon+Linux%29&epoch=1",
+      "UID": "72e314aa7c7ec31f"
+     },
+     "Version": "1.19",
+     "Release": "2.amzn2023.0.2",
+     "Epoch": 1,
+     "Arch": "x86_64",
+     "SrcName": "gdbm",
+     "SrcVersion": "1.19",
+     "SrcRelease": "2.amzn2023.0.2"
+    },
+    {
+     "ID": "java-21-amazon-corretto-headless@21.0.12+13-1.amzn2023.1.x86_64",
+     "Name": "java-21-amazon-corretto-headless",
+     "Identifier": {
+      "PURL": "pkg:rpm/amazon/java-21-amazon-corretto-headless@21.0.12%2B13-1.amzn2023.1?arch=x86_64&distro=amazon-2023.12.20261021+%28Amazon+Linux%29&epoch=1",
+      "UID": "6a7e86a776417fb6"
+     },
+     "Version": "21.0.12+13",
+     "Release": "1.amzn2023.1",
+     "Epoch": 1,
+     "Arch": "x86_64",
+     "SrcName": "java-21-amazon-corretto",
+     "SrcVersion": "21.0.12+13",
+     "SrcRelease": "1.amzn2023.1"
+    },
+    {
+     "ID": "zlib@1.2.11-33.amzn2023.0.6.x86_64",
+     "Name": "zlib",
+     "Identifier": {
+      "PURL": "pkg:rpm/amazon/zlib@1.2.11-33.amzn2023.0.6?arch=x86_64&distro=amazon-2023.12.20261021+%28Amazon+Linux%29",
+      "UID": "def1d7d866807c26"
+     },
+     "Version": "1.2.11",
+     "Release": "33.amzn2023.0.6",
+     "Arch": "x86_64",
+     "SrcName": "zlib",
+     "SrcVersion": "1.2.11",
+     "SrcRelease": "33.amzn2023.0.6"
+    }
+   ],
+   "Vulnerabilities": [
+    {
+     "VulnerabilityID": "CVE-2026-91403",
+     "PkgID": "java-21-amazon-corretto-headless@21.0.12+13-1.amzn2023.1.x86_64",
+     "PkgName": "java-21-amazon-corretto-headless",
+     "PkgIdentifier": {
+      "PURL": "pkg:rpm/amazon/java-21-amazon-corretto-headless@21.0.12%2B13-1.amzn2023.1?arch=x86_64&distro=amazon-2023.12.20261021+%28Amazon+Linux%29&epoch=1",
+      "UID": "6a7e86a776417fb6"
+     },
+     "InstalledVersion": "1:21.0.12+13-1.amzn2023.1",
+     "FixedVersion": "1:21.0.13+8-1.amzn2023.1",
+     "Status": "fixed",
+     "Severity": "CRITICAL",
+     "Title": "OpenJDK JSSE: hand-added to this fixture"
+    }
+   ]
+  }
+ ]
+}

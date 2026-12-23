@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% from 'partials/icons.html' import icon %}
+
+{% block title %}{{ page.cwe_id }} | {{ site_name }}{% endblock %}
+
+{% block content %}
+{# CVP-09 K1 (b): a well-formed number that the bundled catalogue and the viewer's open findings do not know.
+   The route answers with status 404; every other 404 stays the generic page. #}
+<div class="container-fluid px-3 px-lg-4 py-3 d-flex flex-column gap-3" data-cwe-not-found="{{ page.number }}">
+
+  <nav aria-label="{{ _('breadcrumb') }}">
+    <ol class="breadcrumb mb-0" style="font-size: 12px;">
+      <li class="breadcrumb-item"><a href="{{ url_for('dashboard.index') }}" class="text-decoration-none text-muted">{{ _('Home') }}</a></li>
+      <li class="breadcrumb-item"><a href="{{ url_for('standards.owasp_index') }}" class="text-decoration-none text-muted">{{ _('Standards') }}</a></li>
+      <li class="breadcrumb-item active text-body fw-medium" aria-current="page">{{ page.cwe_id }}</li>
+    </ol>
+  </nav>
+
+  <section class="d-flex flex-column gap-1.5">
+    <span class="u text-muted" style="font-size: 10.5px;">{{ _('Common Weakness Enumeration') }}</span>
+    <h1 class="mb-0" style="font-size: 24px; font-weight: 700; letter-spacing: -0.02em; color: var(--ink); overflow-wrap: anywhere;"><span class="m">{{ page.cwe_id }}</span></h1>
+  </section>
+
+  <section class="card border rounded-3 shadow-none bg-surface" style="border-color: var(--line-2) !important;" data-cwe-unknown>
+    <div class="card-body p-4 d-flex flex-column align-items-start gap-2">
+      <span class="d-flex align-items-center gap-2 text-body" style="font-size: 14px; font-weight: 600;">{{ icon('info', size=16) }} {{ _('Not in the bundled catalogue') }}</span>
+      <span class="text-muted" style="font-size: 12.5px;" data-cwe-unknown-text>{% trans cwe=page.cwe_id, version=page.catalogue_version, date=(released|ldate('yMMMd')) if released else page.catalogue_date %}{{ cwe }} is not in the bundled MITRE CWE catalogue (version {{ version }}, {{ date }}) and appears in no open finding you can see. The number may be wrong, or it may have been added in a newer MITRE release.{% endtrans %}</span>
+      <div class="d-flex gap-1.5 flex-wrap pt-1" data-upstream>
+        <a class="chip text-decoration-none" href="{{ page.upstream_url|safe_href }}" target="_blank" rel="noopener noreferrer">{{ _('MITRE definition') }} {{ icon('external-link', size=11) }}</a>
+      </div>
+      <span class="text-muted" style="font-size: 11.5px;">{{ _('Opens outside this install.') }}</span>
+    </div>
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,212 @@
+{
+  "matches": [
+    {
+      "vulnerability": {
+        "id": "CVE-2021-44228",
+        "dataSource": "https://nvd.nist.gov/vuln/detail/CVE-2021-44228",
+        "namespace": "nvd:cpe",
+        "severity": "Critical",
+        "urls": ["https://logging.apache.org/log4j/2.x/security.html"],
+        "description": "Apache Log4j2 JNDI features do not protect against attacker controlled LDAP and other JNDI related endpoints.",
+        "cvss": [
+          {
+            "source": "nvd@nist.gov",
+            "type": "Primary",
+            "version": "3.1",
+            "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:H",
+            "metrics": {"baseScore": 10.0, "exploitabilityScore": 3.9, "impactScore": 6.0},
+            "vendorMetadata": {}
+          }
+        ],
+        "fix": {"versions": ["2.15.0"], "state": "fixed"},
+        "advisories": []
+      },
+      "relatedVulnerabilities": [],
+      "matchDetails": [
+        {"type": "exact-direct-match", "matcher": "java-matcher", "searchedBy": {}, "found": {}}
+      ],
+      "artifact": {
+        "id": "a1b2c3d4e5f60001",
+        "name": "log4j-core",
+        "version": "2.14.1",
+        "type": "java-archive",
+        "locations": [{"path": "/app/lib/log4j-core-2.14.1.jar", "layerID": "sha256:1111"}],
+        "language": "java",
+        "licenses": ["Apache-2.0"],
+        "cpes": [],
+        "purl": "pkg:maven/org.apache.logging.log4j/log4j-core@2.14.1",
+        "upstreams": []
+      }
+    },
+    {
+      "vulnerability": {
+        "id": "GHSA-p6mc-m468-83gw",
+        "dataSource": "https://github.com/advisories/GHSA-p6mc-m468-83gw",
+        "namespace": "github:language:javascript",
+        "severity": "High",
+        "urls": ["https://github.com/advisories/GHSA-p6mc-m468-83gw"],
+        "description": "Prototype Pollution in lodash",
+        "cvss": [],
+        "fix": {"versions": ["4.17.19"], "state": "fixed"},
+        "advisories": []
+      },
+      "relatedVulnerabilities": [
+        {
+          "id": "CVE-2020-8203",
+          "dataSource": "https://nvd.nist.gov/vuln/detail/CVE-2020-8203",
+          "namespace": "nvd:cpe",
+          "severity": "High",
+          "urls": [],
+          "description": "Prototype pollution attack when using _.zipObjectDeep in lodash before 4.17.20.",
+          "cvss": [
+            {
+              "source": "nvd@nist.gov",
+              "type": "Primary",
+              "version": "3.1",
+              "vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:H/A:H",
+              "metrics": {"baseScore": 7.4, "exploitabilityScore": 2.2, "impactScore": 5.2},
+              "vendorMetadata": {}
+            }
+          ]
+        }
+      ],
+      "matchDetails": [],
+      "artifact": {
+        "id": "a1b2c3d4e5f60002",
+        "name": "lodash",
+        "version": "4.17.15",
+        "type": "npm",
+        "locations": [{"path": "/app/package-lock.json"}],
+        "language": "javascript",
+        "licenses": ["MIT"],
+        "cpes": [],
+        "purl": "pkg:npm/lodash@4.17.15",
+        "upstreams": []
+      }
+    },
+    {
+      "vulnerability": {
+        "id": "GHSA-29mw-wpgm-hmr9",
+        "dataSource": "https://github.com/advisories/GHSA-29mw-wpgm-hmr9",
+        "namespace": "github:language:javascript",
+        "severity": "Medium",
+        "urls": ["https://github.com/advisories/GHSA-29mw-wpgm-hmr9"],
+        "description": "Regular Expression Denial of Service (ReDoS) in lodash",
+        "cvss": [],
+        "fix": {"versions": ["4.17.21"], "state": "fixed"},
+        "advisories": []
+      },
+      "relatedVulnerabilities": [
+        {"id": "CVE-2020-28500", "dataSource": "https://nvd.nist.gov/vuln/detail/CVE-2020-28500", "namespace": "nvd:cpe", "severity": "Medium", "urls": [], "description": "", "cvss": []}
+      ],
+      "matchDetails": [],
+      "artifact": {
+        "id": "a1b2c3d4e5f60002",
+        "name": "lodash",
+        "version": "4.17.15",
+        "type": "npm",
+        "locations": [{"path": "/app/package-lock.json"}],
+        "language": "javascript",
+        "licenses": ["MIT"],
+        "cpes": [],
+        "purl": "pkg:npm/lodash@4.17.15",
+        "upstreams": []
+      }
+    },
+    {
+      "vulnerability": {
+        "id": "GHSA-vh95-rmgr-6w4m",
+        "dataSource": "https://github.com/advisories/GHSA-vh95-rmgr-6w4m",
+        "namespace": "github:language:javascript",
+        "severity": "Medium",
+        "urls": ["https://github.com/advisories/GHSA-vh95-rmgr-6w4m"],
+        "description": "Prototype Pollution in minimist",
+        "cvss": [],
+        "fix": {"versions": [], "state": "not-fixed"},
+        "advisories": []
+      },
+      "relatedVulnerabilities": [],
+      "matchDetails": [],
+      "artifact": {
+        "id": "a1b2c3d4e5f60003",
+        "name": "@scope/minimist",
+        "version": "1.2.0",
+        "type": "npm",
+        "locations": [{"path": "/app/package-lock.json"}],
+        "language": "javascript",
+        "licenses": [],
+        "cpes": [],
+        "purl": "pkg:npm/%40scope/minimist@1.2.0",
+        "upstreams": []
+      }
+    },
+    {
+      "vulnerability": {
+        "id": "CVE-2019-9192",
+        "dataSource": "https://security-tracker.debian.org/tracker/CVE-2019-9192",
+        "namespace": "debian:distro:debian:11",
+        "severity": "Negligible",
+        "urls": ["https://security-tracker.debian.org/tracker/CVE-2019-9192"],
+        "description": "Uncontrolled recursion in check_dst_limits_calc_pos_1 in posix/regexec.c.",
+        "cvss": [],
+        "fix": {"versions": [], "state": "wont-fix"},
+        "advisories": []
+      },
+      "relatedVulnerabilities": [],
+      "matchDetails": [],
+      "artifact": {
+        "id": "a1b2c3d4e5f60004",
+        "name": "libc6",
+        "version": "2.31-13+deb11u2",
+        "type": "deb",
+        "locations": [{"path": "/var/lib/dpkg/status"}],
+        "language": "",
+        "licenses": [],
+        "cpes": [],
+        "purl": "pkg:deb/debian/libc6@2.31-13+deb11u2?arch=amd64&distro=debian-11",
+        "upstreams": [{"name": "glibc"}]
+      }
+    },
+    {
+      "vulnerability": {
+        "id": "CVE-2023-0464",
+        "dataSource": "https://security-tracker.debian.org/tracker/CVE-2023-0464",
+        "namespace": "debian:distro:debian:11",
+        "severity": "Unknown",
+        "urls": [],
+        "description": "",
+        "cvss": [],
+        "fix": {"versions": ["1.1.1n-0+deb11u5"], "state": "fixed"},
+        "advisories": []
+      },
+      "relatedVulnerabilities": [
+        {"id": "CVE-2023-0464", "dataSource": "https://nvd.nist.gov/vuln/detail/CVE-2023-0464", "namespace": "nvd:cpe", "severity": "High", "urls": [], "description": "A security vulnerability has been identified in all supported versions of OpenSSL related to the verification of X.509 certificate chains.", "cvss": []}
+      ],
+      "matchDetails": [],
+      "artifact": {
+        "id": "a1b2c3d4e5f60005",
+        "name": "libssl1.1",
+        "version": "1.1.1n-0+deb11u3",
+        "type": "deb",
+        "locations": [{"path": "/var/lib/dpkg/status"}],
+        "language": "",
+        "licenses": [],
+        "cpes": [],
+        "purl": "pkg:deb/debian/libssl1.1@1.1.1n-0+deb11u3?arch=amd64&distro=debian-11",
+        "upstreams": [{"name": "openssl"}]
+      }
+    }
+  ],
+  "source": {
+    "type": "image",
+    "target": {"userInput": "registry.example.com/team/app:1.4.2", "imageID": "sha256:abcd", "tags": ["registry.example.com/team/app:1.4.2"]}
+  },
+  "distro": {"name": "debian", "version": "11", "idLike": []},
+  "descriptor": {
+    "name": "grype",
+    "version": "0.80.0",
+    "configuration": {},
+    "db": {"built": "2026-09-28T00:00:00Z", "schemaVersion": 5},
+    "timestamp": "2026-09-29T08:00:00Z"
+  }
+}

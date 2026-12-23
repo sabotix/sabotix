@@ -1,0 +1,132 @@
+{
+  "parser": "SARIF",
+  "source": "DefectDojo unittests/scans/sarif/codeQL-output.sarif@8b12d80ae30904fed44f5a84ff71f28da14bebaf (BSD-3-Clause)",
+  "checked_by_hand": "72 CodeQL results, none with a level; their rules default to note 57, error 11, warning 4 -> Low/High/Medium (organizer decision D14, SARIF 2.1.0 section 3.27.10; all 72 read as Medium before). First 10 checked: rule, path, line, CWE from the rule tags.",
+  "format_valid": true,
+  "scan_complete": true,
+  "count": 72,
+  "severities": {
+    "High": 11,
+    "Low": 57,
+    "Medium": 4
+  },
+  "findings": [
+    {
+      "unique_id_from_tool": "py/empty-except|good/db_init.py|39",
+      "title": "Empty except (good/db_init.py:39)",
+      "severity": "Low",
+      "cve": "",
+      "cwe": "390",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "good/db_init.py",
+      "line": 39
+    },
+    {
+      "unique_id_from_tool": "py/empty-except|good/db_init.py|44",
+      "title": "Empty except (good/db_init.py:44)",
+      "severity": "Low",
+      "cve": "",
+      "cwe": "390",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "good/db_init.py",
+      "line": 44
+    },
+    {
+      "unique_id_from_tool": "py/empty-except|bad/db_init.py|40",
+      "title": "Empty except (bad/db_init.py:40)",
+      "severity": "Low",
+      "cve": "",
+      "cwe": "390",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "bad/db_init.py",
+      "line": 40
+    },
+    {
+      "unique_id_from_tool": "py/empty-except|bad/db_init.py|45",
+      "title": "Empty except (bad/db_init.py:45)",
+      "severity": "Low",
+      "cve": "",
+      "cwe": "390",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "bad/db_init.py",
+      "line": 45
+    },
+    {
+      "unique_id_from_tool": "py/empty-except|bad/libsession.py|21",
+      "title": "Empty except (bad/libsession.py:21)",
+      "severity": "Low",
+      "cve": "",
+      "cwe": "390",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "bad/libsession.py",
+      "line": 21
+    },
+    {
+      "unique_id_from_tool": "py/empty-except|good/libsession.py|22",
+      "title": "Empty except (good/libsession.py:22)",
+      "severity": "Low",
+      "cve": "",
+      "cwe": "390",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "good/libsession.py",
+      "line": 22
+    },
+    {
+      "unique_id_from_tool": "py/empty-except|utils/scrypt-crack.py|43",
+      "title": "Empty except (utils/scrypt-crack.py:43)",
+      "severity": "Low",
+      "cve": "",
+      "cwe": "390",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "utils/scrypt-crack.py",
+      "line": 43
+    },
+    {
+      "unique_id_from_tool": "py/call/wrong-named-argument|good/mod_user.py|33",
+      "title": "Wrong name for an argument in a call (good/mod_user.py:33)",
+      "severity": "High",
+      "cve": "",
+      "cwe": "628",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "good/mod_user.py",
+      "line": 33
+    },
+    {
+      "unique_id_from_tool": "py/call/wrong-arguments|bad/mod_user.py|32",
+      "title": "Wrong number of arguments in a call (bad/mod_user.py:32)",
+      "severity": "High",
+      "cve": "",
+      "cwe": "685",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "bad/mod_user.py",
+      "line": 32
+    },
+    {
+      "unique_id_from_tool": "py/mixed-returns|bad/api_list.py|8",
+      "title": "Py/Mixed Returns (bad/api_list.py:8)",
+      "severity": "Low",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "bad/api_list.py",
+      "line": 8
+    }
+  ],
+  "defectdojo": {
+    "test": "unittests/tools/test_sarif_parser.py::test_codeql_snippet_report",
+    "count": 72,
+    "notes": [
+      "Count equal."
+    ]
+  }
+}

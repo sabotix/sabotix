@@ -1,0 +1,48 @@
+{#- ERR-01: the shared layout of our error pages, a "finding card" in the app's
+    language. Rendered by routes/errors.py without the app's context processors:
+    only code, site_name, current_locale and the page's own values are in scope.
+    Nothing here may depend on the request (the 404 body is compared byte for
+    byte), and a 500 renders it with no database. Local assets only; the theme
+    init and the two buttons' JS are in static/js/error-pages.js. -#}
+{% from 'partials/icons.html' import icon %}
+{% from 'partials/brand_mark.html' import brand_mark, brand_favicon %}
+<!DOCTYPE html>
+<html lang="{{ current_locale }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex">
+    <title>{% block title %}{% endblock %} | {{ site_name }}</title>
+    <script src="{{ asset_url('js/error-pages.js') }}"></script>
+    <link rel="stylesheet" href="{{ asset_url('vendor/ibm-plex/ibm-plex.css') }}">
+    <link rel="stylesheet" href="{{ asset_url('css/tokens.css') }}">
+    <link rel="stylesheet" href="{{ asset_url('css/error-pages.css') }}">
+</head>
+<body class="error-page">
+<main class="error-shell">
+    <section class="error-copy">
+        <div class="error-brand">
+            <span class="error-brand-name">{{ brand_mark(box=16) }}<span>{{ site_name }}</span></span>
+            <span class="error-http" lang="en">{{ 'HTTP ' ~ code }}</span>
+        </div>
+        <div class="error-copy-body">
+            <div class="error-bignum" aria-hidden="true">{{ code }}</div>
+            <p class="error-eyebrow">{% block eyebrow %}{% endblock %}</p>
+            <h1 class="error-title">{% block heading %}{% endblock %}</h1>
+            <p class="error-lead">{% block lead %}{% endblock %}</p>
+            {% block note %}{% endblock %}
+            <div class="error-actions">{% block actions %}{% endblock %}</div>
+        </div>
+    </section>
+    <article class="error-card" aria-labelledby="error-card-title">
+        <header class="error-card-head">
+            <span class="error-card-id" lang="en">{{ 'SEC-' ~ code }}</span>
+            <span class="error-sev error-sev-{{ {403: 'medium', 404: 'info', 429: 'medium', 500: 'critical'}[code] }}"><span class="error-sev-dot" aria-hidden="true"></span>{% block sev %}{% endblock %}</span>
+        </header>
+        <h2 id="error-card-title" class="error-card-title">{% block card_title %}{% endblock %}</h2>
+        <dl class="error-card-rows">{% block rows %}{% endblock %}</dl>
+        <p class="error-card-foot">{% block foot %}{% endblock %}</p>
+    </article>
+</main>
+</body>
+</html>

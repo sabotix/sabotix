@@ -1,0 +1,186 @@
+{#- ONB-01 K11, step 4 of the platform-scan mode: the GitLab job that starts the chosen saved scan definitions, the scan
+    token (admin and security admin make it here, shown once) and the instructions file for a coding agent. -#}
+{% import 'partials/components.html' as ui %}
+{% from 'partials/icons.html' import icon %}
+{% from 'partials/ci_snippet.html' import ci_snippet %}
+{% from 'integration/_macros.html' import hidden_fields %}
+{% set target = result.target %}
+{% set ident = result.identity %}
+
+{% if not result.ok %}
+<div class="cig-note cig-note-error" role="alert">
+  {{ icon('triangle-alert', size=15, cls='flex-shrink-0 mt-0.5') }}
+  <div>
+    {% for message in general_errors %}<div>{{ message }}</div>{% else %}<div>{{ _('The pipeline could not be generated from this selection.') }}</div>{% endfor %}
+    <div class="mt-1"><a href="{{ links[3] }}">{{ _('Change the project and options') }}</a></div>
+  </div>
+</div>
+{% else %}
+{% set generated = result.generated %}
+<div class="d-flex flex-wrap gap-1 align-items-center" data-selection-chips>
+  {{ ui.chip(target.label, tone='accent') }}{{ ui.chip(_('Starts saved scan definitions'), tone='accent') }}
+  {{ ui.chip(ident.product_name ~ ' › ' ~ ident.project_name ~ ' › ' ~ ident.environment) }}
+  {% for name in result.chosen_definitions %}{{ ui.chip(name) }}{% endfor %}
+  {% if result.allow_failure %}{{ ui.chip(_('Never blocks the pipeline'), dot='var(--ok)') }}{% else %}{{ ui.chip(_('A refusal stops the pipeline')) }}{% endif %}
+  {% if result.runner_tags %}{{ ui.chip(_('Runner tags: %(tags)s', tags=result.runner_tags)) }}{% endif %}
+</div>
+
+<div class="row g-3">
+  <div class="col-12 col-xl-8 d-flex flex-column gap-3">
+    <div class="card border rounded-3 shadow-none bg-surface cig-card">
+      <div class="cig-head">
+        <h2>{{ icon('code', size=14, cls='text-primary') }} {{ _('4. Pipeline code') }}</h2>
+        <span class="text-muted cig-xs">{{ _('Change') }}: <a href="{{ links[1] }}" class="text-decoration-none">{{ _('CI tool') }}</a> · <a href="{{ links[3] }}" class="text-decoration-none">{{ _('Project and options') }}</a></span>
+      </div>
+      <div class="card-body p-3 d-flex flex-column gap-3">
+        {{ ci_snippet(generated.text, generated.filename, download_href, lines=lines) }}
+        <div class="cig-xs text-muted">{{ target.file_hint }}</div>
+
+        {% for note in result.notes %}<div class="cig-note cig-note-warn" role="status" data-platform-note>{{ icon('triangle-alert', size=15, cls='flex-shrink-0 mt-0.5') }}<span>{{ note }}</span></div>{% endfor %}
+
+        {% if not result.dashboard.configured %}
+        <div class="cig-note cig-note-warn" role="status" data-dashboard-warning>
+          {{ icon('triangle-alert', size=15, cls='flex-shrink-0 mt-0.5') }}
+          <div>
+            {{ _('The Dashboard URL setting is empty, so the code carries the address %(url)s, which your CI cannot reach. Set SECOPS_URL in the pipeline, or have the setting filled in before you copy the code.', url=result.dashboard.url) }}
+            {% if can_manage %}<a href="{{ url_for('config.settings', category='application') }}">{{ _('Open the Application settings') }}</a>{% else %}{{ _('An administrator can fill it in under Settings › Application.') }}{% endif %}
+          </div>
+        </div>
+        {% else %}
+        <div class="cig-note">
+          {{ icon('info', size=15, cls='flex-shrink-0 mt-0.5') }}
+          <div>{{ _('The address %(url)s is the Dashboard URL setting; a pipeline can override it with SECOPS_URL. The names are written as single-quoted shell words, so a quote or a dollar sign in a name cannot change the script.', url=result.dashboard.url) }}</div>
+        </div>
+        {% endif %}
+
+        <div>
+          <div class="u text-muted mb-1" style="font-size: 10px;">{{ _('How this code behaves') }}</div>
+          <ul class="mb-0 ps-3 cig-xs text-muted d-flex flex-column gap-1">
+            <li>{{ _('One call to the platform per definition, with the Environment id and the branch the pipeline runs on. Every call is tried; a refusal prints the platform\'s reason in the job log.') }}</li>
+            <li>{{ _('The token is read from the masked variable %(variable)s and handed to curl on stdin: it is never in the file or on a command line.', variable=token_variable) }}</li>
+            <li>{{ _('It runs on the default branch only. The scan itself runs on the platform and writes its own stream; no finding is closed.') }}</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    {% if agent %}
+    <details class="card border rounded-3 shadow-none bg-surface cig-card cig-agent" id="agent-file" data-agent-card>
+      <summary class="cig-head">
+        <h2>{{ icon('bot', size=14, cls='text-primary') }} {{ _('Use it with your AI coding agent') }}<span class="cig-agent-chev" aria-hidden="true">{{ icon('chevron-right', size=12) }}</span></h2>
+        <span class="cig-agent-actions">
+          <span class="cig-xs text-muted cig-agent-hint">{{ _('Names, ids, the job and the rules in one file; no token.') }}</span>
+          <button type="button" class="btn btn-sm btn-light border d-inline-flex align-items-center gap-1.5" data-code-copy="agentCode">{{ icon('copy', size=13) }} {{ _('Copy') }}</button>
+          <a href="{{ agent_href }}" class="btn btn-sm btn-primary d-inline-flex align-items-center gap-1.5" download>{{ icon('download', size=13) }} {{ _('Download .md') }}</a>
+        </span>
+        <span class="cig-xs text-muted cig-agent-status" role="status" aria-live="polite" data-copy-status></span>
+      </summary>
+      <div class="card-body p-3 d-flex flex-column gap-3">
+        <div class="cig-sm">{{ _('Give this file to Claude Code, Cursor or Copilot: it carries the names and ids from your selection, the job to add and the rules the agent must follow. It never contains the token.') }}</div>
+        {{ ci_snippet(agent.text, agent.filename, agent_href, lines=agent_lines, code_id='agentCode') }}
+      </div>
+    </details>
+    {% elif agent_error %}
+    <div class="cig-note cig-note-warn" role="status" data-agent-error>
+      {{ icon('triangle-alert', size=15, cls='flex-shrink-0 mt-0.5') }}
+      <span>{{ _('The instructions file for your AI coding agent could not be generated (reference %(reference)s).', reference=agent_error) }}</span>
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="col-12 col-xl-4 d-flex flex-column gap-3">
+    <div class="card border rounded-3 shadow-none bg-surface cig-card" id="before-first-run">
+      <div class="cig-head"><h2>{{ icon('key-round', size=14, cls='text-primary') }} {{ _('Before the first run') }}</h2></div>
+      <div class="card-body p-3 d-flex flex-column gap-3 cig-sm">
+        <div class="d-flex gap-2">
+          <span class="chip chip-accent active flex-shrink-0" style="height: 20px; padding: 0 6px;">1</span>
+          <div class="flex-grow-1" style="min-width: 0;">
+            <div class="fw-semibold">{{ _('Store a scan token as the CI secret') }} {{ ui.copy_id(_('Variable'), token_variable) }}</div>
+            <div class="text-muted cig-xs mt-1">{{ target.token_place }}. {{ _('The token needs the scan scope and a row for %(project)s; it is not the import token of an upload pipeline. Its value is shown once, when it is created.', project=ident.project_name) }}</div>
+
+            {% if issued %}
+            <div class="cig-note cig-note-warn mt-2 flex-column" role="status" data-token-issued>
+              <div class="fw-semibold">{{ _('Token %(name)s created. Copy it now: it is shown only once.', name=issued.name) }}</div>
+              <div class="d-flex align-items-start gap-2">
+                <span class="cig-token-once flex-grow-1">{{ issued.raw }}</span>
+                <button type="button" class="chip copy-id m flex-shrink-0" data-copy="{{ issued.raw }}" aria-label="{{ _('Copy the token') }}">{{ icon('copy', size=11) }}<span>{{ _('Copy') }}</span></button>
+              </div>
+              <div class="cig-xs" data-token-scope>{{ _('Scope: scan. It covers the Project %(project)s only.', project=ident.project_name) }}</div>
+              <div class="cig-xs">{{ _('Store it as %(name)s in your CI now. This page will not show it again, and neither will the API Tokens page.', name=token_variable) }}</div>
+            </div>
+            {% endif %}
+
+            {% if can_manage or (self_token and self_token.target) %}
+            <div class="mt-2 d-flex flex-column gap-1" data-token-coverage>
+              {% if can_manage %}
+              <div class="u text-muted" style="font-size: 10px;">{{ _('Active tokens with the scan scope that cover this project') }}</div>
+              {% if covering %}
+                {% for token_id, covering_name, covering_prefix in covering %}
+                <div class="cig-sunken d-flex align-items-center justify-content-between gap-2 p-2">
+                  <div class="text-truncate"><span class="fw-semibold">{{ covering_name }}</span> <span class="m text-muted" style="font-size: 11px;">{{ covering_prefix }}…</span></div>
+                  {{ ui.chip(_('covers it'), dot='var(--ok)') }}
+                </div>
+                {% endfor %}
+              {% else %}
+                <div class="text-muted cig-xs">{{ _('No active scan token covers this project yet.') }}</div>
+              {% endif %}
+              {% endif %}
+
+              {% if token_error %}<div class="cig-note cig-note-error mt-1" role="alert" data-token-error>{{ icon('triangle-alert', size=14, cls='flex-shrink-0 mt-0.5') }}<span>{{ token_error }}</span></div>{% endif %}
+              {% if not issued %}
+              <form method="post" action="{{ url_for('integration.create_token') }}" class="d-flex flex-column gap-1 mt-1" data-token-form data-scan-token-form>
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() if csrf_token else '' }}">
+                {{ hidden_fields(carry(('go', 'step'))) }}
+                <input type="hidden" name="go" value="1">
+                <label class="form-label small mb-0 text-muted" for="token_name">{{ _('Token name') }}</label>
+                <input id="token_name" name="token_name" type="text" class="form-control form-control-sm" maxlength="100" required value="{{ token_name }}">
+                {% if self_token %}
+                <label class="form-label small mb-0 text-muted" for="token_expiry">{{ _('Expires after') }}</label>
+                <select id="token_expiry" name="expiry_days" class="form-select form-select-sm" required style="max-width: 180px;" data-token-expiry>
+                  {% for days in self_token.expiry_choices %}<option value="{{ days }}"{% if days == self_token.default_expiry %} selected{% endif %}>{{ ngettext('%(num)s day', '%(num)s days', days) }}</option>{% endfor %}
+                </select>
+                {% endif %}
+                <button type="submit" class="btn btn-sm btn-light border d-inline-flex align-items-center gap-1.5 align-self-start" style="height: 28px; font-size: 12px;">{{ icon('plus', size=13) }} {{ _('Create a scan token for this Project') }}</button>
+                <div class="text-muted" style="font-size: 11px;">{{ _('Creates a token with the scan scope for the Project %(project)s only. The value is shown once, here.', project=ident.project_name) }}</div>
+              </form>
+              {% endif %}
+            </div>
+            {% elif self_token %}
+            <div class="cig-sunken p-2 mt-2 text-muted cig-xs" data-token-not-yours>{{ _('You cannot create a token for this selection. A Project token needs developer, maintainer or owner access on the Project; a Product token needs the product owner role and a grant on the Product. Ask an administrator or a security administrator otherwise.') }}</div>
+            {% else %}
+            <div class="cig-sunken p-2 mt-2 text-muted cig-xs" data-token-ask>{{ _('Ask an administrator or a security administrator for a token with the scan scope that covers %(project)s. Send them this page\'s address.', project=ident.project_name) }}</div>
+            {% endif %}
+          </div>
+        </div>
+
+        <div class="d-flex gap-2">
+          <span class="chip flex-shrink-0" style="height: 20px; padding: 0 6px;">2</span>
+          <div>
+            <div class="fw-semibold">{{ _('Optional variables') }}</div>
+            <div class="text-muted cig-xs">{{ _('SECOPS_URL is another dashboard address. Set it as: %(place)s.', place=target.variable_place) }}</div>
+          </div>
+        </div>
+
+        <div class="d-flex gap-2">
+          <span class="chip flex-shrink-0" style="height: 20px; padding: 0 6px;">3</span>
+          <div>
+            <div class="fw-semibold">{{ _('Run it on the default branch') }}</div>
+            <div class="text-muted cig-xs">{{ _('The code carries a rule for your default branch only.') }}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card border rounded-3 shadow-none bg-surface cig-card" id="after-first-run">
+      <div class="cig-head"><h2>{{ icon('circle-check', size=14, cls='text-primary') }} {{ _('After the first run') }}</h2></div>
+      <div class="card-body p-3 d-flex flex-column gap-2 cig-sm">
+        <div>{{ _('The platform queues one scan per definition and imports the result into %(project)s, Environment %(environment)s, under its own scan stream.', project=ident.project_name, environment=ident.environment) }}</div>
+        <a href="{{ url_for('projects.project_page', project_id=result.project_id) }}" class="text-decoration-none d-inline-flex align-items-center gap-1.5 cig-xs align-self-start">{{ icon('folder-open', size=12) }} {{ _('Open the project') }}</a>
+        <a href="{{ definitions_href }}" class="text-decoration-none d-inline-flex align-items-center gap-1.5 cig-xs align-self-start">{{ icon('list-checks', size=12) }} {{ _('Open the scan definitions') }}</a>
+        <a href="{{ url_for('manual_scans.list_jobs') }}" class="text-decoration-none d-inline-flex align-items-center gap-1.5 cig-xs align-self-start">{{ icon('activity', size=12) }} {{ _('Scan runs') }}</a>
+        <div class="text-muted cig-xs">{{ _('A refused call prints the reason in the job log: 401 token, 403 scope or scans switched off, 404 the Environment, 409 a scan is already active, 422 the repository address or the branch.') }}</div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}

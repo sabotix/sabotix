@@ -1,0 +1,10 @@
+{# Shared by the derived table and the finding page: the confirmation follows the finding's kind. #}
+{% macro withdraw_form(finding_id, inventory_match=false, next=none) %}
+<form action="{{ url_for('relocated_risk.withdraw') }}" method="POST" class="m-0"
+      data-confirm-message="{% if inventory_match %}{{ _('Withdraw this Inventory Watch finding? If it is open it closes as out of scope, and it is not opened again for this package version.') }}{% else %}{{ _('Withdraw this derived finding? It is not opened again, and the findings on the wrong package become the only record of its CVE again.') }}{% endif %}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() if csrf_token else '' }}">
+    <input type="hidden" name="finding_id" value="{{ finding_id }}">
+    {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+    <button type="submit" class="btn btn-sm btn-light border" data-withdraw-one>{{ _('Withdraw') }}</button>
+</form>
+{% endmacro %}

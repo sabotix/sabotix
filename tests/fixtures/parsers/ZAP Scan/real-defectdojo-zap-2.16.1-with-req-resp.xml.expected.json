@@ -1,0 +1,136 @@
+{
+  "source": "https://github.com/DefectDojo/django-DefectDojo/blob/8b12d80ae30904fed44f5a84ff71f28da14bebaf/unittests/scans/zap/zap_2.16.1_with_req_resp.xml",
+  "license": "BSD-3-Clause (DefectDojo)",
+  "retrieved": "2026-09-29",
+  "checked": "Count and severity distribution re-derived from the raw report by a separate reader that does not use services/parsers (the tool's own severity field: riskcode, severity attribute, CVSS score, ...), and the values DefectDojo's unit test asserts for this file compared field by field. 2026-09-29, ea.",
+  "defectdojo": {
+    "test": "https://github.com/DefectDojo/django-DefectDojo/blob/8b12d80ae30904fed44f5a84ff71f28da14bebaf/unittests/tools/test_zap_parser.py",
+    "count": 4,
+    "notes": [
+      "13 against 4: one finding per alert there, per request here (see the dvwa note).",
+      "Checked: Authentication Request Identified Info. Its <cweid>-1</cweid> is ZAP's \"no CWE\": empty since PARSE-04 (it was stored as \"-1\").",
+      "13 -> 10 since DAST-08/19 (2026-10-25): \"Re-examine Cache-control Directives\" (10015, site-wide) is one finding at https://example-domain.com/ instead of one per request."
+    ]
+  },
+  "parser_key": "ZAP Scan",
+  "format_valid": true,
+  "scan_complete": true,
+  "count": 10,
+  "severities": {
+    "Info": 10
+  },
+  "uids_sha256": "7562b64b49a6339f8a6af0bb4484e54f2626f457d844739754edad870f4a40f6",
+  "first_findings_by_uid": [
+    {
+      "unique_id_from_tool": "10015|https://example-domain.com/||cache-control",
+      "title": "Re-examine Cache-control Directives",
+      "severity": "Info",
+      "cve": "",
+      "cwe": "525",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "https://example-domain.com/",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "10024|https://example-domain.com/cpapi/api/consumer/dynamic/bundle|POST|addToSession",
+      "title": "Information Disclosure - Sensitive Information in URL",
+      "severity": "Info",
+      "cve": "",
+      "cwe": "598",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "https://example-domain.com/cpapi/api/consumer/dynamic/bundle?addToSession=true",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "10024|https://example-domain.com/cpapi/api/oid/validateToken|GET|accessToken",
+      "title": "Information Disclosure - Sensitive Information in URL",
+      "severity": "Info",
+      "cve": "",
+      "cwe": "598",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "https://example-domain.com/cpapi/api/oid/validateToken?accessToken=[masked]",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "10024|https://example-domain.com/cpapi/api/redirect/getPrefillOtuTokenData|GET|otuToken",
+      "title": "Information Disclosure - Sensitive Information in URL",
+      "severity": "Info",
+      "cve": "",
+      "cwe": "598",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "https://example-domain.com/cpapi/api/redirect/getPrefillOtuTokenData?otuToken=[masked]&clearCache=true",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "10029|https://example-domain.com/cpapi/api/InvalidateCacheByKey|POST|rehydrate",
+      "title": "Cookie Poisoning",
+      "severity": "Info",
+      "cve": "",
+      "cwe": "565",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "https://example-domain.com/cpapi/api/InvalidateCacheByKey?rehydrate=true",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "10029|https://example-domain.com/cpapi/api/consumer/dynamic/bundle|POST|addToSession",
+      "title": "Cookie Poisoning",
+      "severity": "Info",
+      "cve": "",
+      "cwe": "565",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "https://example-domain.com/cpapi/api/consumer/dynamic/bundle?addToSession=true",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "10029|https://example-domain.com/cpapi/api/consumer/dynamic/bundle|PUT|allowPartialSave",
+      "title": "Cookie Poisoning",
+      "severity": "Info",
+      "cve": "",
+      "cwe": "565",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "https://example-domain.com/cpapi/api/consumer/dynamic/bundle?allowPartialSave=true&generateAppId=false",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "10029|https://example-domain.com/cpapi/api/consumer/ola/dynamic/PartialSave|POST|allowPartialSave",
+      "title": "Cookie Poisoning",
+      "severity": "Info",
+      "cve": "",
+      "cwe": "565",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "https://example-domain.com/cpapi/api/consumer/ola/dynamic/PartialSave?allowPartialSave=true",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "10029|https://example-domain.com/cpapi/api/redirect/getPrefillOtuTokenData|GET|clearCache",
+      "title": "Cookie Poisoning",
+      "severity": "Info",
+      "cve": "",
+      "cwe": "565",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "https://example-domain.com/cpapi/api/redirect/getPrefillOtuTokenData?otuToken=[masked]&clearCache=true",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "10111|https://example-domain.com/cpapi/api/account/verifypasswordless|POST|user_identifier",
+      "title": "Authentication Request Identified",
+      "severity": "Info",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "https://example-domain.com/cpapi/api/account/verifypasswordless",
+      "line": null
+    }
+  ],
+  "dast_11": "DAST-11 (2026-10-25): file_path is masked at parse time (query values of secret-named parameters become [masked]); only file_path moved, uids and counts are unchanged."
+}

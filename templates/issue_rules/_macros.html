@@ -1,0 +1,94 @@
+{#- INTG-12 part B: the small pieces the issue rule pages share (the approved mock, user approval 2026-10-10, K61 a).
+    Imported without context: `_`, `ngettext` and `issue_rule_sentence` are globals. -#}
+{% from 'partials/icons.html' import icon %}
+{% import 'partials/components.html' as ui %}
+
+{% macro identifier_list(rules, title) %}
+{% if rules and rules.rows %}
+<section class="card" data-identifier-rules>
+    <div class="card-header"><h2 class="h6 mb-0">{{ title }}</h2></div>
+    <ul class="list-group list-group-flush">
+    {% for r in rules.rows %}
+        <li class="list-group-item d-flex align-items-center gap-2 flex-wrap" data-identifier-rule="{{ r.id }}">
+            <a href="{{ url_for('issue_rules.rule_detail', rule_id=r.id) }}">{{ r.name }}</a>
+            {{ ui.chip(_('All projects') if r.scope_type == 'installation' else (_('Product') if r.scope_type == 'portfolio' else _('Project'))) }}
+            {% if r.scope_type != 'installation' %}<span>{{ r.scope_name }}</span>{% endif %}
+            {{ ui.chip(r.mode|enum_label('issue_rule_mode')) }}
+            {% if not r.enabled %}{{ ui.chip(_('Off')) }}{% endif %}
+        </li>
+    {% endfor %}
+    </ul>
+    {% if rules.more %}<div class="card-footer text-muted small">{{ _('+%(n)s more', n=rules.more) }}</div>{% endif %}
+</section>
+{% endif %}
+{% endmacro %}
+
+{% macro mode_chip(mode) -%}
+{%- if mode == 'live' -%}{{ ui.chip(_('Live'), dot='var(--ok)') }}{%- else -%}{{ ui.chip(_('Dry run'), icon_name='flask-conical') }}{%- endif -%}
+{%- endmacro %}
+
+{% macro enabled_chip(enabled) -%}
+{%- if enabled -%}{{ ui.chip(_('Enabled'), dot='var(--ok)') }}{%- else -%}{{ ui.chip(_('Disabled'), dot='var(--ink-4)') }}{%- endif -%}
+{%- endmacro %}
+
+{#- A decision's outcome: the stored value is `outcome`, the chip is its word. -#}
+{% macro decision_chip(outcome) -%}
+{%- if outcome == 'created' -%}{{ ui.chip(_('Opened'), cls='decision-created', icon_name='circle-check') }}
+{%- elif outcome == 'staged' -%}{{ ui.chip(_('Queued'), cls='decision-would', icon_name='clock') }}
+{%- elif outcome == 'would_create' or outcome == 'would_open' -%}{{ ui.chip(_('Would open'), cls='decision-would', icon_name='flask-conical') }}
+{%- elif outcome == 'failed' -%}{{ ui.chip(_('Failed'), cls='decision-failed', icon_name='triangle-alert') }}
+{%- else -%}{{ ui.chip(_('Skipped'), dot='var(--ink-4)') }}{%- endif -%}
+{%- endmacro %}
+
+{% macro scope_cell(scope_type, scope_name, scope_projects) -%}
+<span class="scope-line">
+    {%- if scope_type == 'installation' -%}{{ icon('layers', size=14, cls='text-muted') }}<span>{{ scope_name }}</span>{{ ui.chip(_('Every project')) }}
+    {%- elif scope_type == 'portfolio' -%}{{ icon('boxes', size=14, cls='text-muted') }}<span>{{ scope_name }}</span>{{ ui.chip(ngettext('Product · %(num)s project', 'Product · %(num)s projects', scope_projects or 0)) }}
+    {%- else -%}{{ icon('git-fork', size=14, cls='text-muted') }}<span>{{ scope_name }}</span>{{ ui.chip(_('Project')) }}{%- endif -%}
+</span>
+{%- endmacro %}
+
+{#- The criteria of a rule as chips. `c` is issue_rule_view_service.criteria_of(). Empty criteria say so. -#}
+{% macro criteria_chips(c) %}
+<div class="criteria-chips">
+    {% if c.severities %}{{ ui.chip(_('Severity: %(list)s', list=c.severities|map('enum_label', 'severity')|join(', '))) }}{% endif %}
+    {% if c.risk_levels %}{{ ui.chip(_('Risk: %(list)s', list=c.risk_levels|map('enum_label', 'risk_level')|join(', '))) }}{% endif %}
+    {% if c.kev_only %}{{ ui.chip(_('KEV only')) }}{% endif %}
+    {% if c.epss_min is not none %}{{ ui.chip(_('EPSS at least %(value)s%%', value=c.epss_percent)) }}{% endif %}
+    {% if c.categories %}{% set labels = {'package': _('Packages'), 'os': _('OS packages'), 'sast': _('Code'), 'dast': _('Web'), 'secret': _('Secrets'), 'license': _('Licences')} %}{% set shown %}{% for key in c.categories %}{{ labels[key] }}{% if not loop.last %}, {% endif %}{% endfor %}{% endset %}{{ ui.chip(shown) }}{% endif %}
+    {% if c.scanners %}{{ ui.chip(c.scanners|join(', ')) }}{% endif %}
+    {% if c.cwes %}{{ ui.chip(c.cwes|join(', ')) }}{% endif %}
+    {% if c.cves %}{{ ui.chip(_('CVE: %(list)s', list=c.cves_text)) }}{% endif %}
+    {% if c.component_pattern %}{{ ui.chip(_('Component: %(pattern)s', pattern=c.component_pattern)) }}{% endif %}
+    {% if c.environments %}{{ ui.chip(_('Environment: %(list)s', list=c.environments|join(', '))) }}{% endif %}
+    {% if c.min_age_days %}{{ ui.chip(ngettext('Older than %(num)s day', 'Older than %(num)s days', c.min_age_days)) }}{% endif %}
+    {% if c.grouping == 'component_version' %}{{ ui.chip(_('One issue per component version'), icon_name='layers') }}{% endif %}
+    {% if not (c.severities or c.risk_levels or c.kev_only or c.epss_min is not none or c.categories or c.scanners or c.cwes or c.cves or c.component_pattern or c.environments) %}{{ ui.chip(_('Every finding')) }}{% endif %}
+</div>
+{% endmacro %}
+
+{#- The installation switch (plan §3.1): ISSUE_RULES_ENABLED is off on every new install. -#}
+{% macro switch_band(admin=True, href=None) %}
+{{ ui.status_band(_('Automatic issues are switched off for this installation. Rules can be saved and previewed, but none of them runs.'),
+                  detail=(_('Turn on the ISSUE_RULES_ENABLED setting in Integrations › Connected features when you are ready. Rules that are in dry run only record what they would do.') if admin else _('Ask an administrator to turn them on when you are ready.')) ~ ' ' ~ _('Issues that were due while the switch was off are not opened when it goes on again: use Evaluate again on a rule to look at those findings once more.'),
+                  href=href if admin else None, link_label=_('Open the setting') if (admin and href) else None, kind='issue-rules-off') }}
+{% endmacro %}
+
+{#- A confirmation that needs no script (a <details>). The inputs and the button belong to the page's one action form
+    (`form_id`, an empty POST form with the csrf token) through the `form` attribute, so the macro also works
+    inside the Project Settings window's own <form>. `kind` names the box (`confirmed_<kind>`), so a box ticked for one
+    action never confirms another. `fields` is a dict of hidden values posted with the button. -#}
+{% macro confirm_action(form_id, action, kind, summary, text, submit, icon_name=None, fields=None, tone='light', inline=False) %}
+<details class="rule-confirm{% if inline %} rule-confirm-inline{% endif %}" data-rule-confirm>
+    <summary class="btn btn-sm btn-{{ 'primary' if tone == 'primary' else 'light border' }} text-nowrap d-inline-flex align-items-center gap-1.5">{% if icon_name %}{{ icon(icon_name, size=13, cls='text-muted' if tone != 'primary' else '') }}{% endif %} {{ summary }}</summary>
+    <div class="rule-confirm-panel">
+        <p class="mb-2">{{ text }}</p>
+        {% for key, value in (fields or {}).items() %}<input type="hidden" name="{{ key }}" value="{{ value }}" form="{{ form_id }}">{% endfor %}
+        <div class="form-check mb-2">
+            <input class="form-check-input" type="checkbox" name="confirmed_{{ kind }}" value="1" id="confirm-{{ form_id }}-{{ kind }}" form="{{ form_id }}">
+            <label class="form-check-label" for="confirm-{{ form_id }}-{{ kind }}">{{ _('Yes, do this') }}</label>
+        </div>
+        <button type="submit" class="btn btn-sm btn-{{ 'primary' if tone == 'primary' else ('danger' if tone == 'danger' else 'light border') }}" form="{{ form_id }}" formaction="{{ action }}" formmethod="post" data-rule-action>{{ submit }}</button>
+    </div>
+</details>
+{% endmacro %}

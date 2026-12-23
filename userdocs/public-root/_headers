@@ -1,0 +1,19 @@
+# Cloudflare Pages response headers (DOCS-INFRA-07). Copied to the site root by tools/build_public.py.
+#
+# Content-Security-Policy: nothing from another host. Material writes a small inline script into every page (the
+# colour scheme) and Mermaid writes a <style> per diagram, so both keep 'unsafe-inline'; the in-app copy of the guide
+# allows scripts by hash instead (routes/userdocs.py), which a static _headers file cannot do per page. Hardening this
+# with hashes is its own piece of work. No 'unsafe-eval'.
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Content-Security-Policy: default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'
+  Permissions-Policy: accelerometer=(), camera=(), geolocation=(), gyroscope=(), microphone=(), payment=(), usb=()
+
+# The *.pages.dev addresses (production and preview deployments) answer with the same pages as the custom domain;
+# they must not compete with it in search results.
+https://:project.pages.dev/*
+  X-Robots-Tag: noindex
+
+https://:version.:project.pages.dev/*
+  X-Robots-Tag: noindex

@@ -1,0 +1,381 @@
+{#- INTG-05 part A (K18 b): the "Issue tracker target" section of the Project Settings window.
+    `section` is routes/issue_bindings.section_context(). Editable for administrators, the security team and the
+    project's owners; read only for maintainers. The fields belong to `#issueBindingForm` (outside the window's own
+    form) through the `form` attribute; initIssueBindingSection (static/js/secops.js) sends the buttons. -#}
+{% import 'partials/components.html' as ui %}
+{% from 'partials/icons.html' import icon %}
+{% set s = section %}
+{% set b = s.binding %}
+{#- INTG-05 part B: the target field's placeholder per provider; the select's option carries it for the script. A
+    Jira project key and an Azure DevOps project name are identifiers, not text to translate. -#}
+{% set ref_placeholders = {'gitlab': _('group/project'), 'github': _('owner/repo'), 'jira': 'SEC', 'azure_devops': 'Payments'} %}
+{% set sp = s.selected_provider %}
+<div id="issue-tracker" class="issue-binding-section settings-section" data-issue-binding-section>
+<style>
+  .issue-binding-section .binding-kv { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 6px 12px; font-size: 12.5px; }
+  .issue-binding-section .binding-kv dt { color: var(--ink-3); font-weight: 500; margin: 0; }
+  .issue-binding-section .binding-kv dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+  .issue-binding-section select.form-select { min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+  .issue-binding-section [data-provider-only][hidden], .issue-binding-section [data-wf-key-warning][hidden] { display: none !important; }
+  .issue-binding-section .wf-block { background: var(--sunken); }
+  .issue-binding-section .wf-block .form-label { margin-bottom: 2px; }
+  .issue-binding-section .wf-block table select.form-select { min-width: 9.5rem; }
+  @media (max-width: 575.98px) { .issue-binding-section .binding-kv { grid-template-columns: minmax(0, 1fr); } }
+</style>
+
+{#- The title and its status chip. -#}
+<h6 class="settings-section-title justify-content-between flex-wrap">
+  <span class="d-flex align-items-center gap-2">{{ icon('bug', size=14) }} {{ _('Issue tracker target') }}</span>
+  {#- ISSUE-AUTOBIND-01: the layer that answers. A Project's own row is the choice made here (its chips below); without
+      one the target is the repository's (switch on) or there is none. -#}
+  <span class="d-inline-flex align-items-center gap-2 flex-wrap">
+  {% if b is none %}
+    {% if s.inherited %}
+      {% if s.inherited.layer == 'product' %}{{ ui.chip(_('From Product default'), dot='var(--sev-low)') }}{% else %}{{ ui.chip(_('From installation default'), dot='var(--sev-low)') }}{% endif %}
+    {% elif s.auto_active %}
+      {{ ui.chip(_('Automatic from the repository address'), dot='var(--ok)') }}
+    {% else %}
+      {{ ui.chip(_('No target'), dot='var(--ink-3)') }}
+    {% endif %}
+  {% elif not b.enabled %}
+    {{ ui.chip(_('Disabled'), dot='var(--ink-3)') }}
+  {% elif b.last_validation_error_class %}
+    {{ ui.chip(_('Not validated: %(label)s', label=s.class_label.get(b.last_validation_error_class, s.class_label['unknown'])), dot='var(--sev-high)') }}
+  {% elif b.last_validated_at %}
+    {{ ui.chip(_('Validated %(date)s', date=b.last_validated_at|utc_to_ist|ldate('yMMMdHm')), dot='var(--ok)') }}
+  {% else %}
+    {{ ui.chip(_('Not validated'), dot='var(--sev-medium)') }}
+  {% endif %}
+  {#- ISSUE-AUTOBIND-01 part D: a Project row on a target nobody approved (set by an administrator, or approved once and
+      removed since) keeps working; the chip only tells. -#}
+  {% if b is not none and s.off_list %}{{ ui.chip(_('Not on the approved list'), dot='var(--sev-medium)') }}{% endif %}
+  </span>
+</h6>
+
+<p class="settings-help d-flex align-items-start gap-2 mt-0 mb-2">
+  {{ icon('info', size=13, cls='text-primary flex-shrink-0 mt-0.5') }}
+  <span>{{ ngettext('Every issue opened from a finding of this project goes to this target; the issue form offers no other. The %(num)s issue already linked stays where it was opened and keeps syncing when the target changes.', 'Every issue opened from a finding of this project goes to this target; the issue form offers no other. The %(num)s issues already linked stay where they were opened and keep syncing when the target changes.', s.linked_count) }}</span>
+</p>
+
+{% if s.notice %}
+<div class="alert alert-{{ 'success' if s.notice.tone == 'success' else ('warning' if s.notice.tone == 'warning' else 'danger') }} small py-2 px-3 mb-3" role="status" data-binding-notice style="font-size: 0.78rem;">{{ s.notice.text }}</div>
+{% endif %}
+
+{% if b is not none and s.off_list %}
+<div class="small d-flex align-items-start gap-2 mb-2" style="color: var(--sev-medium);" data-off-list>{{ icon('triangle-alert', size=13, cls='flex-shrink-0 mt-0.5') }}<span>{{ _('Not on the approved list: it keeps working, and a project owner cannot choose it again after a change. Existing issues never move.') }}</span></div>
+{% endif %}
+
+{#- INTG-08 K31: the Project's repositories are on Bitbucket, which opens no issues; Jira takes them. -#}
+{% if s.bitbucket_band %}
+<div class="mb-3">{{ ui.status_band(_("This project's repositories are on Bitbucket, which does not open issues. Bind a Jira connection for issues."), tone='info', kind='bitbucket-jira') }}</div>
+{% endif %}
+
+{% if b is none and s.inherited %}
+{#- ISSUE-AUTOBIND-01 part C: a Product's default or the installation's answers. Nothing is stored for this Project. -#}
+{% set inh = s.inherited %}
+<div class="p-2 rounded-3 border bg-surface mb-3 d-flex flex-column gap-1" style="border-color: var(--line-2) !important;" data-resolved-target data-resolved-layer="{{ inh.layer }}">
+  <div class="u text-muted small">{{ _('Where new issues go') }}</div>
+  {% if inh.target %}
+  <div class="d-flex align-items-center gap-2 flex-wrap fw-semibold">{{ icon('gitlab' if inh.target.tracker_type == 'gitlab' else ('github' if inh.target.tracker_type == 'github' else 'bug'), size=14, cls='text-muted') }} <span class="text-nowrap">{{ inh.target.connection.name }}</span> <span class="text-muted">›</span> <code class="text-nowrap" data-resolved-ref>{{ inh.target.ref }}</code></div>
+  {% endif %}
+  <div class="small text-muted" data-inherited-from>
+    {% if inh.layer == 'product' %}{{ _('Inherited from the default of Product %(name)s.', name=inh.product_name) }}{% else %}{{ _('Inherited from the installation default (Settings › Connected features › Automatic issues).') }}{% endif %}
+    {% if s.may_default %}
+      {% if inh.layer == 'product' and inh.product_id %}<a href="{{ url_for('dashboard.product_detail', product_type_id=inh.product_id, _anchor='issue-target-default') }}" data-inherited-change>{{ _('Change on the Product page') }}</a>
+      {% elif inh.layer == 'installation' %}<a href="{{ url_for('config.connected_features', _anchor='issue-target-default') }}" data-inherited-change>{{ _('Change in Settings') }}</a>{% endif %}
+    {% endif %}
+  </div>
+  {% if inh.problem_text %}
+  <div class="small d-flex align-items-start gap-2" style="color: var(--sev-high);" data-resolved-problem="{{ s.resolved.problem }}">{{ icon('triangle-alert', size=13, cls='flex-shrink-0 mt-0.5') }}<span>{{ inh.problem_text }} {% if s.editable %}{{ _('This project has no target until an administrator fixes the default or the project chooses its own.') }}{% endif %}</span></div>
+  {% endif %}
+</div>
+{% elif b is none and s.auto_active %}
+{#- ISSUE-AUTOBIND-01 part A: the target comes from the repository address. Nothing is stored for this state. -#}
+{% set at = s.resolved.target %}
+<div class="p-2 rounded-3 border bg-surface mb-3 d-flex flex-column gap-1" style="border-color: var(--line-2) !important;" data-resolved-target data-resolved-layer="automatic">
+  <div class="u text-muted small">{{ _('Where new issues go') }}</div>
+  <div class="d-flex align-items-center gap-2 flex-wrap fw-semibold">{{ icon('gitlab', size=14, cls='text-muted') }} <span class="text-nowrap">{{ at.connection.host }}</span> <span class="text-muted">›</span> <code class="text-nowrap" data-resolved-ref>{{ at.ref }}</code></div>
+  <div class="small text-muted">{{ _('Derived from the repository address') }} <code class="text-nowrap" data-resolved-address>{{ s.resolved.address }}</code> · {{ _('connection "%(name)s" (Issues on)', name=at.connection.name) }}</div>
+  <div class="small text-muted d-flex align-items-start gap-2">{{ icon('lock', size=13, cls='flex-shrink-0 mt-0.5') }}<span>{{ _('GitLab issues are opened confidential: members with Reporter access and up see them; a Guest, and the public on a public project, do not.') }}</span></div>
+  {% if s.editable %}
+  <div class="d-flex align-items-center gap-2 flex-wrap mt-1">
+    <button type="submit" form="issueBindingForm" formaction="{{ url_for('issue_bindings.check_automatic', project_id=s.project_id) }}" class="btn btn-sm btn-light border d-inline-flex align-items-center gap-1.5" data-binding-action="check-automatic">{{ icon('zap', size=13) }} {{ _('Check') }}</button>
+    <span class="text-muted" style="font-size: 11.5px;">{{ _('Reads the project from GitLab now; nothing is saved.') }}</span>
+  </div>
+  {% endif %}
+</div>
+{% elif b is none %}
+<div class="alert alert-warning small py-1 px-2 mb-2 d-flex align-items-start gap-2" role="status" style="font-size: 0.78rem;" data-resolved-layer="none"{% if s.resolved.problem %} data-resolved-problem="{{ s.resolved.problem }}"{% endif %}>
+  {{ icon('triangle-alert', size=14, cls='flex-shrink-0 mt-0.5') }}
+  <div>
+    {% if s.legacy %}
+      {{ _('No target is bound to this project. Until one is, the issue form offers its legacy targets (from the project mapping or an environment\'s repository address).') }}
+    {% else %}
+      {{ _('No target is bound to this project, so issues cannot be opened for its findings.') }}
+    {% endif %}
+    {% if s.problem_text and not s.auto_off %}{{ s.problem_text }}{% endif %}
+    {% if s.picker %}{{ _("Choose this project's repository or an approved target below.") }}{% elif s.editable %}{{ _('Choose a connection and a target, validate, and save.') }}{% else %}{{ _('Ask an administrator, the security team or an owner of this project to bind one.') }}{% endif %}
+  </div>
+</div>
+{% if s.auto_off %}
+{#- The switch is off: say what turning it on would do (the repository's target, read now). -#}
+<div class="alert alert-info small py-1 px-2 mb-2 d-flex align-items-start gap-2" role="status" style="font-size: 0.78rem;" data-resolved-layer="automatic" data-resolved-problem="switched_off">
+  {{ icon('info', size=14, cls='flex-shrink-0 mt-0.5') }}
+  <div>
+    <strong>{{ _('Automatic targets are off.') }}</strong>
+    {{ _('With them on, issues of this project would go to %(host)s › %(ref)s (from the repository address).', host=s.resolved.target.connection.host, ref=s.resolved.target.ref) }}
+    {% if s.may_switch %}<a href="{{ url_for('config.connected_features', _anchor='automatic-issues') }}">{{ _('Turn on in Settings › Connected features › Automatic issues') }}</a> · <a href="{{ url_for('issue_target_preview.page') }}" data-issue-targets-link>{{ _('Preview the targets before turning this on') }}</a>{% endif %}
+  </div>
+</div>
+{% endif %}
+{% if s.resolved.candidates %}
+<div class="small text-muted mb-2" data-resolved-candidates>{% for address in s.resolved.candidates %}<code class="text-nowrap">{{ address }}</code>{% if not loop.last %}, {% endif %}{% endfor %}</div>
+{% endif %}
+{% elif b is not none and b.enabled and not s.usable %}
+<div class="alert alert-warning small py-1 px-2 mb-2 d-flex align-items-start gap-2" role="status" style="font-size: 0.78rem;">
+  {{ icon('triangle-alert', size=14, cls='flex-shrink-0 mt-0.5') }}
+  <div>{{ _('The bound connection is disabled, or Issues are off for it, in Integrations › Connections: the issue form offers no target until it is turned back on or another target is bound.') }}</div>
+</div>
+{% endif %}
+
+{#- The result panel of Validate, Check workflow and Check, drawn once: inside the form block, or (the result of the automatic
+    target's Check) above it, outside the fold. -#}
+{% set validation_html %}{% include 'projects/_issue_binding_validation.html' %}{% endset %}
+{% if s.auto_check %}{{ validation_html }}{% endif %}
+{% if s.editable %}
+{#- ---------- editable: admin, sec_admin, project owner ---------- -#}
+{#- ISSUE-AUTOBIND-01: while the repository gives a target (switch on or off) the form is folded under a line; it
+    opens at once for a result the buttons produced. The fields stay in the page either way (`form` attribute). -#}
+{% set fold = b is none and s.resolved.target is not none %}
+{% if fold %}
+<details class="mb-3" data-binding-fold{% if s.validation and not s.auto_check %} open{% endif %}>
+<summary class="small fw-semibold mb-2" style="cursor: pointer;">{% if s.auto_active or s.inherited %}{{ _('Choose a different target for this project') }}{% else %}{{ _('Choose a target for this project') }}{% endif %}</summary>
+{% if s.inherited %}<p class="small text-muted mb-2">{{ _('A target chosen here wins over the inherited default.') }}</p>{% elif s.auto_active %}<p class="small text-muted mb-2">{{ _('A target chosen here wins over the automatic one.') }}</p>{% endif %}
+{% endif %}
+{#- ISSUE-AUTOBIND-01 part D (plan 6.3): an owner who is not admin or sec_admin chooses from the Project's repository, the
+    approved list and "use the default"; the full form (connection, target, provider fields, Workflow) is for admin
+    and sec_admin. -#}
+{% if s.picker %}
+{% include 'projects/_issue_owner_picker.html' %}
+{% else %}
+{% include 'projects/_issue_binding_fields.html' %}
+
+{#- INTG-06 part A2 (K24, mock approved): the Workflow block of a Jira target. The lists come from a check (the
+    reference issue's transitions, the project's resolutions, the required fields of their screens); without one the
+    saved choices are shown alone. Its fields belong to `#issueBindingForm`, like the rest of the section. -#}
+{% if s.choices %}
+{% set w = s.wf %}
+<div class="wf-block p-2 rounded-3 border mb-3" data-provider-only="jira" data-binding-workflow{% if sp != 'jira' %} hidden{% endif %}>
+  <input type="hidden" name="binding_wf_present" value="1" form="issueBindingForm">
+  <div class="fw-semibold small d-flex align-items-center gap-2 flex-wrap mb-2">{{ icon('git-fork', size=14, cls='text-primary') }} {{ _('Workflow') }} <span class="text-muted fw-normal">{{ _("how findings close and reopen this project's issues") }}</span></div>
+
+  {% if w.has_policy %}
+  <div class="alert alert-warning small py-1 px-2 mb-2 d-flex align-items-start gap-2" role="status" data-wf-key-warning data-saved-key="{{ w.saved_key }}" data-saved-connection="{{ w.saved_connection }}"{% if not w.key_changed %} hidden{% endif %} style="font-size: 0.78rem;">
+    {{ icon('triangle-alert', size=14, cls='flex-shrink-0 mt-0.5') }}
+    <div>{{ _('The transitions named in these settings are named by id, and an id belongs to one Jira project\'s workflow. With another project key or another connection they may not exist in the other project. The settings are kept: check the workflow again after saving.') }}</div>
+  </div>
+  {% endif %}
+
+  <div class="row g-3">
+    <div class="col-12 col-lg-6">
+      <span class="settings-label">{{ _('Close') }}</span>
+      <div class="form-check">
+        <input class="form-check-input" type="radio" name="binding_wf_close_mode" id="wfCloseCategory" value="category" form="issueBindingForm" data-wf-mode="close"{% if w.close_mode != 'transition' %} checked{% endif %}>
+        <label class="form-check-label small" for="wfCloseCategory">{{ _('First transition into the Done category') }}</label>
+      </div>
+      <div class="form-check">
+        <input class="form-check-input" type="radio" name="binding_wf_close_mode" id="wfCloseTransition" value="transition" form="issueBindingForm" data-wf-mode="close"{% if not w.close_options %} disabled{% endif %}{% if w.close_mode == 'transition' %} checked{% endif %}>
+        <label class="form-check-label small" for="wfCloseTransition">{{ _('This transition:') }}</label>
+        <select class="form-select form-select-sm mt-1" id="wfCloseSelect" name="binding_wf_close_transition" form="issueBindingForm" data-wf-transition="close" aria-label="{{ _('Close transition') }}"{% if w.close_mode != 'transition' %} disabled{% endif %}>
+          {% for o in w.close_options %}<option value="{{ o.value }}"{% if o.selected %} selected{% endif %}>{{ o.label }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="form-text" style="font-size: 11.5px;">{% if w.close_options %}{{ _('Read from the reference issue. When an issue has no such transition (another type, another workflow), the category rule applies and the link says so.') }}{% else %}{{ _('Check the workflow with a reference issue to choose a transition. Without a choice, the first transition into Done is used.') }}{% endif %}</div>
+    </div>
+    <div class="col-12 col-lg-6">
+      <span class="settings-label">{{ _('Reopen') }}</span>
+      <div class="form-check">
+        <input class="form-check-input" type="radio" name="binding_wf_reopen_mode" id="wfReopenCategory" value="category" form="issueBindingForm" data-wf-mode="reopen"{% if w.reopen_mode != 'transition' %} checked{% endif %}>
+        <label class="form-check-label small" for="wfReopenCategory">{{ _('First transition into To Do, else In Progress') }}</label>
+      </div>
+      <div class="form-check">
+        <input class="form-check-input" type="radio" name="binding_wf_reopen_mode" id="wfReopenTransition" value="transition" form="issueBindingForm" data-wf-mode="reopen"{% if not w.reopen_options %} disabled{% endif %}{% if w.reopen_mode == 'transition' %} checked{% endif %}>
+        <label class="form-check-label small" for="wfReopenTransition">{{ _('This transition:') }}</label>
+        <select class="form-select form-select-sm mt-1" id="wfReopenSelect" name="binding_wf_reopen_transition" form="issueBindingForm" data-wf-transition="reopen" aria-label="{{ _('Reopen transition') }}"{% if w.reopen_mode != 'transition' %} disabled{% endif %}>
+          {% for o in w.reopen_options %}<option value="{{ o.value }}"{% if o.selected %} selected{% endif %}>{{ o.label }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="form-text" style="font-size: 11.5px;">{{ _('A reopened issue keeps no resolution: one the workflow did not clear is cleared afterwards, as far as Jira allows.') }}</div>
+    </div>
+  </div>
+
+  <div class="mt-3">
+    <span class="settings-label">{{ _('Resolution, by close reason') }}</span>
+    <div class="table-responsive">
+      <table class="table table-sm mb-0" style="max-width: 640px;">
+        <thead><tr><th scope="col">{{ _('Close reason') }}</th><th scope="col">{{ _('Resolution') }}</th><th scope="col" class="d-none d-sm-table-cell"><span class="visually-hidden">{{ _('Note') }}</span></th></tr></thead>
+        <tbody>
+          {% for r in w.reasons %}
+          <tr>
+            <td class="align-middle text-nowrap"><label for="wfResolution{{ r.reason }}" class="mb-0">{{ r.label }}</label></td>
+            <td>
+              <select class="form-select form-select-sm" id="wfResolution{{ r.reason }}" name="binding_wf_resolution_{{ r.reason }}" form="issueBindingForm">
+                <option value=""{% if not r.value %} selected{% endif %}>{{ _('Default (%(name)s)', name=r.default) }}</option>
+                {% for name in r.options %}<option value="{{ name }}"{% if name == r.value %} selected{% endif %}>{{ name }}</option>{% endfor %}
+              </select>
+            </td>
+            <td class="align-middle text-muted d-none d-sm-table-cell" style="font-size: 11.5px;">{{ r.note }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="form-text" style="font-size: 11.5px;">{% if w.listed and w.reasons %}{{ _('The names are the project\'s resolutions, read when you checked.') }}{% else %}{{ _('Check the workflow to list the project\'s resolutions.') }}{% endif %} {{ _('A default follows the reason; a name the project does not have is skipped for the next one. Only rows that differ from the default are stored.') }}</div>
+  </div>
+
+  {% if w.fields %}
+  <div class="mt-3">
+    <span class="settings-label">{{ _('Other required fields') }}</span>
+    <div class="row g-3">
+      {% for f in w.fields %}
+      {% set n = loop.index %}
+      <div class="col-12 col-lg-6">
+        <label class="form-label small fw-semibold mb-1" for="wfField{{ n }}" id="wfFieldLabel{{ n }}">{{ f.name }} <span class="text-muted fw-normal">(<code class="text-nowrap">{{ f.id }}</code>{% if f.type %}, {{ f.type }}{% endif %})</span>{% if f.checked %} <span class="text-danger">*</span>{% endif %}</label>
+        {% if f.supported %}<input type="hidden" name="binding_wf_kind__{{ f.id }}" value="{{ f.kind }}" form="issueBindingForm">{% endif %}
+        {#- INTG-06 part A3: a field Jira listed values for is a choice. An array is a filterable checkbox list with a
+            chip strip (the pattern of the access and API-token pickers, wired by `initWorkflowPickers` in secops.js);
+            never a bare multiple select. The marker tells the server its values are a list of names. -#}
+        {% if f.options is not none and f.kind == 'array' %}
+        <input type="hidden" name="binding_wf_pick__{{ f.id }}" value="1" form="issueBindingForm">
+        <div class="border rounded bg-surface" data-wf-picker role="group" aria-labelledby="wfFieldLabel{{ n }}" style="border-color: var(--line-2) !important;">
+          <div class="d-flex align-items-center justify-content-between gap-2 px-2 pt-2">
+            <span class="badge bg-light text-primary border rounded-pill" data-wf-count>{{ ngettext('%(n)s selected', '%(n)s selected', 0, n=0) }}</span>
+          </div>
+          {% if f.options|length > 6 %}
+          <div class="input-group input-group-sm px-2 pt-2">
+            <span class="input-group-text bg-light text-muted border-end-0">{{ icon('search', size=13) }}</span>
+            <input type="text" class="form-control bg-light border-start-0" id="wfField{{ n }}" data-wf-filter placeholder="{{ _('Filter the values') }}" aria-label="{{ _('Filter the values') }}" autocomplete="off">
+            <button class="btn btn-outline-secondary border-start-0 text-muted d-none" type="button" data-wf-clear title="{{ _('Clear filter') }}">{{ icon('x', size=12) }}</button>
+          </div>
+          {% endif %}
+          <div class="d-flex flex-wrap gap-1 m-2 p-2 bg-light rounded border d-none" data-wf-chips style="max-height: 80px; overflow-y: auto;"></div>
+          <div style="max-height: 180px; overflow-y: auto;">
+            <div class="list-group list-group-flush" data-wf-list>
+              {% for o in f.options %}
+              <label class="list-group-item list-group-item-action d-flex align-items-center gap-2 py-1.5 px-3 wf-picker-row" data-label="{{ o.label|lower }}">
+                <input class="form-check-input flex-shrink-0 wf-picker-checkbox" type="checkbox"{% if loop.first and f.options|length <= 6 %} id="wfField{{ n }}"{% endif %} name="binding_wf_field__{{ f.id }}" value="{{ o.value }}" data-name="{{ o.label }}" form="issueBindingForm"{% if o.selected %} checked{% endif %}>
+                <span class="small text-truncate{% if o.stale %} text-warning-emphasis{% endif %}">{{ o.label }}</span>
+              </label>
+              {% endfor %}
+            </div>
+            <div class="p-3 text-center text-muted small d-none" data-wf-empty>{{ _('No matching value.') }}</div>
+          </div>
+        </div>
+        <span data-wf-picker-end hidden></span>
+        {% elif f.options is not none %}
+        <select class="form-select form-select-sm" id="wfField{{ n }}" name="binding_wf_field__{{ f.id }}" form="issueBindingForm">
+          <option value=""{% if not f.values %} selected{% endif %}>{{ _('Not set') }}</option>
+          {% for o in f.options %}<option value="{{ o.value }}"{% if o.selected %} selected{% endif %}>{{ o.label }}</option>{% endfor %}
+        </select>
+        {% else %}
+        <input type="text" class="form-control form-control-sm" id="wfField{{ n }}" name="binding_wf_field__{{ f.id }}" form="issueBindingForm" value="{{ f.value }}" maxlength="255" autocomplete="off"{% if not f.supported %} disabled{% endif %}>
+        {% endif %}
+        <div class="form-text" style="font-size: 11.5px;">
+          {% if not f.supported %}{{ _('This application cannot fill a field of type %(type)s, so a transition that requires it is refused with its name.', type=f.type or _('unknown')) }}
+          {% else %}{% if f.required_by %}{{ _('Required by %(transitions)s with no default.', transitions=f.required_by|join(', ')) }} {% endif %}{{ _('Sent only on a transition whose screen has it.') }}{% if f.options is not none %} {{ _('Chosen from the values Jira listed when you checked.') }}{% elif f.kind == 'array' %} {{ _('Separate several values with commas.') }}{% elif f.kind == 'option' %} {{ _('The name Jira shows for the value.') }}{% elif f.kind == 'user' %} {{ _('The Jira user name or account id.') }}{% endif %}{% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="form-check form-switch mt-3">
+    <input class="form-check-input" type="checkbox" role="switch" id="wfMultiStep" name="binding_wf_multi_step" value="1" form="issueBindingForm"{% if w.multi_step %} checked{% endif %}>
+    <label class="form-check-label small fw-semibold" for="wfMultiStep">{{ _('Walk through intermediate statuses when there is no direct transition') }}</label>
+    <div class="form-text" style="font-size: 11.5px;">{{ ngettext('Off by default. When on: at most %(num)s transition in all, forward only (never back to To Do), every step in the audit trail; if Done is not reached the issue stays where the walk stopped and the link says so.', 'Off by default. When on: at most %(num)s transitions in all, forward only (never back to To Do), every step in the audit trail; if Done is not reached the issue stays where the walk stopped and the link says so.', s.max_hops) }}</div>
+  </div>
+
+  <div class="row g-2 align-items-end mt-2">
+    <div class="col-12 col-lg-5">
+      <label class="form-label small fw-semibold mb-1" for="wfReferenceIssue">{{ _('Reference issue') }} <span class="text-muted fw-normal">({{ _('optional') }})</span></label>
+      <input type="text" class="form-control form-control-sm text-nowrap font-monospace" id="wfReferenceIssue" name="binding_wf_reference_issue" form="issueBindingForm" value="{{ w.reference_issue }}" maxlength="40" placeholder="{{ 'SEC-1234' }}" autocomplete="off" spellcheck="false">
+    </div>
+    <div class="col-12 col-lg-7 d-flex gap-2 align-items-end flex-wrap">
+      <button type="submit" form="issueBindingForm" formaction="{{ url_for('issue_bindings.check_workflow', project_id=s.project_id) }}" class="btn btn-sm btn-light border d-inline-flex align-items-center gap-1.5" data-binding-action="check-workflow">{{ icon('list-checks', size=13) }} {{ _('Check workflow') }}</button>
+      {% if w.checked_at %}<span class="text-muted mb-1" style="font-size: 11.5px;">{{ icon('clock', size=12) }} {{ _('Last checked %(date)s', date=w.checked_at|utc_to_ist|ldate('yMMMdHm')) }}</span>{% endif %}
+    </div>
+  </div>
+  <div class="form-text" style="font-size: 11.5px;">{{ _("Reads this issue's transitions and their screens and runs the settings above on it, without changing anything in Jira or here. Without a reference issue only the statuses of the issue type are read, and the path is checked when the first issue closes.") }}</div>
+</div>
+{% endif %}
+{% endif %}
+
+{% if not s.auto_check %}{{ validation_html }}{% endif %}
+
+{% if b is none and s.mapping %}
+<div class="p-2 rounded-3 border bg-surface mb-3 small d-flex flex-column gap-2" style="border-color: var(--line-2) !important;" data-binding-legacy-mapping>
+  <div class="fw-semibold d-flex align-items-center gap-2">{{ icon('folder-git-2', size=13, cls='text-primary') }} {{ _('Legacy project mapping') }}</div>
+  <div>{{ _('This project has a row on the legacy Project mappings page:') }} <code class="text-nowrap">{{ s.mapping.project_ref or s.mapping.gitlab_path }}</code>. {{ _('Until it is converted, the issue form offers it as a legacy target.') }}</div>
+  <div class="d-flex gap-2 flex-wrap align-items-center">
+    <button type="submit" form="issueBindingForm" formaction="{{ url_for('issue_bindings.convert', project_id=s.project_id) }}" class="btn btn-sm btn-light border d-inline-flex align-items-center gap-1.5" data-binding-action="convert"{% if s.candidate and s.candidate.reason %} disabled{% endif %}>{{ icon('rotate-ccw', size=13) }} {{ _('Convert to this binding') }}</button>
+    <span class="text-muted" style="font-size: 11.5px;">{% if s.candidate and s.candidate.reason %}{{ s.candidate_text[s.candidate.reason] }}{% else %}{{ _('Binds the GitLab connection and this path in one step, validated first. The mapping row stays; an audit entry is written.') }}{% endif %}</span>
+  </div>
+</div>
+{% elif b is none and s.legacy %}
+<div class="small text-muted mb-3 d-flex gap-2 align-items-start">{{ icon('folder-git-2', size=13, cls='flex-shrink-0 mt-0.5') }}<span>{{ _('Legacy targets the issue form offers until a target is bound:') }} {% for ref in s.legacy %}<code class="text-nowrap">{{ ref }}</code>{% if not loop.last %}, {% endif %}{% endfor %}</span></div>
+{% endif %}
+
+{% if s.choices and not s.picker %}
+<div class="d-flex justify-content-between align-items-center gap-2 flex-wrap mb-2">
+  <div class="d-flex gap-2 flex-wrap">
+    <button type="submit" form="issueBindingForm" formaction="{{ url_for('issue_bindings.validate', project_id=s.project_id) }}" class="btn btn-sm btn-light border d-inline-flex align-items-center gap-1.5" data-binding-action="validate">{{ icon('zap', size=13) }} {{ _('Validate') }}</button>
+    <button type="submit" form="issueBindingForm" formaction="{{ url_for('issue_bindings.save', project_id=s.project_id) }}" class="btn btn-sm btn-primary d-inline-flex align-items-center gap-1.5" data-binding-action="save">{{ icon('save', size=13) }} {{ _('Save target') }}</button>
+  </div>
+  {% if b is not none %}
+  <button type="submit" form="issueBindingForm" formaction="{{ url_for('issue_bindings.delete', project_id=s.project_id) }}" class="btn btn-sm btn-light border text-danger d-inline-flex align-items-center gap-1.5" data-binding-action="delete" data-confirm-text="{{ _('Remove the issue tracker target? Issues cannot be opened for this project until a target is bound again.') }}">{{ icon('trash-2', size=13) }} {{ _('Remove target') }}</button>
+  {% endif %}
+</div>
+<div class="form-text d-flex gap-2 mb-4" style="font-size: 11.5px;">{{ icon('info', size=12, cls='flex-shrink-0 mt-0.5') }}<span>{{ _('These buttons act on the target only, right away, and show their result in this section. Save Changes at the bottom of the window saves the other settings and leaves the target as it is.') }}</span></div>
+{% endif %}
+
+{% if fold %}
+</details>
+{% endif %}
+{% else %}
+{#- ---------- read only: maintainers ---------- -#}
+{% if b is not none %}
+<div class="p-2 rounded-3 border bg-light mb-3">
+  <dl class="binding-kv mb-0">
+    <dt>{{ _('Target') }}</dt><dd class="d-flex align-items-center gap-2 flex-wrap">{{ icon(s.connection.provider if s.connection.provider in ('gitlab', 'github') else 'bug', size=14) }} <code class="text-nowrap">{{ b.target_ref }}</code>{% if b.target_name %} <span class="text-muted" style="font-size: 11.5px;">{{ b.target_name }}{% if b.target_external_id %} · {{ _('id %(id)s', id=b.target_external_id) }}{% endif %}</span>{% endif %}</dd>
+    <dt>{{ _('Connection') }}</dt><dd>{{ s.connection.name }} · <code class="text-nowrap">{{ s.connection.host }}</code></dd>
+    {% if b.labels %}<dt>{{ _('Extra labels') }}</dt><dd>{{ b.labels }}</dd>{% endif %}
+    {% if s.connection.provider == 'jira' %}
+    <dt>{{ _('Issue type') }}</dt><dd>{% if b.issue_type_id %}{{ b.issue_type or _('Issue type') }} ({{ b.issue_type_id }}){% else %}{{ _('Bug, or the first type (validate to choose)') }}{% endif %}</dd>
+    <dt>{{ _('Security level') }}</dt><dd>{% if b.security_level_id %}{{ _('Level %(id)s', id=b.security_level_id) }}{% else %}{{ _('None: visible to everyone with Browse Projects') }}{% endif %}</dd>
+    <dt>{{ _('Priority') }}</dt><dd>{% for severity in s.jira.severities %}{{ severity|enum_label('severity') }} → {{ s.jira.selected.get(severity) or _('none') }}{% if not loop.last %}, {% endif %}{% endfor %}</dd>
+    {% set p = s.wf.policy %}
+    <dt>{{ _('Workflow') }}</dt><dd>
+      {{ _('Close: %(rule)s', rule=s.wf.close_label) }}{% if p.resolutions %}, {{ ngettext('%(num)s resolution of its own', '%(num)s resolutions of their own', p.resolutions|length) }}{% endif %}
+      · {{ _('Reopen: %(rule)s', rule=s.wf.reopen_label) }}
+      {% if p.fields %}· {{ ngettext('%(num)s extra field', '%(num)s extra fields', p.fields|length) }}{% endif %}
+      · {% if p.multi_step %}{{ _('intermediate statuses: on') }}{% else %}{{ _('intermediate statuses: off') }}{% endif %}
+      {% if p.reference_issue %}· {{ _('reference issue') }} <code class="text-nowrap">{{ p.reference_issue }}</code>{% endif %}
+    </dd>
+    {% elif s.connection.provider == 'azure_devops' %}
+    <dt>{{ _('Work item type') }}</dt><dd>{{ b.issue_type or _('Bug, else Issue (validate to choose)') }}</dd>
+    <dt>{{ _('Area path') }}</dt><dd>{% if b.area_path %}<code class="text-nowrap">{{ b.area_path }}</code>{% else %}{{ _('The project\'s root area') }}{% endif %}</dd>
+    {% if b.iteration_path %}<dt>{{ _('Iteration path') }}</dt><dd><code class="text-nowrap">{{ b.iteration_path }}</code></dd>{% endif %}
+    {% endif %}
+    <dt>{{ _('Enabled') }}</dt><dd>{% if b.enabled %}{{ _('Yes: the issue form offers this target') }}{% else %}{{ _('No: the issue form offers no target') }}{% endif %}</dd>
+    <dt>{{ _('Last changed') }}</dt><dd>{{ b.updated_at|utc_to_ist|ldate('yMMMdHm') }}</dd>
+    <dt>{{ _('Last check') }}</dt><dd>{% if b.last_validation_error_class %}<span class="text-warning-emphasis">{{ s.class_label.get(b.last_validation_error_class, s.class_label['unknown']) }}</span>{% elif b.last_validated_at %}{{ _('OK, %(date)s', date=b.last_validated_at|utc_to_ist|ldate('yMMMdHm')) }}{% else %}{{ _('Not validated') }}{% endif %}</dd>
+  </dl>
+</div>
+{% endif %}
+<div class="d-flex align-items-start gap-2 small text-muted p-2 rounded border bg-surface mb-4" style="border-color: var(--line-2) !important;">
+  {{ icon('lock', size=13, cls='flex-shrink-0 mt-0.5') }}
+  <span>{% if s.owners %}{{ _('Only administrators, the security team and the owners of this project (%(owners)s) can change the target.', owners=s.owners|join(', ')) }}{% else %}{{ _('Only administrators, the security team and the owners of this project can change the target.') }}{% endif %}</span>
+</div>
+{% endif %}
+</div>

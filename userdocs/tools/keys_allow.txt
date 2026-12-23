@@ -1,0 +1,20 @@
+# Names in `CODE_STYLE` that look like setting keys but are not settings, which a page may still name
+# (DOCS-INFRA-02, REF-03). For example a CI variable a recipe defines.
+#
+# One name per line, then two spaces, "#", a space and the reason. The organizer adds entries; a content agent asks for
+# one in its task file instead. A setting of the dashboard never goes here: list it in the page's `settings:`.
+DAC_OVERRIDE  # a Linux capability of the scan runner container, not a setting
+REQUESTS_CA_BUNDLE  # the CA bundle variable the scan runner program reads
+SCAN_RUNNER_URL  # an environment variable of the scan runner program, not a setting of the dashboard
+SCAN_RUNNER_TOKEN_FILE  # an environment variable of the scan runner program, not a setting of the dashboard
+SCAN_RUNNER_EXECUTOR  # an environment variable of the scan runner program, not a setting of the dashboard
+SCAN_RUNNER_NAMESPACE  # an environment variable of the scan runner program, not a setting of the dashboard
+SCAN_RUNNER_IMAGE  # an environment variable of the scan runner program, not a setting of the dashboard
+SCAN_RUNNER_SERVICE_ACCOUNT  # an environment variable of the scan runner program, not a setting of the dashboard
+SCAN_RUNNER_CALLBACK_URL  # an environment variable of the scan runner program, not a setting of the dashboard
+SCAN_RUNNER_WORKSPACE_SIZE_LIMIT  # an environment variable of the scan runner program, not a setting of the dashboard
+SCAN_RUNNER_TMP_SIZE_LIMIT  # an environment variable of the scan runner program, not a setting of the dashboard
+SCAN_RUNNER_SCANNER_DB_VOLUME  # an environment variable of the scan runner program, not a setting of the dashboard
+SCAN_RUNNER_SEMGREP_RULES_VOLUME  # an environment variable of the scan runner program, not a setting of the dashboard
+SCAN_RUNNER_FEED_CREDENTIAL_SECRET  # an environment variable of the scan runner program, not a setting of the dashboard
+SCAN_RUNNER_ALLOW_INSECURE_URL  # an environment variable of the scan runner program, not a setting of the dashboard

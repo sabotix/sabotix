@@ -1,0 +1,49 @@
+# Fixture catalogue.
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Findings"
+msgstr "Bulgular"
+
+msgid "Request risk acceptance"
+msgstr "Risk kabulü talep et"
+
+msgid "Administration"
+msgstr "Yönetim"
+
+msgid "Settings"
+msgstr "Ayarlar"
+
+msgid "Mail"
+msgstr "E-posta"
+
+msgid "Search"
+msgstr "Ara"
+
+#, python-format
+msgid "Delete %(count)s findings"
+msgstr "%(count)s bulguyu sil"
+
+#, python-format
+msgid "%(num)s finding selected"
+msgid_plural "%(num)s findings selected"
+msgstr[0] "%(num)s bulgu seçildi"
+
+msgctxt "finding state"
+msgid "Open"
+msgstr "Açık"
+
+msgid ""
+"Save "
+"changes"
+msgstr ""
+"Değişiklikleri "
+"kaydet"
+
+#, fuzzy
+msgid "Fuzzy label"
+msgstr "Bulanık etiket"
+
+#~ msgid "Old label"
+#~ msgstr "Eski etiket"

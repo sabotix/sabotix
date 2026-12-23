@@ -1,0 +1,58 @@
+{
+  "version": "15.0.7",
+  "vulnerabilities": [
+    {
+      "id": "5b3a1f0e-6d7c-4b5e-9a01-000000000001",
+      "name": "Improper neutralization of special elements used in an SQL Command ('SQL Injection')",
+      "description": "SQL query built by string formatting from user input.",
+      "severity": "High",
+      "identifiers": [
+        {"type": "semgrep_id", "name": "bandit.B608", "value": "bandit.B608", "url": "https://semgrep.dev/r/gitlab.bandit.B608"},
+        {"type": "cwe", "name": "CWE-89", "value": "89", "url": "https://cwe.mitre.org/data/definitions/89.html"},
+        {"type": "bandit_test_id", "name": "Bandit Test ID B608", "value": "B608"}
+      ],
+      "location": {"file": "app/db.py", "start_line": 42, "end_line": 42}
+    },
+    {
+      "id": "5b3a1f0e-6d7c-4b5e-9a01-000000000002",
+      "name": "Improper neutralization of special elements used in an SQL Command ('SQL Injection')",
+      "description": "SQL query built by string formatting from user input.",
+      "severity": "High",
+      "identifiers": [
+        {"type": "semgrep_id", "name": "bandit.B608", "value": "bandit.B608"},
+        {"type": "cwe", "name": "CWE-89", "value": "89"}
+      ],
+      "location": {"file": "app/reports.py", "start_line": 7, "end_line": 9}
+    },
+    {
+      "id": "5b3a1f0e-6d7c-4b5e-9a01-000000000003",
+      "name": "Use of a broken or risky cryptographic algorithm",
+      "description": "MD5 is not collision resistant.",
+      "severity": "Medium",
+      "identifiers": [
+        {"type": "semgrep_id", "name": "bandit.B303-1", "value": "bandit.B303-1"},
+        {"type": "cwe", "name": "CWE-327", "value": "327"}
+      ],
+      "location": {"file": "app/crypto.py", "start_line": 10},
+      "links": [{"url": "https://owasp.org/Top10/A02_2021-Cryptographic_Failures/"}]
+    },
+    {
+      "id": "5b3a1f0e-6d7c-4b5e-9a01-000000000004",
+      "name": "Custom rule without a rating",
+      "description": "An in-house rule that states no severity.",
+      "severity": "Unknown",
+      "identifiers": [
+        {"type": "semgrep_id", "name": "acme.custom-rule", "value": "acme.custom-rule"}
+      ],
+      "location": {"file": "app/views.py", "start_line": 3}
+    }
+  ],
+  "scan": {
+    "analyzer": {"id": "semgrep", "name": "Semgrep", "version": "5.0.0", "vendor": {"name": "GitLab"}},
+    "scanner": {"id": "semgrep", "name": "Semgrep", "version": "1.60.0", "vendor": {"name": "GitLab"}},
+    "type": "sast",
+    "start_time": "2026-09-29T08:00:00",
+    "end_time": "2026-09-29T08:02:10",
+    "status": "success"
+  }
+}

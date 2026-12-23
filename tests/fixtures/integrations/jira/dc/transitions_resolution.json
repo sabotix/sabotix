@@ -1,0 +1,91 @@
+{
+ "expand": "transitions",
+ "transitions": [
+  {
+   "id": "5",
+   "name": "Resolve Issue",
+   "opsbarSequence": 20,
+   "to": {
+    "self": "https://jira.corp.example/jira/rest/api/2/status/5",
+    "description": "",
+    "iconUrl": "https://jira.corp.example/jira/images/icons/statuses/generic.png",
+    "name": "Resolved",
+    "id": "5",
+    "statusCategory": {
+     "self": "https://jira.corp.example/jira/rest/api/2/statuscategory/3",
+     "id": 3,
+     "key": "done",
+     "colorName": "green",
+     "name": "Done"
+    }
+   },
+   "fields": {
+    "resolution": {
+     "required": true,
+     "schema": {
+      "type": "resolution",
+      "system": "resolution"
+     },
+     "name": "Resolution",
+     "fieldId": "resolution",
+     "hasDefaultValue": false,
+     "operations": [
+      "set"
+     ],
+     "allowedValues": [
+      {
+       "self": "https://jira.corp.example/jira/rest/api/2/resolution/1",
+       "name": "Fixed",
+       "id": "1"
+      },
+      {
+       "self": "https://jira.corp.example/jira/rest/api/2/resolution/2",
+       "name": "Won't Fix",
+       "id": "2"
+      },
+      {
+       "self": "https://jira.corp.example/jira/rest/api/2/resolution/3",
+       "name": "Duplicate",
+       "id": "3"
+      },
+      {
+       "self": "https://jira.corp.example/jira/rest/api/2/resolution/4",
+       "name": "Incomplete",
+       "id": "4"
+      },
+      {
+       "self": "https://jira.corp.example/jira/rest/api/2/resolution/5",
+       "name": "Cannot Reproduce",
+       "id": "5"
+      },
+      {
+       "self": "https://jira.corp.example/jira/rest/api/2/resolution/10000",
+       "name": "Done",
+       "id": "10000"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "4",
+   "name": "Start Progress",
+   "opsbarSequence": 10,
+   "to": {
+    "self": "https://jira.corp.example/jira/rest/api/2/status/3",
+    "description": "",
+    "iconUrl": "https://jira.corp.example/jira/images/icons/statuses/generic.png",
+    "name": "In Progress",
+    "id": "3",
+    "statusCategory": {
+     "self": "https://jira.corp.example/jira/rest/api/2/statuscategory/4",
+     "id": 4,
+     "key": "indeterminate",
+     "colorName": "yellow",
+     "name": "In Progress"
+    }
+   },
+   "fields": {}
+  }
+ ]
+}

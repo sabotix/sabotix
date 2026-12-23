@@ -1,0 +1,65 @@
+{
+  "parser": "SonarQube Scan",
+  "source": "DefectDojo unittests/scans/sonarqube/findings_over_api_hotspots.json@8b12d80ae30904fed44f5a84ff71f28da14bebaf (BSD-3-Clause)",
+  "checked_by_hand": "Four hotspots (HIGH/LOW probability), paths from the components block. Hotspots-only file, so not complete (Q6).",
+  "format_valid": true,
+  "scan_complete": null,
+  "count": 4,
+  "severities": {
+    "High": 1,
+    "Low": 3
+  },
+  "findings": [
+    {
+      "unique_id_from_tool": "typescript:7777|fwafewef",
+      "title": "typescript:7777: Make sure disabling asdfbuilt-in sanitization is safe here.",
+      "severity": "High",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "src/app/component.asdf",
+      "line": 47
+    },
+    {
+      "unique_id_from_tool": "Web:1222|cyxcvyxcvyxv",
+      "title": "Web:1222: Make sure nasdfre.",
+      "severity": "Low",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "src/app/2389479284379021-footer.component.html",
+      "line": 5
+    },
+    {
+      "unique_id_from_tool": "Web:9876|werrwerwerwer",
+      "title": "Web:9876: Make sure no123123.",
+      "severity": "Low",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "src/app/2389479284379021-footer.component.html",
+      "line": 8
+    },
+    {
+      "unique_id_from_tool": "Web:12345|jztjztjtzj",
+      "title": "Web:12345: Make surgrgergrege.",
+      "severity": "Low",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "src/path/to//1231235/ccommp.html",
+      "line": 3
+    }
+  ],
+  "defectdojo": {
+    "test": "unittests/tools/test_sonarqube_parser.py::test_parse_json_file_from_api_with_multiple_findings_hotspots_json",
+    "count": 4,
+    "notes": [
+      "Equal."
+    ]
+  }
+}

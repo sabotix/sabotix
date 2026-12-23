@@ -1,0 +1,33 @@
+{
+  "version": "14.0.4",
+  "vulnerabilities": [
+    {
+      "id": "3c3c0000-0000-4000-8000-000000000311",
+      "category": "container_scanning",
+      "message": "CVE-2022-37434 in zlib1g",
+      "description": "zlib through 1.2.12 has a heap-based buffer over-read or buffer overflow in inflate.",
+      "cve": "debian:11:zlib1g:CVE-2022-37434",
+      "severity": "Critical",
+      "confidence": "Unknown",
+      "solution": "Upgrade zlib1g from 1:1.2.11.dfsg-2+deb11u1 to 1:1.2.11.dfsg-2+deb11u2",
+      "scanner": {"id": "trivy", "name": "Trivy"},
+      "identifiers": [
+        {"type": "cve", "name": "CVE-2022-37434", "value": "CVE-2022-37434"}
+      ],
+      "location": {
+        "dependency": {"package": {"name": "zlib1g"}, "version": "1:1.2.11.dfsg-2+deb11u1"},
+        "operating_system": "debian 11.4",
+        "image": "registry.example.com/team/worker@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+      }
+    }
+  ],
+  "remediations": [],
+  "scan": {
+    "analyzer": {"id": "gcs", "name": "GitLab Container Scanning", "version": "4.1.0", "vendor": {"name": "GitLab"}},
+    "scanner": {"id": "trivy", "name": "Trivy", "version": "0.30.0", "vendor": {"name": "GitLab"}},
+    "type": "container_scanning",
+    "start_time": "2026-09-29T08:00:00",
+    "end_time": "2026-09-29T08:01:30",
+    "status": "success"
+  }
+}

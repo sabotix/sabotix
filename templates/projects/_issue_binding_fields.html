@@ -1,0 +1,154 @@
+{#- The editable fields of a binding row, shared by the Project Settings section (`_issue_tracker_binding.html`) and the
+    default cards (`config/partials/issue_target_default.html`, ISSUE-AUTOBIND-01 part C). `section` is a
+    `routes/issue_bindings.section_context()` or `routes/issue_target_defaults.default_context()` (the same keys:
+    choices, form, ref_labels, selected_provider, jira, ado, no_priority, bitbucket_band; `scope` says whose row it is).
+    Every field belongs to `#issueBindingForm` through the `form` attribute; never move them into another form. -#}
+{% import 'partials/components.html' as ui %}
+{% from 'partials/icons.html' import icon %}
+{% set s = section %}
+{% set sp = s.selected_provider %}
+{% set ref_placeholders = {'gitlab': _('group/project'), 'github': _('owner/repo'), 'jira': 'SEC', 'azure_devops': 'Payments'} %}
+{% set scope = s.scope|default('project') %}
+<div class="p-2 rounded-3 border bg-light mb-3">
+  {% if s.choices %}
+  <div class="row g-3">
+    <div class="col-12 col-lg-6">
+      <label class="settings-label" for="bindingConnection">{{ _('Connection') }} <span class="text-danger">*</span></label>
+      <select class="form-select form-select-sm" id="bindingConnection" name="binding_connection_id" form="issueBindingForm" data-binding-connection>
+        {% if s.bitbucket_band and not s.form.connection_id %}<option value="" data-provider="" selected>{{ _('Choose a connection') }}</option>{% endif %}
+        {% for c, selectable in s.choices %}
+        <option value="{{ c.id }}" data-provider="{{ c.provider }}" data-ref-label="{{ s.ref_labels.get(c.provider, '') }}" data-placeholder="{{ ref_placeholders.get(c.provider, '') }}"{% if s.form.connection_id == c.id|string %} selected{% endif %}{% if not selectable %} disabled{% endif %}>{{ c.name }} — {{ c.host }}{% if not selectable %} {{ _('(disabled connection)') }}{% endif %}</option>
+        {% endfor %}
+      </select>
+      <div class="form-text" style="font-size: 11.5px;">{{ _('Connections with Issues on, from Integrations › Connections. The provider and the address come from the connection; no address and no credential is typed here.') }}</div>
+    </div>
+    <div class="col-12 col-lg-6">
+      <label class="settings-label" for="bindingTarget" data-binding-ref-label>{{ s.ref_labels.get(sp) or _('Project path') }}</label>
+      <input type="text" class="form-control form-control-sm text-nowrap font-monospace" id="bindingTarget" name="binding_target_ref" form="issueBindingForm" value="{{ s.form.target_ref }}" maxlength="500" placeholder="{{ ref_placeholders.get(sp) or ref_placeholders['gitlab'] }}" autocomplete="off" spellcheck="false" data-binding-target>
+      <div class="form-text" style="font-size: 11.5px;"><span data-provider-only="gitlab"{% if sp != 'gitlab' %} hidden{% endif %}>{{ _('GitLab: the project path, group/project. Checked against the tracker when you validate or save.') }}</span><span data-provider-only="github"{% if sp != 'github' %} hidden{% endif %}>{{ _('GitHub: the repository, owner/repo. Checked against GitHub when you validate or save.') }}</span><span data-provider-only="jira"{% if sp != 'jira' %} hidden{% endif %}>{{ _('Jira: the project key, in capitals (SEC). Checked against Jira when you validate or save.') }}</span><span data-provider-only="azure_devops"{% if sp != 'azure_devops' %} hidden{% endif %}>{{ _('Azure DevOps: the project name; the organization is the connection\'s. Checked against Azure DevOps when you validate or save.') }}</span></div>
+    </div>
+  </div>
+  <div class="mt-3" data-provider-only="gitlab"{% if sp != 'gitlab' %} hidden{% endif %}>
+    <div class="d-flex align-items-start gap-2 small text-muted">{{ icon('lock', size=13, cls='flex-shrink-0 mt-0.5') }}<span>{{ _('GitLab issues are opened confidential: members with Reporter access and up see them; a Guest, and the public on a public project, do not.') }}</span></div>
+  </div>
+  {#- INTG-05 part B: what a GitHub target means (K10, the push-access warning, D5's close reasons). -#}
+  <div class="mt-3 d-flex flex-column gap-2" data-provider-only="github"{% if sp != 'github' %} hidden{% endif %}>
+    <div class="d-flex align-items-start gap-2 small text-muted">{{ icon('lock', size=13, cls='flex-shrink-0 mt-0.5') }}<span>{{ _("A public repository cannot be bound: an issue with a finding's details would be readable by anyone. If the repository is made public later, its new issues are refused.") }}</span></div>
+    <div class="d-flex align-items-start gap-2 small text-muted">{{ icon('shield', size=13, cls='flex-shrink-0 mt-0.5') }}<span>{{ _('Without push access to the repository, GitHub drops the labels and the assignee of an issue without saying so; validation warns about it.') }}</span></div>
+    <div class="d-flex align-items-start gap-2 small text-muted">{{ icon('circle-check', size=13, cls='flex-shrink-0 mt-0.5') }}<span>{{ _('A fixed finding closes its issue as completed; a false positive, a duplicate, an out-of-scope or a risk-accepted finding as not planned. A finding that opens again reopens its issue.') }}</span></div>
+  </div>
+  {#- INTG-05 part C: Jira Cloud. The lists come from the last validation (createmeta for the project key); without
+      one the saved values are shown alone, and Validate loads the project's lists. -#}
+  {% set j = s.jira %}
+  <div class="mt-3 d-flex flex-column gap-3" data-provider-only="jira" data-binding-jira{% if sp != 'jira' %} hidden{% endif %}>
+    <div class="row g-3">
+      <div class="col-12 col-lg-6">
+        <label class="settings-label" for="bindingIssueType">{{ _('Issue type') }}</label>
+        <select class="form-select form-select-sm" id="bindingIssueType" name="binding_issue_type_id" form="issueBindingForm" data-binding-issue-type>
+          {% if j.loaded %}
+            {% for t in j.issue_types %}
+            <option value="{{ t.id }}"{% if t.id == j.issue_type_id %} selected{% endif %}{% if t.subtask %} disabled{% endif %}>{{ t.name }} ({{ t.id }}){% if t.subtask %} — {{ _('a sub-task needs a parent') }}{% endif %}</option>
+            {% endfor %}
+          {% elif j.issue_type_id %}
+            <option value="{{ j.issue_type_id }}" selected>{{ j.issue_type_name or _('Issue type') }} ({{ j.issue_type_id }})</option>
+          {% else %}
+            <option value="" selected>{{ _('Bug, or the first type (validate to choose)') }}</option>
+          {% endif %}
+        </select>
+        <div class="form-text" style="font-size: 11.5px;">{{ _('Read from Jira when you validate. A type that requires a field this application cannot fill is refused with the field\'s name.') }}</div>
+      </div>
+      {% if j.security_levels is none or j.security_levels or j.security_level_id %}
+      <div class="col-12 col-lg-6">
+        <label class="settings-label" for="bindingSecurityLevel">{{ _('Security level') }}</label>
+        <select class="form-select form-select-sm" id="bindingSecurityLevel" name="binding_security_level_id" form="issueBindingForm">
+          <option value=""{% if not j.security_level_id %} selected{% endif %}>{{ _('None: visible to everyone with Browse Projects') }}</option>
+          {% for level in (j.security_levels or []) %}
+          <option value="{{ level.id }}"{% if level.id == j.security_level_id %} selected{% endif %}>{{ level.name }} ({{ level.id }})</option>
+          {% endfor %}
+          {% if j.security_level_id and not (j.security_levels or [])|selectattr('id', 'equalto', j.security_level_id)|list %}
+          <option value="{{ j.security_level_id }}" selected>{{ _('Saved level %(id)s', id=j.security_level_id) }}</option>
+          {% endif %}
+        </select>
+        <div class="form-text" style="font-size: 11.5px;">{{ _('The level Jira gives every issue opened from here: who can see it. Optional, but without one the issues are visible to everyone who can browse the project.') }}</div>
+      </div>
+      {% endif %}
+    </div>
+    <div>
+      <span class="settings-label">{{ _('Severity → priority') }}</span>
+      <div class="table-responsive">
+        <table class="table table-sm mb-0" style="max-width: 520px;">
+          <thead><tr><th scope="col">{{ _('Severity') }}</th><th scope="col">{{ _('Jira priority') }}</th></tr></thead>
+          <tbody>
+            {% for severity in j.severities %}
+            {% set chosen = j.selected.get(severity) %}
+            <tr>
+              <td class="align-middle"><label for="bindingPriority{{ severity }}" class="mb-0">{{ severity|enum_label('severity') }}</label></td>
+              <td>
+                <select class="form-select form-select-sm" id="bindingPriority{{ severity }}" name="binding_priority_{{ severity }}" form="issueBindingForm" data-binding-priority>
+                  {% for name in (j.priorities if j.priorities is not none else ([chosen] if chosen else [])) %}
+                  <option value="{{ name }}"{% if name == chosen %} selected{% endif %}>{{ name }}{% if name == j.defaults.get(severity) %} {{ _('(default)') }}{% endif %}</option>
+                  {% endfor %}
+                  <option value="{{ s.no_priority }}"{% if not chosen %} selected{% endif %}>{{ _('No priority') }}</option>
+                </select>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div class="form-text" style="font-size: 11.5px;">{{ _('One to one by default (Critical → Highest … Info → Lowest). The names come from the project\'s priority scheme when you validate. No priority, or a name the project does not have, leaves the project\'s default.') }}</div>
+    </div>
+    <div class="d-flex align-items-start gap-2 small text-muted">{{ icon('link-2', size=13, cls='flex-shrink-0 mt-0.5') }}<span>{% if scope == 'project' %}{{ _('Each issue gets a remote link back to the finding\'s page. How an issue closes and reopens is set in the Workflow block below; an issue already in the right category is left alone.') }}{% else %}{{ _('Each issue gets a remote link back to the finding\'s page. An issue closes and reopens by its status category; a project that needs its own close path chooses its own target.') }}{% endif %}</span></div>
+  </div>
+  {#- INTG-05 part D: Azure Boards. The type list comes from the last validation; without one the saved type is shown
+      alone, and Validate loads the project's types. The paths are typed: Azure DevOps checks them (validateOnly). -#}
+  {% set a = s.ado %}
+  <div class="mt-3 d-flex flex-column gap-3" data-provider-only="azure_devops" data-binding-ado{% if sp != 'azure_devops' %} hidden{% endif %}>
+    <div class="row g-3">
+      <div class="col-12 col-lg-4">
+        <label class="settings-label" for="bindingWorkItemType">{{ _('Work item type') }}</label>
+        <select class="form-select form-select-sm" id="bindingWorkItemType" name="binding_work_item_type" form="issueBindingForm" data-binding-work-item-type>
+          {% if a.loaded %}
+            {% for t in a.types %}
+            <option value="{{ t }}"{% if t == a.work_item_type %} selected{% endif %}>{{ t }}</option>
+            {% endfor %}
+          {% elif a.work_item_type %}
+            <option value="{{ a.work_item_type }}" selected>{{ a.work_item_type }}</option>
+          {% else %}
+            <option value="" selected>{{ _('Bug, else Issue (validate to choose)') }}</option>
+          {% endif %}
+        </select>
+        <div class="form-text" style="font-size: 11.5px;">{{ _('Read from the project when you validate. The Basic process has no Bug: its bugs are Issues.') }}</div>
+      </div>
+      <div class="col-12 col-lg-4">
+        <label class="settings-label" for="bindingAreaPath">{{ _('Area path') }}</label>
+        <input type="text" class="form-control form-control-sm font-monospace" id="bindingAreaPath" name="binding_area_path" form="issueBindingForm" value="{{ a.area_path }}" maxlength="500" placeholder="{{ 'Payments\\Security' }}" autocomplete="off" spellcheck="false">
+        <div class="form-text" style="font-size: 11.5px;">{{ _('Who sees the work items: choose an area only the security team and the project\'s people can see. Empty: the project\'s root area.') }}</div>
+      </div>
+      <div class="col-12 col-lg-4">
+        <label class="settings-label" for="bindingIterationPath">{{ _('Iteration path') }}</label>
+        <input type="text" class="form-control form-control-sm font-monospace" id="bindingIterationPath" name="binding_iteration_path" form="issueBindingForm" value="{{ a.iteration_path }}" maxlength="500" placeholder="{{ 'Payments\\Backlog' }}" autocomplete="off" spellcheck="false">
+        <div class="form-text" style="font-size: 11.5px;">{{ _('Optional. Empty: the project\'s root iteration.') }}</div>
+      </div>
+    </div>
+    {% if a.states %}
+    <div class="d-flex align-items-start gap-2 small text-muted" data-binding-ado-states>{{ icon('circle-check', size=13, cls='flex-shrink-0 mt-0.5') }}<span>{{ _('Closing moves a work item to %(close)s, reopening to %(reopen)s (read from the type\'s states when validated).', close=a.states.close or '-', reopen=a.states.reopen or '-') }}</span></div>
+    {% endif %}
+    <div class="d-flex align-items-start gap-2 small text-muted">{{ icon('link-2', size=13, cls='flex-shrink-0 mt-0.5') }}<span>{{ _('Each work item gets a hyperlink back to the finding\'s page, the severity as its priority (Critical 1 … Low and Info 4) and the labels below as tags. Closing uses the type\'s first Completed state, reopening its first Proposed one; a work item already there is left alone.') }}</span></div>
+  </div>
+  {#- The binding's extra labels: GitHub (part B) and Jira (part C) send them with the fixed four; Azure Boards (part D)
+      as tags. -#}
+  <div class="mt-3" data-provider-only="github jira azure_devops"{% if sp not in ('github', 'jira', 'azure_devops') %} hidden{% endif %}>
+    <label class="settings-label" for="bindingLabels">{{ _('Extra labels') }}</label>
+    <input type="text" class="form-control form-control-sm" id="bindingLabels" name="binding_labels" form="issueBindingForm" value="{{ s.form.labels or '' }}" maxlength="500" placeholder="{{ _('team-a, backend') }}" autocomplete="off" spellcheck="false">
+    <div class="form-text" style="font-size: 11.5px;">{{ _('Comma separated, added to the fixed four (Vulnerability, Security, the severity, Status: Open).') }} <span data-provider-only="jira"{% if sp != 'jira' %} hidden{% endif %}>{{ _('Jira takes no whitespace in a label: Status: Open becomes Status-Open.') }}</span></div>
+  </div>
+  <div class="form-check form-switch mt-3 mb-0">
+    <input class="form-check-input" type="checkbox" role="switch" id="bindingEnabled" name="binding_enabled" value="1" form="issueBindingForm"{% if s.form.enabled %} checked{% endif %}>
+    <label class="form-check-label small fw-semibold" for="bindingEnabled">{{ _('Enabled') }}</label>
+    <div class="form-text" style="font-size: 11.5px;">{% if scope == 'project' %}{{ _('When off, the issue form offers no target for this project.') }}{% else %}{{ _('When off, the projects that inherit this default have no target: they do not fall back to the repository address.') }}{% endif %}</div>
+  </div>
+  {% else %}
+  <div class="small text-muted">{{ _('No connection can take issues yet. An administrator adds one in Integrations › Connections (a GitLab, GitHub, Jira or Azure DevOps connection with Issues on).') }}</div>
+  {% endif %}
+</div>

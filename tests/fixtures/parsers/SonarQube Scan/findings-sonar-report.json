@@ -1,0 +1,53 @@
+{
+  "date": "Tue Sep 01 2026",
+  "projectName": "demo-app",
+  "applicationName": "SonarQube Security Report",
+  "branch": "main",
+  "deltaAnalysis": "No",
+  "sonarBaseURL": "https://sonar.example.test",
+  "sonarComponent": "demo-app",
+  "summary": {
+    "blocker": 1,
+    "critical": 0,
+    "major": 0,
+    "minor": 0
+  },
+  "qualityGateStatus": false,
+  "rules": {
+    "javasecurity:S3649": {
+      "name": "Database queries should not be vulnerable to injection attacks",
+      "htmlDesc": "<p>User-provided data reaches a SQL query.</p><h2>See</h2><ul><li><a href=\"https://cwe.mitre.org/data/definitions/89\">MITRE, CWE-89</a> - SQL Injection</li></ul>"
+    },
+    "python:S2077": {
+      "name": "Formatting SQL queries is security-sensitive",
+      "htmlDesc": "<p>Formatted SQL queries can be <b>dangerous</b>.</p><a href=\"https://cwe.mitre.org/data/definitions/89\">CWE-89</a>"
+    }
+  },
+  "issues": [
+    {
+      "rule": "javasecurity:S3649",
+      "severity": "BLOCKER",
+      "status": "OPEN",
+      "link": "https://sonar.example.test/project/issues?id=demo-app&open=AYexample0000000000001",
+      "component": "src/main/java/demo/UserDao.java",
+      "line": 42,
+      "description": "Database queries should not be vulnerable to injection attacks",
+      "message": "Change this code to not construct SQL queries directly from user-controlled data.",
+      "key": "AYexample0000000000001"
+    },
+    {
+      "rule": "python:S2077",
+      "severity": "HIGH",
+      "status": "TO_REVIEW",
+      "link": "https://sonar.example.test/security_hotspots?id=demo-app&hotspots=AYhotspot000000000001",
+      "component": "src/app/views.py",
+      "line": 12,
+      "description": "Formatting SQL queries is security-sensitive",
+      "message": "Make sure using a dynamically formatted SQL query is safe here.",
+      "key": "AYhotspot000000000001"
+    }
+  ],
+  "hotspotKeys": [
+    "AYhotspot000000000001"
+  ]
+}

@@ -1,0 +1,10 @@
+# Cloudflare Pages response headers for the landing page: nothing from another host, except the spam check of the
+# demo form (challenges.cloudflare.com). With the form off, publishing removes that exception.
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+  Content-Security-Policy: default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+  Permissions-Policy: camera=(), geolocation=(), microphone=(), payment=()
+
+https://:project.pages.dev/*
+  X-Robots-Tag: noindex

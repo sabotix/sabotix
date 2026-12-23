@@ -1,0 +1,423 @@
+{% extends "base.html" %}
+{% import 'partials/components.html' as ui %}
+{% from 'partials/icons.html' import icon %}
+
+{% block title %}{{ _('Weekly Brief') }} | {{ site_name }}{% endblock %}
+
+{% block head %}
+<script src="{{ asset_url('vendor/chart.js-4.5.1/chart.umd.min.js') }}"></script>
+<script src="{{ asset_url('js/charts.js') }}"></script>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column gap-3 mb-4">
+
+  <!-- Header -->
+  <div class="d-flex justify-content-between align-items-start gap-3 flex-wrap">
+    <div>
+      <span class="u text-primary d-block mb-1">{{ _('Executive Summary') }}</span>
+      <h1 class="mb-1 text-body" style="font-size: 24px; font-weight: 700; letter-spacing: -0.025em;">{{ _('Security Weekly Brief') }}</h1>
+      <p class="text-muted mb-0 small">{% if today %}{{ _('Strategic overview for week ending %(date)s', date=today|ldate('yMMMd')) }}{% else %}{{ _('Strategic overview') }}{% endif %}</p>
+    </div>
+  </div>
+
+  <!-- Primary KPI Row -->
+  <div class="row g-3">
+    <!-- Active Findings -->
+    <div class="col-6 col-md-3">
+      <div class="card border rounded-3 p-3 h-100 shadow-none bg-surface" style="border-color: var(--line-2) !important;">
+        <div class="d-flex justify-content-between align-items-start mb-2">
+          <span class="u text-muted">{{ _('Active Total') }}</span>
+          {% if new_delta != 0 %}
+          <span class="u px-2 py-0.5 rounded {% if new_delta > 0 %}text-danger{% else %}text-success{% endif %}" style="font-size: 10.5px; background: color-mix(in oklab, {% if new_delta > 0 %}var(--sev-critical){% else %}var(--ok){% endif %} 10%, var(--surface));">
+            {{ icon('arrow-up' if new_delta > 0 else 'arrow-down', size=10, cls='me-1') }}{{ new_delta|abs }}
+          </span>
+          {% endif %}
+        </div>
+        <div class="m h2 fw-bold mb-1 text-body">{{ stats.active }}</div>
+        <small class="text-muted" style="font-size: 11.5px;">
+          {% trans count=new_this_week %}<span class="fw-semibold text-danger">{{ count }}</span> new this week{% endtrans %}{% if onboarded_this_week %}
+          <span class="d-block" title="{{ _("A scanner's first import: findings that were already there") }}">{{ _('+ %(num)s from newly connected scanners', num=onboarded_this_week) }}</span>{% endif %}
+        </small>
+      </div>
+    </div>
+
+    <!-- Critical/High -->
+    <div class="col-6 col-md-3">
+      <div class="card border rounded-3 p-3 h-100 shadow-none bg-surface" style="border-color: var(--line-2) !important;">
+        <span class="u text-muted d-block mb-2">{{ _('Critical & High') }}</span>
+        <div class="m h2 fw-bold mb-1 text-warning">{{ stats.critical + stats.high }}</div>
+        <small class="text-muted" style="font-size: 11.5px;">
+          {% trans pct=((stats.critical + stats.high) / stats.active * 100)|int if stats.active > 0 else 0 %}<span class="fw-semibold text-warning">{{ pct }}%</span> of backlog{% endtrans %}
+        </small>
+      </div>
+    </div>
+
+    <!-- MTTR -->
+    <div class="col-6 col-md-3">
+      <div class="card border rounded-3 p-3 h-100 shadow-none bg-surface" style="border-color: var(--line-2) !important;">
+        <span class="u text-muted d-block mb-2">{{ _('Avg MTTR') }}</span>
+        <div class="m h2 fw-bold mb-1 text-success">{% if mttr.global is not none %}{{ mttr.global }} <span class="fs-6 text-muted fw-normal">{{ _('days') }}</span>{% else %}<span class="fs-5 text-muted fw-normal">N/A</span>{% endif %}</div>
+        <small class="text-muted" style="font-size: 11.5px;">{{ _('Org-wide remediation velocity') }}</small>
+      </div>
+    </div>
+
+    <!-- Security Score -->
+    <div class="col-6 col-md-3">
+      <div class="card border rounded-3 p-3 h-100 shadow-none" style="background: color-mix(in oklab, var(--accent) 8%, var(--surface)); border-color: var(--accent-line) !important;">
+        <span class="u text-muted d-block mb-2">{{ _('Security Score') }}</span>
+        <div class="m h2 fw-bold mb-1 text-primary">{{ stats.score|int }}</div>
+        <small class="text-muted" style="font-size: 11.5px;">{{ _('Global risk weighted metric') }}</small>
+      </div>
+    </div>
+  </div>
+
+  <!-- Secondary Row: FP Rate, Avg Age, Aging Buckets -->
+  <div class="row g-3">
+    <div class="col-md-4">
+      <div class="card border rounded-3 p-3 h-100 shadow-none bg-surface" style="border-color: var(--line-2) !important;">
+        <span class="u text-muted d-block mb-1">{{ _('False Positive Rate') }}</span>
+        <div class="m h3 fw-bold mb-1 text-info">
+          {{ (stats.false_positive / stats.total * 100)|round(1) if stats.total > 0 else 0 }}%
+        </div>
+        <small class="text-muted" style="font-size: 12px;">{{ ngettext('%(num)s false positive marked', '%(num)s false positives marked', stats.false_positive or 0) }}</small>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="card border rounded-3 p-3 h-100 shadow-none bg-surface" style="border-color: var(--line-2) !important;">
+        <span class="u text-muted d-block mb-1">{{ _('Average Backlog Age') }}</span>
+        <div class="m h3 fw-bold mb-1 text-body">
+          {{ stats.avg_age|round(1) if stats.avg_age else 0 }} <span class="fs-6 text-muted fw-normal">{{ _('days') }}</span>
+        </div>
+        <small class="text-muted" style="font-size: 12px;">{{ _('Average age of active findings') }}</small>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="card border rounded-3 p-3 h-100 shadow-none bg-surface" style="border-color: var(--line-2) !important;">
+        <span class="u text-muted d-block mb-2">{{ _('Backlog Aging Buckets') }}</span>
+        <div class="d-flex justify-content-between align-items-center gap-1">
+          <span class="chip" style="font-size: 10.5px; color: var(--ok);">0-30d: <strong class="m ms-1">{{ stats.age_dist['0_30'] if stats.age_dist else 0 }}</strong></span>
+          <span class="chip" style="font-size: 10.5px; color: var(--accent);">30-60d: <strong class="m ms-1">{{ stats.age_dist['30_60'] if stats.age_dist else 0 }}</strong></span>
+          <span class="chip" style="font-size: 10.5px; color: var(--sev-high);">60-90d: <strong class="m ms-1">{{ stats.age_dist['60_90'] if stats.age_dist else 0 }}</strong></span>
+          <span class="chip" style="font-size: 10.5px; color: var(--sev-critical);">90d+: <strong class="m ms-1">{{ stats.age_dist['90_plus'] if stats.age_dist else 0 }}</strong></span>
+        </div>
+        <small class="text-muted" style="font-size: 11px;">{{ _('Active backlog age breakdown') }}</small>
+      </div>
+    </div>
+  </div>
+
+  <!-- Trends and Strategic Focus -->
+  <div class="row g-3">
+    <!-- Trend Analysis -->
+    <div class="col-lg-8">
+      <div class="card border rounded-3 overflow-hidden shadow-none bg-surface h-100" style="border-color: var(--line-2) !important;">
+        <div class="card-header bg-transparent d-flex align-items-center justify-content-between px-3 py-2 border-bottom" style="min-height: 44px; border-color: var(--line-2) !important;">
+          <h2 class="mb-0 text-body d-flex align-items-center gap-2" style="font-size: 13.5px; font-weight: 600; letter-spacing: -0.01em;">
+            {{ icon('chart-line', size=14, cls='text-primary') }} {{ _('Remediation vs. Discovery Trend') }}
+          </h2>
+          <span class="chip" style="font-size: 11px;">{{ _('12 Weeks') }}</span>
+        </div>
+        <div class="card-body p-3">
+          <div style="height: 280px; width: 100%;">
+            <canvas id="trendChart"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Strategic Advice -->
+    <div class="col-lg-4">
+      <div class="card border rounded-3 p-3 shadow-none bg-surface d-flex flex-column h-100" style="border-color: var(--line-2) !important;">
+        <div class="d-flex align-items-center gap-2 mb-3">
+          {{ icon('compass', size=14, cls='text-primary') }}
+          <h2 class="mb-0 text-body" style="font-size: 13.5px; font-weight: 600; letter-spacing: -0.01em;">{{ _('Strategic Focus') }}</h2>
+        </div>
+        <ul class="list-unstyled d-flex flex-column gap-3 mb-4">
+          <li class="d-flex gap-2">
+            <div class="flex-shrink-0 mt-0.5">{{ icon('circle-check', size=14, cls='text-success') }}</div>
+            <div>
+              <div class="fw-semibold text-body" style="font-size: 12.5px;">{{ _('Backlog Reduction') }}</div>
+              <small class="text-muted d-block" style="font-size: 11.5px; line-height: 1.4;">
+                {% if new_delta < 0 %}
+                {{ _('Backlog is shrinking! Discovery is down by %(num)s compared to last week.', num=new_delta|abs) }}
+                {% elif new_delta > 0 %}
+                {{ _('Backlog is growing. Discovery is up by %(num)s compared to last week. Focus on criticals.', num=new_delta|abs) }}
+                {% else %}
+                {{ _('Discovery is unchanged compared to last week. Focus on criticals.') }}
+                {% endif %}
+              </small>
+            </div>
+          </li>
+          <li class="d-flex gap-2">
+            <div class="flex-shrink-0 mt-0.5">{{ icon('circle-check', size=14, cls='text-primary') }}</div>
+            <div>
+              <div class="fw-semibold text-body" style="font-size: 12.5px;">{{ _('MTTR Target') }}</div>
+              <small class="text-muted d-block" style="font-size: 11.5px; line-height: 1.4;">
+                {% if mttr.global is not none %}{{ _('Current velocity is %(days)s days. Target is sub-15 days for critical assets.', days=mttr.global) }}{% else %}{{ _('Current velocity is N/A (No closed findings). Target is sub-15 days for critical assets.') }}{% endif %}
+              </small>
+            </div>
+          </li>
+          {% if not ai_cards_off %}
+          <li class="d-flex gap-2">
+            <div class="flex-shrink-0 mt-0.5">{{ icon('circle-check', size=14, cls='text-warning') }}</div>
+            <div>
+              <div class="fw-semibold text-body" style="font-size: 12.5px;">{{ _('AI Oversight') }}</div>
+              <small class="text-muted d-block" style="font-size: 11.5px; line-height: 1.4;">
+                {{ ngettext('You have %(num)s flagged AI review that requires manual validation.', 'You have %(num)s flagged AI reviews that require manual validation.', flagged_review_count) }}
+              </small>
+            </div>
+          </li>
+          {% endif %}
+        </ul>
+
+        {#- A manager reads the brief but has no triage queue (the page would be empty), so no block and no button (ALIAS-CLEANUP-01). -#}
+        {% if not read_only_role %}
+        <div class="mt-auto pt-3 border-top" style="border-color: var(--line-2) !important;" data-brief-priority-actions>
+          <span class="u text-muted d-block mb-2" style="font-size: 10.5px;">{{ _('Priority Actions for SecAdmin') }}</span>
+          <a href="{{ url_for('dashboard.triage_queue') }}" class="btn btn-sm btn-primary w-100 d-inline-flex align-items-center justify-content-center gap-1.5" style="height: 32px; font-size: 12.5px;" data-brief-triage-link>
+            {{ icon('inbox', size=14) }} {{ _('Open Triage Queue') }}
+          </a>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- SLA Compliance Trend -->
+  <div class="row g-3">
+    <div class="col-12">
+      <div class="card border rounded-3 overflow-hidden shadow-none bg-surface" style="border-color: var(--line-2) !important;">
+        <div class="card-header bg-transparent d-flex align-items-center justify-content-between px-3 py-2 border-bottom" style="min-height: 44px; border-color: var(--line-2) !important;">
+          <h2 class="mb-0 text-body d-flex align-items-center gap-2" style="font-size: 13.5px; font-weight: 600; letter-spacing: -0.01em;">
+            {{ icon('shield', size=14, cls='text-success') }} {{ _('SLA Compliance Trend') }}
+          </h2>
+          <span class="chip" style="font-size: 11px;">{{ _('Last 12 Weeks') }}</span>
+        </div>
+        <div class="card-body p-3">
+          <div style="height: 220px; width: 100%;">
+            <canvas id="slaComplianceChart"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  {% if ai_cards_off %}
+  <p class="small text-muted mb-0 d-flex align-items-center gap-1.5" data-ai-cards-off>
+    {{ icon('info', size=13, cls='flex-shrink-0') }}
+    <span>{{ _('AI review is off on this installation, so there is nothing to report here.') }}{% if ai_settings_url %} <a href="{{ ai_settings_url }}" class="text-decoration-none">{{ _('Settings › AI review') }}</a>{% endif %}</span>
+  </p>
+  {% else %}
+  <!-- AI Review Trust Metrics -->
+  <div class="row g-3">
+    <div class="col-12">
+      <div class="card border rounded-3 overflow-hidden shadow-none bg-surface" style="border-color: var(--line-2) !important;">
+        <div class="card-header bg-transparent d-flex align-items-center justify-content-between px-3 py-2 border-bottom" style="min-height: 44px; border-color: var(--line-2) !important;">
+          <h2 class="mb-0 text-body d-flex align-items-center gap-2" style="font-size: 13.5px; font-weight: 600; letter-spacing: -0.01em;">
+            {{ icon('brain', size=14, cls='text-primary') }} {{ _('AI Review Accuracy & Trust Metrics (Last 90 Days)') }}
+          </h2>
+          <div class="d-flex align-items-center gap-2">
+            {% if ai_stats and ai_stats.unassessed_last_7d_count > 0 %}
+            <span class="chip" style="font-size: 11px; color: var(--sev-high);" title="{{ _('Unassessed AI verdicts from the last 7 days awaiting human review') }}">
+              {{ icon('history', size=12, cls='me-1') }}{{ _('%(num)s Unassessed (7D)', num=ai_stats.unassessed_last_7d_count) }}
+            </span>
+            {% endif %}
+            <span class="chip" style="font-size: 11px;">{{ _('Total: %(num)s Reviews', num=(ai_stats.total if ai_stats else 0)) }}</span>
+          </div>
+        </div>
+        <div class="card-body p-3">
+          <div class="row text-center g-3">
+            <div class="col-6 col-md-3 border-end" style="border-color: var(--line-2) !important;">
+              <span class="u text-muted d-block mb-1" style="font-size: 10.5px;">{{ _('Human Verified Precision') }}</span>
+              <div class="m h3 fw-bold text-success mb-1">{{ ai_stats.precision_overall if ai_stats else 0 }}%</div>
+              <small class="text-muted" style="font-size: 11px;">{{ _('%(correct)s/%(total)s assessed correct', correct=(ai_stats.assessed_correct if ai_stats else 0), total=(ai_stats.assessed_count if ai_stats else 0)) }}</small>
+            </div>
+            <div class="col-6 col-md-3 border-end" style="border-color: var(--line-2) !important;">
+              <span class="u text-muted d-block mb-1" style="font-size: 10.5px;">{{ _('Confirmed Precision') }}</span>
+              <div class="m h3 fw-bold text-primary mb-1">{% if ai_stats and ai_stats.confirmed_precision is not none %}{{ ai_stats.confirmed_precision }}%{% else %}—{% endif %}</div>
+              <small class="text-muted" style="font-size: 11px;">{{ _('Real vulns validated') }}</small>
+            </div>
+            <div class="col-6 col-md-3 border-end" style="border-color: var(--line-2) !important;">
+              <span class="u text-muted d-block mb-1" style="font-size: 10.5px;">{{ _('Auto-FP Precision Floor') }}</span>
+              {# None = nothing assessed yet: a dash, not "None%" and not a red 0. #}
+              {% set fp_floor = ai_stats.auto_fp_precision_lower_bound if ai_stats else none %}
+              <div class="m h3 fw-bold mb-1 {% if fp_floor is none %}text-muted{% elif fp_floor < 99 %}text-danger{% else %}text-warning{% endif %}">{% if fp_floor is none %}—{% else %}{{ fp_floor }}%{% endif %}</div>
+              <small class="text-muted" style="font-size: 11px;">{{ _('Wilson lower bound · %(num)s assessed', num=(ai_stats.auto_fp_assessed_count if ai_stats else 0)) }}</small>
+            </div>
+            <div class="col-6 col-md-3">
+              <span class="u text-muted d-block mb-1" style="font-size: 10.5px;">{{ _('Human Override Rate') }}</span>
+              <div class="m h3 fw-bold text-danger mb-1">{{ ai_stats.pct_reverted if ai_stats else 0 }}%</div>
+              <small class="text-muted" style="font-size: 11px;">{{ _('%(num)s reverted', num=(ai_stats.reverted if ai_stats else 0)) }}</small>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Flagged AI Reviews Table -->
+  <div class="row g-3">
+    <div class="col-12">
+      <div class="card border rounded-3 overflow-hidden shadow-none bg-surface" style="border-color: var(--line-2) !important;">
+        <div class="card-header bg-transparent d-flex align-items-center justify-content-between px-3 py-2 border-bottom" style="min-height: 44px; border-color: var(--line-2) !important;">
+          <h2 class="mb-0 text-body d-flex align-items-center gap-2" style="font-size: 13.5px; font-weight: 600; letter-spacing: -0.01em;">
+            {{ icon('bot', size=14, cls='text-primary') }} {{ _('Flagged AI Reviews (Needs Validation)') }}
+          </h2>
+          <span class="chip" style="font-size: 11px; color: var(--sev-high);">{{ _('Requires Attention') }}</span>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-hover table-sm mb-0 align-middle">
+            <thead class="bg-sunken">
+              <tr style="font-size: 10.5px;">
+                <th scope="col" class="ps-3" style="width: 100px;">{{ _('Finding ID') }}</th>
+                <th scope="col">{{ _('AI Verdict') }}</th>
+                <th scope="col">{{ _('Human Triage') }}</th>
+                <th scope="col">{{ _('Model') }}</th>
+                <th scope="col" class="text-end pe-3" style="width: 90px;">{{ _('Action') }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for r in flagged_reviews %}
+              <tr>
+                <td class="ps-3 m fw-semibold text-body">#{{ r.finding_id }}</td>
+                <td>
+                  <span class="u px-2 py-0.5 rounded text-danger fw-bold" style="font-size: 10.5px; background: color-mix(in oklab, var(--sev-critical) 10%, var(--surface));">
+                    {{ r.verdict|enum_label('ai_verdict', r.verdict|upper) }}
+                  </span>
+                </td>
+                <td>
+                  <span class="chip" style="font-size: 11px;">{{ _('Retained') }}</span>
+                </td>
+                <td class="small text-muted font-monospace" style="font-size: 11px;">{{ r.model_used|model_provenance }}</td>
+                <td class="text-end pe-3">
+                  <a href="{{ url_for('projects.finding_details', finding_id=r.finding_id) }}" class="btn btn-sm btn-light border py-0 px-2" style="height: 24px; font-size: 11.5px;">{{ _('Validate') }}</a>
+                </td>
+              </tr>
+              {% else %}
+              <tr>
+                <td colspan="5" class="text-center py-4 text-muted small">
+                  {{ icon('circle-check', size=14, cls='text-success me-1') }} {{ _('No flagged reviews found. AI and Human triagers are in sync!') }}
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+</div>
+
+<!-- JSON Data Bridges -->
+{% if trend_data %}
+<script type="application/json" id="secadminTrendData">{{ trend_data|tojson }}</script>
+{% endif %}
+{% if historical_metrics %}
+<script type="application/json" id="secadminHistoricalData">{{ historical_metrics|tojson }}</script>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  const c = window.SecOpsCharts ? window.SecOpsCharts.getThemeColors() : {
+    critical: '#a51c2c',
+    ok: '#2c8a5e',
+    line2: '#eef0f3',
+    ink3: '#8a94a1'
+  };
+
+  const trendEl = document.getElementById('trendChart');
+  const trendDataEl = document.getElementById('secadminTrendData');
+  if (trendEl && trendDataEl) {
+    try {
+      const trendData = JSON.parse(trendDataEl.textContent);
+      if (trendData && trendData.labels) {
+        const ctx = trendEl.getContext('2d');
+        const chart = new Chart(ctx, {
+          type: 'line',
+          data: {
+            labels: trendData.labels || [],
+            datasets: [
+              {
+                label: {{ _('Newly Discovered')|tojson }},
+                data: (trendData.datasets && trendData.datasets.new) ? trendData.datasets.new : [],
+                borderColor: c.critical,
+                backgroundColor: 'rgba(165, 28, 44, 0.08)',
+                borderWidth: 2,
+                tension: 0.35,
+                fill: true,
+                pointRadius: 2
+              },
+              {
+                label: {{ _('Remediated')|tojson }},
+                data: (trendData.datasets && trendData.datasets.closed) ? trendData.datasets.closed : [],
+                borderColor: c.ok,
+                backgroundColor: 'rgba(44, 138, 94, 0.08)',
+                borderWidth: 2,
+                tension: 0.35,
+                fill: true,
+                pointRadius: 2
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false
+          }
+        });
+        if (window.SecOpsCharts) window.SecOpsCharts.registerChart(chart);
+      }
+    } catch (e) {
+      console.warn('Failed to parse secadmin trend data', e);
+    }
+  }
+
+  const slaEl = document.getElementById('slaComplianceChart');
+  const slaDataEl = document.getElementById('secadminHistoricalData');
+  if (slaEl && slaDataEl) {
+    try {
+      const historicalMetrics = JSON.parse(slaDataEl.textContent);
+      if (historicalMetrics && historicalMetrics.labels) {
+        const slaCtx = slaEl.getContext('2d');
+        const chart = new Chart(slaCtx, {
+          type: 'line',
+          data: {
+            labels: historicalMetrics.labels || [],
+            datasets: [{
+              label: 'SLA Compliance %',
+              data: historicalMetrics.sla_compliance || [],
+              borderColor: c.ok,
+              backgroundColor: 'rgba(44, 138, 94, 0.08)',
+              borderWidth: 2,
+              tension: 0.35,
+              fill: true,
+              pointRadius: 2
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              y: {
+                min: 0,
+                max: 100,
+                ticks: { callback: (v) => v + '%' }
+              }
+            },
+            plugins: {
+              tooltip: { callbacks: { label: (ctx) => ctx.parsed.y + '% compliant' } }
+            }
+          }
+        });
+        if (window.SecOpsCharts) window.SecOpsCharts.registerChart(chart);
+      }
+    } catch (e) {
+      console.warn('Failed to parse secadmin historical metrics', e);
+    }
+  }
+});
+</script>
+{% endblock %}

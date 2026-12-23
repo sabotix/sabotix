@@ -1,0 +1,309 @@
+{
+  "reportSchema": "1.1",
+  "scanInfo": {
+    "engineVersion": "12.1.0"
+  },
+  "projectInfo": {
+    "name": "cpe-02-synthetic"
+  },
+  "dependencies": [
+    {
+      "isVirtual": false,
+      "fileName": "elasticsearch-rest-client-8.18.8.jar",
+      "filePath": "/app/lib/elasticsearch-rest-client-8.18.8.jar",
+      "sha1": "0123456789abcdef0123456789abcdef01234567",
+      "sha256": "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff",
+      "evidenceCollected": {
+        "vendorEvidence": [
+          {
+            "type": "vendor",
+            "confidence": "HIGH",
+            "source": "pom",
+            "name": "url",
+            "value": "https://github.com/elastic/elasticsearch.git"
+          },
+          {
+            "type": "vendor",
+            "confidence": "LOW",
+            "source": "Manifest",
+            "name": "Bundle-SCM",
+            "value": "scm:git:git@github.com:elastic/elasticsearch.git"
+          }
+        ],
+        "productEvidence": [
+          {
+            "type": "product",
+            "confidence": "HIGH",
+            "source": "Manifest",
+            "name": "Implementation-URL",
+            "value": "https://www.elastic.co"
+          }
+        ],
+        "versionEvidence": []
+      },
+      "packages": [
+        {
+          "id": "pkg:maven/org.elasticsearch.client/elasticsearch-rest-client@8.18.8",
+          "confidence": "HIGHEST"
+        },
+        {
+          "id": "pkg:generic/elasticsearch-rest-client@8.18.8",
+          "confidence": "LOW"
+        }
+      ],
+      "vulnerabilityIds": [
+        {
+          "id": "cpe:2.3:a:elasticsearch:elasticsearch:8.18.8:*:*:*:*:*:*:*",
+          "confidence": "LOW"
+        },
+        {
+          "id": "cpe:2.3:a:elastic:elasticsearch:8.18.8:*:*:*:*:*:*:*",
+          "confidence": "HIGHEST"
+        }
+      ],
+      "suppressedVulnerabilityIds": [
+        {
+          "id": "cpe:2.3:a:elastic:kibana:8.18.8:*:*:*:*:*:*:*",
+          "confidence": "LOW"
+        }
+      ],
+      "vulnerabilities": [
+        {
+          "source": "NVD",
+          "name": "CVE-2026-94398",
+          "severity": "MEDIUM",
+          "cwes": [
+            "CWE-400"
+          ],
+          "description": "Synthetic: a server-side resource exhaustion, for CPE-02 tests.",
+          "notes": "",
+          "references": [
+            {
+              "source": "security@elastic.co",
+              "url": "https://discuss.example.test/esa-2026-179",
+              "name": "VENDOR_ADVISORY"
+            },
+            {
+              "source": "OSSINDEX",
+              "url": "https://ossindex.sonatype.org/vulnerability/CVE-2026-94398?component-type=maven&component-name=org.elasticsearch%2Felasticsearch&utm_source=dependency-check",
+              "name": ""
+            }
+          ],
+          "vulnerableSoftware": [
+            {
+              "software": {
+                "id": "cpe:2.3:a:elastic:elasticsearch:*:*:*:*:*:*:*:*",
+                "vulnerabilityIdMatched": "true",
+                "versionStartIncluding": "8.12.0",
+                "versionEndExcluding": "8.19.22"
+              }
+            },
+            {
+              "software": {
+                "id": "cpe:2.3:a:elastic:elasticsearch:*:*:*:*:*:*:*:*",
+                "versionStartIncluding": "9.5.0",
+                "versionEndExcluding": "9.5.4"
+              }
+            },
+            {
+              "software": {
+                "id": "cpe:2.3:a:elastic:elasticsearch:*:*:*:*:*:*:*:*",
+                "versionStartIncluding": "9.0.0",
+                "versionEndExcluding": "9.4.7"
+              }
+            },
+            {
+              "software": {
+                "id": "cpe:2.3:o:linux:linux_kernel:-:*:*:*:*:*:*:*",
+                "vulnerable": "false"
+              }
+            },
+            {
+              "software": {
+                "id": "cpe:2.3:a:elastic:kibana:*:*:*:*:*:*:*:*",
+                "versionStartExcluding": "8.0.0",
+                "versionEndIncluding": "8.19.21"
+              }
+            }
+          ]
+        },
+        {
+          "source": "OSSINDEX",
+          "name": "CVE-2026-90001",
+          "severity": "HIGH",
+          "cwes": [
+            "CWE-400"
+          ],
+          "description": "Synthetic: an OSS Index match on the client package itself.",
+          "notes": "",
+          "references": [
+            {
+              "source": "OSSINDEX",
+              "url": "https://ossindex.sonatype.org/vulnerability/CVE-2026-90001?component-type=maven&component-name=org.elasticsearch.client%2Felasticsearch-rest-client&utm_source=dependency-check",
+              "name": ""
+            }
+          ],
+          "vulnerableSoftware": [
+            {
+              "software": {
+                "id": "cpe:2.3:a:*:elasticsearch-rest-client:8.18.8:*:*:*:*:*:*:*",
+                "vulnerabilityIdMatched": "true"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "isVirtual": false,
+      "fileName": "libfb303-0.9.3.jar",
+      "filePath": "/app/lib/libfb303-0.9.3.jar",
+      "sha1": "89abcdef0123456789abcdef0123456789abcdef",
+      "evidenceCollected": {
+        "vendorEvidence": [
+          {
+            "type": "vendor",
+            "confidence": "HIGH",
+            "source": "pom",
+            "name": "scm",
+            "value": "scm:git:https://git-wip-us.apache.org/repos/asf/thrift.git"
+          },
+          {
+            "type": "vendor",
+            "confidence": "LOW",
+            "source": "jar",
+            "name": "package name",
+            "value": "com.facebook.fb303"
+          }
+        ],
+        "productEvidence": [],
+        "versionEvidence": []
+      },
+      "packages": [
+        {
+          "id": "pkg:maven/org.apache.thrift/libfb303@0.9.3",
+          "confidence": "HIGHEST"
+        }
+      ],
+      "vulnerabilityIds": [
+        {
+          "id": "cpe:2.3:a:facebook:thrift:0.9.3:*:*:*:*:*:*:*",
+          "confidence": "LOW"
+        }
+      ],
+      "vulnerabilities": [
+        {
+          "source": "NVD",
+          "name": "CVE-2021-24028",
+          "severity": "HIGH",
+          "cwes": [
+            "CWE-400"
+          ],
+          "description": "Synthetic: an invalid free in a fork of the library.",
+          "notes": "",
+          "references": [
+            {
+              "source": "facebook",
+              "url": "https://github.com/facebook/fbthrift/commit/bfda1efa",
+              "name": "PATCH"
+            }
+          ],
+          "vulnerableSoftware": [
+            {
+              "software": {
+                "id": "cpe:2.3:a:facebook:thrift:*:*:*:*:*:*:*:*",
+                "vulnerabilityIdMatched": "true",
+                "versionEndExcluding": "2021.02.22.00"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "isVirtual": true,
+      "fileName": "yargs-parser:5.0.0",
+      "filePath": "/app/package-lock.json?yargs-parser",
+      "evidenceCollected": {
+        "vendorEvidence": [],
+        "productEvidence": [],
+        "versionEvidence": []
+      },
+      "packages": [
+        {
+          "id": "pkg:npm/yargs-parser@5.0.0",
+          "confidence": "HIGHEST"
+        }
+      ],
+      "vulnerabilities": [
+        {
+          "source": "NPM",
+          "name": "GHSA-p9pc-299p-vxgp",
+          "severity": "MODERATE",
+          "cwes": [
+            "CWE-400"
+          ],
+          "description": "Synthetic: an npm advisory, matched by the npm analyzer.",
+          "notes": "",
+          "references": [
+            {
+              "source": "NPM",
+              "url": "https://github.com/advisories/GHSA-p9pc-299p-vxgp",
+              "name": ""
+            }
+          ],
+          "vulnerableSoftware": [
+            {
+              "software": {
+                "id": "cpe:2.3:a:*:yargs-parser:\\<13.1.2\\|\\>\\=14.0.0\\<15.0.1:*:*:*:*:*:*:*",
+                "vulnerabilityIdMatched": "true"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "isVirtual": false,
+      "fileName": "commons-text-1.9.jar",
+      "filePath": "/app/lib/commons-text-1.9.jar",
+      "evidenceCollected": {
+        "vendorEvidence": [],
+        "productEvidence": [],
+        "versionEvidence": []
+      },
+      "packages": [
+        {
+          "id": "pkg:maven/org.apache.commons/commons-text@1.9",
+          "confidence": "HIGHEST"
+        }
+      ],
+      "vulnerabilityIds": [
+        {
+          "id": "cpe:/a:apache:commons_text:1.9",
+          "confidence": "HIGHEST"
+        }
+      ],
+      "vulnerabilities": [
+        {
+          "name": "CVE-2022-42889",
+          "severity": "CRITICAL",
+          "cwes": [
+            "CWE-400"
+          ],
+          "description": "Synthetic: a report written before the source attribute existed.",
+          "notes": "",
+          "references": [],
+          "vulnerableSoftware": [
+            {
+              "software": {
+                "id": "cpe:/a:apache:commons_text:1.9",
+                "allPreviousVersion": "true"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

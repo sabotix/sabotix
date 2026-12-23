@@ -1,0 +1,12 @@
+{
+  "swagger": "2.0",
+  "info": {"title": "Console API", "version": "1.0"},
+  "host": "console.example.com",
+  "basePath": "/api",
+  "schemes": ["https"],
+  "paths": {
+    "/sessions": {"post": {"responses": {"201": {"description": "Created"}}}},
+    "/users": {"get": {"responses": {"200": {"description": "OK"}}}}
+  },
+  "securityDefinitions": {"basic": {"type": "basic", "x-canary": "CANARY-SWAGGER-SECURITY-11cc"}}
+}

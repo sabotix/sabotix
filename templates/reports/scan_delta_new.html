@@ -1,0 +1,175 @@
+{% extends "base.html" %}
+{% import 'partials/components.html' as ui %}
+{% from 'partials/icons.html' import icon %}
+
+{#- RPT-06 part 4: the comparison (delta) report form (plan 3.1). One environment of one project, two points of it: the
+    baseline (an earlier ready report of the environment, or one of its scan runs) and the target (now, a later report
+    or a later run). The server checks that the two belong together; the lists only offer this environment's rows.
+    Plain form, nothing applies until "Queue comparison" is pressed. -#}
+
+{% block title %}{{ _('New comparison report') }} · {{ site_name }}{% endblock %}
+
+{#- RPT-02 part 3: a report whose file the retention job removed has no data snapshot either; a comparison against it
+    rebuilds the states from dated records (scan_report_delta.verified_snapshot is None). -#}
+{% macro report_option(r, selected) -%}
+<option value="report:{{ r.id }}" {% if selected == 'report:' ~ r.id %}selected{% endif %}>{{ r.report_no }} · {{ r.scan_tool.name if r.scan_tool else _('All scanners') }} · {{ r.generated_at|utc_to_ist|ldate('yMMMdHm') }}{% if r.pruned_at %} · {{ _('file removed; states are rebuilt from dates') }}{% endif %}</option>
+{%- endmacro %}
+
+{% macro run_option(r, selected) -%}
+<option value="import:{{ r.id }}" {% if selected == 'import:' ~ r.id %}selected{% endif %}>#{{ r.id }} · {{ r.test.scan_tool.name if r.test and r.test.scan_tool else (r.test.title if r.test else '') }} · {{ r.created|utc_to_ist|ldate('yMMMdHm') if r.created else _('Unknown') }}{% if r.test and r.test.branch_tag %} · {{ r.test.branch_tag }}{% endif %}{% if r.status_label_key and r.status_label_key != 'ok' %} · {{ r.status_label_key|enum_label('import_status') }}{% endif %}</option>
+{%- endmacro %}
+
+{% block content %}
+<div class="container-fluid py-4" data-scan-delta-form>
+    <nav aria-label="{{ _('breadcrumb') }}" class="mb-2">
+        <ol class="breadcrumb mb-0 small">
+            <li class="breadcrumb-item"><a href="{{ url_for('projects.project_page', project_id=project.id) }}">{{ project.name }}</a></li>
+            <li class="breadcrumb-item"><a href="{{ url_for('reports.scan_reports') }}">{{ _('Scan reports') }}</a></li>
+            <li class="breadcrumb-item active" aria-current="page">{{ _('New comparison report') }}</li>
+        </ol>
+    </nav>
+
+    {{ ui.page_head(
+        _('New comparison report'),
+        subtitle=_('A report, as a PDF, a Word or a CSV file, that sets two points of one environment side by side: what is new, what was fixed, what changed status and what is still open. It is made in the background; you get an e-mail with a link to its page when it is ready.')
+    ) }}
+
+    {% if error %}
+    <div class="alert alert-danger border-0 shadow-sm mb-3" role="alert" data-scan-report-error>{{ error }}</div>
+    {% endif %}
+
+    {% if environment is none %}
+    <div class="card border-0 shadow-sm mb-3">
+        <div class="card-body">
+            {% if environment_options.environments %}
+            <form method="GET" action="{{ url_for('reports.scan_report_delta_new', project_id=project.id) }}" class="d-flex flex-wrap align-items-end gap-2">
+                <div style="min-width: 260px;">
+                    {{ ui.scope_select(environment_options, mode='environment', kind='action', name='environment_id', id='scanDeltaEnvironment',
+                                       label=_('Environment'), placeholder=_('Select environment…'), project_id=project.id) }}
+                </div>
+                <button type="submit" class="btn btn-primary btn-sm d-inline-flex align-items-center gap-1">
+                    {{ icon('arrow-right', size=14) }} {{ _('Continue') }}
+                </button>
+            </form>
+            {% else %}
+            {{ ui.empty_state(icon='layers', title=_('No environments'), message=_('This project has no environment to report on yet.')) }}
+            {% endif %}
+        </div>
+    </div>
+    {% elif not reports and not runs %}
+    <div class="card border-0 shadow-sm mb-3">
+        <div class="card-body">
+            {{ ui.empty_state(icon='history', title=_('Nothing to compare yet'), message=_('This environment has no scan run and no ready report. A comparison needs at least one of them as its baseline.')) }}
+        </div>
+    </div>
+    {% else %}
+    <form method="POST" action="{{ url_for('reports.scan_report_delta_create', project_id=project.id) }}" class="card border-0 shadow-sm mb-3">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="environment_id" value="{{ environment.id }}">
+        <div class="card-header bg-white py-3 border-0 d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div>
+                <div class="u text-muted">{{ _('Environment') }}</div>
+                <div class="fw-semibold">{{ project.name }} › {{ environment.name or _('Untitled Environment') }}</div>
+            </div>
+            {% if environments|length > 1 %}
+            <a href="{{ url_for('reports.scan_report_delta_new', project_id=project.id) }}" class="small">{{ _('Choose another environment') }}</a>
+            {% endif %}
+        </div>
+        <div class="card-body">
+            <div class="row g-3">
+                {% set format_csv_help = _('one line per finding with its group (new, fixed, changed, ongoing, not seen or removed), its state now and at the baseline, up to %(n)d findings.', n=max_rows_csv) %}
+                {% include 'partials/scan_report_format.html' %}
+                <div class="col-md-6">
+                    <label class="u text-muted d-block mb-1" for="scanDeltaBaseline">{{ _('Baseline') }}</label>
+                    <select class="form-select form-select-sm" id="scanDeltaBaseline" name="baseline" required>
+                        {% if reports %}
+                        <optgroup label="{{ _('Ready reports') }}">
+                            {% for r in reports %}{{ report_option(r, values.baseline) }}{% endfor %}
+                        </optgroup>
+                        {% endif %}
+                        {% if runs %}
+                        <optgroup label="{{ _('Scan runs') }}">
+                            {% for r in runs %}{{ run_option(r, values.baseline) }}{% endfor %}
+                        </optgroup>
+                        {% endif %}
+                    </select>
+                    <div class="form-text">{{ _('The earlier point. A report keeps the states it printed; a scan run fixes its scanner stream.') }}</div>
+                </div>
+                <div class="col-md-6">
+                    <label class="u text-muted d-block mb-1" for="scanDeltaTarget">{{ _('Target') }}</label>
+                    <select class="form-select form-select-sm" id="scanDeltaTarget" name="target">
+                        <option value="latest" {% if values.target == 'latest' %}selected{% endif %}>{{ _("Now (today's data)") }}</option>
+                        {% if reports %}
+                        <optgroup label="{{ _('Ready reports') }}">
+                            {% for r in reports %}{{ report_option(r, values.target) }}{% endfor %}
+                        </optgroup>
+                        {% endif %}
+                        {% if runs %}
+                        <optgroup label="{{ _('Scan runs') }}">
+                            {% for r in runs %}{{ run_option(r, values.target) }}{% endfor %}
+                        </optgroup>
+                        {% endif %}
+                    </select>
+                    <div class="form-text">{{ _('The later point: after the baseline, of the same scanner. A run after a run must be of the same scanner stream.') }}</div>
+                </div>
+
+                <div class="col-md-4">
+                    <label class="u text-muted d-block mb-1" for="scanDeltaSeverity">{{ _('Minimum severity') }}</label>
+                    <select class="form-select form-select-sm" id="scanDeltaSeverity" name="min_severity">
+                        <option value="" {% if not values.min_severity %}selected{% endif %}>{{ _('As in the baseline report (Low for a scan run)') }}</option>
+                        {% for sev in severities %}
+                        <option value="{{ sev }}" {% if values.min_severity == sev %}selected{% endif %}>{{ sev|enum_label('severity') }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" name="detail" value="1" id="scanDeltaDetail" {% if values.detail %}checked{% endif %}>
+                        <label class="form-check-label small" for="scanDeltaDetail">{{ _('Finding details section') }}</label>
+                    </div>
+                    <div class="form-text">{{ _('Description, recommendation and references of the new findings and of those whose status changed, the first %(n)d.', n=max_detailed) }}</div>
+                </div>
+                <div class="col-md-4">
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" name="appendix_b" value="1" id="scanDeltaAppendixB" {% if values.appendix_b %}checked{% endif %}>
+                        <label class="form-check-label small" for="scanDeltaAppendixB">{{ _('Appendix: command line and warnings') }}</label>
+                    </div>
+                    <div class="form-text">{{ _('The scanner command line and its warnings, when the scan recorded them.') }}</div>
+                </div>
+
+                <div class="col-md-4">
+                    <label class="u text-muted d-block mb-1" for="scanDeltaLanguage">{{ _('Language') }}</label>
+                    <select class="form-select form-select-sm" id="scanDeltaLanguage" name="language">
+                        {% for code, name in languages.items() %}
+                        <option value="{{ code }}" {% if values.language == code %}selected{% endif %}>{{ name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="u text-muted d-block mb-1" for="scanDeltaClassification">{{ _('Classification label') }}</label>
+                    <input type="text" class="form-control form-control-sm" id="scanDeltaClassification" name="classification" maxlength="120" value="{{ values.classification or '' }}" placeholder="{{ _('Confidential') }}">
+                    <div class="form-text">{{ _('Empty: "Confidential" in the report language.') }}</div>
+                </div>
+                <div class="col-md-4">
+                    <label class="u text-muted d-block mb-1" for="scanDeltaPreparedFor">{{ _('Prepared for') }}</label>
+                    <input type="text" class="form-control form-control-sm" id="scanDeltaPreparedFor" name="prepared_for" maxlength="200" value="{{ values.prepared_for or '' }}">
+                </div>
+                <div class="col-12">
+                    <label class="u text-muted d-block mb-1" for="scanDeltaTitle">{{ _('Title') }}</label>
+                    <input type="text" class="form-control form-control-sm" id="scanDeltaTitle" name="title" maxlength="300" value="{{ values.title or '' }}">
+                    <div class="form-text">{{ _('Optional. Empty: the standard title.') }}</div>
+                </div>
+            </div>
+        </div>
+        <div class="card-footer bg-white border-0 d-flex flex-wrap justify-content-between align-items-center gap-2 pb-3">
+            <span class="text-muted small">{{ _('The two points together may hold at most %(n)d findings in a PDF or a Word file and %(csv)d in a CSV file; a larger scope is refused at once.', n=max_rows, csv=max_rows_csv) }}</span>
+            <button type="submit" class="btn btn-primary btn-sm d-inline-flex align-items-center gap-1">
+                {{ icon('history', size=14) }} {{ _('Queue comparison') }}
+            </button>
+        </div>
+    </form>
+    {% endif %}
+
+    {% include 'partials/scan_report_what_you_get.html' %}
+</div>
+{% endblock %}

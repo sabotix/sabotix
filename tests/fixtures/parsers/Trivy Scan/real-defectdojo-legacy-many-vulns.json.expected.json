@@ -1,0 +1,133 @@
+{
+  "parser": "Trivy Scan",
+  "source": "DefectDojo unittests/scans/trivy/legacy_many_vulns.json@8b12d80ae30904fed44f5a84ff71f28da14bebaf (BSD-3-Clause)",
+  "checked_by_hand": "Legacy pre-SchemaVersion-2 output: a bare array of results. First 10 checked against the report (id, package, version, severity). No scan envelope, so completeness is \"cannot tell\" by design.",
+  "format_valid": true,
+  "scan_complete": null,
+  "count": 93,
+  "severities": {
+    "High": 18,
+    "Info": 1,
+    "Low": 65,
+    "Medium": 9
+  },
+  "findings": [
+    {
+      "unique_id_from_tool": "debian (debian 10.8)|CVE-2011-3374|apt",
+      "title": "apt - CVE-2011-3374",
+      "severity": "Low",
+      "cve": "CVE-2011-3374",
+      "cwe": "",
+      "component_name": "apt",
+      "component_version": "1.8.2.2",
+      "file_path": "debian (debian 10.8)",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "debian (debian 10.8)|CVE-2019-18276|bash",
+      "title": "bash - CVE-2019-18276",
+      "severity": "Low",
+      "cve": "CVE-2019-18276",
+      "cwe": "",
+      "component_name": "bash",
+      "component_version": "5.0-4",
+      "file_path": "debian (debian 10.8)",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "debian (debian 10.8)|TEMP-0841856-B18BAF|bash",
+      "title": "bash - TEMP-0841856-B18BAF",
+      "severity": "Low",
+      "cve": "",
+      "cwe": "",
+      "component_name": "bash",
+      "component_version": "5.0-4",
+      "file_path": "debian (debian 10.8)",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "debian (debian 10.8)|CVE-2016-2781|coreutils",
+      "title": "coreutils - CVE-2016-2781",
+      "severity": "Low",
+      "cve": "CVE-2016-2781",
+      "cwe": "",
+      "component_name": "coreutils",
+      "component_version": "8.30-3",
+      "file_path": "debian (debian 10.8)",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "debian (debian 10.8)|CVE-2017-18018|coreutils",
+      "title": "coreutils - CVE-2017-18018",
+      "severity": "Low",
+      "cve": "CVE-2017-18018",
+      "cwe": "",
+      "component_name": "coreutils",
+      "component_version": "8.30-3",
+      "file_path": "debian (debian 10.8)",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "debian (debian 10.8)|CVE-2018-12886|gcc-8-base",
+      "title": "gcc-8-base - CVE-2018-12886",
+      "severity": "High",
+      "cve": "CVE-2018-12886",
+      "cwe": "",
+      "component_name": "gcc-8-base",
+      "component_version": "8.3.0-6",
+      "file_path": "debian (debian 10.8)",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "debian (debian 10.8)|CVE-2019-15847|gcc-8-base",
+      "title": "gcc-8-base - CVE-2019-15847",
+      "severity": "High",
+      "cve": "CVE-2019-15847",
+      "cwe": "",
+      "component_name": "gcc-8-base",
+      "component_version": "8.3.0-6",
+      "file_path": "debian (debian 10.8)",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "debian (debian 10.8)|CVE-2019-14855|gpgv",
+      "title": "gpgv - CVE-2019-14855",
+      "severity": "Low",
+      "cve": "CVE-2019-14855",
+      "cwe": "",
+      "component_name": "gpgv",
+      "component_version": "2.2.12-1+deb10u1",
+      "file_path": "debian (debian 10.8)",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "debian (debian 10.8)|CVE-2019-20795|iproute2",
+      "title": "iproute2 - CVE-2019-20795",
+      "severity": "Medium",
+      "cve": "CVE-2019-20795",
+      "cwe": "",
+      "component_name": "iproute2",
+      "component_version": "4.20.0-2+deb10u1",
+      "file_path": "debian (debian 10.8)",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "debian (debian 10.8)|CVE-2011-3374|libapt-pkg5.0",
+      "title": "libapt-pkg5.0 - CVE-2011-3374",
+      "severity": "Low",
+      "cve": "CVE-2011-3374",
+      "cwe": "",
+      "component_name": "libapt-pkg5.0",
+      "component_version": "1.8.2.2",
+      "file_path": "debian (debian 10.8)",
+      "line": null
+    }
+  ],
+  "defectdojo": {
+    "test": "unittests/tools/test_trivy_parser.py::test_legacy_many_vulns",
+    "count": 93,
+    "notes": [
+      "Count equal. This array used to raise AttributeError (500) before PARSE-01."
+    ]
+  }
+}

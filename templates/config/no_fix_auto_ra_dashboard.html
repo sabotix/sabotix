@@ -1,0 +1,536 @@
+{% extends "base.html" %}
+{% from 'partials/icons.html' import icon %}
+{% import 'partials/components.html' as ui %}
+{% import 'partials/no_fix_evidence.html' as no_fix_ev %}
+
+{% block title %}{{ _('Awaiting-fix acceptances') }} | {{ site_name }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    {#- UX-FIX-HEAD: the items sit straight in the page head's own actions row (flex-wrap, gap), as on the other config
+        pages; a second d-flex row of its own never wrapped and squeezed the sweep button's label onto three lines. -#}
+    {#- The status badge leads the description line (page_head has no title-badge slot, and its `badge` argument sits in
+        the actions row); the actions row holds the buttons only. The description is capped at 64ch: the page head's columns shrink in
+        proportion to their widest content, and an uncapped long sentence squeezed the buttons into two rows. -#}
+    {% set head_sub %}<span class="d-block mb-2" data-no-fix-status>
+            {% if enabled %}
+            <span class="badge text-nowrap bg-success-subtle text-success border border-success-subtle px-3 py-2 rounded-pill">
+                {{ icon('circle-check', size=12, cls='me-1') }} {{ _('Feature enabled') }}
+            </span>
+            {% else %}
+            <span class="badge text-nowrap bg-secondary-subtle text-secondary border border-secondary-subtle px-3 py-2 rounded-pill">
+                {{ icon('circle-x', size=12, cls='me-1') }} {{ _('Feature disabled') }}
+            </span>
+            {% endif %}
+</span><span class="d-block mw-64ch">{{ _('Dependency findings whose risk is accepted automatically while no fix exists: the nightly check against advisories and package registries, what it could not decide, and the acceptances a published fix ended.') }}</span>{% endset %}
+    {% set head_actions %}
+        {# The No-Fix switch is the first row of the No-Fix section on the Threat Intel page (registry anchor). #}
+        <a href="{{ url_for('config.config_vuln_intel', _anchor='registry-threat-intel-no-fix') }}" class="btn btn-outline-secondary btn-sm rounded-pill px-3 text-nowrap">
+            {{ icon('settings', size=12, cls='me-1') }} {{ _('Settings') }}
+        </a>
+        <a href="{{ url_for('config.package_registries') }}" class="btn btn-outline-secondary btn-sm rounded-pill px-3 text-nowrap">
+            {{ icon('server', size=12, cls='me-1') }} {{ _('Registries') }}
+        </a>
+        {#- UX-5 A8: a sweep cannot run while the switch is off; the dead button is a link to the switch (the Settings link above
+            is the same page, and both pages need the same permission, security_config_required). -#}
+        {% if enabled %}
+        <form action="{{ url_for('config.trigger_no_fix_sweep') }}" method="POST" class="d-inline"
+              data-confirm-message="{{ _('Start the awaiting-fix acceptance nightly sweep now in the background?') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-primary btn-sm rounded-pill px-3 text-nowrap">
+                {{ icon('rotate-cw', size=12, cls='me-1') }} {{ _('Run sweep now') }}
+            </button>
+        </form>
+        {% else %}
+        <a href="{{ url_for('config.config_vuln_intel', _anchor='registry-threat-intel-no-fix') }}" class="btn btn-primary btn-sm rounded-pill px-3 text-nowrap" data-sweep-unavailable>
+            {{ icon('settings', size=12, cls='me-1') }} {{ _('Turn it on to run a sweep') }}
+        </a>
+        {% endif %}
+    {% endset %}
+    {{ ui.page_head(_('Awaiting-fix acceptances'),
+                    subtitle=head_sub,
+                    actions=head_actions) }}
+
+    {% if not enabled %}
+    {{ ui.status_band(_('Awaiting-fix acceptance is switched off, so no new finding is accepted automatically and a sweep cannot run.'),
+                      tone='warning', kind='no-fix-off',
+                      href=url_for('config.config_vuln_intel', _anchor='registry-threat-intel-no-fix'),
+                      link_label=_('Turn it on under Vuln intelligence')) }}
+    {% endif %}
+
+    {% if summary.feed_mode %}
+    <div class="alert alert-info py-2 small" role="status" data-no-fix-feed-note>
+        {{ _('The intel feed is on: the release check reads the version lists the feed carries and contacts no public registry. A package the feed does not list is not checked, and nothing is accepted automatically for it. Your own registry profiles are still asked first.') }}
+    </div>
+    {% endif %}
+
+    {#- NOFIX-REV-01-F8: one tracking row with the evidence it rests on, opened from the risk acceptance list (?row=). -#}
+    {% if summary.selected %}
+    <div class="card border-0 shadow-sm rounded-3 mb-4 border-start border-primary border-4" id="no-fix-selected" data-no-fix-selected>
+        <div class="card-header bg-white py-3 border-0">
+            <h6 class="fw-bold mb-0 text-body">{{ icon('bot', size=15, cls='text-primary me-2') }}{{ _('Tracking row') }} #{{ summary.selected.id }}</h6>
+            <small class="text-muted">
+                <a href="{{ url_for('projects.finding_details', finding_id=summary.selected.finding_id) }}" class="text-decoration-none">#{{ summary.selected.finding_id }} — {{ summary.selected.finding_title|truncate(70) }}</a>
+                · <span class="font-monospace">{{ summary.selected.package_name }} {{ summary.selected.installed_version }}</span>
+                · {{ summary.selected.status }}
+            </small>
+        </div>
+        <div class="card-body pt-0">
+            {{ no_fix_ev.evidence_block(summary.selected.evidence) }}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Summary Cards -->
+    <div class="row g-3 mb-4">
+        <div class="col-md">
+            <div class="card border-0 shadow-sm rounded-3 p-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <small class="text-muted fw-bold fs-rem-70">{{ _('Awaiting fix') }}</small>
+                    {{ icon('shield-check', size=18, cls='text-success') }}
+                </div>
+                <h3 class="fw-bold text-success mb-0 mt-2">{{ summary.counts.active or 0 }}</h3>
+                <small class="text-muted fs-rem-75">{{ _('Accepted now, until a fix is published') }}</small>
+            </div>
+        </div>
+        <div class="col-md">
+            <div class="card border-0 shadow-sm rounded-3 p-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <small class="text-muted fw-bold fs-rem-70">{{ _('Pending / Skipped') }}</small>
+                    {{ icon('clock', size=18, cls='text-info') }}
+                </div>
+                <h3 class="fw-bold text-info mb-0 mt-2">{{ (summary.counts.pending or 0) + (summary.counts.checking or 0) + (summary.counts.fix_available or 0) }}</h3>
+                <small class="text-muted fs-rem-75">{{ _('Queued, checking, or fix already available') }}</small>
+            </div>
+        </div>
+        {#- NOFIX-REV-01-F8: acceptances in force that no check has ever verified. A view only: nothing is revoked. -#}
+        <div class="col-md" data-no-fix-without-evidence-tile>
+            {{ ui.stat_card(label=_('Accepted without evidence'),
+                            value=summary.without_evidence.total,
+                            icon='circle-alert',
+                            color=('warning' if summary.without_evidence.total else 'secondary'),
+                            subtitle=(_('Oldest accepted %(date)s', date=summary.without_evidence.oldest_accepted_at|ldate('yMMMd')) if summary.without_evidence.oldest_accepted_at else _('Every acceptance has been verified')),
+                            href=('#no-fix-without-evidence' if summary.without_evidence.total else None)) }}
+        </div>
+        {#- NOFIX-REV-01-F2: findings no check could decide and that hold no acceptance. -#}
+        <div class="col-md" data-no-fix-undecided-tile>
+            {{ ui.stat_card(label=_('Awaiting a decision'),
+                            value=summary.undecided.total,
+                            icon='circle-help',
+                            color=('warning' if summary.undecided.total else 'secondary'),
+                            subtitle=_('Not decided yet; checked again on a back-off'),
+                            href=('#no-fix-undecided' if summary.undecided.total else None)) }}
+        </div>
+        <div class="col-md">
+            <div class="card border-0 shadow-sm rounded-3 p-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <small class="text-muted fw-bold fs-rem-70">{{ _('Check Failed') }}</small>
+                    {{ icon('triangle-alert', size=18, cls=('text-warning' if summary.counts.check_failed > 0 else 'text-muted')) }}
+                </div>
+                <h3 class="fw-bold {% if summary.counts.check_failed > 0 %}text-warning{% else %}text-muted{% endif %} mb-0 mt-2">{{ summary.counts.check_failed or 0 }}</h3>
+                <small class="text-muted fs-rem-75">{{ _('Registry lookup errors') }}</small>
+            </div>
+        </div>
+        <div class="col-md">
+            <div class="card border-0 shadow-sm rounded-3 p-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <small class="text-muted fw-bold fs-rem-70">{{ _('Ecosystem Unknown') }}</small>
+                    {{ icon('circle-help', size=18, cls=('text-secondary' if summary.counts.no_ecosystem_match > 0 else 'text-muted')) }}
+                </div>
+                <h3 class="fw-bold {% if summary.counts.no_ecosystem_match > 0 %}text-secondary{% else %}text-muted{% endif %} mb-0 mt-2">{{ summary.counts.no_ecosystem_match or 0 }}</h3>
+                <small class="text-muted fs-rem-75">{{ _('Unmatched package names') }}</small>
+            </div>
+        </div>
+        <div class="col-md">
+            <div class="card border-0 shadow-sm rounded-3 p-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <small class="text-muted fw-bold fs-rem-70">{{ _('Reopened') }}</small>
+                    {{ icon('lock-open', size=18, cls='text-primary') }}
+                </div>
+                <h3 class="fw-bold text-primary mb-0 mt-2">{{ summary.counts.reopened or 0 }}</h3>
+                <small class="text-muted fs-rem-75">{{ _('Reopened after a fix was published') }}</small>
+            </div>
+        </div>
+    </div>
+
+    <!-- Queue Health (Lifecycle-15) -->
+    <div class="card border-0 shadow-sm rounded-3 mb-4">
+        <div class="card-header bg-white py-3 border-0">
+            <h6 class="fw-bold mb-0 text-body">{{ icon('clock', size=15, cls='text-primary me-2') }}{{ _('Queue Health') }}</h6>
+            <small class="text-muted">{{ _('Real check-age and backlog behind the daily caps — fairness is inspectable, not assumed.') }}</small>
+        </div>
+        <div class="card-body d-flex flex-wrap gap-4 align-items-center">
+            <div>
+                <small class="text-muted fw-bold fs-rem-65">{{ _('Due Backlog') }}</small>
+                <div class="fw-bold fs-5">{{ summary.queue_health.due_backlog if summary.queue_health.due_backlog is not none else '—' }}</div>
+                <small class="text-muted fs-rem-70">{{ _('rows due for recheck now') }}</small>
+            </div>
+            <div>
+                <small class="text-muted fw-bold fs-rem-65">{{ _('Oldest Due') }}</small>
+                <div class="fw-bold fs-5">{{ summary.queue_health.oldest_due_at.strftime('%Y-%m-%d %H:%M') if summary.queue_health.oldest_due_at else '—' }}</div>
+                <small class="text-muted fs-rem-70" lang="en">{{ 'next_check_at (UTC)' }}</small>
+            </div>
+            <div>
+                <small class="text-muted fw-bold fs-rem-65">{{ _('Stale Evidence') }}</small>
+                <div class="fw-bold fs-5 {{ 'text-warning' if summary.queue_health.stale_evidence_active else '' }}">{{ summary.queue_health.stale_evidence_active if summary.queue_health.stale_evidence_active is not none else '—' }}</div>
+                <small class="text-muted fs-rem-70">{{ _('acceptances not confirmed for %(days)s days while checks keep failing', days=summary.queue_health.evidence_max_age_days) }}</small>
+            </div>
+            <div>
+                <small class="text-muted fw-bold fs-rem-65">{{ _('Untracked Active') }}</small>
+                <div class="fw-bold fs-5">{{ summary.queue_health.untracked_active_findings if summary.queue_health.untracked_active_findings is not none else '—' }}</div>
+                <small class="text-muted fs-rem-70">{{ _('findings awaiting catch-up page of %(size)s', size=summary.queue_health.catchup_page_size) }}</small>
+            </div>
+            <div class="ms-auto text-muted fs-rem-70">
+                {{ _('each night: up to %(minutes)s min of checks · up to %(accept)s new acceptances · pages of %(page)s · catch-up %(catchup)s', minutes=summary.queue_health.budget_minutes, accept=summary.queue_health.new_acceptance_limit, page=summary.queue_health.page_size, catchup=summary.queue_health.catchup_page_size) }}
+            </div>
+        </div>
+    </div>
+
+    <!-- Undecided (needs_review, no acceptance) Table Card — NOFIX-REV-01-F2 -->
+    {% if summary.undecided.total %}
+    {% set outcome_labels = {'unknown': _('Could not decide'), 'newer_release_needs_review': _('A newer release exists, needs review')} %}
+    <div class="card border-0 shadow-sm rounded-3 mb-4 border-start border-warning border-4" id="no-fix-undecided" data-no-fix-undecided>
+        <div class="card-header bg-white py-3 border-0 d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <div>
+                <h6 class="fw-bold mb-0 text-body">
+                    {{ icon('circle-help', size=15, cls='text-warning me-2') }}{{ _('Awaiting a decision') }}
+                </h6>
+                <small class="text-muted">{{ _('Findings the awaiting-fix check could not decide and that hold no acceptance. Each is checked again on a growing back-off, in pages of %(page)s within the nightly sweep\'s time; when a newer release exists and the finding is still undecided at the longest wait, it is handed to the review queue.', page=summary.undecided.page_size) }}</small>
+            </div>
+            <div class="d-flex align-items-center gap-2 flex-wrap">
+                <span class="badge bg-warning-subtle text-warning">{{ ngettext('%(num)s item', '%(num)s items', summary.undecided.total) }}</span>
+                <span class="badge bg-light text-dark border" data-no-fix-undecided-due>{{ _('%(num)s due now', num=summary.undecided.due) }}</span>
+                <span class="badge bg-light text-dark border" data-no-fix-undecided-oldest>{{ _('Oldest check') }}: {{ summary.undecided.oldest_checked_at.strftime('%Y-%m-%d %H:%M') if summary.undecided.oldest_checked_at else '—' }}</span>
+                {% if summary.undecided.open_cases %}
+                <a class="badge bg-warning-subtle text-warning text-decoration-none" href="{{ url_for('dashboard.review_queue', type='no_fix_undecided') }}" data-no-fix-undecided-cases>
+                    {{ ngettext('%(num)s review case open', '%(num)s review cases open', summary.undecided.open_cases) }}
+                </a>
+                {% endif %}
+            </div>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 fs-rem-85">
+                <thead class="bg-light text-muted small">
+                    <tr>
+                        <th class="ps-4">{{ _('Finding') }}</th>
+                        <th>{{ _('Ecosystem') }}</th>
+                        <th>{{ _('Package Name') }}</th>
+                        <th>{{ _('Installed Version') }}</th>
+                        <th>{{ _('Outcome') }}</th>
+                        <th>{{ _('Next Check') }}</th>
+                        <th class="text-end pe-4">{{ _('Last Check') }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in summary.undecided_rows %}
+                    <tr>
+                        <td class="ps-4">
+                            <a href="{{ url_for('projects.finding_details', finding_id=row.finding_id) }}" class="fw-bold text-decoration-none text-body">
+                                #{{ row.finding_id }} — {{ row.finding_title|truncate(50) }}
+                            </a>
+                            <span class="badge bg-secondary-subtle text-secondary ms-1">{{ row.finding_severity|enum_label('severity') }}</span>
+                        </td>
+                        <td><span class="badge bg-light text-dark border">{{ row.ecosystem|upper }}</span></td>
+                        <td class="font-monospace text-body fw-semibold">{{ row.package_name }}</td>
+                        <td class="font-monospace text-muted">{{ row.installed_version }}</td>
+                        <td><span class="small">{{ outcome_labels.get(row.outcome, row.outcome) }}</span></td>
+                        <td class="text-muted small">{{ row.next_check_at.strftime('%Y-%m-%d') if row.next_check_at else _('Next sweep') }}</td>
+                        <td class="text-end pe-4 text-muted small">
+                            {{ row.last_checked_at.strftime('%Y-%m-%d %H:%M') if row.last_checked_at else '—' }}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Check Failed Table Card -->
+    {% if summary.check_failed_rows %}
+    <div class="card border-0 shadow-sm rounded-3 mb-4 border-start border-warning border-4">
+        <div class="card-header bg-white py-3 border-0 d-flex justify-content-between align-items-center">
+            <div>
+                <h6 class="fw-bold mb-0 text-body">
+                    {{ icon('triangle-alert', size=15, cls='text-warning me-2') }}{{ _('Check Failed Findings') }}
+                </h6>
+                <small class="text-muted">{{ _('Registry lookup errors (e.g. invalid package names, private packages, network timeouts)') }}</small>
+            </div>
+            <span class="badge bg-warning-subtle text-warning">{{ ngettext('%(num)s item', '%(num)s items', summary.check_failed_rows|length) }}</span>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 fs-rem-85">
+                <thead class="bg-light text-muted small">
+                    <tr>
+                        <th class="ps-4">{{ _('Finding') }}</th>
+                        <th>{{ _('Ecosystem') }}</th>
+                        <th>{{ _('Package Name') }}</th>
+                        <th>{{ _('Installed Version') }}</th>
+                        <th>{{ _('Registry') }}</th>
+                        <th>{{ _('Error Details') }}</th>
+                        <th class="text-end pe-4">{{ _('Last Check') }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in summary.check_failed_rows %}
+                    <tr>
+                        <td class="ps-4">
+                            <a href="{{ url_for('projects.finding_details', finding_id=row.finding_id) }}" class="fw-bold text-decoration-none text-body">
+                                #{{ row.finding_id }} — {{ row.finding_title|truncate(50) }}
+                            </a>
+                            <span class="badge bg-secondary-subtle text-secondary ms-1">{{ row.finding_severity|enum_label('severity') }}</span>
+                        </td>
+                        <td>
+                            <span class="badge bg-light text-dark border">{{ row.ecosystem|upper }}</span>
+                        </td>
+                        <td class="font-monospace text-body fw-semibold">{{ row.package_name }}</td>
+                        <td class="font-monospace text-muted">{{ row.installed_version }}</td>
+                        <td>{{ row.registry_name or (_('Intel feed') if row.via_feed else _('Public default')) }}</td>
+                        <td>
+                            {% if row.check_error_code == 'not_in_feed' %}
+                            <span class="text-danger small" data-not-in-feed>
+                                {{ _('Not in the intel feed: it has no version list for this package, so nothing is accepted automatically.') }}
+                            </span>
+                            {% else %}
+                            <span class="text-danger small font-monospace" title="{{ row.last_check_error }}">
+                                {{ row.last_check_error|truncate(70) if row.last_check_error else _('Unknown error') }}
+                            </span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end pe-4 text-muted small">
+                            {{ row.last_checked_at.strftime('%Y-%m-%d %H:%M') if row.last_checked_at else '—' }}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Ecosystem Not Determined Table Card -->
+    {% if summary.no_ecosystem_match_rows %}
+    <div class="card border-0 shadow-sm rounded-3 mb-4 border-start border-secondary border-4">
+        <div class="card-header bg-white py-3 border-0 d-flex justify-content-between align-items-center">
+            <div>
+                <h6 class="fw-bold mb-0 text-body">
+                    {{ icon('circle-help', size=15, cls='text-secondary me-2') }}{{ _('Ecosystem Not Determined') }}
+                </h6>
+                <small class="text-muted">{{ _('Findings whose package could not be matched to PyPI, npm, Maven or NuGet') }}</small>
+            </div>
+            <span class="badge bg-secondary-subtle text-secondary">{{ ngettext('%(num)s item', '%(num)s items', summary.no_ecosystem_match_rows|length) }}</span>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 fs-rem-85">
+                <thead class="bg-light text-muted small">
+                    <tr>
+                        <th class="ps-4">{{ _('Finding') }}</th>
+                        <th>{{ _('Component Name') }}</th>
+                        <th>{{ _('Installed Version') }}</th>
+                        <th>{{ _('Status Details') }}</th>
+                        <th class="text-end pe-4">{{ _('Last Check') }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in summary.no_ecosystem_match_rows %}
+                    <tr>
+                        <td class="ps-4">
+                            <a href="{{ url_for('projects.finding_details', finding_id=row.finding_id) }}" class="fw-bold text-decoration-none text-body">
+                                #{{ row.finding_id }} — {{ row.finding_title|truncate(50) }}
+                            </a>
+                            <span class="badge bg-secondary-subtle text-secondary ms-1">{{ row.finding_severity|enum_label('severity') }}</span>
+                        </td>
+                        <td class="font-monospace text-body fw-semibold">{{ row.package_name }}</td>
+                        <td class="font-monospace text-muted">{{ row.installed_version }}</td>
+                        <td>
+                            <span class="text-muted small font-monospace" title="{{ row.last_check_error }}">
+                                {{ row.last_check_error|truncate(70) if row.last_check_error else _('Ecosystem not determined') }}
+                            </span>
+                        </td>
+                        <td class="text-end pe-4 text-muted small">
+                            {{ row.last_checked_at.strftime('%Y-%m-%d %H:%M') if row.last_checked_at else '—' }}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endif %}
+
+    {#- Accepted without evidence: NOFIX-REV-01-F8 -#}
+    {% if summary.without_evidence.total %}
+    <div class="card border-0 shadow-sm rounded-3 mb-4 border-start border-warning border-4" id="no-fix-without-evidence" data-no-fix-without-evidence>
+        <div class="card-header bg-white py-3 border-0 d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <div>
+                <h6 class="fw-bold mb-0 text-body">
+                    {{ icon('circle-alert', size=15, cls='text-warning me-2') }}{{ _('Accepted without evidence') }}
+                </h6>
+                <small class="text-muted">{{ _('Acceptances in force that no check has ever verified: the checks have not established an advisory or a registry answer for them. They stay in force. Nothing is revoked and no case is opened; a person decides what to do with them. Oldest acceptance first.') }}</small>
+            </div>
+            <div class="d-flex align-items-center gap-2 flex-wrap">
+                <span class="badge bg-warning-subtle text-warning">{{ ngettext('%(num)s item', '%(num)s items', summary.without_evidence.total) }}</span>
+                <span class="badge bg-light text-dark border" data-no-fix-without-evidence-oldest>{{ _('Oldest accepted') }}: {{ summary.without_evidence.oldest_accepted_at|ldate('yMMMd') if summary.without_evidence.oldest_accepted_at else '—' }}</span>
+            </div>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 fs-rem-85">
+                <thead class="bg-light text-muted small">
+                    <tr>
+                        <th class="ps-4">{{ _('Finding') }}</th>
+                        <th>{{ _('Package Name') }}</th>
+                        <th>{{ _('Installed Version') }}</th>
+                        <th>{{ _('Accepted on') }}</th>
+                        <th>{{ _('Outcome') }}</th>
+                        <th class="text-end pe-4">{{ _('Last Check') }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in summary.without_evidence_rows %}
+                    <tr data-no-fix-without-evidence-row="{{ row.id }}">
+                        <td class="ps-4">
+                            <a href="{{ url_for('projects.finding_details', finding_id=row.finding_id) }}" class="fw-bold text-decoration-none text-body">
+                                #{{ row.finding_id }} — {{ row.finding_title|truncate(50) }}
+                            </a>
+                            <span class="badge bg-secondary-subtle text-secondary ms-1">{{ row.finding_severity|enum_label('severity') }}</span>
+                        </td>
+                        <td class="font-monospace text-body fw-semibold">{{ row.package_name }}</td>
+                        <td class="font-monospace text-muted">{{ row.installed_version }}</td>
+                        <td class="text-muted small">{{ row.accepted_at|ldate('yMMMd') if row.accepted_at else '—' }}</td>
+                        <td>
+                            <span class="small">{{ row.evidence.outcome_label }}</span>
+                            {% if row.evidence.outcome_reason %}<small class="text-muted d-block" data-no-fix-without-evidence-reason>{{ row.evidence.outcome_reason }}</small>{% endif %}
+                        </td>
+                        <td class="text-end pe-4 text-muted small">
+                            {{ row.last_checked_at.strftime('%Y-%m-%d %H:%M') if row.last_checked_at else '—' }}
+                            <a class="d-block" href="{{ url_for('config.no_fix_auto_ra_dashboard', row=row.id, _anchor='no-fix-selected') }}">{{ _('Evidence') }}</a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Awaiting-fix (active) table card -->
+    <div class="card border-0 shadow-sm rounded-3 mb-4">
+        <div class="card-header bg-white py-3 border-0 d-flex justify-content-between align-items-center">
+            <div>
+                <h6 class="fw-bold mb-0 text-body">
+                    {{ icon('bot', size=15, cls='text-primary me-2') }}{{ _('Findings awaiting a fix') }}
+                </h6>
+                <small class="text-muted">{{ _('Findings accepted because an advisory covers the installed version and names no patched version, and the registry has no newer release') }}</small>
+            </div>
+            <span class="badge bg-success-subtle text-success">{{ ngettext('%(num)s item', '%(num)s items', summary.recently_active_rows|length) }}</span>
+        </div>
+        <div class="table-responsive">
+            {% if summary.recently_active_rows %}
+            <table class="table table-hover align-middle mb-0 fs-rem-85">
+                <thead class="bg-light text-muted small">
+                    <tr>
+                        <th class="ps-4">{{ _('Finding') }}</th>
+                        <th>{{ _('Ecosystem') }}</th>
+                        <th>{{ _('Package Name') }}</th>
+                        <th>{{ _('Installed Version') }}</th>
+                        <th>{{ _('Registry') }}</th>
+                        <th>{{ _('Status') }}</th>
+                        <th class="text-end pe-4">{{ _('Last Verified') }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in summary.recently_active_rows %}
+                    <tr>
+                        <td class="ps-4">
+                            <a href="{{ url_for('projects.finding_details', finding_id=row.finding_id) }}" class="fw-bold text-decoration-none text-body">
+                                #{{ row.finding_id }} — {{ row.finding_title|truncate(50) }}
+                            </a>
+                            <span class="badge bg-secondary-subtle text-secondary ms-1">{{ row.finding_severity|enum_label('severity') }}</span>
+                        </td>
+                        <td>
+                            <span class="badge bg-light text-dark border">{{ row.ecosystem|upper }}</span>
+                        </td>
+                        <td class="font-monospace text-body fw-semibold">{{ row.package_name }}</td>
+                        <td class="font-monospace text-muted">{{ row.installed_version }}</td>
+                        <td>{{ row.registry_name or (_('Intel feed') if row.via_feed else _('Public default')) }}</td>
+                        <td>
+                            <span class="badge bg-success-subtle text-success">
+                                {{ icon('shield-check', size=12, cls='me-1') }} {{ _('Awaiting fix') }}
+                            </span>
+                        </td>
+                        <td class="text-end pe-4 text-muted small">
+                            {{ row.last_success_at.strftime('%Y-%m-%d %H:%M') if row.last_success_at else _('Not verified yet') }}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <div class="text-center py-4 text-muted small">
+                {{ icon('inbox', size=32, cls='mb-2 d-block text-secondary mx-auto') }}
+                {{ _('No finding is awaiting a fix.') }}
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Recently Reopened Table Card -->
+    <div class="card border-0 shadow-sm rounded-3 mb-4">
+        <div class="card-header bg-white py-3 border-0 d-flex justify-content-between align-items-center">
+            <div>
+                <h6 class="fw-bold mb-0 text-body">
+                    {{ icon('lock-open', size=15, cls='text-primary me-2') }}{{ _('Recently Reopened Findings') }}
+                </h6>
+                <small class="text-muted">{{ _('Findings reopened automatically when an upstream fix version became available') }}</small>
+            </div>
+            <span class="badge bg-primary-subtle text-primary">{{ ngettext('%(num)s item', '%(num)s items', summary.recently_reopened_rows|length) }}</span>
+        </div>
+        <div class="table-responsive">
+            {% if summary.recently_reopened_rows %}
+            <table class="table table-hover align-middle mb-0 fs-rem-85">
+                <thead class="bg-light text-muted small">
+                    <tr>
+                        <th class="ps-4">{{ _('Finding') }}</th>
+                        <th>{{ _('Ecosystem') }}</th>
+                        <th>{{ _('Package Name') }}</th>
+                        <th>{{ _('Installed Version') }}</th>
+                        <th>{{ _('Reopened Version') }}</th>
+                        <th class="text-end pe-4">{{ _('Reopened At') }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in summary.recently_reopened_rows %}
+                    <tr>
+                        <td class="ps-4">
+                            <a href="{{ url_for('projects.finding_details', finding_id=row.finding_id) }}" class="fw-bold text-decoration-none text-body">
+                                #{{ row.finding_id }} — {{ row.finding_title|truncate(50) }}
+                            </a>
+                            <span class="badge bg-secondary-subtle text-secondary ms-1">{{ row.finding_severity|enum_label('severity') }}</span>
+                        </td>
+                        <td>
+                            <span class="badge bg-light text-dark border">{{ row.ecosystem|upper }}</span>
+                        </td>
+                        <td class="font-monospace text-body fw-semibold">{{ row.package_name }}</td>
+                        <td class="font-monospace text-muted">{{ row.installed_version }}</td>
+                        <td>
+                            <span class="badge bg-success-subtle text-success font-monospace">
+                                {{ icon('arrow-up', size=11, cls='me-1') }} {{ row.reopened_version }}
+                            </span>
+                        </td>
+                        <td class="text-end pe-4 text-muted small">
+                            {{ row.reopened_at.strftime('%Y-%m-%d %H:%M') if row.reopened_at else '—' }}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <div class="text-center py-4 text-muted small">
+                {{ icon('inbox', size=32, cls='mb-2 d-block text-secondary mx-auto') }}
+                {{ _('No findings have been reopened by upstream version releases yet.') }}
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

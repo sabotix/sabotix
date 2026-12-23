@@ -1,0 +1,172 @@
+{% extends "base.html" %}
+{% import 'partials/components.html' as ui %}
+{% from 'partials/icons.html' import icon %}
+
+{#- UPG-01 part 2 and UPG-01-UX. Per package (its installed versions as chips with their environments): the version to
+    move to, what that closes, and what the plan cannot say. Read only; the rows come from `services/upgrade_plan_service.build` (the fix is an advisory feed row or a version
+    the scanner reported, never a guess). The issue link is an existing INTG-12 group issue, never created here. -#}
+
+{% block title %}{{ _('Upgrade plan') }} | {{ project.name }} | {{ site_name }}{% endblock %}
+
+{% block content %}
+{% set back_url = url_for('projects.project_page', project_id=project.id, environment_id=environment_id) if environment_id else url_for('projects.project_page', project_id=project.id) %}
+<nav aria-label="{{ _('breadcrumb') }}" class="mb-2">
+    <ol class="breadcrumb mb-0">
+        <li class="breadcrumb-item"><a href="{{ url_for('dashboard.list_products') }}">{{ _('Products') }}</a></li>
+        {% if portfolio %}
+        <li class="breadcrumb-item"><a href="{{ url_for('dashboard.product_detail', product_type_id=portfolio.id) }}">{{ portfolio.name }}</a></li>
+        {% endif %}
+        <li class="breadcrumb-item"><a href="{{ url_for('projects.project_page', project_id=project.id) }}">{{ project.name }}</a></li>
+        <li class="breadcrumb-item active" aria-current="page">{{ _('Upgrade plan') }}</li>
+    </ol>
+</nav>
+
+{% set head_actions %}
+<a href="{{ back_url }}" class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-1" data-upgrade-plan-back>
+    {{ icon('arrow-left', 14) }} {{ _('Back to project') }}
+</a>
+{% if can_export %}
+<a href="{{ url_for('upgrade_plan.project_upgrade_plan_csv', project_id=project.id, environment_id=environment_id) if environment_id else url_for('upgrade_plan.project_upgrade_plan_csv', project_id=project.id) }}"
+   class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-1" data-upgrade-plan-csv
+   title="{{ _('Download these rows as a CSV file') }}">
+    {{ icon('download', 14) }} {{ _('CSV') }}
+</a>
+{% endif %}
+{% endset %}
+{{ ui.page_head(_('Upgrade plan'),
+                subtitle=_('For each package, the version that fixes every finding whose fix is known. A finding with no known fix is counted, not guessed, and a package whose version order cannot be read gets no target.')|e,
+                actions=head_actions) }}
+
+{% if environments %}
+{% call ui.filter_bar(id='upgradePlanFilter', method='GET', action=url_for('upgrade_plan.project_upgrade_plan', project_id=project.id)) %}
+    {{ ui.scope_select(environment_options, mode='environment', kind='filter', name='environment_id', id='upgradePlanEnvironment',
+                       value=environment_id, label=_('Environment'), hide_label=True, project_id=project.id) }}
+    <button type="submit" class="btn btn-sm btn-primary">{{ icon('funnel', size=13) }} {{ _('Apply') }}</button>
+    {% if environment_id %}
+    <a href="{{ url_for('upgrade_plan.project_upgrade_plan', project_id=project.id) }}" class="btn btn-sm btn-light border">{{ _('Clear') }}</a>
+    {% endif %}
+{% endcall %}
+{% endif %}
+
+{% if plan.truncated %}
+{{ ui.status_band(_('This scope has more than %(limit)s open package findings, so no plan is built. Choose one environment to narrow it.', limit=max_findings), tone='warning', kind='upgrade-plan-truncated') }}
+{% endif %}
+{% if plan.unidentified %}
+{{ ui.status_band(ngettext('%(num)s package finding has no component name or version and is not in the plan.', '%(num)s package findings have no component name or version and are not in the plan.', plan.unidentified), tone='info', kind='upgrade-plan-unidentified') }}
+{% endif %}
+
+{% if rows %}
+{#- The summary reads every row of the plan, not the page (the same rows, no extra query). -#}
+{% set summary_no_fix = ngettext('%(num)s finding has no known fix', '%(num)s findings have no known fix', summary.no_fix) if summary.no_fix else '' %}
+{% set summary_at_or_below = ngettext('%(num)s finding names a fix at or below the installed version (likely a false positive)', '%(num)s findings name a fix at or below the installed version (likely false positives)', summary.at_or_below) if summary.at_or_below else '' %}
+{% set summary_detail = [summary_no_fix, summary_at_or_below]|select|join(' · ') %}
+{% if summary.packages %}
+{% set summary_packages = ngettext('%(num)s package', '%(num)s packages', summary.packages) %}
+{% set summary_findings = ngettext('%(num)s open finding', '%(num)s open findings', summary.closed) %}
+{{ ui.status_band(_('Upgrading %(packages)s closes %(findings)s (%(crit)s critical, %(high)s high).', packages=summary_packages, findings=summary_findings, crit=summary.critical, high=summary.high),
+                  tone='info', kind='upgrade-plan-summary',
+                  detail=(summary_detail or None)) }}
+{% elif summary_detail %}
+{{ ui.status_band(summary_no_fix or summary_at_or_below, tone='info', kind='upgrade-plan-summary', detail=(summary_at_or_below if summary_no_fix and summary_at_or_below else None)) }}
+{% endif %}
+<div class="card" id="upgradePlanResults" data-upgrade-plan-total="{{ total }}">
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead>
+                <tr>
+                    <th scope="col">{{ _('Package') }}</th>
+                    <th scope="col">{{ _('Installed') }}</th>
+                    <th scope="col">{{ _('Target') }}</th>
+                    <th scope="col">{{ _('Closes') }}</th>
+                    {% if show_issues %}<th scope="col">{{ _('Issue') }}</th>{% endif %}
+                </tr>
+            </thead>
+            <tbody>
+            {% for item in rows %}
+                {% set package = item.package %}
+                <tr data-upgrade-row data-package="{{ package.name }}" data-installed="{{ package.versions|map(attribute='installed')|join(', ') }}" data-target="{{ package.target or '' }}">
+                    <td>
+                        <div class="fw-semibold">{{ package.name }}</div>
+                        {% if package.ecosystem %}<div class="mt-1">{{ ui.chip(package.ecosystem) }}</div>{% endif %}
+                    </td>
+                    <td data-upgrade-versions>
+                        <div class="d-flex flex-wrap gap-1">
+                            {% for entry in package.versions %}
+                            {% set env_names = item.environments.get(entry.installed, []) %}
+                            {% set chip_text = entry.installed ~ ((' · ' ~ env_names|join(', ')) if env_names and not environment_id else '') ~ ((' → ' ~ entry.target) if package.targets_differ and entry.target else '') %}
+                            <span data-upgrade-version="{{ entry.installed }}" data-upgrade-version-target="{{ entry.target or '' }}"{% if package.targets_differ and not entry.target %} title="{{ _('No target for this version') }}"{% endif %}>{{ ui.chip(chip_text) }}</span>
+                            {% endfor %}
+                        </div>
+                    </td>
+                    <td data-upgrade-target>
+                        {% if package.target %}
+                        <span class="m fw-semibold">{{ package.target }}</span>
+                        {% if package.major %}<span data-upgrade-major title="{{ _('A major version: it may need code changes') }}">{{ ui.chip(_('major'), dot='var(--warning)') }}</span>{% endif %}
+                        {% elif item.note == 'no_fix' %}
+                        <span class="text-muted small">{{ _('No known fix') }}</span>
+                        {% else %}
+                        <span class="text-muted">-</span>
+                        {% endif %}
+                        {% if item.note == 'unorderable' or item.note == 'partial' %}
+                        <div class="small text-muted" data-upgrade-note="{{ item.note }}">
+                            {% if item.note == 'unorderable' %}{{ _('Version order could not be read') }}{% else %}{{ ngettext('%(num)s finding has no known fix', '%(num)s findings have no known fix', package.unknown_fix) }}{% endif %}
+                        </div>
+                        {% endif %}
+                        {% if package.at_or_below %}
+                        <div class="small text-muted" data-upgrade-at-or-below="{{ package.at_or_below }}">
+                            <a href="{{ url_for('projects.project_page', project_id=project.id, q=package.name, environment_id=environment_id) }}" class="text-decoration-none text-reset" data-upgrade-at-or-below-link>{{ ngettext('%(num)s finding names a fix at or below the installed version (likely a false positive)', '%(num)s findings name a fix at or below the installed version (likely false positives)', package.at_or_below) }}</a>
+                        </div>
+                        {% endif %}
+                    </td>
+                    <td data-upgrade-closes="{{ package.closed_total }}">
+                        <div class="d-flex align-items-center gap-2 flex-wrap">
+                            <a href="{{ url_for('projects.project_page', project_id=project.id, q=package.name, environment_id=environment_id) }}"
+                               class="fw-semibold text-decoration-none" data-upgrade-findings-link
+                               title="{{ ngettext('%(num)s open finding', '%(num)s open findings', package.finding_ids|length) }}">{{ package.closed_total }}</a>
+                            {% if package.target %}
+                            <span class="text-muted" aria-hidden="true">&rarr;</span>
+                            {% for severity, label, colour in (('Critical', _('crit'), 'var(--sev-critical)'), ('High', _('high'), 'var(--sev-high)'), ('Medium', _('med'), 'var(--sev-medium)'), ('Low', _('low'), 'var(--sev-low)')) %}
+                            {% if package.closes.get(severity, 0) %}<span data-upgrade-severity="{{ severity }}" title="{{ severity|enum_label('severity') }}">{{ ui.chip(package.closes[severity] ~ ' ' ~ label, dot=colour) }}</span>{% endif %}
+                            {% endfor %}
+                            {% if package.closes.get('Info', 0) %}<span class="small text-muted">{{ _('+%(num)s info', num=package.closes.get('Info', 0)) }}</span>{% endif %}
+                            {% if package.kev %}<span data-upgrade-kev="{{ package.kev }}">{{ ui.intel_badges(kev_listed=True) }} <span class="m small">{{ package.kev }}</span></span>{% endif %}
+                            {% endif %}
+                        </div>
+                    </td>
+                    {% if show_issues %}
+                    <td class="small" data-upgrade-issue>
+                        {% for issue in item.issues %}
+                        {% set number = issue.display_issue_number|string %}
+                        <div>
+                        {% if issue.display_issue_url %}
+                        <a href="{{ issue.display_issue_url|safe_href }}" target="_blank" rel="noopener" class="text-decoration-none">{{ issue.tracker_label }} {{ ('#' ~ number) if number.isdigit() else number }}</a>
+                        {% else %}
+                        {{ issue.tracker_label }} {{ ('#' ~ number) if number.isdigit() else number }}
+                        {% endif %}
+                        </div>
+                        {% else %}
+                        <span class="text-muted">-</span>
+                        {% endfor %}
+                    </td>
+                    {% endif %}
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% set first = (page - 1) * page_size + 1 %}
+    {{ ui.pagination(page, pages, url_for('upgrade_plan.project_upgrade_plan', project_id=project.id),
+                     querystring_params={'environment_id': environment_id}, total_count=total,
+                     start_index=first, end_index=first + rows|length - 1, item_label=_('packages'),
+                     anchor='upgradePlanResults') }}
+</div>
+{% elif not environments %}
+{{ ui.empty_state(icon='package-open', title=_('This project has no environments'),
+                  message=_('The upgrade plan is built from the open package findings of its environments.')) }}
+{% elif not plan.truncated %}
+<div data-upgrade-plan-empty>
+{{ ui.empty_state(icon='package-open', title=_('Nothing to upgrade'),
+                  message=_('There are no open package findings in this scope.')) }}
+</div>
+{% endif %}
+{% endblock %}

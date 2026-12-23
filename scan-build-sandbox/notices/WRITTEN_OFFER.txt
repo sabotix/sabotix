@@ -1,0 +1,71 @@
+Sabotix build sandbox 0.9.16: written offer for source code
+============================================================
+
+This image contains software that is distributed under licences which ask us to make its source code
+available (the GNU General Public Licence and Lesser General Public Licence, the Mozilla Public
+Licence and similar). The components concerned are listed below with the exact version in this image
+and where the corresponding source code is.
+
+Source code is available at the addresses given. If you cannot obtain it that way, or you want it on
+a physical medium, ask the maintainer of the product by writing to contact@sabotix.app and naming
+the product, the version and the component. The offer is valid for three years from the day you
+received this image, for anyone who holds a copy of it.
+
+The licences of these components apply to them independently of the licence of the product as a
+whole (GNU Affero General Public License, version 3 only). The LGPL libraries (jcifs, trove4j) and
+the dual-licensed library (javaparser-core) are separate, unmodified files in /opt/gradle/lib, so
+you can replace them with a modified version of your own and run the image with it.
+
+Eclipse Temurin JDK 17.0.20.1
+    Licence:  GPL-2.0 with the Classpath Exception
+    Upstream: https://adoptium.net/temurin/
+    Source:   https://github.com/adoptium/jdk17u at commit 79597447bd94 (the SOURCE line of /opt/java/openjdk/release); build scripts https://github.com/adoptium/temurin-build at commit e6ba7dec3d07654074559310376a3ae89da5f4ac (BUILD_SOURCE); the unmodified binary is https://github.com/adoptium/temurin17-binaries/releases/download/jdk-17.0.20.1%2B1/OpenJDK17U-jdk_x64_linux_hotspot_17.0.20.1_1.tar.gz
+    In image: /opt/java/openjdk
+
+.NET SDK 8 8.0.426
+    Licence:  MIT
+    Upstream: https://dotnet.microsoft.com/
+    Source:   https://github.com/dotnet/dotnet (the virtual monolithic repository the SDK is built from) and https://github.com/dotnet/sdk; the unmodified binary is https://builds.dotnet.microsoft.com/dotnet/Sdk/8.0.426/dotnet-sdk-8.0.426-linux-x64.tar.gz
+    In image: /opt/dotnet
+
+.NET SDK 9 9.0.319
+    Licence:  MIT
+    Upstream: https://dotnet.microsoft.com/
+    Source:   https://github.com/dotnet/dotnet (the virtual monolithic repository the SDK is built from) and https://github.com/dotnet/sdk; the unmodified binary is https://builds.dotnet.microsoft.com/dotnet/Sdk/9.0.319/dotnet-sdk-9.0.319-linux-x64.tar.gz
+    In image: /opt/dotnet
+
+.NET SDK 10 10.0.402
+    Licence:  MIT
+    Upstream: https://dotnet.microsoft.com/
+    Source:   https://github.com/dotnet/dotnet (the virtual monolithic repository the SDK is built from) and https://github.com/dotnet/sdk; the unmodified binary is https://builds.dotnet.microsoft.com/dotnet/Sdk/10.0.402/dotnet-sdk-10.0.402-linux-x64.tar.gz
+    In image: /opt/dotnet
+
+javax.annotation-api 1.3.2
+    Licence:  CDDL-1.1 or GPL-2.0 with the Classpath Exception (dual; the archive names only the address https://github.com/javaee/javax.annotation/blob/master/LICENSE, which is that pair)
+    In image: /opt/maven/lib/javax.annotation-api-1.3.2.jar
+    Note:     Found in /opt/maven/lib. A separate file; you can replace it. Upstream: https://github.com/javaee/javax.annotation
+
+jcifs 1.3.17
+    Licence:  LGPL-2.1
+    In image: /opt/gradle/lib/jcifs-1.3.17.jar
+    Note:     Found in /opt/gradle/lib. A separate, unmodified file, so you can replace it with a modified version of your own. Upstream: https://jcifs.samba.org/
+
+trove4j 1.0.20200330
+    Licence:  LGPL-2.1 (stated by /opt/gradle/LICENSE, which also says two classes, HashFunctions and PrimeFinder, carry the CERN permission notice)
+    In image: /opt/gradle/lib/trove4j-1.0.20200330.jar
+    Note:     Found in /opt/gradle/lib. A separate file, as the Gradle distribution ships it (/opt/gradle/LICENSE calls it a modified GNU Trove and gives its source) and unchanged by us, so you can replace it with a modified version of your own. Upstream: https://github.com/JetBrains/intellij-deps-trove4j. The licence is the Gradle distribution's own statement, not the archive's.
+
+javaparser-core 3.17.0
+    Licence:  Apache-2.0 or LGPL-3.0 (dual, both named by the archive); Apache-2.0 is used
+    In image: /opt/gradle/lib/javaparser-core-3.17.0.jar
+    Note:     Found in /opt/gradle/lib. A separate file; you can replace it. Upstream: https://github.com/javaparser/javaparser
+
+------------------------------------------------------------------------------
+The base layer is Debian 12 (bookworm-slim, pinned by digest in the Dockerfile) plus ca-certificates
+and python3 with their dependencies (curl and unzip are added for the build and removed in the same
+step). Debian packages are distributed under GPL, LGPL and other licences; each package's licence
+file is /usr/share/doc/<package>/copyright. OS_PACKAGES.txt lists every installed package with its
+version, source package and source version, so the exact source can be obtained (see the written
+offer).
+Source for the Debian packages: https://snapshot.debian.org/ or "apt-get source <source
+package>=<source version>" with the versions in OS_PACKAGES.txt.

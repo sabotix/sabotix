@@ -1,0 +1,131 @@
+{
+  "parser": "Bandit Scan",
+  "source": "DefectDojo unittests/scans/bandit/many_vulns.json@8b12d80ae30904fed44f5a84ff71f28da14bebaf (BSD-3-Clause)",
+  "checked_by_hand": "First 10 checked: test_id, filename (Windows separators kept as reported), line_number, issue_severity. 214 results; B608 at dojo/management\\commands\\migrate_surveys.py:51 twice is one finding.",
+  "format_valid": true,
+  "scan_complete": true,
+  "count": 213,
+  "severities": {
+    "Low": 59,
+    "Medium": 154
+  },
+  "findings": [
+    {
+      "unique_id_from_tool": "B110|dojo/benchmark\\views.py|26",
+      "title": "B110: Try, Except, Pass detected.",
+      "severity": "Low",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "dojo/benchmark\\views.py",
+      "line": 26
+    },
+    {
+      "unique_id_from_tool": "B110|dojo/cred\\views.py|602",
+      "title": "B110: Try, Except, Pass detected.",
+      "severity": "Low",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "dojo/cred\\views.py",
+      "line": 602
+    },
+    {
+      "unique_id_from_tool": "B110|dojo/db_migrations\\0047_jira_minimum_severity_default.py|16",
+      "title": "B110: Try, Except, Pass detected.",
+      "severity": "Low",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "dojo/db_migrations\\0047_jira_minimum_severity_default.py",
+      "line": 16
+    },
+    {
+      "unique_id_from_tool": "B110|dojo/db_migrations\\0061_jira_webhook_secret.py|21",
+      "title": "B110: Try, Except, Pass detected.",
+      "severity": "Low",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "dojo/db_migrations\\0061_jira_webhook_secret.py",
+      "line": 21
+    },
+    {
+      "unique_id_from_tool": "B101|dojo/finding\\views.py|71",
+      "title": "B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.",
+      "severity": "Low",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "dojo/finding\\views.py",
+      "line": 71
+    },
+    {
+      "unique_id_from_tool": "B101|dojo/finding\\views.py|76",
+      "title": "B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.",
+      "severity": "Low",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "dojo/finding\\views.py",
+      "line": 76
+    },
+    {
+      "unique_id_from_tool": "B703|dojo/finding\\views.py|1017",
+      "title": "B703: Potential XSS on mark_safe function.",
+      "severity": "Medium",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "dojo/finding\\views.py",
+      "line": 1017
+    },
+    {
+      "unique_id_from_tool": "B308|dojo/finding\\views.py|1017",
+      "title": "B308: Use of mark_safe() may expose cross-site scripting vulnerabilities and should be reviewed.",
+      "severity": "Medium",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "dojo/finding\\views.py",
+      "line": 1017
+    },
+    {
+      "unique_id_from_tool": "B403|dojo/forms.py|4",
+      "title": "B403: Consider possible security implications associated with pickle module.",
+      "severity": "Low",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "dojo/forms.py",
+      "line": 4
+    },
+    {
+      "unique_id_from_tool": "B703|dojo/forms.py|56",
+      "title": "B703: Potential XSS on mark_safe function.",
+      "severity": "Medium",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "dojo/forms.py",
+      "line": 56
+    }
+  ],
+  "defectdojo": {
+    "test": "unittests/tools/test_bandit_parser.py::test_bandit_parser_has_many_findings",
+    "count": 214,
+    "notes": [
+      "213 vs 214: the repeated B608 on one line is merged (one issue to fix)."
+    ]
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "type": "user",
+  "display_name": "Octo Bot",
+  "account_id": "000000:6b1f0c2e-0000-4000-8000-000000000001",
+  "uuid": "{6b1f0c2e-0000-4000-8000-000000000001}",
+  "nickname": "octo-bot",
+  "account_status": "active",
+  "created_on": "2026-01-12T09:00:00.000000+00:00",
+  "links": {
+    "self": {"href": "https://api.bitbucket.org/2.0/users/%7B6b1f0c2e-0000-4000-8000-000000000001%7D"},
+    "html": {"href": "https://bitbucket.org/%7B6b1f0c2e-0000-4000-8000-000000000001%7D/"}
+  }
+}

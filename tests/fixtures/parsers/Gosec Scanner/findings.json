@@ -1,0 +1,80 @@
+{
+  "Golang errors": {},
+  "Issues": [
+    {
+      "severity": "MEDIUM",
+      "confidence": "HIGH",
+      "cwe": {
+        "id": "89",
+        "url": "https://cwe.mitre.org/data/definitions/89.html"
+      },
+      "rule_id": "G201",
+      "details": "SQL string formatting",
+      "file": "/src/internal/store/users.go",
+      "code": "41: \tq := fmt.Sprintf(\"SELECT * FROM users WHERE id = %s\", id)\n42: \trows, err := db.Query(q)\n",
+      "line": "42",
+      "column": "10",
+      "nosec": false,
+      "suppressions": null,
+      "autofix": ""
+    },
+    {
+      "severity": "MEDIUM",
+      "confidence": "HIGH",
+      "cwe": {
+        "id": "328",
+        "url": "https://cwe.mitre.org/data/definitions/328.html"
+      },
+      "rule_id": "G401",
+      "details": "Use of weak cryptographic primitive",
+      "file": "/src/internal/auth/hash.go",
+      "code": "15: \th := md5.New()\n",
+      "line": "15",
+      "column": "9",
+      "nosec": false,
+      "suppressions": null,
+      "autofix": ""
+    },
+    {
+      "severity": "HIGH",
+      "confidence": "LOW",
+      "cwe": {
+        "id": "798",
+        "url": "https://cwe.mitre.org/data/definitions/798.html"
+      },
+      "rule_id": "G101",
+      "details": "Potential hardcoded credentials",
+      "file": "/src/cmd/server/main.go",
+      "code": "20: const (\n21: \tpassword = \"example-not-real\"\n22: )\n",
+      "line": "20-22",
+      "column": "2",
+      "nosec": false,
+      "suppressions": null,
+      "autofix": ""
+    },
+    {
+      "severity": "LOW",
+      "confidence": "HIGH",
+      "cwe": {
+        "id": "703",
+        "url": "https://cwe.mitre.org/data/definitions/703.html"
+      },
+      "rule_id": "G104",
+      "details": "Errors unhandled.",
+      "file": "/src/cmd/server/main.go",
+      "code": "57: \tconn.Close()\n",
+      "line": "57",
+      "column": "3",
+      "nosec": false,
+      "suppressions": null,
+      "autofix": ""
+    }
+  ],
+  "Stats": {
+    "files": 14,
+    "lines": 1850,
+    "nosec": 0,
+    "found": 4
+  },
+  "GosecVersion": "2.21.4"
+}

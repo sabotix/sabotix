@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% import 'partials/components.html' as ui %}
+{% from 'partials/icons.html' import icon %}
+
+{% block title %}{{ _('Developer Profiles') }} | {{ site_name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column gap-3 mb-4">
+
+  <!-- Header -->
+  {{ ui.page_head(
+      title=_('Developer Profiles'),
+      subtitle=_('Security posture and compliance metrics for each developer across their assigned projects.'),
+      badge=ngettext('%(num)s Developer', '%(num)s Developers', developers|length)
+  ) }}
+
+  <!-- Search Filter -->
+  <div class="row g-2">
+    <div class="col-md-4">
+      <div class="input-group input-group-sm">
+        <span class="input-group-text bg-sunken border-end-0 text-muted">{{ icon('search', size=13) }}</span>
+        <input type="text" class="form-control border-start-0" id="devSearch" placeholder="{{ _('Search developers...') }}" autocomplete="off">
+      </div>
+    </div>
+  </div>
+
+  <!-- Developer Cards Grid -->
+  <div class="row g-3" id="devGrid">
+    {% for dev in developers %}
+    <div class="col-md-6 col-xl-4 dev-item" data-name="{{ dev.name|lower }}">
+      <div class="card border rounded-3 p-3 shadow-none bg-surface d-flex flex-column justify-content-between h-100" style="border-color: var(--line-2) !important;">
+        <div>
+          <!-- Top row: Avatar + Name + Grade -->
+          <div class="d-flex align-items-center justify-content-between mb-3">
+            <div class="d-flex align-items-center gap-2.5 overflow-hidden me-2">
+              <div class="rounded-circle d-flex align-items-center justify-content-center fw-bold text-white shadow-sm flex-shrink-0" style="width: 38px; height: 38px; font-size: 15px; background: var(--accent);">
+                {{ dev.name[:1] }}
+              </div>
+              <div class="overflow-hidden">
+                {% if dev.user_id %}
+                <a href="{{ url_for('developer.developer_profile', user_id=dev.user_id) }}" class="fw-semibold text-body text-decoration-none d-block text-truncate hover-primary" style="font-size: 13.5px;">
+                  {{ dev.name }}
+                </a>
+                {% else %}
+                <span class="fw-semibold text-body d-block text-truncate" style="font-size: 13.5px;">{{ dev.name }}</span>
+                {% endif %}
+                <small class="text-muted" style="font-size: 11px;">{{ ngettext('%(num)s project', '%(num)s projects', dev.projects|length) }}</small>
+              </div>
+            </div>
+            <div>
+              {{ ui.grade_mark(dev.grade) }}
+            </div>
+          </div>
+
+          <!-- Stats 5-column Strip -->
+          <div class="row g-1 text-center py-2 border-top border-bottom mb-3" style="border-color: var(--line-2) !important;">
+            <div class="col border-end" style="border-color: var(--line-2) !important;">
+              <span class="u text-muted d-block" style="font-size: 9.5px;">{{ _('Critical') }}</span>
+              <span class="m fw-bold {% if dev.critical > 0 %}text-danger{% else %}text-muted{% endif %}" style="font-size: 13px;">{{ dev.critical }}</span>
+            </div>
+            <div class="col border-end" style="border-color: var(--line-2) !important;">
+              <span class="u text-muted d-block" style="font-size: 9.5px;">{{ _('High') }}</span>
+              <span class="m fw-bold {% if dev.high > 0 %}text-warning{% else %}text-muted{% endif %}" style="font-size: 13px;">{{ dev.high }}</span>
+            </div>
+            <div class="col border-end" style="border-color: var(--line-2) !important;">
+              <span class="u text-muted d-block" style="font-size: 9.5px;">{{ _('Active') }}</span>
+              <span class="m fw-bold text-body" style="font-size: 13px;">{{ dev.active }}</span>
+            </div>
+            <div class="col border-end" style="border-color: var(--line-2) !important;">
+              <span class="u text-muted d-block" style="font-size: 9.5px;">{{ _('Breaches') }}</span>
+              <span class="m fw-bold {% if dev.breaches > 0 %}text-danger{% else %}text-success{% endif %}" style="font-size: 13px;">{{ dev.breaches }}</span>
+            </div>
+            <div class="col">
+              <span class="u text-muted d-block" style="font-size: 9.5px;">{{ _('Compl.') }}</span>
+              <span class="m fw-bold {% if dev.compliance >= 90 %}text-success{% elif dev.compliance >= 70 %}text-warning{% else %}text-danger{% endif %}" style="font-size: 13px;">{{ dev.compliance }}%</span>
+            </div>
+          </div>
+
+          <!-- Project Chips -->
+          {% if dev.projects|length > 0 %}
+          <div>
+            <div class="d-flex flex-wrap gap-1">
+              {% for proj in dev.projects[:3] %}
+              {{ ui.chip(proj) }}
+              {% endfor %}
+              {% if dev.projects|length > 3 %}
+              <span class="chip" style="font-size: 10.5px; color: var(--accent);">{{ _('+%(n)s more', n=dev.projects|length - 3) }}</span>
+              {% endif %}
+            </div>
+          </div>
+          {% endif %}
+        </div>
+
+        {% if dev.user_id %}
+        <div class="pt-3 mt-3 border-top" style="border-color: var(--line-2) !important;">
+          <a href="{{ url_for('developer.developer_profile', user_id=dev.user_id) }}" class="btn btn-sm btn-light border w-100 d-inline-flex align-items-center justify-content-center gap-1.5" style="height: 30px; font-size: 12px;">
+            <span>{{ _('View Profile') }}</span> {{ icon('arrow-right', size=12) }}
+          </a>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+    {% else %}
+    <div class="col-12">
+      {{ ui.empty_state(icon='users', title=_('No developers found'), message=_('No developers with assigned projects exist.')) }}
+    </div>
+    {% endfor %}
+  </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  const searchInput = document.getElementById('devSearch');
+  if (searchInput) {
+    searchInput.addEventListener('input', function() {
+      const q = this.value.toLowerCase().trim();
+      document.querySelectorAll('.dev-item').forEach(function(el) {
+        const name = el.getAttribute('data-name') || '';
+        el.style.display = name.includes(q) ? '' : 'none';
+      });
+    });
+  }
+});
+</script>
+{% endblock %}

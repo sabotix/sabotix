@@ -1,0 +1,42 @@
+venv/
+.env*
+__pycache__/
+instance/dashboard.db
+dashboard.db
+instance/*.db
+scratch/
+*.log
+gunicorn_output.log
+previews/
+secops_dump.sql
+dumps/
+.coverage
+dependency-check-report*.json
+dependency-check-report*.xml
+*_findings_*.json
+*.sarif
+
+# Claude Code yerel ayarları
+.claude/
+
+# Üretilen gettext şablonu (scripts/i18n.sh extract). .po ve .mo takip edilir.
+translations/messages.pot
+
+# Keycloak login theme build output (scripts/build_keycloak_theme.sh, LOGIN-01).
+build/
+
+# Parser test fixtures are synthetic reports and always tracked, whatever the extension (a .sarif is otherwise ignored above).
+!tests/fixtures/parsers/**
+
+# Synthetic reports the tests read (tests/synthetic_reports.py): tracked, although dependency-check-report*.json is ignored above.
+!tests/fixtures/synthetic_reports/**
+
+# User guide build output (DOCS-INFRA-01): mkdocs build and pack_offline.py; the image builds its own.
+userdocs/site/
+userdocs/site-public/
+
+# User guide generated reference parts (DOCS-INFRA-05): rebuilt by userdocs/tools/gen_reference.py before every build.
+userdocs/content/*/_generated/
+
+# Test impact map written by tests/impact_tracer.py with IMPACT_MAP=1 (TEST-TIERS)
+impact_map*.json

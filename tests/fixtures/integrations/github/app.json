@@ -1,0 +1,16 @@
+{
+  "id": 1234567,
+  "slug": "secops-center-test",
+  "client_id": "Iv23liEXAMPLE0000000",
+  "node_id": "A_example",
+  "owner": {"login": "octo-corp", "id": 1001, "type": "Organization"},
+  "name": "Sabotix (test)",
+  "description": "",
+  "external_url": "https://example.invalid",
+  "html_url": "https://github.com/apps/secops-center-test",
+  "created_at": "2026-10-04T08:00:00Z",
+  "updated_at": "2026-10-04T08:00:00Z",
+  "permissions": {"metadata": "read", "contents": "read", "pull_requests": "read"},
+  "events": [],
+  "installations_count": 1
+}

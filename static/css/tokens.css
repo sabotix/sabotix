@@ -1,0 +1,130 @@
+:root {
+  /* mürekkep ve yüzeyler */
+  --ink: #10161d;  --ink-2: #556070;  --ink-3: #697483;  --ink-4: #c3c9d1;
+  --line: #e4e7ec; --line-2: #eef0f3;
+  --surface: #ffffff; --canvas: #f4f5f7; --sunken: #f8f9fb;
+  /* severity — renk körlüğü doğrulaması yapıldı, DEĞİŞTİRME */
+  --sev-critical: #a51c2c; --sev-high: #c85f10;
+  --sev-medium:   #dda80c; --sev-low:  #3b7cc4;
+  --ok: #2c8a5e;
+  /* etkileşim */
+  --accent: #3730a3;
+  --on-accent: #ffffff;
+  --accent-weak: color-mix(in oklab, var(--accent) 8%, var(--surface));
+  --accent-line: color-mix(in oklab, var(--accent) 26%, var(--surface));
+  /* geometri */
+  --radius: 6px; --radius-sm: 4px; --radius-lg: 8px;
+  --control-h: 32px; --control-h-sm: 30px; --row-h: 58px; --nav-item-h: 31px;
+  --sidebar-w: 236px; --topbar-h: 56px;
+  /* tipografi */
+  --font-sans: 'IBM Plex Sans', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, Menlo, monospace;
+  /* A password field is masked with a glyph the browser picks (WebKit: U+2022 / U+25CF). The Plex files are subset
+     (latin, latin-ext) and carry U+2022 only, so a masked field is drawn in the system face. */
+  --font-secret: system-ui, -apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+
+  /* Bootstrap köprüsü */
+  --bs-body-bg: var(--canvas);      --bs-body-color: var(--ink);
+  --bs-border-color: var(--line);   --bs-border-radius: var(--radius);
+  --bs-border-radius-sm: var(--radius-sm);
+  --bs-border-radius-lg: var(--radius-lg);
+  --bs-link-color: var(--accent);
+  --bs-link-hover-color: var(--accent);
+  --bs-secondary-color: var(--ink-2);
+  --bs-tertiary-color: var(--ink-3);
+  --bs-tertiary-bg: var(--sunken);
+  --bs-emphasis-color: var(--ink);
+  --bs-font-sans-serif: var(--font-sans);
+  --bs-body-font-size: 13px;
+  --bs-table-color: var(--ink);     --bs-table-bg: transparent;
+  --bs-table-border-color: var(--line-2);
+  --bs-table-hover-bg: var(--sunken);
+  --bs-danger: var(--sev-critical); --bs-warning: var(--sev-high);
+  --bs-info: var(--sev-low);        --bs-success: var(--ok);
+
+  /* Bootstrap RGB köprüsü */
+  --bs-body-color-rgb: 16, 22, 29;        /* --ink #10161d */
+  --bs-body-bg-rgb: 244, 245, 247;        /* --canvas #f4f5f7 */
+  --bs-tertiary-bg-rgb: 248, 249, 251;    /* --sunken #f8f9fb */
+  --bs-emphasis-color-rgb: 16, 22, 29;    /* --ink #10161d */
+  --bs-secondary-rgb: 85, 96, 112;        /* --ink-2 #556070 */
+  --bs-dark-rgb: 16, 22, 29;              /* --ink */
+  --bs-light-rgb: 248, 249, 251;          /* --sunken */
+  --bs-white-rgb: 255, 255, 255;          /* --surface */
+  --bs-primary-rgb: 55, 48, 163;          /* --accent #3730a3 */
+  --bs-link-color-rgb: 55, 48, 163;       /* --accent */
+  --bs-link-hover-color-rgb: 55, 48, 163; /* --accent */
+
+  --bs-danger-rgb: 165, 28, 44;           /* --sev-critical #a51c2c */
+  --bs-warning-rgb: 200, 95, 16;          /* --sev-high #c85f10 */
+  --bs-success-rgb: 44, 138, 94;          /* --ok #2c8a5e */
+  --bs-info-rgb: 59, 124, 196;            /* --sev-low #3b7cc4 */
+
+  /* Odak halkası — Bootstrap'in gömülü rgba(13,110,253,.25) mavisini ezer.
+     Düğmelerin varyant başına gömülü --bs-btn-focus-shadow-rgb'si
+     components.css'te eziliyor (buradan erişilemiyor). */
+  --bs-focus-ring-color: color-mix(in oklab, var(--accent) 35%, transparent);
+
+  /* Geriye dönük alias'lar */
+  --bg-body: var(--canvas);   --primary: var(--accent);
+  --primary-light: var(--accent); --text-main: var(--ink);
+  --text-muted: var(--ink-2); --card-radius: var(--radius-lg);
+  --success: var(--ok);       --danger: var(--sev-critical);
+  --warning: var(--sev-high);
+  --glass-bg: var(--surface);  --glass-border: var(--line);
+  --sidebar-width: var(--sidebar-w);
+
+  /* AI Note Adaptive Colors */
+  --ai-note-bg-agree: color-mix(in oklab, var(--ok) 8%, var(--surface));
+  --ai-note-bg-disagree: color-mix(in oklab, var(--sev-critical) 8%, var(--surface));
+  --ai-note-bg-override: color-mix(in oklab, var(--sev-high) 8%, var(--surface));
+  --ai-note-border-agree: color-mix(in oklab, var(--ok) 35%, var(--surface));
+  --ai-note-border-disagree: color-mix(in oklab, var(--sev-critical) 35%, var(--surface));
+  --ai-note-border-override: color-mix(in oklab, var(--sev-high) 35%, var(--surface));
+
+  --note-bg-default: var(--sunken);
+  --note-border-default: var(--line-2);
+}
+
+[data-bs-theme="dark"] {
+  --ink: #e6ebf1;  --ink-2: #a5b0bd;  --ink-3: #7d8998;  --ink-4: #4a5561;
+  --line: #232c36; --line-2: #1b232c;
+  --surface: #141b23; --canvas: #0d1116; --sunken: #111820;
+  --sev-critical: #f0607f; --sev-high: #ad631c;
+  --sev-medium:   #c5ab55; --sev-low:  #5a95d8;
+  --ok: #4b9d72;
+  --accent: #8b85e8;
+  --on-accent: #10161d;
+  --accent-weak: color-mix(in oklab, var(--accent) 12%, var(--surface));
+  --accent-line: color-mix(in oklab, var(--accent) 30%, var(--surface));
+
+  /* Bootstrap RGB köprüsü - Dark */
+  --bs-body-color-rgb: 230, 235, 241;     /* --ink #e6ebf1 */
+  --bs-body-bg-rgb: 13, 17, 22;           /* --canvas #0d1116 */
+  --bs-tertiary-bg-rgb: 17, 24, 32;       /* --sunken #111820 */
+  --bs-emphasis-color-rgb: 230, 235, 241; /* --ink #e6ebf1 */
+  --bs-secondary-rgb: 165, 176, 189;      /* --ink-2 #a5b0bd */
+  --bs-dark-rgb: 230, 235, 241;           /* --ink */
+  --bs-light-rgb: 17, 24, 32;             /* --sunken */
+  --bs-white-rgb: 20, 27, 35;             /* --surface */
+  --bs-primary-rgb: 139, 133, 232;        /* --accent #8b85e8 */
+  --bs-link-color-rgb: 139, 133, 232;     /* --accent */
+  --bs-link-hover-color-rgb: 139, 133, 232; /* --accent */
+
+  --bs-danger-rgb: 240, 96, 127;          /* --sev-critical #f0607f */
+  --bs-warning-rgb: 173, 99, 28;          /* --sev-high #ad631c */
+  --bs-success-rgb: 75, 157, 114;         /* --ok #4b9d72 */
+  --bs-info-rgb: 90, 149, 216;            /* --sev-low #5a95d8 */
+
+  --bs-focus-ring-color: color-mix(in oklab, var(--accent) 35%, transparent);
+
+  --ai-note-bg-agree: color-mix(in oklab, var(--ok) 10%, var(--surface));
+  --ai-note-bg-disagree: color-mix(in oklab, var(--sev-critical) 10%, var(--surface));
+  --ai-note-bg-override: color-mix(in oklab, var(--sev-high) 10%, var(--surface));
+  --ai-note-border-agree: color-mix(in oklab, var(--ok) 35%, var(--surface));
+  --ai-note-border-disagree: color-mix(in oklab, var(--sev-critical) 35%, var(--surface));
+  --ai-note-border-override: color-mix(in oklab, var(--sev-high) 35%, var(--surface));
+
+  --note-bg-default: var(--sunken);
+  --note-border-default: var(--line-2);
+}

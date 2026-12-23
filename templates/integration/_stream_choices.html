@@ -1,0 +1,32 @@
+{#- CIGEN-03-F3: what the "Scan stream" box lists, drawn by step 3 and, as JSON `html`, by GET /integration/streams (the
+    script swaps it in when Project, Environment or the Product change). Variables: scanner, stream_choices ([(stream,
+    checked)], newest first), new_checked (the "new stream" radio is the checked one), stream_note (None, 'sarif',
+    'pick' or 'empty'), review_streams (the warning of a page reached with the answer not yet shown). -#}
+{% from 'partials/icons.html' import icon %}
+{% if review_streams %}
+<div class="cig-note cig-note-warn mb-2" role="status">{{ icon('triangle-alert', size=14, cls='flex-shrink-0 mt-0.5') }}<span>{{ _('This Environment already has scan streams for %(scanner)s. Check which one the pipeline continues, then generate the code. A new stream never closes the old stream\'s findings.', scanner=scanner.name) }}</span></div>
+{% endif %}
+{% if stream_choices %}
+  {% for stream, checked in stream_choices %}
+  <div class="form-check mb-2">
+    <input class="form-check-input" type="radio" name="stream" id="stream-{{ loop.index }}" value="{{ loop.index0 }}" data-stream-title="{{ stream.test_title or '' }}" data-stream-service="{{ stream.service or '' }}" {% if checked %}checked{% endif %}>
+    <label class="form-check-label small" for="stream-{{ loop.index }}">
+      <span class="fw-semibold">{{ _('Continue the existing stream') }}</span> <span class="m" lang="en">{{ stream.test_title or '' }} / {{ stream.service or '' }}</span>
+      <span class="d-block text-muted cig-xs">{{ _('Last upload %(date)s · %(open)s open findings · %(imports)s uploads', date=(stream.last_seen.strftime('%Y-%m-%d') if stream.last_seen else '-'), open=stream.open_findings, imports=stream.imports) }}</span>
+    </label>
+  </div>
+  {% endfor %}
+  <div class="form-check mb-2">
+    <input class="form-check-input" type="radio" name="stream" id="stream-new" value="new" {% if new_checked %}checked{% endif %}>
+    <label class="form-check-label small" for="stream-new">
+      <span class="fw-semibold">{{ _('Start a new stream') }}</span>
+      <span class="d-block text-muted cig-xs">{{ _('Environment + scanner + title + service name a stream. A new stream never closes the old stream\'s findings.') }}</span>
+    </label>
+  </div>
+{% elif stream_note == 'sarif' %}
+  <div class="text-muted cig-xs mb-2">{{ _('A SARIF upload takes its scanner from the file, so the streams it would continue cannot be listed here. Environment + scanner + title + service name a stream.') }}</div>
+{% elif stream_note == 'empty' %}
+  <div class="text-muted cig-xs mb-2">{{ _('This Environment has no stream for %(scanner)s yet: the first upload starts one.', scanner=scanner.name) }}</div>
+{% else %}
+  <div class="text-muted cig-xs mb-2">{{ _('Pick a Project and an Environment that already exist, and the streams they have for %(scanner)s are listed here. A new name starts a new stream.', scanner=scanner.name) }}</div>
+{% endif %}

@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+{% import 'partials/components.html' as ui %}
+{% from 'partials/icons.html' import icon %}
+
+{# DAST-07: move a whole scan (every finding of one scan stream, any scanner) to another Project of the SAME Product,
+   without a routing rule. Two steps on one page: a GET form that previews (nothing is written), then a POST that
+   moves. The Projects offered are the Product's other Projects the person may manage; the server refuses any other
+   Project even when it is posted. #}
+
+{% set heading = _('Move this scan') %}
+{% block title %}{{ project.name }} | {{ heading }}{% endblock %}
+
+{% block content %}
+{% set product_id = project.prod_type_id %}
+<div class="d-flex flex-column gap-3 mb-4">
+
+  <nav aria-label="{{ _('breadcrumb') }}" class="mb-1">
+    <ol class="breadcrumb small mb-0">
+      <li class="breadcrumb-item"><a href="{{ url_for('dashboard.list_products') }}" class="text-decoration-none text-muted">{{ _('Products') }}</a></li>
+      <li class="breadcrumb-item"><a href="{{ url_for('projects.project_page', project_id=project.id) }}" class="text-decoration-none text-muted">{{ project.name }}</a></li>
+      <li class="breadcrumb-item active text-body" aria-current="page">{{ heading }}</li>
+    </ol>
+  </nav>
+
+  <div class="row g-3">
+    <div class="col-12 col-xl-5">
+      <form method="GET" class="card border rounded-3 shadow-none bg-surface" style="border-color: var(--line-2) !important;" data-scan-move-form>
+        <div class="card-header bg-transparent px-3 py-2 border-bottom" style="min-height: 44px; border-color: var(--line-2) !important;">
+          <h1 class="mb-0 text-body d-flex align-items-center gap-2" style="font-size: 13.5px; font-weight: 600;">
+            {{ icon('git-merge', size=14, cls='text-primary') }} {{ heading }}
+          </h1>
+        </div>
+        <div class="card-body p-3 d-flex flex-column gap-3">
+          <dl class="mb-0 small">
+            <dt class="text-muted fw-normal">{{ _('Scan') }}</dt>
+            <dd class="mb-1 fw-semibold text-body">{{ stream }}{% if tool %} <span class="chip ms-1">{{ tool.name }}</span>{% endif %}</dd>
+            <dt class="text-muted fw-normal">{{ _('Now in') }}</dt>
+            <dd class="mb-0">{{ project.name }} › {{ test.environment.name }}</dd>
+          </dl>
+          <p class="text-muted mb-0" style="font-size: 12px;">{{ _('The whole scan moves: every finding of this scan, open or closed, with its notes, decisions, risk acceptances and issue links. Only Projects of the same Product are offered.') }}</p>
+          {% if targets %}
+          {#- SELECTOR-STD-01 (DAST-07): both choices are `ui.scope_select`. The Projects are the Product's others the person
+              may manage (the rows the page read); `scan_move_submit` asks `require_offered` over the same sets, so another
+              Product's Project, or another Project's Environment, is refused even when posted. Both embed every option:
+              the lists are the page's own, narrower than any server search. -#}
+          <div>
+            {{ ui.scope_select(project_options, mode='project', kind='action', name='target_project_id', id='scan-move-target',
+                               value=target_id, label=_('Move to Project'), embed_all=True) }}
+          </div>
+          {% if target %}
+          <div>
+            {% set same_name = _('Same name as now (%(name)s); created if it is missing', name=test.environment.name) %}
+            {% if environment_options.empty %}
+            <div class="form-label small fw-semibold mb-1">{{ _('Environment in %(project)s', project=target.name) }}</div>
+            <div class="text-muted small" data-scan-move-same-name>{{ same_name }}</div>
+            {% else %}
+            {{ ui.scope_select(environment_options, mode='environment', kind='action', name='environment_id', id='scan-move-environment',
+                               value=environment_id, label=_('Environment in %(project)s', project=target.name),
+                               placeholder=same_name, required=False, embed_all=True) }}
+            {% endif %}
+          </div>
+          {% endif %}
+          <div>
+            <button type="submit" class="btn btn-sm btn-outline-primary">{{ icon('eye', size=13, cls='me-1') }}{{ _('Preview') }}</button>
+          </div>
+          {% else %}
+          <div class="text-muted" style="font-size: 12.5px;" data-scan-move-no-target>{{ _('No other Project of this Product is one you may manage, so there is nowhere to move this scan to.') }}</div>
+          {% endif %}
+          <a href="{{ url_for('dast_routing.scan_moves', product_type_id=product_id) }}" class="small text-decoration-none">{{ _('Recent scan moves and their undo') }}</a>
+        </div>
+      </form>
+    </div>
+
+    <div class="col-12 col-xl-7">
+      <div class="card border rounded-3 shadow-none bg-surface" style="border-color: var(--line-2) !important;" data-scan-move-preview>
+        <div class="card-header bg-transparent d-flex align-items-center justify-content-between px-3 py-2 border-bottom flex-wrap gap-2" style="min-height: 44px; border-color: var(--line-2) !important;">
+          <h2 class="mb-0 text-body d-flex align-items-center gap-2" style="font-size: 13.5px; font-weight: 600;">
+            {{ icon('eye', size=14, cls='text-primary') }} {{ _('Preview: nothing is written yet') }}
+          </h2>
+          {% if plan %}{{ ui.chip(ngettext('%(num)s finding to %(project)s', '%(num)s findings to %(project)s', plan.count, project=plan.target), active=plan.count > 0) }}{% endif %}
+        </div>
+        {% if not plan %}
+        <div class="card-body p-3 text-muted" style="font-size: 12.5px;">{{ error if error else _('Choose a Project to see what moving this scan would do.') }}</div>
+        {% else %}
+        <div class="card-body p-3 d-flex flex-column gap-3">
+          {% if plan.target_excluded %}
+          <div class="d-flex gap-2 p-2 rounded-2" style="background: color-mix(in oklab, var(--sev-medium) 10%, var(--surface)); border: 1px solid color-mix(in oklab, var(--sev-medium) 35%, var(--line));">
+            {{ icon('triangle-alert', size=15, cls='flex-shrink-0 mt-0.5') }}
+            <div style="font-size: 12px;">{{ _('%(project)s is excluded from scans, so nothing can be moved into it.', project=plan.target) }}</div>
+          </div>
+          {% endif %}
+          <div class="d-flex gap-3 flex-wrap" style="font-size: 12.5px;" data-scan-move-counts>
+            <span><b class="m">{{ plan.count }}</b> {{ _('findings') }}</span>
+            <span><b class="m">{{ open_count }}</b> {{ _('open') }}</span>
+            <span><b class="m">{{ plan.count - open_count }}</b> {{ _('closed') }}</span>
+            <span><b class="m">{{ plan.test_count }}</b> {{ ngettext('upload of this scan', 'uploads of this scan', plan.test_count) }}</span>
+            <span class="text-muted">{{ plan.source_project }} › {{ plan.source_environment }} <span aria-hidden="true">→</span> {{ plan.target }} › {{ plan.target_environment }}</span>
+          </div>
+          {% if plan.count == 0 %}
+          <div class="text-muted" style="font-size: 12.5px;">{{ _('This scan has no findings to move.') }}</div>
+          {% endif %}
+          {% if plan.collisions %}
+          <div class="d-flex gap-2 p-2 rounded-2" style="background: color-mix(in oklab, var(--sev-medium) 10%, var(--surface)); border: 1px solid color-mix(in oklab, var(--sev-medium) 35%, var(--line));" data-scan-move-collisions>
+            {{ icon('triangle-alert', size=15, cls='flex-shrink-0 mt-0.5') }}
+            <div style="font-size: 12px;">
+              {{ ngettext('%(num)s finding is already open in %(project)s. Both move in; the next scan keeps one and closes the other.',
+                          '%(num)s findings are already open in %(project)s. Both copies move in; the next scan keeps one of each and closes the other.',
+                          plan.collisions, project=plan.target) }}
+            </div>
+          </div>
+          {% endif %}
+          {% if sample %}
+          <div>
+            <div class="u text-muted mb-1" style="font-size: 10px;">{{ _('What moves (%(shown)s of %(total)s)', shown=sample|length, total=plan.count) }}</div>
+            <ul class="list-unstyled mb-0 d-flex flex-column gap-1">
+              {% for c in sample %}
+              <li class="d-flex align-items-center gap-2 flex-wrap" style="font-size: 12.5px;">
+                {{ ui.severity_chip(c.severity) }}
+                <span class="text-body">{{ c.title }}</span>
+                {% if c.path %}<span class="m text-muted" style="font-size: 11.5px;">{{ c.path }}</span>{% endif %}
+              </li>
+              {% endfor %}
+            </ul>
+          </div>
+          {% endif %}
+          <div class="d-flex flex-column gap-1" style="font-size: 12px;">
+            <div class="d-flex gap-2 p-2 rounded-2" style="background: color-mix(in oklab, var(--sev-medium) 10%, var(--surface)); border: 1px solid color-mix(in oklab, var(--sev-medium) 35%, var(--line));" data-scan-move-next-upload>
+              {{ icon('triangle-alert', size=15, cls='flex-shrink-0 mt-0.5') }}
+              <div>
+                {{ _('The next upload of this scan lands in %(project)s again unless the pipeline names its target differently. Change the Project or Environment the CI job uploads to.', project=plan.source_project) }}
+                {% if is_dast %}
+                {% if can_rules %}
+                {{ _('For a DAST scan with URLs a routing rule is the better fix, because it also catches the next upload.') }}
+                <a href="{{ url_for('dast_routing.new_rule', product_type_id=product_id, host=(plan.hosts[0] if plan.hosts else ''), target=plan.target_project_id) }}" class="text-decoration-none" data-scan-move-rule-link>{{ _('Write a routing rule') }}</a>
+                {% else %}
+                {{ _('For a DAST scan with URLs a routing rule is the better fix; ask a maintainer of the Product to write one.') }}
+                {% endif %}
+                {% endif %}
+              </div>
+            </div>
+            {% if plan.count %}
+            <div class="d-flex gap-2 text-muted">{{ icon('rotate-ccw', size=13, cls='mt-0.5 flex-shrink-0') }}
+              <span>{{ _('You can undo the move until the next scan of %(source)s or %(target)s.', source=plan.source_project, target=plan.target) }}</span></div>
+            {% endif %}
+          </div>
+          {% if plan.count and not plan.target_excluded %}
+          <form method="POST" action="{{ url_for('dast_routing.scan_move_submit', project_id=project.id, test_id=test.id) }}" data-scan-move-confirm>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="target_project_id" value="{{ plan.target_project_id }}">
+            {% if environment_id %}<input type="hidden" name="environment_id" value="{{ environment_id }}">{% endif %}
+            <button type="submit" class="btn btn-sm btn-primary">{{ icon('git-merge', size=13, cls='me-1') }}{{ ngettext('Move %(num)s finding to %(project)s', 'Move %(num)s findings to %(project)s', plan.count, project=plan.target) }}</button>
+          </form>
+          {% endif %}
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

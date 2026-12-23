@@ -1,0 +1,10 @@
+{#- PROD-05-E: the two sentences that say how the licence's AI review count behaves, shared by the licence page and the
+    AI Review settings page so the wording cannot drift. `ai` is `licence_usage_service.ai_review_usage()`. Imported
+    without context: only `_`, `ngettext` and the `ldate` filter are used. -#}
+{% macro period_note(ai) -%}
+{% if ai.period == 'month' %}{{ _('This month; the count starts again on %(date)s.', date=ai.resets_on|ldate('yMMMd')) }}{% else %}{{ _('Over the whole licence.') }}{% endif %}
+{%- endmacro %}
+
+{% macro retake_note(ai) -%}
+{{ ngettext('A review the limit stopped is taken again once the limit allows it, for findings created in the last %(num)s day.', 'A review the limit stopped is taken again once the limit allows it, for findings created in the last %(num)s days.', ai.retake_days) }}
+{%- endmacro %}

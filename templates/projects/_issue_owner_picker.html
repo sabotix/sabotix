@@ -1,0 +1,45 @@
+{#- ISSUE-AUTOBIND-01 part D (plan 6.3): the owner's picker, drawn instead of the full form for a Project's owner who is neither
+    admin nor sec_admin. `section` is routes/issue_bindings.section_context(); `section.picker` is
+    issue_target_approval_service.picker().
+
+    Why a native <select> and not `ui.scope_select`: the choice is a tracker target (a connection and a path on it, or the
+    Project's own repository), not a Product, Project or Environment of ours, so `scope_select` and `SCOPE_PICKERS` do not
+    apply. The server does what `require_offered` does for a scope choice: `owner_pick` takes the target from its own rows
+    (the repository's address, the approval entry), never from the form, and answers 403 for a value this Project is not
+    offered.
+
+    The select belongs to `#issueBindingForm` through the `form` attribute (INTG-05 rule): never move it into the
+    window's own form. initIssueBindingSection sends the button with fetch. -#}
+{% from 'partials/icons.html' import icon %}
+{% set s = section %}
+{% set p = s.picker %}
+{% set f = p.fallback %}
+<div class="p-2 rounded-3 border bg-light mb-3" data-owner-picker>
+  <label class="settings-label" for="bindingPick">{{ _('Issue target') }}</label>
+  <select class="form-select form-select-sm" id="bindingPick" name="binding_pick" form="issueBindingForm" data-binding-pick>
+    {% for o in p.options if o.group in ('default', 'repository') %}<option value="{{ o.value }}"{% if o.selected %} selected{% endif %}>{{ o.label }}</option>
+    {% endfor %}
+    {% if p.options|selectattr('group', 'equalto', 'approved')|list %}
+    <optgroup label="{{ _('Approved targets') }}">
+      {% for o in p.options if o.group == 'approved' %}<option value="{{ o.value }}"{% if o.selected %} selected{% endif %}>{{ o.label }}</option>
+      {% endfor %}
+    </optgroup>
+    {% endif %}
+    {% for o in p.options if o.group == 'current' %}<option value="{{ o.value }}"{% if o.selected %} selected{% endif %}>{{ o.label }}</option>
+    {% endfor %}
+  </select>
+  <div class="form-text" style="font-size: 11.5px;" data-owner-picker-default>
+    {% if f.offered() %}
+      {% if f.layer == 'product' %}{{ _('Without a target of its own this project uses the default of its Product: %(connection)s › %(target)s.', connection=f.target.connection.name, target=f.target.ref) }}
+      {% elif f.layer == 'installation' %}{{ _('Without a target of its own this project uses the installation default: %(connection)s › %(target)s.', connection=f.target.connection.name, target=f.target.ref) }}
+      {% else %}{{ _("Without a target of its own this project uses its repository: %(connection)s › %(target)s.", connection=f.target.connection.name, target=f.target.ref) }}{% endif %}
+    {% else %}
+      {{ _('Without a target of its own this project has no target.') }}{% if p.fallback_problem %} {{ p.fallback_problem }}{% endif %}
+    {% endif %}
+  </div>
+  <div class="form-text" style="font-size: 11.5px;">{{ _('You can choose this project\'s repository or a target an administrator approved, in Settings › Connected features › Automatic issues. Another target: ask an administrator or the security team.') }}</div>
+</div>
+<div class="d-flex gap-2 flex-wrap mb-2">
+  <button type="submit" form="issueBindingForm" formaction="{{ url_for('issue_bindings.owner_pick', project_id=s.project_id) }}" class="btn btn-sm btn-primary d-inline-flex align-items-center gap-1.5" data-binding-action="pick">{{ icon('save', size=13) }} {{ _('Save target') }}</button>
+</div>
+<div class="form-text d-flex gap-2 mb-4" style="font-size: 11.5px;">{{ icon('info', size=12, cls='flex-shrink-0 mt-0.5') }}<span>{{ _('This button acts on the target only, right away, and shows its result in this section. Save Changes at the bottom of the window saves the other settings and leaves the target as it is.') }}</span></div>

@@ -1,0 +1,127 @@
+# Values of the dashboard chart. No secret belongs in this file or in any values file: the chart takes the name of a
+# Secret you made (`secretEnv.existingSecret`) and never writes one. charts/README.md has the commands.
+
+image:
+  # Required: the repository of the application image.
+  repository: ""
+  # Default: the chart's appVersion.
+  tag: ""
+  # sha256:... ; when set it is used instead of the tag.
+  digest: ""
+  pullPolicy: IfNotPresent
+
+imagePullSecrets: []
+
+secretEnv:
+  # Keys: DATABASE_URL, FLASK_SECRET_KEY, SETTINGS_ENCRYPTION_KEY, KEYCLOAK_CLIENT_SECRET, VALKEY_URL.
+  existingSecret: dashboard-env
+
+config:
+  # production: secure cookies, HSTS, FLASK_SECRET_KEY required. It needs https in front of the dashboard.
+  appMode: production
+  # Required: the address people open, for example https://dashboard.example.com
+  dashboardUrl: ""
+  keycloak:
+    # Required: Keycloak's address, one for the browser and for the dashboard's own calls (sign-in, the sign-in check and
+    # the /admin/ interface it creates accounts through). See hostAliases below when the public name does not lead to
+    # /admin/.
+    url: ""
+    realm: dashboard
+    clientId: dashboard
+  # The number of proxies in front of the dashboard that write X-Forwarded-For and X-Forwarded-Proto (ProxyFix), counted
+  # from the right. 1 for one ingress controller, and 1 for the tunnel gateway of the dashboard-deps chart (it writes one
+  # address, the visitor's). 0 when nothing is in front.
+  proxyHops:
+    for: 1
+    proto: 1
+  licenceRequired: false
+  gunicorn:
+    workers: 4
+    threads: 4
+  # Connections per web worker: size + maxOverflow. All web pods together: replicas x workers x (size + maxOverflow), twice
+  # that during a rolling update; plus one size + maxOverflow for the scheduler.
+  dbPool:
+    size: 8
+    maxOverflow: 12
+  # Other environment variables without a secret, for example HTTPS_PROXY and NO_PROXY.
+  extraEnv: {}
+
+web:
+  replicas: 2
+  resources:
+    requests: {cpu: 500m, memory: 1024Mi}
+    limits: {cpu: 1000m, memory: 4096Mi}
+  pdb:
+    # Drawn only with two or more replicas.
+    enabled: false
+
+scheduler:
+  # The scheduled jobs in their own process. Off: a web worker that takes the lock runs them.
+  enabled: true
+  resources:
+    requests: {cpu: 250m, memory: 512Mi}
+    limits: {cpu: 1000m, memory: 2048Mi}
+
+service:
+  port: 5000
+
+ingress:
+  enabled: false
+  className: ""
+  annotations: {}
+  # Default: the host of config.dashboardUrl.
+  host: ""
+  tls:
+    # A kubernetes.io/tls Secret you made, or the one a certificate controller writes. Empty: no tls section.
+    secretName: ""
+
+httpRoute:
+  enabled: false
+  parentRefs: []
+  # Default: the host of config.dashboardUrl.
+  hostnames: []
+
+networkPolicy:
+  # On: only the peers in `ingressFrom` reach the web pods (the kubelet's probes still do). Turn it on when
+  # config.proxyHops is above 0: whoever reaches the pods directly chooses the client address the dashboard records.
+  enabled: false
+  # NetworkPolicyPeer entries: the ingress controller or the tunnel gateway, and the scan runner's namespace.
+  ingressFrom: []
+
+# Extra lines in the pods' /etc/hosts. With the tunnel of the dashboard-deps chart: Keycloak's public name on the gateway's
+# in-cluster address, so the dashboard reaches /admin/, which the tunnel does not carry.
+hostAliases: []
+
+extraCA:
+  # A ConfigMap with PEM certificates that are trusted besides the public ones (a company CA, the gateway's certificate).
+  existingConfigMap: ""
+  key: ca.crt
+
+serviceAccount:
+  create: true
+  # Default: the release's full name.
+  name: ""
+
+nodeSelector: {}
+tolerations: []
+
+# A PUBLIC DEMO only: a CronJob that REPLACES ALL DATA of the database every night with invented sample data
+# (deploy/demo/README.md). Never on an installation somebody works in.
+demo:
+  enabled: false
+  # When the data is rebuilt, and in which time zone.
+  schedule: "0 4 * * *"
+  timeZone: Europe/Istanbul
+  # The database that may be wiped. The reset refuses when DATABASE_URL leads to another one.
+  database: ""
+  # The e-mail of the shared account every visitor signs in with (made in Keycloak, group `manager`). Its language stays
+  # in each visitor's session.
+  sharedAccount: ""
+  # A Secret you made whose entry `password` is that account's password. It is PRINTED ON THE SIGN-IN PAGE: never a
+  # password used anywhere else. Empty: the page shows the demo banner without an account.
+  existingSecret: ""
+  # Empty projects where people with a named account can upload their own reports.
+  trialProjects: 2
+  resources:
+    requests: {cpu: 250m, memory: 512Mi}
+    limits: {cpu: 1000m, memory: 2048Mi}

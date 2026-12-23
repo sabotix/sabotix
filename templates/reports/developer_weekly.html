@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>{% trans site=site_name %}Developer Security Report — {{ site }}{% endtrans %}</title>
+    <style>
+        @font-face {
+            font-family: "DejaVu";
+            src: url("{{ fonts_dir }}/DejaVuSans.ttf");
+        }
+        @font-face {
+            font-family: "DejaVu";
+            src: url("{{ fonts_dir }}/DejaVuSans-Bold.ttf");
+            font-weight: bold;
+        }
+        @page {
+            size: letter portrait;
+            margin: 2cm;
+            @frame footer {
+                -pdf-frame-content: footerContent;
+                bottom: 0.8cm;
+                margin-left: 2cm;
+                margin-right: 2cm;
+                height: 1cm;
+            }
+        }
+        body {
+            font-family: "DejaVu", Helvetica, Arial, sans-serif;
+            font-size: 9pt;
+            color: #1e293b;
+            line-height: 1.4;
+        }
+        .page-break { page-break-before: always; }
+        
+        .cover { text-align: center; padding-top: 150px; }
+        .logo-text { font-size: 32pt; font-weight: bold; color: #4338ca; letter-spacing: 4px; text-transform: uppercase; }
+        .logo-sub { font-size: 10pt; color: #64748b; margin-top: 5px; }
+        .divider { width: 60px; height: 3px; background-color: #4338ca; margin: 25px auto; }
+        h1 { font-size: 24pt; color: #0f172a; margin-top: 20px; }
+        .cover-date { font-size: 11pt; color: #64748b; }
+        .dev-name { font-size: 14pt; color: #1e293b; font-weight: bold; margin-top: 40px; }
+
+        .section-heading { border-bottom: 2px solid #4338ca; padding-bottom: 6px; margin-top: 30px; margin-bottom: 15px; }
+        .section-heading h2 { color: #4338ca; margin: 0; font-size: 14pt; }
+        .section-heading.danger { border-bottom-color: #dc2626; }
+        .section-heading.danger h2 { color: #dc2626; }
+
+        table.dt { width: 100%; border-collapse: collapse; margin-bottom: 15px; }
+        table.dt th { background-color: #f1f5f9; color: #334155; font-weight: bold; text-align: left; padding: 6px 8px; border-bottom: 2px solid #cbd5e1; font-size: 8pt; }
+        table.dt td { padding: 6px 8px; border-bottom: 1px solid #e2e8f0; font-size: 8pt; vertical-align: top; }
+        
+        .severity { font-weight: bold; font-size: 7pt; }
+        .sev-Critical { color: #dc2626; }
+        .sev-High { color: #ea580c; }
+        .sev-Medium { color: #d97706; }
+        .sev-Low { color: #059669; }
+
+        .sla-tag { font-weight: bold; font-size: 7pt; padding: 2px 4px; }
+        .sla-breached { color: #dc2626; }
+        .sla-warning { color: #d97706; }
+        .sla-ok { color: #059669; }
+
+        .cut-note { color: #64748b; font-size: 8pt; }
+
+        .footer { text-align: right; color: #94a3b8; font-size: 7pt; border-top: 1px solid #e2e8f0; padding-top: 4px; }
+    </style>
+</head>
+<body>
+    <div class="cover">
+        <div class="logo-text">{{ site_name }}</div>
+        <div class="logo-sub">{{ _('Security Operations Center') }}</div>
+        <div class="divider"></div>
+        <h1>{{ _('Developer Security Report') }}</h1>
+        <div class="dev-name">{{ developer_name }}</div>
+        <div class="cover-date">{{ date }}</div>
+    </div>
+
+    <div class="page-break"></div>
+
+    <div class="section-heading danger">
+        <h2>{{ _('Action Required: SLA Breaches & Warnings') }}</h2>
+    </div>
+    <p>{{ _('The following findings have already breached their SLA or will breach in the next 7 days.') }}</p>
+    {% if red_zone_total > red_zone|length %}
+    <p class="cut-note">{% trans shown=red_zone|length, total=red_zone_total %}Showing the {{ shown }} most urgent of {{ total }} (most severe first, then oldest).{% endtrans %}
+       {% if dashboard_url %}{% trans url=dashboard_url %}The full list is on the dashboard: {{ url }}.{% endtrans %}{% else %}{{ _('The full list is on the dashboard.') }}{% endif %}</p>
+    {% endif %}
+
+    {% if red_zone %}
+    <table class="dt">
+        <thead>
+            <tr>
+                <th style="width: 10%;">{{ _('Severity') }}</th>
+                <th style="width: 45%;">{{ _('Finding Title') }}</th>
+                <th style="width: 20%;">{{ _('Project') }}</th>
+                <th style="width: 10%;">{{ _('Age') }}</th>
+                <th style="width: 15%;">{{ _('SLA Status') }}</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for f in red_zone %}
+            <tr>
+                <td class="severity sev-{{ f.severity }}">{{ f.severity|enum_label('severity') }}</td>
+                <td><strong>{{ f.title }}</strong></td>
+                <td>{{ f.product_name }}</td>
+                <td>{{ _('%(days)sd', days=f.age) }}</td>
+                <td class="sla-tag sla-{{ f.sla_class }}">{% if f.sla_class == 'breached' %}{{ _('Breached')|upper_locale }}{% elif f.sla_class == 'warning' %}{{ _('Breaching in %(days)sd', days=f.sla_days_left) }}{% else %}{{ f.sla_label|sla_label }}{% endif %}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p style="color: #059669; font-weight: bold;">{{ _('[OK] No immediate SLA breaches or warnings. Great job!') }}</p>
+    {% endif %}
+
+    <div class="section-heading">
+        <h2>{{ _('Active Vulnerabilities Inventory') }}</h2>
+    </div>
+    <p>{% trans total=findings_total %}Active vulnerabilities across your projects: {{ total }}{% endtrans %}
+       {%- for s in ['Critical', 'High', 'Medium', 'Low'] if severity_counts.get(s) %}{{ ' (' if loop.first else ', ' }}{{ s|enum_label('severity') }} {{ severity_counts[s] }}{{ ')' if loop.last }}{% endfor %}.</p>
+    {% if findings_total > findings|length %}
+    <p class="cut-note">{% trans shown=findings|length, total=findings_total %}Showing the {{ shown }} most severe of {{ total }} (most severe first, then oldest).{% endtrans %}
+       {% if dashboard_url %}{% trans url=dashboard_url %}The full list is on the dashboard: {{ url }}.{% endtrans %}{% else %}{{ _('The full list is on the dashboard.') }}{% endif %}</p>
+    {% endif %}
+
+    {% if findings %}
+    <table class="dt">
+        <thead>
+            <tr>
+                <th style="width: 10%;">{{ _('Severity') }}</th>
+                <th style="width: 50%;">{{ _('Finding Title') }}</th>
+                <th style="width: 25%;">{{ _('Project') }}</th>
+                <th style="width: 15%;">{{ _('Detected') }}</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for f in findings %}
+            <tr>
+                <td class="severity sev-{{ f.severity }}">{{ f.severity|enum_label('severity') }}</td>
+                <td>{{ f.title }}</td>
+                <td>{{ f.product_name }}</td>
+                <td>{{ f.date.strftime('%Y-%m-%d') }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p>{{ _('No active vulnerabilities found in your projects.') }}</p>
+    {% endif %}
+
+    <div id="footerContent" class="footer">
+        {% trans site=site_name %}{{ site }} — Developer Confidential | Page <pdf:pagenumber> of <pdf:pagecount>{% endtrans %}
+    </div>
+</body>
+</html>

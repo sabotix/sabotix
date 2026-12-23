@@ -1,0 +1,56 @@
+{# CVP-13: the closed side of the "In our environment" card, shared by the CVE page and the advisory page. #}
+{% from 'partials/icons.html' import icon %}
+
+{# The empty-state sentence when nothing is open but something was closed. #}
+{% macro closed_sentence(env) %}
+<span class="text-muted" style="font-size: 12.5px;" data-env-closed-sentence>
+  {%- if env.last_closed -%}
+    {%- set when = env.last_closed|utc_to_ist|ldate('yMMMd') -%}
+    {%- if env.scoped -%}
+      {{ ngettext('No open findings in the projects you can access. %(num)s closed, the last on %(date)s.', 'No open findings in the projects you can access. %(num)s closed, the last on %(date)s.', env.closed_findings, num=env.closed_findings, date=when) }}
+    {%- else -%}
+      {{ ngettext('No open findings. %(num)s closed, the last on %(date)s.', 'No open findings. %(num)s closed, the last on %(date)s.', env.closed_findings, num=env.closed_findings, date=when) }}
+    {%- endif -%}
+  {%- elif env.scoped -%}
+    {{ ngettext('No open findings in the projects you can access. %(num)s closed.', 'No open findings in the projects you can access. %(num)s closed.', env.closed_findings, num=env.closed_findings) }}
+  {%- else -%}
+    {{ ngettext('No open findings. %(num)s closed.', 'No open findings. %(num)s closed.', env.closed_findings, num=env.closed_findings) }}
+  {%- endif -%}
+</span>
+{% endmacro %}
+
+{# The closed block: total, per-state breakdown, top projects and the link to the closed findings.
+   `cve_filter` is the value of the Findings list's `cve=` filter that the card's open-side links already use. #}
+{% macro closed_block(env, cve_filter, labels) %}
+{% if env.closed_findings > 0 %}
+{% set closed_url = url_for('dashboard.all_findings', cve=cve_filter, closed='closed') %}
+<div class="d-flex flex-column gap-2 pt-2 border-top" style="border-color: var(--line-2) !important; font-size: 12px;" data-env-closed>
+  <div class="d-flex align-items-center gap-1.5 flex-wrap" data-env-closed-row>
+    <span class="text-body fw-semibold">{{ _('Closed') }}</span>
+    {% if env.closed_by_state %}
+    <span class="text-muted" style="font-size: 11px;">
+      ({% for state, count in env.closed_by_state.items() %}<span>{{ count }} {{ labels.get(state, state) }}</span>{% if not loop.last %}, {% endif %}{% endfor %})
+    </span>
+    {% endif %}
+    <span class="m ms-auto text-muted fw-semibold" data-env-closed-count="{{ env.closed_findings }}">{{ env.closed_findings }}</span>
+  </div>
+  {% if env.closed_projects %}
+  <div class="d-flex flex-column" data-env-closed-projects>
+    {% for p in env.closed_projects %}
+    <div class="d-flex align-items-center gap-2 py-1.5 border-bottom" style="border-color: var(--line-2) !important;" data-env-closed-project>
+      <a class="text-decoration-none text-muted text-truncate" href="{{ url_for('dashboard.all_findings', cve=cve_filter, product_id=p.project_id, closed='closed') }}">{{ p.name }}</a>
+      <span class="m text-muted ms-auto" style="font-size: 11px;">{% if p.last_closed %}{{ p.last_closed|utc_to_ist|ldate('yMMMd') }}{% endif %}</span>
+      <span class="m text-muted fw-semibold">{{ p.findings }}</span>
+    </div>
+    {% endfor %}
+    {% if env.more_closed_projects %}
+    <div class="d-flex align-items-center gap-2 py-1.5">
+      <a class="text-decoration-none text-muted" href="{{ closed_url }}">{{ ngettext('+%(num)s more project', '+%(num)s more projects', env.more_closed_projects) }}</a>
+    </div>
+    {% endif %}
+  </div>
+  {% endif %}
+  <a class="btn btn-light border btn-sm d-inline-flex align-items-center justify-content-center gap-1.5" href="{{ closed_url }}" data-show-closed-findings>{{ _('Show closed findings') }} {{ icon('arrow-right', size=13) }}</a>
+</div>
+{% endif %}
+{% endmacro %}

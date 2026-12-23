@@ -1,0 +1,132 @@
+{
+  "parser": "Dependency Check Scan",
+  "source": "jenkinsci/dependency-check-plugin src/test/resources/org/jenkinsci/plugins/DependencyCheck/model/dependency-check-report-ten-vulnerabilities.xml@826c7c31ac3712eeaa4788768227110786efae50 (Apache-2.0)",
+  "checked_by_hand": "Ten vulnerabilities on tika-core 1.21 (HIGH/MEDIUM); CVE, severity, component and version checked for all ten.",
+  "format_valid": true,
+  "scan_complete": true,
+  "count": 10,
+  "severities": {
+    "High": 2,
+    "Low": 1,
+    "Medium": 7
+  },
+  "findings": [
+    {
+      "unique_id_from_tool": "/home/martin/.m2/repository/org/apache/tika/tika-core/1.21/tika-core-1.21.jar|CVE-2019-10088",
+      "title": "tika-core 1.21 - CVE-2019-10088",
+      "severity": "High",
+      "cve": "CVE-2019-10088",
+      "cwe": "",
+      "component_name": "tika-core",
+      "component_version": "1.21",
+      "file_path": "/home/martin/.m2/repository/org/apache/tika/tika-core/1.21/tika-core-1.21.jar",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "/home/martin/.m2/repository/org/apache/tika/tika-core/1.21/tika-core-1.21.jar|CVE-2019-10094",
+      "title": "tika-core 1.21 - CVE-2019-10094",
+      "severity": "High",
+      "cve": "CVE-2019-10094",
+      "cwe": "",
+      "component_name": "tika-core",
+      "component_version": "1.21",
+      "file_path": "/home/martin/.m2/repository/org/apache/tika/tika-core/1.21/tika-core-1.21.jar",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "/home/martin/.m2/repository/org/apache/tika/tika-core/1.21/tika-core-1.21.jar|CVE-2019-10093",
+      "title": "tika-core 1.21 - CVE-2019-10093",
+      "severity": "Medium",
+      "cve": "CVE-2019-10093",
+      "cwe": "",
+      "component_name": "tika-core",
+      "component_version": "1.21",
+      "file_path": "/home/martin/.m2/repository/org/apache/tika/tika-core/1.21/tika-core-1.21.jar",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "/home/martin/.m2/repository/org/apache/tika/tika-core/1.21/tika-core-1.21.jar|CVE-2020-1950",
+      "title": "tika-core 1.21 - CVE-2020-1950",
+      "severity": "Medium",
+      "cve": "CVE-2020-1950",
+      "cwe": "",
+      "component_name": "tika-core",
+      "component_version": "1.21",
+      "file_path": "/home/martin/.m2/repository/org/apache/tika/tika-core/1.21/tika-core-1.21.jar",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "/home/martin/.m2/repository/org/apache/tika/tika-core/1.21/tika-core-1.21.jar|CVE-2020-1951",
+      "title": "tika-core 1.21 - CVE-2020-1951",
+      "severity": "Medium",
+      "cve": "CVE-2020-1951",
+      "cwe": "",
+      "component_name": "tika-core",
+      "component_version": "1.21",
+      "file_path": "/home/martin/.m2/repository/org/apache/tika/tika-core/1.21/tika-core-1.21.jar",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "/home/martin/.m2/repository/org/apache/tika/tika-core/1.21/tika-core-1.21.jar|CVE-2021-28657",
+      "title": "tika-core 1.21 - CVE-2021-28657",
+      "severity": "Medium",
+      "cve": "CVE-2021-28657",
+      "cwe": "",
+      "component_name": "tika-core",
+      "component_version": "1.21",
+      "file_path": "/home/martin/.m2/repository/org/apache/tika/tika-core/1.21/tika-core-1.21.jar",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "/home/martin/.m2/repository/org/apache/tika/tika-core/1.21/tika-core-1.21.jar|CVE-2022-25169",
+      "title": "tika-core 1.21 - CVE-2022-25169",
+      "severity": "Medium",
+      "cve": "CVE-2022-25169",
+      "cwe": "",
+      "component_name": "tika-core",
+      "component_version": "1.21",
+      "file_path": "/home/martin/.m2/repository/org/apache/tika/tika-core/1.21/tika-core-1.21.jar",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "/home/martin/.m2/repository/org/apache/tika/tika-core/1.21/tika-core-1.21.jar|CVE-2022-30126",
+      "title": "tika-core 1.21 - CVE-2022-30126",
+      "severity": "Medium",
+      "cve": "CVE-2022-30126",
+      "cwe": "",
+      "component_name": "tika-core",
+      "component_version": "1.21",
+      "file_path": "/home/martin/.m2/repository/org/apache/tika/tika-core/1.21/tika-core-1.21.jar",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "/home/martin/.m2/repository/org/apache/tika/tika-core/1.21/tika-core-1.21.jar|CVE-2022-30973",
+      "title": "tika-core 1.21 - CVE-2022-30973",
+      "severity": "Medium",
+      "cve": "CVE-2022-30973",
+      "cwe": "",
+      "component_name": "tika-core",
+      "component_version": "1.21",
+      "file_path": "/home/martin/.m2/repository/org/apache/tika/tika-core/1.21/tika-core-1.21.jar",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "/home/martin/.m2/repository/org/apache/tika/tika-core/1.21/tika-core-1.21.jar|CVE-2022-33879",
+      "title": "tika-core 1.21 - CVE-2022-33879",
+      "severity": "Low",
+      "cve": "CVE-2022-33879",
+      "cwe": "",
+      "component_name": "tika-core",
+      "component_version": "1.21",
+      "file_path": "/home/martin/.m2/repository/org/apache/tika/tika-core/1.21/tika-core-1.21.jar",
+      "line": null
+    }
+  ],
+  "defectdojo": {
+    "test": null,
+    "count": null,
+    "notes": [
+      "Not a DefectDojo sample."
+    ]
+  }
+}

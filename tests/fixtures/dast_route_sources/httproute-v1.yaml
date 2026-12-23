@@ -1,0 +1,95 @@
+# Gateway API v1 HTTPRoutes, multi-document: a route with a PathPrefix and a RegularExpression match (two weighted
+# backends), a route that names another backend for a path an Ingress also names (a conflict), a route with a
+# wildcard and a plain hostname, a route without hostnames, and a Gateway (skipped unread).
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: api-routes
+  namespace: shop
+  annotations:
+    note: CANARY-HTTPROUTE-ANNOTATION-88ff
+spec:
+  parentRefs:
+  - name: shop-gateway
+  hostnames:
+  - app.example.com
+  rules:
+  - matches:
+    - path:
+        type: PathPrefix
+        value: /api/users
+    backendRefs:
+    - name: shop-users
+      port: 8080
+  - matches:
+    - path:
+        type: RegularExpression
+        value: /legacy/(v[0-9]+)/.*
+    backendRefs:
+    - name: shop-gateway
+      port: 80
+      weight: 90
+    - name: shop-gateway-canary
+      port: 80
+      weight: 10
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: static-routes
+  namespace: shop
+spec:
+  hostnames:
+  - static.example.com
+  rules:
+  - matches:
+    - path:
+        type: PathPrefix
+        value: /assets
+    backendRefs:
+    - name: shop-billing
+      port: 80
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: console-routes
+  namespace: shop
+spec:
+  hostnames:
+  - '*.example.com'
+  - console.example.com
+  rules:
+  - matches:
+    - path:
+        type: PathPrefix
+        value: /
+    backendRefs:
+    - name: console-svc
+      port: 8443
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: no-hostnames
+  namespace: shop
+spec:
+  rules:
+  - backendRefs:
+    - name: anything
+      port: 80
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: shop-gateway
+  namespace: shop
+spec:
+  gatewayClassName: nginx
+  listeners:
+  - name: https
+    port: 443
+    protocol: HTTPS
+    tls:
+      certificateRefs:
+      - name: CANARY-GATEWAY-CERT-99aa

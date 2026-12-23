@@ -1,0 +1,139 @@
+<?xml version="1.0" ?>
+<NessusClientData_v2>
+<Policy><policyName>Basic Network Scan</policyName>
+<Preferences><ServerPreferences>
+<preference><name>plugin_set</name><value>19506;187201;104743;42873;156014;11219</value></preference>
+<preference><name>TARGET</name><value>10.0.0.5,web02.example.com</value></preference>
+</ServerPreferences></Preferences>
+</Policy>
+<Report name="Weekly infrastructure" xmlns:cm="http://www.nessus.org/cm">
+<ReportHost name="10.0.0.5"><HostProperties>
+<tag name="HOST_START">Mon Sep  1 07:40:00 2026</tag>
+<tag name="HOST_START_TIMESTAMP">1756712400</tag>
+<tag name="host-ip">10.0.0.5</tag>
+<tag name="operating-system">Linux Kernel 6.1</tag>
+<tag name="host-fqdn">db01.example.com</tag>
+<tag name="HOST_END">Mon Sep  1 08:00:00 2026</tag>
+<tag name="HOST_END_TIMESTAMP">1756713600</tag>
+</HostProperties>
+<ReportItem port="0" svc_name="general" protocol="tcp" severity="0" pluginID="19506" pluginName="Nessus Scan Information" pluginFamily="Settings">
+<description>This plugin displays, for each tested host, information about the scan itself.</description>
+<fname>19506.nasl</fname>
+<plugin_name>Nessus Scan Information</plugin_name>
+<plugin_type>remote</plugin_type>
+<risk_factor>None</risk_factor>
+<solution>n/a</solution>
+<synopsis>This plugin displays information about the Nessus scan.</synopsis>
+<plugin_output>Information about this scan :
+
+Nessus version : 10.8.3
+Scan Start Date : 2026/9/1 7:40 UTC</plugin_output>
+</ReportItem>
+<ReportItem port="22" svc_name="ssh" protocol="tcp" severity="2" pluginID="187201" pluginName="OpenSSH &lt; 9.6 Multiple Vulnerabilities" pluginFamily="Misc.">
+<cve>CVE-2023-48795</cve>
+<cve>CVE-2023-51384</cve>
+<cve>CVE-2023-51385</cve>
+<cvss3_base_score>6.5</cvss3_base_score>
+<cvss3_vector>CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:L/A:N</cvss3_vector>
+<description>The version of OpenSSH installed on the remote host is prior to 9.6. It is therefore affected by multiple vulnerabilities, including the Terrapin prefix truncation attack.</description>
+<fname>187201.nasl</fname>
+<plugin_name>OpenSSH &lt; 9.6 Multiple Vulnerabilities</plugin_name>
+<plugin_type>remote</plugin_type>
+<risk_factor>Medium</risk_factor>
+<see_also>https://openssh.example.invalid/txt/release-9.6
+https://terrapin.example.invalid/</see_also>
+<solution>Upgrade to OpenSSH version 9.6 or later.</solution>
+<synopsis>The SSH server running on the remote host is affected by multiple vulnerabilities.</synopsis>
+<xref>IAVA:2023-A-0701</xref>
+<xref>CWE:354</xref>
+<plugin_output>  Version source    : SSH-2.0-OpenSSH_8.9p1
+  Installed version : 8.9p1
+  Fixed version     : 9.6p1</plugin_output>
+</ReportItem>
+<ReportItem port="443" svc_name="www" protocol="tcp" severity="2" pluginID="104743" pluginName="TLS Version 1.0 Protocol Detection" pluginFamily="Service detection">
+<description>The remote service accepts connections encrypted using TLS 1.0.</description>
+<fname>104743.nasl</fname>
+<plugin_name>TLS Version 1.0 Protocol Detection</plugin_name>
+<plugin_type>remote</plugin_type>
+<risk_factor>Medium</risk_factor>
+<see_also>https://tls.example.invalid/deprecate-tls10</see_also>
+<solution>Enable support for TLS 1.2 and 1.3, and disable support for TLS 1.0.</solution>
+<synopsis>The remote service encrypts traffic using an older version of TLS.</synopsis>
+<xref>CWE:327</xref>
+<plugin_output>TLSv1 is enabled and the server supports at least one cipher.</plugin_output>
+</ReportItem>
+<ReportItem port="443" svc_name="www" protocol="tcp" severity="3" pluginID="42873" pluginName="SSL Medium Strength Cipher Suites Supported (SWEET32)" pluginFamily="General">
+<cve>CVE-2016-2183</cve>
+<cvss3_base_score>7.5</cvss3_base_score>
+<cvss3_vector>CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N</cvss3_vector>
+<description>The remote host supports the use of SSL ciphers that offer medium strength encryption.</description>
+<fname>42873.nasl</fname>
+<plugin_name>SSL Medium Strength Cipher Suites Supported (SWEET32)</plugin_name>
+<plugin_type>remote</plugin_type>
+<risk_factor>High</risk_factor>
+<solution>Reconfigure the affected application to avoid use of medium strength ciphers.</solution>
+<synopsis>The remote service supports the use of medium strength SSL ciphers.</synopsis>
+<plugin_output>  Medium Strength Ciphers (&gt; 64-bit and &lt; 112-bit key, or 3DES)
+    DES-CBC3-SHA</plugin_output>
+</ReportItem>
+<ReportItem port="8080" svc_name="www" protocol="tcp" severity="4" pluginID="156014" pluginName="Apache Log4Shell RCE detection via callback correlation (Direct Check HTTP)" pluginFamily="Web Servers">
+<cve>CVE-2021-44228</cve>
+<cvss3_base_score>10.0</cvss3_base_score>
+<cvss3_vector>CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:H</cvss3_vector>
+<cwe>502</cwe>
+<description>The remote web server contains a version of Apache Log4j that responded to a JNDI lookup.</description>
+<fname>156014.nasl</fname>
+<plugin_name>Apache Log4Shell RCE detection via callback correlation (Direct Check HTTP)</plugin_name>
+<plugin_type>remote</plugin_type>
+<risk_factor>Critical</risk_factor>
+<solution>Upgrade to Apache Log4j version 2.17.1 or later.</solution>
+<synopsis>The remote web server is affected by a remote code execution vulnerability.</synopsis>
+<plugin_output>Nessus was able to exploit the issue using the following request :
+
+GET / HTTP/1.1</plugin_output>
+</ReportItem>
+</ReportHost>
+<ReportHost name="web02.example.com"><HostProperties>
+<tag name="HOST_START">Mon Sep  1 07:40:00 2026</tag>
+<tag name="HOST_START_TIMESTAMP">1756712400</tag>
+<tag name="host-ip">10.0.0.6</tag>
+<tag name="operating-system">Linux Kernel 6.1</tag>
+<tag name="host-fqdn">web02.example.com</tag>
+<tag name="HOST_END">Mon Sep  1 08:00:00 2026</tag>
+<tag name="HOST_END_TIMESTAMP">1756713600</tag>
+</HostProperties>
+<ReportItem port="443" svc_name="www" protocol="tcp" severity="2" pluginID="104743" pluginName="TLS Version 1.0 Protocol Detection" pluginFamily="Service detection">
+<description>The remote service accepts connections encrypted using TLS 1.0.</description>
+<fname>104743.nasl</fname>
+<plugin_name>TLS Version 1.0 Protocol Detection</plugin_name>
+<plugin_type>remote</plugin_type>
+<risk_factor>Medium</risk_factor>
+<see_also>https://tls.example.invalid/deprecate-tls10</see_also>
+<solution>Enable support for TLS 1.2 and 1.3, and disable support for TLS 1.0.</solution>
+<synopsis>The remote service encrypts traffic using an older version of TLS.</synopsis>
+<xref>CWE:327</xref>
+<plugin_output>TLSv1 is enabled and the server supports at least one cipher.</plugin_output>
+</ReportItem>
+<ReportItem port="443" svc_name="www" protocol="tcp" severity="0" pluginID="11219" pluginName="Nessus SYN scanner" pluginFamily="Port scanners">
+<description>This plugin is a SYN half-open port scanner.</description>
+<fname>11219.nasl</fname>
+<plugin_name>Nessus SYN scanner</plugin_name>
+<plugin_type>remote</plugin_type>
+<risk_factor>None</risk_factor>
+<solution>Protect your target with an IP filter.</solution>
+<synopsis>It is possible to determine which TCP ports are open.</synopsis>
+<plugin_output>Port 443/tcp was found to be open</plugin_output>
+</ReportItem>
+<ReportItem port="80" svc_name="www" protocol="tcp" severity="0" pluginID="11219" pluginName="Nessus SYN scanner" pluginFamily="Port scanners">
+<description>This plugin is a SYN half-open port scanner.</description>
+<fname>11219.nasl</fname>
+<plugin_name>Nessus SYN scanner</plugin_name>
+<plugin_type>remote</plugin_type>
+<risk_factor>None</risk_factor>
+<solution>Protect your target with an IP filter.</solution>
+<synopsis>It is possible to determine which TCP ports are open.</synopsis>
+<plugin_output>Port 80/tcp was found to be open</plugin_output>
+</ReportItem>
+</ReportHost>
+</Report>
+</NessusClientData_v2>

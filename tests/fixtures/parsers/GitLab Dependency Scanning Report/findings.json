@@ -1,0 +1,63 @@
+{
+  "version": "15.0.7",
+  "vulnerabilities": [
+    {
+      "id": "7c1d0000-0000-4000-8000-000000000201",
+      "name": "Command Injection in lodash",
+      "description": "lodash versions prior to 4.17.21 are vulnerable to Command Injection via the template function.",
+      "severity": "High",
+      "solution": "Upgrade to version 4.17.21 or above.",
+      "identifiers": [
+        {"type": "gemnasium", "name": "Gemnasium-0f2c5b8e-1d3a-4c7b-9e11-000000000001", "value": "0f2c5b8e-1d3a-4c7b-9e11-000000000001", "url": "https://gitlab.com/gitlab-org/security-products/gemnasium-db/-/blob/master/npm/lodash/CVE-2021-23337.yml"},
+        {"type": "cve", "name": "CVE-2021-23337", "value": "CVE-2021-23337", "url": "https://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2021-23337"},
+        {"type": "ghsa", "name": "GHSA-35jh-r3h4-6jhm", "value": "35jh-r3h4-6jhm", "url": "https://github.com/advisories/GHSA-35jh-r3h4-6jhm"}
+      ],
+      "links": [{"url": "https://nvd.nist.gov/vuln/detail/CVE-2021-23337"}],
+      "location": {"file": "package-lock.json", "dependency": {"package": {"name": "lodash"}, "version": "4.17.20"}}
+    },
+    {
+      "id": "7c1d0000-0000-4000-8000-000000000202",
+      "name": "Prototype pollution in lodash (advisory without CVE)",
+      "description": "A synthetic advisory that only has a GHSA identifier.",
+      "severity": "Medium",
+      "solution": "Upgrade to version 4.17.21 or above.",
+      "identifiers": [
+        {"type": "gemnasium", "name": "Gemnasium-0f2c5b8e-1d3a-4c7b-9e11-000000000002", "value": "0f2c5b8e-1d3a-4c7b-9e11-000000000002"},
+        {"type": "ghsa", "name": "GHSA-p6mc-m468-83gw", "value": "p6mc-m468-83gw"}
+      ],
+      "location": {"file": "package-lock.json", "dependency": {"package": {"name": "lodash"}, "version": "4.17.20"}}
+    },
+    {
+      "id": "7c1d0000-0000-4000-8000-000000000203",
+      "name": "Improper Input Validation in log4j-core",
+      "description": "Apache Log4j2 JNDI features do not protect against attacker controlled LDAP endpoints.",
+      "severity": "Critical",
+      "solution": "Upgrade to version 2.15.0 or above.",
+      "identifiers": [
+        {"type": "gemnasium", "name": "Gemnasium-0f2c5b8e-1d3a-4c7b-9e11-000000000003", "value": "0f2c5b8e-1d3a-4c7b-9e11-000000000003"},
+        {"type": "cve", "name": "CVE-2021-44228", "value": "CVE-2021-44228"}
+      ],
+      "location": {"file": "services/api/pom.xml", "dependency": {"package": {"name": "org.apache.logging.log4j/log4j-core"}, "version": "2.14.1"}}
+    },
+    {
+      "id": "7c1d0000-0000-4000-8000-000000000204",
+      "name": "Unrated advisory in django",
+      "description": "An advisory the database has not rated yet.",
+      "severity": "Unknown",
+      "identifiers": [
+        {"type": "gemnasium", "name": "Gemnasium-0f2c5b8e-1d3a-4c7b-9e11-000000000004", "value": "0f2c5b8e-1d3a-4c7b-9e11-000000000004"},
+        {"type": "cve", "name": "CVE-2024-99999", "value": "CVE-2024-99999"}
+      ],
+      "location": {"file": "requirements.txt", "dependency": {"package": {"name": "django"}, "version": "4.2.0"}}
+    }
+  ],
+  "dependency_files": [],
+  "scan": {
+    "analyzer": {"id": "gemnasium", "name": "Gemnasium", "version": "5.0.0", "vendor": {"name": "GitLab"}},
+    "scanner": {"id": "gemnasium", "name": "Gemnasium", "version": "5.0.0", "vendor": {"name": "GitLab"}},
+    "type": "dependency_scanning",
+    "start_time": "2026-09-29T08:00:00",
+    "end_time": "2026-09-29T08:00:40",
+    "status": "success"
+  }
+}

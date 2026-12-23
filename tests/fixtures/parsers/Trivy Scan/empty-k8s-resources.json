@@ -1,0 +1,138 @@
+{
+  "ClusterName": "kind-parse12",
+  "Resources": [
+    {
+      "Namespace": "payments",
+      "Kind": "Deployment",
+      "Name": "api",
+      "Metadata": [
+        {
+          "OS": {
+            "Family": "debian",
+            "Name": "12.7"
+          },
+          "ImageID": "sha256:a715d77d44fc1934f526ea64b4f55220225ae47eca5badb40d5048c118c51c29",
+          "DiffIDs": [
+            "sha256:958488b8f859495e7a7a5a70d43bd8ba17a6c73a874d19094667485cb0f0e568"
+          ],
+          "RepoTags": [
+            "registry.example.test/shop/api:1.4.2"
+          ],
+          "RepoDigests": [
+            "registry.example.test/shop/api@sha256:63b0bd95af240d5504fec41756b65406e0ed1a9ad8eb52c2f3afac2a478db819"
+          ],
+          "ImageConfig": {
+            "architecture": "amd64",
+            "created": "2026-09-01T10:00:00Z",
+            "os": "linux",
+            "rootfs": {
+              "type": "layers",
+              "diff_ids": [
+                "sha256:958488b8f859495e7a7a5a70d43bd8ba17a6c73a874d19094667485cb0f0e568"
+              ]
+            },
+            "config": {
+              "User": "10001"
+            }
+          }
+        }
+      ],
+      "Results": [
+        {
+          "Target": "registry.example.test/shop/api:1.4.2 (debian 12.7)",
+          "Class": "os-pkgs",
+          "Type": "debian"
+        }
+      ]
+    },
+    {
+      "Namespace": "payments",
+      "Kind": "Deployment",
+      "Name": "api",
+      "Metadata": [
+        {
+          "ImageConfig": {
+            "architecture": "",
+            "created": "0001-01-01T00:00:00Z",
+            "os": "",
+            "rootfs": {
+              "type": "",
+              "diff_ids": null
+            },
+            "config": {}
+          }
+        }
+      ],
+      "Results": [
+        {
+          "Target": "Deployment/api",
+          "Class": "config",
+          "Type": "kubernetes",
+          "MisconfSummary": {
+            "Successes": 88,
+            "Failures": 0
+          }
+        }
+      ]
+    },
+    {
+      "Namespace": "payments",
+      "Kind": "Service",
+      "Name": "api",
+      "Metadata": [
+        {
+          "ImageConfig": {
+            "architecture": "",
+            "created": "0001-01-01T00:00:00Z",
+            "os": "",
+            "rootfs": {
+              "type": "",
+              "diff_ids": null
+            },
+            "config": {}
+          }
+        }
+      ],
+      "Results": [
+        {
+          "Target": "Service/api",
+          "Class": "config",
+          "Type": "kubernetes",
+          "MisconfSummary": {
+            "Successes": 31,
+            "Failures": 0
+          }
+        }
+      ]
+    },
+    {
+      "Kind": "ClusterRole",
+      "Name": "ci-deployer",
+      "Metadata": [
+        {
+          "ImageConfig": {
+            "architecture": "",
+            "created": "0001-01-01T00:00:00Z",
+            "os": "",
+            "rootfs": {
+              "type": "",
+              "diff_ids": null
+            },
+            "config": {}
+          }
+        }
+      ],
+      "Results": [
+        {
+          "Target": "ClusterRole/ci-deployer",
+          "Class": "config",
+          "Type": "kubernetes",
+          "MisconfSummary": {
+            "Successes": 14,
+            "Failures": 0
+          }
+        }
+      ]
+    }
+  ]
+}

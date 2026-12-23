@@ -1,0 +1,141 @@
+{
+  "ClusterName": "kind-parse12",
+  "Resources": [
+    {
+      "Namespace": "payments",
+      "Kind": "Deployment",
+      "Name": "api",
+      "Metadata": [
+        {
+          "ImageConfig": {
+            "architecture": "",
+            "created": "0001-01-01T00:00:00Z",
+            "os": "",
+            "rootfs": {
+              "type": "",
+              "diff_ids": null
+            },
+            "config": {}
+          }
+        }
+      ],
+      "Results": [
+        {
+          "Target": "Deployment/api",
+          "Class": "config",
+          "Type": "kubernetes",
+          "MisconfSummary": {
+            "Successes": 86,
+            "Failures": 2
+          },
+          "Misconfigurations": [
+            {
+              "Type": "Kubernetes Security Check",
+              "ID": "KSV001",
+              "AVDID": "AVD-KSV-0001",
+              "Title": "Can elevate its own privileges",
+              "Description": "A program inside the container can elevate its own privileges and run as root.",
+              "Message": "Container 'api' of Deployment 'api' should set 'securityContext.allowPrivilegeEscalation' to false",
+              "Namespace": "builtin.kubernetes.KSV001",
+              "Query": "data.builtin.kubernetes.KSV001.deny",
+              "Resolution": "Set 'set containers[].securityContext.allowPrivilegeEscalation' to 'false'.",
+              "Severity": "MEDIUM",
+              "PrimaryURL": "https://avd.aquasec.com/misconfig/ksv001",
+              "References": [
+                "https://avd.aquasec.com/misconfig/ksv001"
+              ],
+              "Status": "FAIL",
+              "Layer": {},
+              "CauseMetadata": {
+                "Provider": "Kubernetes",
+                "Service": "general",
+                "StartLine": 120,
+                "EndLine": 131,
+                "Code": {
+                  "Lines": null
+                }
+              }
+            },
+            {
+              "Type": "Kubernetes Security Check",
+              "ID": "KSV012",
+              "AVDID": "AVD-KSV-0012",
+              "Title": "Runs as root user",
+              "Description": "Force the running image to run as a non-root user.",
+              "Message": "Container 'api' of Deployment 'api' should set 'securityContext.runAsNonRoot' to true",
+              "Namespace": "builtin.kubernetes.KSV012",
+              "Query": "data.builtin.kubernetes.KSV012.deny",
+              "Resolution": "Set 'containers[].securityContext.runAsNonRoot' to true.",
+              "Severity": "MEDIUM",
+              "PrimaryURL": "https://avd.aquasec.com/misconfig/ksv012",
+              "References": [
+                "https://avd.aquasec.com/misconfig/ksv012"
+              ],
+              "Status": "FAIL",
+              "Layer": {},
+              "CauseMetadata": {
+                "Provider": "Kubernetes",
+                "Service": "general",
+                "StartLine": 120,
+                "EndLine": 131,
+                "Code": {
+                  "Lines": null
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Namespace": "payments",
+      "Kind": "Deployment",
+      "Name": "worker",
+      "Metadata": [
+        {
+          "ImageConfig": {
+            "architecture": "",
+            "created": "0001-01-01T00:00:00Z",
+            "os": "",
+            "rootfs": {
+              "type": "",
+              "diff_ids": null
+            },
+            "config": {}
+          }
+        }
+      ],
+      "Error": "scan error: unable to initialize a scan service: unable to initialize an image scan service: unable to find the specified image \"registry.example.test/shop/worker:2.0.0\" in [\"docker\" \"containerd\" \"podman\" \"remote\"]: 1 error occurred:\n\t* remote error: GET https://registry.example.test/v2/shop/worker/manifests/2.0.0: UNAUTHORIZED: authentication required\n\n"
+    },
+    {
+      "Namespace": "payments",
+      "Kind": "Deployment",
+      "Name": "worker",
+      "Metadata": [
+        {
+          "ImageConfig": {
+            "architecture": "",
+            "created": "0001-01-01T00:00:00Z",
+            "os": "",
+            "rootfs": {
+              "type": "",
+              "diff_ids": null
+            },
+            "config": {}
+          }
+        }
+      ],
+      "Results": [
+        {
+          "Target": "Deployment/worker",
+          "Class": "config",
+          "Type": "kubernetes",
+          "MisconfSummary": {
+            "Successes": 88,
+            "Failures": 0
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,101 @@
+{
+  "source": "https://github.com/DefectDojo/django-DefectDojo/blob/8b12d80ae30904fed44f5a84ff71f28da14bebaf/unittests/scans/tenable/nessus/nessus_many_vuln.xml",
+  "license": "BSD-3-Clause (DefectDojo)",
+  "retrieved": "2026-09-29",
+  "checked": "Count and severity distribution re-derived from the raw report by a separate reader that does not use services/parsers (the tool's own severity field: riskcode, severity attribute, CVSS score, ...), and the values DefectDojo's unit test asserts for this file compared field by field. 2026-09-29, ea.",
+  "defectdojo": {
+    "test": "https://github.com/DefectDojo/django-DefectDojo/blob/8b12d80ae30904fed44f5a84ff71f28da14bebaf/unittests/tools/test_tenable_parser.py",
+    "count": 6,
+    "notes": [
+      "7 against 6: DefectDojo merges on severity + title, so \"Nessus SYN scanner\" on ports 443 and 264 is one finding there and two here (plugin + host + port, PARSE-03).",
+      "Every item in this file is severity 0: all Info in both."
+    ]
+  },
+  "parser_key": "Tenable Scan",
+  "format_valid": true,
+  "scan_complete": true,
+  "count": 7,
+  "severities": {
+    "Info": 7
+  },
+  "uids_sha256": "8e17baa1f3f3fa255f9942518276517667ea1db11b54ab0854b91904f5a22311",
+  "first_findings_by_uid": [
+    {
+      "unique_id_from_tool": "11219|preprod.boardvantage.net|264/tcp",
+      "title": "Nessus SYN scanner",
+      "severity": "Info",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "preprod.boardvantage.net:264/tcp",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "11219|preprod.boardvantage.net|443/tcp",
+      "title": "Nessus SYN scanner",
+      "severity": "Info",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "preprod.boardvantage.net:443/tcp",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "11936|preprod.boardvantage.net|0/tcp",
+      "title": "OS Identification",
+      "severity": "Info",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "preprod.boardvantage.net",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "12053|preprod.boardvantage.net|0/tcp",
+      "title": "Host Fully Qualified Domain Name (FQDN) Resolution",
+      "severity": "Info",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "preprod.boardvantage.net",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "19506|preprod.boardvantage.net|0/tcp",
+      "title": "Nessus Scan Information",
+      "severity": "Info",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "preprod.boardvantage.net",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "45590|preprod.boardvantage.net|0/tcp",
+      "title": "Common Platform Enumeration (CPE)",
+      "severity": "Info",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "preprod.boardvantage.net",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "54615|preprod.boardvantage.net|0/tcp",
+      "title": "Device Type",
+      "severity": "Info",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "preprod.boardvantage.net",
+      "line": null
+    }
+  ]
+}

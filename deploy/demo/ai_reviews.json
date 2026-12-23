@@ -1,0 +1,3633 @@
+[
+ {
+  "project": "office-hr-portal",
+  "title": "pyyaml - CVE-2020-14343",
+  "component": "pyyaml",
+  "version": "5.3.1",
+  "file_path": "requirements.txt",
+  "verdict": "confirmed",
+  "assessment": "valid_finding",
+  "confidence": 0.75,
+  "evidence_quality": "corroborated",
+  "reason_code": "valid_affected_component",
+  "reasoning": "The scanner record corroborates that CVE-2020-14343 is a published Critical vulnerability (CVSS 9.8, CWE-20) affecting pyyaml 5.3.1, and two sibling findings report the same component and version. Although the local GHSA/OSV advisory lookup is unavailable, there is no evidence of a package mismatch, version-string error, or unreachable dev-only usage. Absent strong evidence of a false-positive pattern, this is treated as a valid finding.",
+  "prompt_version": "structured-v3",
+  "parse_mode": "strict_json",
+  "model_used": "google-ai-studio:gemini-4-hydrogen",
+  "machine_verified": false,
+  "evidence": {
+   "model": [
+    {
+     "claim": "Trivy scanner flagged pyyaml @ 5.3.1 for CVE-2020-14343 (CVSS 3.1 9.8 Critical, CWE-20).",
+     "source": "cve_record.sources[trivy]"
+    },
+    {
+     "claim": "Two sibling Trivy Scan findings also report pyyaml @ 5.3.1 for CVE-2020-14343.",
+     "source": "same_cve_findings"
+    },
+    {
+     "claim": "EPSS score is 0.0624 and KEV listed is false.",
+     "source": "cve_record.epss, cve_record.kev"
+    },
+    {
+     "claim": "No machine-verified package mismatch was detected.",
+     "source": "machine_verified_package_mismatch=false"
+    }
+   ],
+   "advisory": {
+    "source": "github_advisory_database",
+    "lookup_status": "unavailable",
+    "cve": "CVE-2020-14343",
+    "ecosystem": "pypi",
+    "finding_package": "pyyaml",
+    "affected_packages": [],
+    "advisory_ids": [],
+    "advisory_urls": [],
+    "package_match": null,
+    "umbrella_match": false,
+    "umbrella_details": null,
+    "same_group_different_artifact": false,
+    "machine_verified_package_mismatch": false,
+    "note": "The local advisory table (OSV/GHSA feed) has no row for this CVE and package. This is not evidence that the CVE does not exist or does not affect the package, and no live lookup was made. See cve_record, when present, for what this installation holds about the CVE from other sources.",
+    "installed_version": "5.3.1",
+    "cve_record": {
+     "sources": [
+      {
+       "source": "trivy",
+       "independent": false
+      }
+     ],
+     "description": {
+      "text": "Loading an untrusted document can run code.",
+      "source": "trivy",
+      "provider": null,
+      "independent": false,
+      "same_as_finding_description": true
+     },
+     "cvss": [
+      {
+       "version": "3.1",
+       "score": 9.8,
+       "severity": "Critical",
+       "vector": null,
+       "provider": "nvd",
+       "sources": [
+        "trivy"
+       ],
+       "primary": true,
+       "independent": false
+      }
+     ],
+     "cwe_ids": [
+      {
+       "id": "CWE-20",
+       "sources": [
+        "trivy"
+       ],
+       "independent": false
+      }
+     ],
+     "references": [],
+     "published_at": null,
+     "modified_at": null,
+     "epss": {
+      "score": 0.0624,
+      "as_of": "2026-12-23",
+      "source": "epss",
+      "independent": true
+     },
+     "kev": {
+      "listed": false,
+      "date_added": null,
+      "source": "kev",
+      "independent": true
+     },
+     "note": "A scanner-source record is the scanner's copy of a vulnerability database (OSS Index, NVD). It shows that the CVE is published and names this package; it is not independent confirmation, and it does not make the advisory lookup 'found'."
+    },
+    "same_cve_findings": [
+     {
+      "component": "pyyaml",
+      "version": "5.3.1",
+      "scanner": "Trivy Scan",
+      "false_positive": false
+     },
+     {
+      "component": "pyyaml",
+      "version": "5.3.1",
+      "scanner": "Trivy Scan",
+      "false_positive": false
+     }
+    ]
+   }
+  },
+  "missing_evidence": [
+   "Local GitHub Advisory Database (OSV/GHSA) row for CVE-2020-14343 and pyyaml is unavailable."
+  ]
+ },
+ {
+  "project": "office-billing",
+  "title": "log4j-core - GHSA-7rjr-3q55-vv33",
+  "component": "log4j-core",
+  "version": "2.14.1",
+  "file_path": "/app/lib/log4j-core-2.14.1.jar",
+  "verdict": "confirmed",
+  "assessment": "valid_finding",
+  "confidence": 0.9,
+  "evidence_quality": "inferred",
+  "reason_code": "valid_affected_component",
+  "reasoning": "The scanner identified log4j-core 2.14.1 in /app/lib/log4j-core-2.14.1.jar, an in-use application library, and matched it to CVE-2021-45046 (GHSA-7rjr-3q55-vv33). Although the local advisory lookup was unavailable, there is no evidence of a package mismatch, version-range error, or non-production scope. CVE-2021-45046 is a genuine critical vulnerability affecting log4j-core 2.14.1, and the finding is confirmed as a valid affected component.",
+  "prompt_version": "structured-v3",
+  "parse_mode": "strict_json",
+  "model_used": "google-ai-studio:gemini-4-hydrogen",
+  "machine_verified": false,
+  "evidence": {
+   "model": [
+    {
+     "claim": "Component org.apache.logging.log4j:log4j-core version 2.14.1 is present at /app/lib/log4j-core-2.14.1.jar.",
+     "source": "Locations / Component"
+    },
+    {
+     "claim": "Scanner matched CVE-2021-45046 (GHSA-7rjr-3q55-vv33) with fix state 'fixed' and no package mismatch.",
+     "source": "Finding / Application-supplied advisory evidence"
+    },
+    {
+     "claim": "CVE-2021-45046 is a known critical vulnerability affecting log4j-core 2.14.1.",
+     "source": "CVE"
+    }
+   ],
+   "advisory": {
+    "source": "github_advisory_database",
+    "lookup_status": "unavailable",
+    "cve": "CVE-2021-45046",
+    "ecosystem": "maven",
+    "finding_package": "org.apache.logging.log4j:log4j-core",
+    "affected_packages": [],
+    "advisory_ids": [],
+    "advisory_urls": [],
+    "package_match": null,
+    "umbrella_match": false,
+    "umbrella_details": null,
+    "same_group_different_artifact": false,
+    "machine_verified_package_mismatch": false,
+    "note": "The local advisory table (OSV/GHSA feed) has no row for this CVE and package. This is not evidence that the CVE does not exist or does not affect the package, and no live lookup was made. See cve_record, when present, for what this installation holds about the CVE from other sources.",
+    "installed_version": "2.14.1",
+    "same_cve_findings": []
+   }
+  },
+  "missing_evidence": [
+   "Local OSV/GHSA advisory feed row was unavailable for automated corroboration"
+  ]
+ },
+ {
+  "project": "office-billing",
+  "title": "log4j-core - GHSA-jfh8-c2jp-5v3q",
+  "component": "log4j-core",
+  "version": "2.14.1",
+  "file_path": "/app/lib/log4j-core-2.14.1.jar",
+  "verdict": "confirmed",
+  "assessment": "valid_finding",
+  "confidence": 0.9,
+  "evidence_quality": "corroborated",
+  "reason_code": "valid_affected_component",
+  "reasoning": "CVE-2021-44228 is a real, actively exploited vulnerability confirmed by independent KEV and EPSS records. The finding targets org.apache.logging.log4j:log4j-core at version 2.14.1 located in /app/lib/log4j-core-2.14.1.jar, with no indication of package mismatch, version-string error, or dev-only scope. Although the local advisory table lookup was unavailable, the scanner data and independent CVE metadata corroborate a valid finding.",
+  "prompt_version": "structured-v3",
+  "parse_mode": "strict_json",
+  "model_used": "google-ai-studio:gemini-4-hydrogen",
+  "machine_verified": false,
+  "evidence": {
+   "model": [
+    {
+     "claim": "CVE-2021-44228 is listed in CISA KEV (added 2021-12-10) with EPSS score 0.99999",
+     "source": "cve_record.kev, cve_record.epss"
+    },
+    {
+     "claim": "Component org.apache.logging.log4j:log4j-core at version 2.14.1 is present at /app/lib/log4j-core-2.14.1.jar",
+     "source": "Locations, installed_version"
+    },
+    {
+     "claim": "Trivy scanner record and sibling finding corroborate CVE-2021-44228 on log4j-core 2.14.1 (CVSS 10.0 Critical)",
+     "source": "cve_record.cvss, same_cve_findings"
+    },
+    {
+     "claim": "No package mismatch indicated (machine_verified_package_mismatch=false)",
+     "source": "advisory_evidence"
+    }
+   ],
+   "advisory": {
+    "source": "github_advisory_database",
+    "lookup_status": "unavailable",
+    "cve": "CVE-2021-44228",
+    "ecosystem": "maven",
+    "finding_package": "org.apache.logging.log4j:log4j-core",
+    "affected_packages": [],
+    "advisory_ids": [],
+    "advisory_urls": [],
+    "package_match": null,
+    "umbrella_match": false,
+    "umbrella_details": null,
+    "same_group_different_artifact": false,
+    "machine_verified_package_mismatch": false,
+    "note": "The local advisory table (OSV/GHSA feed) has no row for this CVE and package. This is not evidence that the CVE does not exist or does not affect the package, and no live lookup was made. See cve_record, when present, for what this installation holds about the CVE from other sources.",
+    "installed_version": "2.14.1",
+    "cve_record": {
+     "sources": [
+      {
+       "source": "trivy",
+       "independent": false
+      }
+     ],
+     "description": {
+      "text": "A logged string with a JNDI lookup makes the server load and run code.",
+      "source": "trivy",
+      "provider": null,
+      "independent": false,
+      "same_as_finding_description": true
+     },
+     "cvss": [
+      {
+       "version": "3.1",
+       "score": 10.0,
+       "severity": "Critical",
+       "vector": null,
+       "provider": "nvd",
+       "sources": [
+        "trivy"
+       ],
+       "primary": true,
+       "independent": false
+      }
+     ],
+     "cwe_ids": [
+      {
+       "id": "CWE-20",
+       "sources": [
+        "trivy"
+       ],
+       "independent": false
+      },
+      {
+       "id": "CWE-400",
+       "sources": [
+        "trivy"
+       ],
+       "independent": false
+      },
+      {
+       "id": "CWE-502",
+       "sources": [
+        "trivy"
+       ],
+       "independent": false
+      },
+      {
+       "id": "CWE-917",
+       "sources": [
+        "trivy"
+       ],
+       "independent": false
+      }
+     ],
+     "references": [],
+     "published_at": null,
+     "modified_at": null,
+     "epss": {
+      "score": 0.99999,
+      "as_of": "2026-12-23",
+      "source": "epss",
+      "independent": true
+     },
+     "kev": {
+      "listed": true,
+      "date_added": "2021-12-10",
+      "source": "kev",
+      "independent": true
+     },
+     "note": "A scanner-source record is the scanner's copy of a vulnerability database (OSS Index, NVD). It shows that the CVE is published and names this package; it is not independent confirmation, and it does not make the advisory lookup 'found'."
+    },
+    "same_cve_findings": [
+     {
+      "component": "org.apache.logging.log4j:log4j-core",
+      "version": "2.14.1",
+      "scanner": "Trivy Scan",
+      "false_positive": false
+     }
+    ]
+   }
+  },
+  "missing_evidence": [
+   "Local GHSA/OSV advisory lookup was unavailable (lookup_status=unavailable)"
+  ]
+ },
+ {
+  "project": "warehouse-api",
+  "title": "org.springframework:spring-beans - CVE-2022-22965",
+  "component": "org.springframework:spring-beans",
+  "version": "5.3.17",
+  "file_path": "pom.xml",
+  "verdict": "confirmed",
+  "assessment": "valid_finding",
+  "confidence": 0.9,
+  "evidence_quality": "corroborated",
+  "reason_code": "valid_affected_component",
+  "reasoning": "CVE-2022-22965 is a real, actively exploited vulnerability confirmed by CISA KEV and an EPSS score of 0.99638. Trivy identifies org.springframework:spring-beans at version 5.3.17 as affected with a Critical CVSS score of 9.8. Although the local GitHub Advisory Database lookup was unavailable, this does not contradict the finding, and there is no evidence of a package mismatch or false-positive pattern. Therefore, the finding is treated as a valid affected component.",
+  "prompt_version": "structured-v3",
+  "parse_mode": "strict_json",
+  "model_used": "google-ai-studio:gemini-4-hydrogen",
+  "machine_verified": false,
+  "evidence": {
+   "model": [
+    {
+     "claim": "CVE-2022-22965 is listed in CISA KEV as of 2022-04-04",
+     "source": "cve_record.kev"
+    },
+    {
+     "claim": "EPSS score is 0.99638, indicating high exploitation probability",
+     "source": "cve_record.epss"
+    },
+    {
+     "claim": "Trivy reports CVSS 3.1 score 9.8 (Critical) and CWE-94 for org.springframework:spring-beans @ 5.3.17",
+     "source": "cve_record.cvss"
+    },
+    {
+     "claim": "No package mismatch was detected (machine_verified_package_mismatch=false)",
+     "source": "machine_verified_package_mismatch"
+    }
+   ],
+   "advisory": {
+    "source": "github_advisory_database",
+    "lookup_status": "unavailable",
+    "cve": "CVE-2022-22965",
+    "ecosystem": "maven",
+    "finding_package": "org.springframework:spring-beans",
+    "affected_packages": [],
+    "advisory_ids": [],
+    "advisory_urls": [],
+    "package_match": null,
+    "umbrella_match": false,
+    "umbrella_details": null,
+    "same_group_different_artifact": false,
+    "machine_verified_package_mismatch": false,
+    "note": "The local advisory table (OSV/GHSA feed) has no row for this CVE and package. This is not evidence that the CVE does not exist or does not affect the package, and no live lookup was made. See cve_record, when present, for what this installation holds about the CVE from other sources.",
+    "installed_version": "5.3.17",
+    "cve_record": {
+     "sources": [
+      {
+       "source": "trivy",
+       "independent": false
+      }
+     ],
+     "description": {
+      "text": "Data binding reaches class loader properties on JDK 9 and later.",
+      "source": "trivy",
+      "provider": null,
+      "independent": false,
+      "same_as_finding_description": true
+     },
+     "cvss": [
+      {
+       "version": "3.1",
+       "score": 9.8,
+       "severity": "Critical",
+       "vector": null,
+       "provider": "nvd",
+       "sources": [
+        "trivy"
+       ],
+       "primary": true,
+       "independent": false
+      }
+     ],
+     "cwe_ids": [
+      {
+       "id": "CWE-94",
+       "sources": [
+        "trivy"
+       ],
+       "independent": false
+      }
+     ],
+     "references": [],
+     "published_at": null,
+     "modified_at": null,
+     "epss": {
+      "score": 0.99638,
+      "as_of": "2026-12-23",
+      "source": "epss",
+      "independent": true
+     },
+     "kev": {
+      "listed": true,
+      "date_added": "2022-04-04",
+      "source": "kev",
+      "independent": true
+     },
+     "note": "A scanner-source record is the scanner's copy of a vulnerability database (OSS Index, NVD). It shows that the CVE is published and names this package; it is not independent confirmation, and it does not make the advisory lookup 'found'."
+    },
+    "same_cve_findings": []
+   }
+  },
+  "missing_evidence": [
+   "Local GitHub Advisory Database entry was unavailable to provide affected version ranges"
+  ]
+ },
+ {
+  "project": "warehouse-sorter",
+  "title": "pyyaml - CVE-2020-14343",
+  "component": "pyyaml",
+  "version": "5.3.1",
+  "file_path": "requirements.txt",
+  "verdict": "confirmed",
+  "assessment": "valid_finding",
+  "confidence": 0.75,
+  "evidence_quality": "inferred",
+  "reason_code": "valid_affected_component",
+  "reasoning": "Trivy Scan identified pyyaml 5.3.1 as affected by CVE-2020-14343 (CVSS 9.8 Critical, CWE-20). While the local advisory database lookup was unavailable, the cve_record confirms the CVE is published (with independent EPSS/KEV metadata) and there is no evidence of package mismatch, version-string error, or dev-only scope. Absent false-positive indicators, this is treated as a valid finding.",
+  "prompt_version": "structured-v3",
+  "parse_mode": "strict_json",
+  "model_used": "google-ai-studio:gemini-4-hydrogen",
+  "machine_verified": false,
+  "evidence": {
+   "model": [
+    {
+     "claim": "Component pyyaml at version 5.3.1 is flagged for CVE-2020-14343 (Critical, CVSS 9.8).",
+     "source": "cve_record.cvss"
+    },
+    {
+     "claim": "CVE-2020-14343 is a published CVE with EPSS score 0.0624 and CWE-20.",
+     "source": "cve_record.epss"
+    },
+    {
+     "claim": "No package mismatch was detected (machine_verified_package_mismatch is false).",
+     "source": "machine_verified_package_mismatch"
+    }
+   ],
+   "advisory": {
+    "source": "github_advisory_database",
+    "lookup_status": "unavailable",
+    "cve": "CVE-2020-14343",
+    "ecosystem": "pypi",
+    "finding_package": "pyyaml",
+    "affected_packages": [],
+    "advisory_ids": [],
+    "advisory_urls": [],
+    "package_match": null,
+    "umbrella_match": false,
+    "umbrella_details": null,
+    "same_group_different_artifact": false,
+    "machine_verified_package_mismatch": false,
+    "note": "The local advisory table (OSV/GHSA feed) has no row for this CVE and package. This is not evidence that the CVE does not exist or does not affect the package, and no live lookup was made. See cve_record, when present, for what this installation holds about the CVE from other sources.",
+    "installed_version": "5.3.1",
+    "cve_record": {
+     "sources": [
+      {
+       "source": "trivy",
+       "independent": false
+      }
+     ],
+     "description": {
+      "text": "Loading an untrusted document can run code.",
+      "source": "trivy",
+      "provider": null,
+      "independent": false,
+      "same_as_finding_description": true
+     },
+     "cvss": [
+      {
+       "version": "3.1",
+       "score": 9.8,
+       "severity": "Critical",
+       "vector": null,
+       "provider": "nvd",
+       "sources": [
+        "trivy"
+       ],
+       "primary": true,
+       "independent": false
+      }
+     ],
+     "cwe_ids": [
+      {
+       "id": "CWE-20",
+       "sources": [
+        "trivy"
+       ],
+       "independent": false
+      }
+     ],
+     "references": [],
+     "published_at": null,
+     "modified_at": null,
+     "epss": {
+      "score": 0.0624,
+      "as_of": "2026-12-23",
+      "source": "epss",
+      "independent": true
+     },
+     "kev": {
+      "listed": false,
+      "date_added": null,
+      "source": "kev",
+      "independent": true
+     },
+     "note": "A scanner-source record is the scanner's copy of a vulnerability database (OSS Index, NVD). It shows that the CVE is published and names this package; it is not independent confirmation, and it does not make the advisory lookup 'found'."
+    },
+    "same_cve_findings": [
+     {
+      "component": "pyyaml",
+      "version": "5.3.1",
+      "scanner": "Trivy Scan",
+      "false_positive": false
+     },
+     {
+      "component": "pyyaml",
+      "version": "5.3.1",
+      "scanner": "Trivy Scan",
+      "false_positive": false
+     }
+    ]
+   }
+  },
+  "missing_evidence": [
+   "Independent vendor or reviewed advisory entry (local github_advisory_database lookup unavailable)"
+  ]
+ },
+ {
+  "project": "portal-web",
+  "title": "minimist - CVE-2021-44906",
+  "component": "minimist",
+  "version": "1.2.5",
+  "file_path": "package-lock.json",
+  "verdict": "confirmed",
+  "assessment": "valid_finding",
+  "confidence": 0.75,
+  "evidence_quality": "corroborated",
+  "reason_code": "valid_affected_component",
+  "reasoning": "Trivy Scan flags minimist@1.2.5 for CVE-2021-44906 (CVSS 3.1 9.8, CWE-1321 prototype pollution), and independent EPSS/KEV records confirm the CVE exists. Although the local GitHub Advisory Database lookup is unavailable, there is no evidence of a package mismatch, version-string mismatch, or dev-only false-positive pattern. Per SCA review guidance, a real CVE against an in-use package version without counter-evidence is treated as a valid finding.",
+  "prompt_version": "structured-v3",
+  "parse_mode": "strict_json",
+  "model_used": "google-ai-studio:gemini-4-hydrogen",
+  "machine_verified": false,
+  "evidence": {
+   "model": [
+    {
+     "claim": "Trivy Scan reported CVE-2021-44906 (CVSS 9.8 Critical, CWE-1321) against npm package minimist@1.2.5.",
+     "source": "cve_record"
+    },
+    {
+     "claim": "EPSS (0.04581) and KEV (listed: false) independent records exist for CVE-2021-44906.",
+     "source": "cve_record.epss / cve_record.kev"
+    },
+    {
+     "claim": "No package mismatch or false-positive pattern is indicated (machine_verified_package_mismatch=false).",
+     "source": "github_advisory_database"
+    }
+   ],
+   "advisory": {
+    "source": "github_advisory_database",
+    "lookup_status": "unavailable",
+    "cve": "CVE-2021-44906",
+    "ecosystem": "npm",
+    "finding_package": "minimist",
+    "affected_packages": [],
+    "advisory_ids": [],
+    "advisory_urls": [],
+    "package_match": null,
+    "umbrella_match": false,
+    "umbrella_details": null,
+    "same_group_different_artifact": false,
+    "machine_verified_package_mismatch": false,
+    "note": "The local advisory table (OSV/GHSA feed) has no row for this CVE and package. This is not evidence that the CVE does not exist or does not affect the package, and no live lookup was made. See cve_record, when present, for what this installation holds about the CVE from other sources.",
+    "installed_version": "1.2.5",
+    "cve_record": {
+     "sources": [
+      {
+       "source": "trivy",
+       "independent": false
+      }
+     ],
+     "description": {
+      "text": "Arguments can add properties to every object.",
+      "source": "trivy",
+      "provider": null,
+      "independent": false,
+      "same_as_finding_description": true
+     },
+     "cvss": [
+      {
+       "version": "3.1",
+       "score": 9.8,
+       "severity": "Critical",
+       "vector": null,
+       "provider": "nvd",
+       "sources": [
+        "trivy"
+       ],
+       "primary": true,
+       "independent": false
+      }
+     ],
+     "cwe_ids": [
+      {
+       "id": "CWE-1321",
+       "sources": [
+        "trivy"
+       ],
+       "independent": false
+      }
+     ],
+     "references": [],
+     "published_at": null,
+     "modified_at": null,
+     "epss": {
+      "score": 0.04581,
+      "as_of": "2026-12-23",
+      "source": "epss",
+      "independent": true
+     },
+     "kev": {
+      "listed": false,
+      "date_added": null,
+      "source": "kev",
+      "independent": true
+     },
+     "note": "A scanner-source record is the scanner's copy of a vulnerability database (OSS Index, NVD). It shows that the CVE is published and names this package; it is not independent confirmation, and it does not make the advisory lookup 'found'."
+    },
+    "same_cve_findings": [
+     {
+      "component": "minimist",
+      "version": "1.2.5",
+      "scanner": "Trivy Scan",
+      "false_positive": false
+     }
+    ]
+   }
+  },
+  "missing_evidence": [
+   "Local GitHub Advisory Database / OSV row for CVE-2021-44906 on minimist"
+  ]
+ },
+ {
+  "project": "portal-web",
+  "title": "react-server-dom-webpack - CVE-2025-55182",
+  "component": "react-server-dom-webpack",
+  "version": "19.0.0",
+  "file_path": "package-lock.json",
+  "verdict": "confirmed",
+  "assessment": "valid_finding",
+  "confidence": 0.85,
+  "evidence_quality": "corroborated",
+  "reason_code": "valid_affected_component",
+  "reasoning": "CVE-2025-55182 is a real, critical (CVSS 10.0, CWE-502) deserialization vulnerability confirmed by independent KEV listing (2025-12-05) and an EPSS score of 0.99731. The Trivy scanner flagged react-server-dom-webpack@19.0.0, and there is no evidence of a package mismatch, version-string error, or other false-positive pattern. Although the local GitHub Advisory Database lookup was unavailable, the combination of independent threat intelligence (KEV, EPSS) and the scanner's package mapping corroborates this as a valid finding.",
+  "prompt_version": "structured-v3",
+  "parse_mode": "strict_json",
+  "model_used": "google-ai-studio:gemini-4-hydrogen",
+  "machine_verified": false,
+  "evidence": {
+   "model": [
+    {
+     "claim": "CVE-2025-55182 is listed in CISA KEV as of 2025-12-05, confirming it is a real, actively exploited vulnerability.",
+     "source": "cve_record.kev"
+    },
+    {
+     "claim": "EPSS score is 0.99731 as of 2026-12-23, indicating very high exploitation probability.",
+     "source": "cve_record.epss"
+    },
+    {
+     "claim": "Trivy scanner database maps CVE-2025-55182 (CVSS 10.0, CWE-502) to react-server-dom-webpack@19.0.0.",
+     "source": "cve_record.sources[trivy]"
+    },
+    {
+     "claim": "No package mismatch or sibling misattribution is indicated (machine_verified_package_mismatch=false).",
+     "source": "advisory_evidence.machine_verified_package_mismatch"
+    }
+   ],
+   "advisory": {
+    "source": "github_advisory_database",
+    "lookup_status": "unavailable",
+    "cve": "CVE-2025-55182",
+    "ecosystem": "npm",
+    "finding_package": "react-server-dom-webpack",
+    "affected_packages": [],
+    "advisory_ids": [],
+    "advisory_urls": [],
+    "package_match": null,
+    "umbrella_match": false,
+    "umbrella_details": null,
+    "same_group_different_artifact": false,
+    "machine_verified_package_mismatch": false,
+    "note": "The local advisory table (OSV/GHSA feed) has no row for this CVE and package. This is not evidence that the CVE does not exist or does not affect the package, and no live lookup was made. See cve_record, when present, for what this installation holds about the CVE from other sources.",
+    "installed_version": "19.0.0",
+    "cve_record": {
+     "sources": [
+      {
+       "source": "trivy",
+       "independent": false
+      }
+     ],
+     "description": {
+      "text": "A crafted request to a Server Function endpoint is deserialised unsafely and runs code on the server.",
+      "source": "trivy",
+      "provider": null,
+      "independent": false,
+      "same_as_finding_description": true
+     },
+     "cvss": [
+      {
+       "version": "3.1",
+       "score": 10.0,
+       "severity": "Critical",
+       "vector": null,
+       "provider": "nvd",
+       "sources": [
+        "trivy"
+       ],
+       "primary": true,
+       "independent": false
+      }
+     ],
+     "cwe_ids": [
+      {
+       "id": "CWE-502",
+       "sources": [
+        "trivy"
+       ],
+       "independent": false
+      }
+     ],
+     "references": [],
+     "published_at": null,
+     "modified_at": null,
+     "epss": {
+      "score": 0.99731,
+      "as_of": "2026-12-23",
+      "source": "epss",
+      "independent": true
+     },
+     "kev": {
+      "listed": true,
+      "date_added": "2025-12-05",
+      "source": "kev",
+      "independent": true
+     },
+     "note": "A scanner-source record is the scanner's copy of a vulnerability database (OSS Index, NVD). It shows that the CVE is published and names this package; it is not independent confirmation, and it does not make the advisory lookup 'found'."
+    },
+    "same_cve_findings": []
+   }
+  },
+  "missing_evidence": [
+   "Local GitHub Advisory Database (OSV/GHSA) lookup was unavailable to provide an independent reviewed advisory for exact affected version ranges."
+  ]
+ },
+ {
+  "project": "portal-notify",
+  "title": "pillow - CVE-2023-50447",
+  "component": "pillow",
+  "version": "10.0.0",
+  "file_path": "requirements.txt",
+  "verdict": "needs_review",
+  "assessment": "insufficient_evidence",
+  "confidence": 0.3,
+  "evidence_quality": "insufficient",
+  "reason_code": "insufficient_evidence",
+  "reasoning": "The finding flags pillow 10.0.0 for CVE-2023-50447, but the local advisory lookup is unavailable and no independent advisory or NVD record is present in the supplied evidence. The cve_record only contains scanner-sourced (trivy, independent=false) metadata, which corroborates that the CVE is published but does not independently confirm that pillow 10.0.0 is within the affected version range. Because there is no evidence of a package mismatch or false positive, but also no authoritative advisory confirmation, the finding requires review.",
+  "prompt_version": "structured-v3",
+  "parse_mode": "strict_json",
+  "model_used": "google-ai-studio:gemini-4-hydrogen",
+  "machine_verified": false,
+  "evidence": {
+   "model": [
+    {
+     "claim": "Finding reports pillow 10.0.0 affected by CVE-2023-50447 (ImageMath.eval).",
+     "source": "finding"
+    },
+    {
+     "claim": "Local GitHub Advisory Database lookup is unavailable with no affected_packages or advisory_ids.",
+     "source": "github_advisory_database"
+    },
+    {
+     "claim": "cve_record contains only scanner-sourced (trivy, independent=false) CVSS 8.1 and CWE-94/CWE-95 data.",
+     "source": "cve_record"
+    },
+    {
+     "claim": "EPSS score is 0.01689 and KEV listed is false.",
+     "source": "cve_record"
+    }
+   ],
+   "advisory": {
+    "source": "github_advisory_database",
+    "lookup_status": "unavailable",
+    "cve": "CVE-2023-50447",
+    "ecosystem": "pypi",
+    "finding_package": "pillow",
+    "affected_packages": [],
+    "advisory_ids": [],
+    "advisory_urls": [],
+    "package_match": null,
+    "umbrella_match": false,
+    "umbrella_details": null,
+    "same_group_different_artifact": false,
+    "machine_verified_package_mismatch": false,
+    "note": "The local advisory table (OSV/GHSA feed) has no row for this CVE and package. This is not evidence that the CVE does not exist or does not affect the package, and no live lookup was made. See cve_record, when present, for what this installation holds about the CVE from other sources.",
+    "installed_version": "10.0.0",
+    "cve_record": {
+     "sources": [
+      {
+       "source": "trivy",
+       "independent": false
+      }
+     ],
+     "description": {
+      "text": "ImageMath.eval runs code from its environment.",
+      "source": "trivy",
+      "provider": null,
+      "independent": false,
+      "same_as_finding_description": true
+     },
+     "cvss": [
+      {
+       "version": "3.1",
+       "score": 8.1,
+       "severity": "High",
+       "vector": null,
+       "provider": "nvd",
+       "sources": [
+        "trivy"
+       ],
+       "primary": true,
+       "independent": false
+      }
+     ],
+     "cwe_ids": [
+      {
+       "id": "CWE-94",
+       "sources": [
+        "trivy"
+       ],
+       "independent": false
+      },
+      {
+       "id": "CWE-95",
+       "sources": [
+        "trivy"
+       ],
+       "independent": false
+      }
+     ],
+     "references": [],
+     "published_at": null,
+     "modified_at": null,
+     "epss": {
+      "score": 0.01689,
+      "as_of": "2026-12-23",
+      "source": "epss",
+      "independent": true
+     },
+     "kev": {
+      "listed": false,
+      "date_added": null,
+      "source": "kev",
+      "independent": true
+     },
+     "note": "A scanner-source record is the scanner's copy of a vulnerability database (OSS Index, NVD). It shows that the CVE is published and names this package; it is not independent confirmation, and it does not make the advisory lookup 'found'."
+    },
+    "same_cve_findings": [
+     {
+      "component": "pillow",
+      "version": "10.0.0",
+      "scanner": "Trivy Scan",
+      "false_positive": false
+     },
+     {
+      "component": "pillow",
+      "version": "10.0.0",
+      "scanner": "Trivy Scan",
+      "false_positive": false
+     }
+    ]
+   }
+  },
+  "missing_evidence": [
+   "Independent vendor or reviewed advisory (e.g., GHSA, OSV, or NVD) confirming affected package and version range for pillow 10.0.0."
+  ]
+ },
+ {
+  "project": "office-reports",
+  "title": "pillow - CVE-2023-50447",
+  "component": "pillow",
+  "version": "10.0.0",
+  "file_path": "requirements.txt",
+  "verdict": "confirmed",
+  "assessment": "valid_finding",
+  "confidence": 0.75,
+  "evidence_quality": "corroborated",
+  "reason_code": "valid_affected_component",
+  "reasoning": "The finding reports CVE-2023-50447 against pillow 10.0.0. While the local GitHub Advisory Database lookup is unavailable, the cve_record from Trivy corroborates that CVE-2023-50447 is published (CVSS 8.1, CWE-94/CWE-95) and names pillow, and independent EPSS/KEV metadata confirm the CVE's existence. There is no evidence of a package mismatch, version-string mismatch, or dev-only/unreachable usage. Absent strong evidence of a false-positive pattern, this is treated as a valid finding for an in-use package.",
+  "prompt_version": "structured-v3",
+  "parse_mode": "strict_json",
+  "model_used": "google-ai-studio:gemini-4-hydrogen",
+  "machine_verified": false,
+  "evidence": {
+   "model": [
+    {
+     "claim": "Component pillow at version 10.0.0 is flagged for CVE-2023-50447 (ImageMath.eval code execution).",
+     "source": "finding"
+    },
+    {
+     "claim": "Trivy scanner record corroborates CVE-2023-50447 with CVSS 3.1 score 8.1 (High) and CWE-94/CWE-95.",
+     "source": "cve_record.sources[trivy]"
+    },
+    {
+     "claim": "EPSS (0.01689) and KEV (not listed) records independently confirm the CVE exists.",
+     "source": "cve_record.epss, cve_record.kev"
+    },
+    {
+     "claim": "No package mismatch was detected (machine_verified_package_mismatch is false).",
+     "source": "advisory_evidence"
+    }
+   ],
+   "advisory": {
+    "source": "github_advisory_database",
+    "lookup_status": "unavailable",
+    "cve": "CVE-2023-50447",
+    "ecosystem": "pypi",
+    "finding_package": "pillow",
+    "affected_packages": [],
+    "advisory_ids": [],
+    "advisory_urls": [],
+    "package_match": null,
+    "umbrella_match": false,
+    "umbrella_details": null,
+    "same_group_different_artifact": false,
+    "machine_verified_package_mismatch": false,
+    "note": "The local advisory table (OSV/GHSA feed) has no row for this CVE and package. This is not evidence that the CVE does not exist or does not affect the package, and no live lookup was made. See cve_record, when present, for what this installation holds about the CVE from other sources.",
+    "installed_version": "10.0.0",
+    "cve_record": {
+     "sources": [
+      {
+       "source": "trivy",
+       "independent": false
+      }
+     ],
+     "description": {
+      "text": "ImageMath.eval runs code from its environment.",
+      "source": "trivy",
+      "provider": null,
+      "independent": false,
+      "same_as_finding_description": true
+     },
+     "cvss": [
+      {
+       "version": "3.1",
+       "score": 8.1,
+       "severity": "High",
+       "vector": null,
+       "provider": "nvd",
+       "sources": [
+        "trivy"
+       ],
+       "primary": true,
+       "independent": false
+      }
+     ],
+     "cwe_ids": [
+      {
+       "id": "CWE-94",
+       "sources": [
+        "trivy"
+       ],
+       "independent": false
+      },
+      {
+       "id": "CWE-95",
+       "sources": [
+        "trivy"
+       ],
+       "independent": false
+      }
+     ],
+     "references": [],
+     "published_at": null,
+     "modified_at": null,
+     "epss": {
+      "score": 0.01689,
+      "as_of": "2026-12-23",
+      "source": "epss",
+      "independent": true
+     },
+     "kev": {
+      "listed": false,
+      "date_added": null,
+      "source": "kev",
+      "independent": true
+     },
+     "note": "A scanner-source record is the scanner's copy of a vulnerability database (OSS Index, NVD). It shows that the CVE is published and names this package; it is not independent confirmation, and it does not make the advisory lookup 'found'."
+    },
+    "same_cve_findings": [
+     {
+      "component": "pillow",
+      "version": "10.0.0",
+      "scanner": "Trivy Scan",
+      "false_positive": false
+     },
+     {
+      "component": "pillow",
+      "version": "10.0.0",
+      "scanner": "Trivy Scan",
+      "false_positive": false
+     }
+    ]
+   }
+  },
+  "missing_evidence": [
+   "Independent advisory (e.g., GHSA/OSV/NVD) confirming the exact affected version range for pillow 10.0.0"
+  ]
+ },
+ {
+  "project": "office-hr-portal",
+  "title": "certifi - CVE-2023-37920",
+  "component": "certifi",
+  "version": "2023.5.7",
+  "file_path": "requirements.txt",
+  "verdict": "confirmed",
+  "assessment": "valid_finding",
+  "confidence": 0.8,
+  "evidence_quality": "corroborated",
+  "reason_code": "valid_affected_component",
+  "reasoning": "The finding reports CVE-2023-37920 against certifi @ 2023.5.7, a High-severity vulnerability (CVSS 3.1 score 7.5, CWE-345) where certificates of a withdrawn authority are still accepted. Although the local GHSA/OSV advisory lookup was unavailable, the cve_record from Trivy corroborates that the CVE is published and applies to this package, and EPSS/KEV metadata are present. There is no evidence of a package mismatch, version-string mismatch, or non-production tooling. Absent evidence of a false-positive pattern, this is treated as a valid finding.",
+  "prompt_version": "structured-v3",
+  "parse_mode": "strict_json",
+  "model_used": "google-ai-studio:gemini-4-hydrogen",
+  "machine_verified": false,
+  "evidence": {
+   "model": [
+    {
+     "claim": "Trivy Scan identified certifi @ 2023.5.7 as affected by CVE-2023-37920 (High, CVSS 7.5, CWE-345).",
+     "source": "cve_record"
+    },
+    {
+     "claim": "machine_verified_package_mismatch is false, with no evidence of version-string mismatch or package misattribution.",
+     "source": "github_advisory_database"
+    },
+    {
+     "claim": "EPSS score is 0.00568 and KEV listed is false.",
+     "source": "cve_record"
+    }
+   ],
+   "advisory": {
+    "source": "github_advisory_database",
+    "lookup_status": "unavailable",
+    "cve": "CVE-2023-37920",
+    "ecosystem": "pypi",
+    "finding_package": "certifi",
+    "affected_packages": [],
+    "advisory_ids": [],
+    "advisory_urls": [],
+    "package_match": null,
+    "umbrella_match": false,
+    "umbrella_details": null,
+    "same_group_different_artifact": false,
+    "machine_verified_package_mismatch": false,
+    "note": "The local advisory table (OSV/GHSA feed) has no row for this CVE and package. This is not evidence that the CVE does not exist or does not affect the package, and no live lookup was made. See cve_record, when present, for what this installation holds about the CVE from other sources.",
+    "installed_version": "2023.5.7",
+    "cve_record": {
+     "sources": [
+      {
+       "source": "trivy",
+       "independent": false
+      }
+     ],
+     "description": {
+      "text": "Certificates of a withdrawn authority are still accepted.",
+      "source": "trivy",
+      "provider": null,
+      "independent": false,
+      "same_as_finding_description": true
+     },
+     "cvss": [
+      {
+       "version": "3.1",
+       "score": 7.5,
+       "severity": "High",
+       "vector": null,
+       "provider": "nvd",
+       "sources": [
+        "trivy"
+       ],
+       "primary": true,
+       "independent": false
+      }
+     ],
+     "cwe_ids": [
+      {
+       "id": "CWE-345",
+       "sources": [
+        "trivy"
+       ],
+       "independent": false
+      }
+     ],
+     "references": [],
+     "published_at": null,
+     "modified_at": null,
+     "epss": {
+      "score": 0.00568,
+      "as_of": "2026-12-23",
+      "source": "epss",
+      "independent": true
+     },
+     "kev": {
+      "listed": false,
+      "date_added": null,
+      "source": "kev",
+      "independent": true
+     },
+     "note": "A scanner-source record is the scanner's copy of a vulnerability database (OSS Index, NVD). It shows that the CVE is published and names this package; it is not independent confirmation, and it does not make the advisory lookup 'found'."
+    },
+    "same_cve_findings": [
+     {
+      "component": "certifi",
+      "version": "2023.5.7",
+      "scanner": "Trivy Scan",
+      "false_positive": false
+     },
+     {
+      "component": "certifi",
+      "version": "2023.5.7",
+      "scanner": "Trivy Scan",
+      "false_positive": false
+     },
+     {
+      "component": "certifi",
+      "version": "2023.5.7",
+      "scanner": "Trivy Scan",
+      "false_positive": false
+     }
+    ]
+   }
+  },
+  "missing_evidence": [
+   "Local GitHub Advisory Database (OSV/GHSA) row for CVE-2023-37920 and certifi was unavailable."
+  ]
+ },
+ {
+  "project": "office-hr-portal",
+  "title": "gunicorn - CVE-2024-1135",
+  "component": "gunicorn",
+  "version": "21.2.0",
+  "file_path": "requirements.txt",
+  "verdict": "confirmed",
+  "assessment": "valid_finding",
+  "confidence": 0.75,
+  "evidence_quality": "corroborated",
+  "reason_code": "valid_affected_component",
+  "reasoning": "CVE-2024-1135 is a real vulnerability (CVSS 7.5 High, CWE-444) corroborated by the scanner's vulnerability database record and an independent EPSS score. Although the local GitHub Advisory Database lookup is unavailable, that only indicates the local feed lacks a row and is not evidence against the finding. With machine_verified_package_mismatch=false and no evidence of a version-string mismatch, misattributed package, or dev-only scope, the finding for gunicorn 21.2.0 is treated as a valid finding.",
+  "prompt_version": "structured-v3",
+  "parse_mode": "strict_json",
+  "model_used": "google-ai-studio:gemini-4-hydrogen",
+  "machine_verified": false,
+  "evidence": {
+   "model": [
+    {
+     "claim": "CVE-2024-1135 is recorded in cve_record (trivy) with CVSS 3.1 score 7.5 (High) and CWE-444.",
+     "source": "cve_record"
+    },
+    {
+     "claim": "EPSS score is 0.02996 as of 2026-12-23, confirming CVE-2024-1135 is a real, tracked vulnerability; KEV listed is false.",
+     "source": "cve_record.epss"
+    },
+    {
+     "claim": "No package mismatch is indicated (machine_verified_package_mismatch is false).",
+     "source": "github_advisory_database"
+    },
+    {
+     "claim": "Three sibling Trivy Scan findings for gunicorn 21.2.0 report the same CVE with false_positive=false.",
+     "source": "same_cve_findings"
+    }
+   ],
+   "advisory": {
+    "source": "github_advisory_database",
+    "lookup_status": "unavailable",
+    "cve": "CVE-2024-1135",
+    "ecosystem": "pypi",
+    "finding_package": "gunicorn",
+    "affected_packages": [],
+    "advisory_ids": [],
+    "advisory_urls": [],
+    "package_match": null,
+    "umbrella_match": false,
+    "umbrella_details": null,
+    "same_group_different_artifact": false,
+    "machine_verified_package_mismatch": false,
+    "note": "The local advisory table (OSV/GHSA feed) has no row for this CVE and package. This is not evidence that the CVE does not exist or does not affect the package, and no live lookup was made. See cve_record, when present, for what this installation holds about the CVE from other sources.",
+    "installed_version": "21.2.0",
+    "cve_record": {
+     "sources": [
+      {
+       "source": "trivy",
+       "independent": false
+      }
+     ],
+     "description": {
+      "text": "A malformed Transfer-Encoding header is accepted.",
+      "source": "trivy",
+      "provider": null,
+      "independent": false,
+      "same_as_finding_description": true
+     },
+     "cvss": [
+      {
+       "version": "3.1",
+       "score": 7.5,
+       "severity": "High",
+       "vector": null,
+       "provider": "nvd",
+       "sources": [
+        "trivy"
+       ],
+       "primary": true,
+       "independent": false
+      }
+     ],
+     "cwe_ids": [
+      {
+       "id": "CWE-444",
+       "sources": [
+        "trivy"
+       ],
+       "independent": false
+      }
+     ],
+     "references": [],
+     "published_at": null,
+     "modified_at": null,
+     "epss": {
+      "score": 0.02996,
+      "as_of": "2026-12-23",
+      "source": "epss",
+      "independent": true
+     },
+     "kev": {
+      "listed": false,
+      "date_added": null,
+      "source": "kev",
+      "independent": true
+     },
+     "note": "A scanner-source record is the scanner's copy of a vulnerability database (OSS Index, NVD). It shows that the CVE is published and names this package; it is not independent confirmation, and it does not make the advisory lookup 'found'."
+    },
+    "same_cve_findings": [
+     {
+      "component": "gunicorn",
+      "version": "21.2.0",
+      "scanner": "Trivy Scan",
+      "false_positive": false
+     },
+     {
+      "component": "gunicorn",
+      "version": "21.2.0",
+      "scanner": "Trivy Scan",
+      "false_positive": false
+     },
+     {
+      "component": "gunicorn",
+      "version": "21.2.0",
+      "scanner": "Trivy Scan",
+      "false_positive": false
+     }
+    ]
+   }
+  },
+  "missing_evidence": [
+   "Local GHSA/OSV advisory row for CVE-2024-1135 on pypi/gunicorn (lookup_status is unavailable)."
+  ]
+ },
+ {
+  "project": "parcel-label-service",
+  "title": "commons-io 2.11.0 - CVE-2024-47554",
+  "component": "commons-io",
+  "version": "2.11.0",
+  "file_path": "target/dependency/commons-io-2.11.0.jar",
+  "verdict": "confirmed",
+  "assessment": "valid_finding",
+  "confidence": 0.75,
+  "evidence_quality": "corroborated",
+  "reason_code": "valid_affected_component",
+  "reasoning": "The finding reports CVE-2024-47554 on commons-io:commons-io 2.11.0. Although the local GitHub Advisory Database lookup is unavailable, the cve_record from dependency_check and trivy corroborates that CVE-2024-47554 is published (CWE-400, CVSS 3.1 4.3 Medium) and names this package, and multiple sibling Trivy findings report the same component and version. There is no evidence of a package mismatch, version-range error, or non-production-only usage. Absent such false-positive indicators, this is treated as a valid finding.",
+  "prompt_version": "structured-v3",
+  "parse_mode": "strict_json",
+  "model_used": "google-ai-studio:gemini-4-hydrogen",
+  "machine_verified": false,
+  "evidence": {
+   "model": [
+    {
+     "claim": "Scanner records from dependency_check and trivy corroborate CVE-2024-47554 against commons-io:commons-io 2.11.0 with CWE-400 and CVSS 3.1 score 4.3.",
+     "source": "cve_record"
+    },
+    {
+     "claim": "Three sibling Trivy Scan findings also report CVE-2024-47554 on commons-io:commons-io 2.11.0 with false_positive=false.",
+     "source": "same_cve_findings"
+    },
+    {
+     "claim": "No package mismatch is indicated (machine_verified_package_mismatch=false).",
+     "source": "github_advisory_database"
+    },
+    {
+     "claim": "EPSS score is 0.01315 and KEV listed is false.",
+     "source": "cve_record.epss / cve_record.kev"
+    }
+   ],
+   "advisory": {
+    "source": "github_advisory_database",
+    "lookup_status": "unavailable",
+    "cve": "CVE-2024-47554",
+    "ecosystem": "maven",
+    "finding_package": "commons-io:commons-io",
+    "affected_packages": [],
+    "advisory_ids": [],
+    "advisory_urls": [],
+    "package_match": null,
+    "umbrella_match": false,
+    "umbrella_details": null,
+    "same_group_different_artifact": false,
+    "machine_verified_package_mismatch": false,
+    "note": "The local advisory table (OSV/GHSA feed) has no row for this CVE and package. This is not evidence that the CVE does not exist or does not affect the package, and no live lookup was made. See cve_record, when present, for what this installation holds about the CVE from other sources.",
+    "installed_version": "2.11.0",
+    "cve_record": {
+     "sources": [
+      {
+       "source": "dependency_check",
+       "independent": false
+      },
+      {
+       "source": "trivy",
+       "independent": false
+      }
+     ],
+     "description": {
+      "text": "Some XML input makes a reader loop.",
+      "source": "dependency_check",
+      "provider": "nvd",
+      "independent": false,
+      "same_as_finding_description": true
+     },
+     "cvss": [
+      {
+       "version": "3.1",
+       "score": 4.3,
+       "severity": "Medium",
+       "vector": null,
+       "provider": "nvd",
+       "sources": [
+        "dependency_check",
+        "trivy"
+       ],
+       "primary": true,
+       "independent": false
+      }
+     ],
+     "cwe_ids": [
+      {
+       "id": "CWE-400",
+       "sources": [
+        "dependency_check",
+        "trivy"
+       ],
+       "independent": false
+      }
+     ],
+     "references": [],
+     "published_at": null,
+     "modified_at": null,
+     "epss": {
+      "score": 0.01315,
+      "as_of": "2026-12-23",
+      "source": "epss",
+      "independent": true
+     },
+     "kev": {
+      "listed": false,
+      "date_added": null,
+      "source": "kev",
+      "independent": true
+     },
+     "note": "A scanner-source record is the scanner's copy of a vulnerability database (OSS Index, NVD). It shows that the CVE is published and names this package; it is not independent confirmation, and it does not make the advisory lookup 'found'."
+    },
+    "same_cve_findings": [
+     {
+      "component": "commons-io:commons-io",
+      "version": "2.11.0",
+      "scanner": "Trivy Scan",
+      "false_positive": false
+     },
+     {
+      "component": "commons-io:commons-io",
+      "version": "2.11.0",
+      "scanner": "Trivy Scan",
+      "false_positive": false
+     },
+     {
+      "component": "commons-io:commons-io",
+      "version": "2.11.0",
+      "scanner": "Trivy Scan",
+      "false_positive": false
+     }
+    ]
+   }
+  },
+  "missing_evidence": [
+   "Authoritative advisory record (local github_advisory_database lookup was unavailable)"
+  ]
+ },
+ {
+  "project": "office-reports",
+  "title": "werkzeug - CVE-2024-34069",
+  "component": "werkzeug",
+  "version": "2.3.7",
+  "file_path": "requirements.txt",
+  "verdict": "needs_review",
+  "assessment": "insufficient_evidence",
+  "confidence": 0.3,
+  "evidence_quality": "insufficient",
+  "reason_code": "insufficient_evidence",
+  "reasoning": "The local advisory lookup for CVE-2024-34069 against werkzeug (pypi) is unavailable, and the cve_record only provides scanner-sourced (Trivy, independent=false) data without affected version ranges. While EPSS and KEV metadata are present and no package mismatch is indicated, there is no authoritative or independent advisory evidence in the supplied context to confirm whether werkzeug 2.3.7 falls within the affected version range. Therefore, the finding requires review.",
+  "prompt_version": "structured-v3",
+  "parse_mode": "strict_json",
+  "model_used": "google-ai-studio:gemini-4-hydrogen",
+  "machine_verified": false,
+  "evidence": {
+   "model": [
+    {
+     "claim": "Local GitHub Advisory Database lookup for CVE-2024-34069 and werkzeug is unavailable.",
+     "source": "github_advisory_database.lookup_status"
+    },
+    {
+     "claim": "cve_record contains only scanner-sourced (trivy, independent=false) vulnerability details, CVSS 7.5, and CWE-352.",
+     "source": "cve_record.sources"
+    },
+    {
+     "claim": "EPSS score is 0.03397 and KEV listed is false.",
+     "source": "cve_record.epss, cve_record.kev"
+    },
+    {
+     "claim": "No machine-verified package mismatch was detected.",
+     "source": "machine_verified_package_mismatch"
+    }
+   ],
+   "advisory": {
+    "source": "github_advisory_database",
+    "lookup_status": "unavailable",
+    "cve": "CVE-2024-34069",
+    "ecosystem": "pypi",
+    "finding_package": "werkzeug",
+    "affected_packages": [],
+    "advisory_ids": [],
+    "advisory_urls": [],
+    "package_match": null,
+    "umbrella_match": false,
+    "umbrella_details": null,
+    "same_group_different_artifact": false,
+    "machine_verified_package_mismatch": false,
+    "note": "The local advisory table (OSV/GHSA feed) has no row for this CVE and package. This is not evidence that the CVE does not exist or does not affect the package, and no live lookup was made. See cve_record, when present, for what this installation holds about the CVE from other sources.",
+    "installed_version": "2.3.7",
+    "cve_record": {
+     "sources": [
+      {
+       "source": "trivy",
+       "independent": false
+      }
+     ],
+     "description": {
+      "text": "A page the developer visits can reach the debugger and run code.",
+      "source": "trivy",
+      "provider": null,
+      "independent": false,
+      "same_as_finding_description": true
+     },
+     "cvss": [
+      {
+       "version": "3.1",
+       "score": 7.5,
+       "severity": "High",
+       "vector": null,
+       "provider": "nvd",
+       "sources": [
+        "trivy"
+       ],
+       "primary": true,
+       "independent": false
+      }
+     ],
+     "cwe_ids": [
+      {
+       "id": "CWE-352",
+       "sources": [
+        "trivy"
+       ],
+       "independent": false
+      }
+     ],
+     "references": [],
+     "published_at": null,
+     "modified_at": null,
+     "epss": {
+      "score": 0.03397,
+      "as_of": "2026-12-23",
+      "source": "epss",
+      "independent": true
+     },
+     "kev": {
+      "listed": false,
+      "date_added": null,
+      "source": "kev",
+      "independent": true
+     },
+     "note": "A scanner-source record is the scanner's copy of a vulnerability database (OSS Index, NVD). It shows that the CVE is published and names this package; it is not independent confirmation, and it does not make the advisory lookup 'found'."
+    },
+    "same_cve_findings": [
+     {
+      "component": "werkzeug",
+      "version": "2.3.7",
+      "scanner": "Trivy Scan",
+      "false_positive": false
+     },
+     {
+      "component": "werkzeug",
+      "version": "2.3.7",
+      "scanner": "Trivy Scan",
+      "false_positive": false
+     }
+    ]
+   }
+  },
+  "missing_evidence": [
+   "Independent advisory or NVD record confirming the affected version range for werkzeug and whether 2.3.7 is vulnerable to CVE-2024-34069."
+  ]
+ },
+ {
+  "project": "parcel-label-service",
+  "title": "jackson-databind 2.13.2.2 - CVE-2022-42003",
+  "component": "jackson-databind",
+  "version": "2.13.2.2",
+  "file_path": "target/dependency/jackson-databind-2.13.2.2.jar",
+  "verdict": "confirmed",
+  "assessment": "valid_finding",
+  "confidence": 0.75,
+  "evidence_quality": "corroborated",
+  "reason_code": "valid_affected_component",
+  "reasoning": "Multiple scanner sources (dependency_check and trivy) corroborate CVE-2022-42003 (CVSS 7.5 High, CWE-502) against com.fasterxml.jackson.core:jackson-databind version 2.13.2.2, and three sibling findings report the same component and version without false-positive flags. Although the local GitHub Advisory Database lookup is unavailable, this does not indicate the CVE is invalid or misattributed, and machine_verified_package_mismatch is false. Absent evidence of a version-string mismatch, package mismatch, or non-production reachability, this is treated as a valid finding with corroborated evidence quality.",
+  "prompt_version": "structured-v3",
+  "parse_mode": "strict_json",
+  "model_used": "google-ai-studio:gemini-4-hydrogen",
+  "machine_verified": false,
+  "evidence": {
+   "model": [
+    {
+     "claim": "CVE-2022-42003 is corroborated by both dependency_check and trivy scanner records with CVSS 3.1 score 7.5 (High) and CWE-502.",
+     "source": "cve_record.cvss, cve_record.cwe_ids"
+    },
+    {
+     "claim": "Three sibling Trivy Scan findings report the same CVE against com.fasterxml.jackson.core:jackson-databind@2.13.2.2 with false_positive=false.",
+     "source": "same_cve_findings"
+    },
+    {
+     "claim": "EPSS score is 0.03846 (as of 2026-12-23) and KEV listed is false.",
+     "source": "cve_record.epss, cve_record.kev"
+    },
+    {
+     "claim": "No package mismatch is indicated (machine_verified_package_mismatch=false) and local GHSA lookup is unavailable.",
+     "source": "machine_verified_package_mismatch, lookup_status"
+    }
+   ],
+   "advisory": {
+    "source": "github_advisory_database",
+    "lookup_status": "unavailable",
+    "cve": "CVE-2022-42003",
+    "ecosystem": "maven",
+    "finding_package": "com.fasterxml.jackson.core:jackson-databind",
+    "affected_packages": [],
+    "advisory_ids": [],
+    "advisory_urls": [],
+    "package_match": null,
+    "umbrella_match": false,
+    "umbrella_details": null,
+    "same_group_different_artifact": false,
+    "machine_verified_package_mismatch": false,
+    "note": "The local advisory table (OSV/GHSA feed) has no row for this CVE and package. This is not evidence that the CVE does not exist or does not affect the package, and no live lookup was made. See cve_record, when present, for what this installation holds about the CVE from other sources.",
+    "installed_version": "2.13.2.2",
+    "cve_record": {
+     "sources": [
+      {
+       "source": "dependency_check",
+       "independent": false
+      },
+      {
+       "source": "trivy",
+       "independent": false
+      }
+     ],
+     "description": {
+      "text": "Deeply nested arrays use up the stack.",
+      "source": "dependency_check",
+      "provider": "nvd",
+      "independent": false,
+      "same_as_finding_description": true
+     },
+     "cvss": [
+      {
+       "version": "3.1",
+       "score": 7.5,
+       "severity": "High",
+       "vector": null,
+       "provider": "nvd",
+       "sources": [
+        "dependency_check",
+        "trivy"
+       ],
+       "primary": true,
+       "independent": false
+      }
+     ],
+     "cwe_ids": [
+      {
+       "id": "CWE-502",
+       "sources": [
+        "dependency_check",
+        "trivy"
+       ],
+       "independent": false
+      }
+     ],
+     "references": [],
+     "published_at": null,
+     "modified_at": null,
+     "epss": {
+      "score": 0.03846,
+      "as_of": "2026-12-23",
+      "source": "epss",
+      "independent": true
+     },
+     "kev": {
+      "listed": false,
+      "date_added": null,
+      "source": "kev",
+      "independent": true
+     },
+     "note": "A scanner-source record is the scanner's copy of a vulnerability database (OSS Index, NVD). It shows that the CVE is published and names this package; it is not independent confirmation, and it does not make the advisory lookup 'found'."
+    },
+    "same_cve_findings": [
+     {
+      "component": "com.fasterxml.jackson.core:jackson-databind",
+      "version": "2.13.2.2",
+      "scanner": "Trivy Scan",
+      "false_positive": false
+     },
+     {
+      "component": "com.fasterxml.jackson.core:jackson-databind",
+      "version": "2.13.2.2",
+      "scanner": "Trivy Scan",
+      "false_positive": false
+     },
+     {
+      "component": "com.fasterxml.jackson.core:jackson-databind",
+      "version": "2.13.2.2",
+      "scanner": "Trivy Scan",
+      "false_positive": false
+     }
+    ]
+   }
+  },
+  "missing_evidence": [
+   "Reviewed vendor or GHSA/OSV advisory entry confirming exact affected version range for com.fasterxml.jackson.core:jackson-databind"
+  ]
+ },
+ {
+  "project": "parcel-api",
+  "title": "com.fasterxml.jackson.core:jackson-databind - CVE-2022-42003",
+  "component": "com.fasterxml.jackson.core:jackson-databind",
+  "version": "2.13.2.2",
+  "file_path": "pom.xml",
+  "verdict": "confirmed",
+  "assessment": "valid_finding",
+  "confidence": 0.8,
+  "evidence_quality": "corroborated",
+  "reason_code": "valid_affected_component",
+  "reasoning": "The finding reports CVE-2022-42003 against com.fasterxml.jackson.core:jackson-databind at version 2.13.2.2. Although the local GHSA/OSV advisory lookup was unavailable, the cve_record corroborates the CVE's existence, High severity (CVSS 3.1 7.5), and CWE-502 via both dependency_check and trivy, and three sibling findings from Trivy Scan and Dependency Check Scan consistently report the same package and version. There is no evidence of a package mismatch or false-positive pattern. Absent evidence of a version-string mismatch or misattribution, this is treated as a valid finding with corroborated evidence.",
+  "prompt_version": "structured-v3",
+  "parse_mode": "strict_json",
+  "model_used": "google-ai-studio:gemini-4-hydrogen",
+  "machine_verified": false,
+  "evidence": {
+   "model": [
+    {
+     "claim": "CVE-2022-42003 (CVSS 7.5 High, CWE-502) is corroborated in cve_record by both dependency_check and trivy.",
+     "source": "cve_record"
+    },
+    {
+     "claim": "Multiple sibling findings from Trivy Scan and Dependency Check Scan report the same CVE on jackson-databind 2.13.2.2.",
+     "source": "same_cve_findings"
+    },
+    {
+     "claim": "No package mismatch was detected (machine_verified_package_mismatch=false).",
+     "source": "github_advisory_database"
+    },
+    {
+     "claim": "EPSS score is 0.03846 and KEV listing is false.",
+     "source": "cve_record.epss, cve_record.kev"
+    }
+   ],
+   "advisory": {
+    "source": "github_advisory_database",
+    "lookup_status": "unavailable",
+    "cve": "CVE-2022-42003",
+    "ecosystem": "maven",
+    "finding_package": "com.fasterxml.jackson.core:jackson-databind",
+    "affected_packages": [],
+    "advisory_ids": [],
+    "advisory_urls": [],
+    "package_match": null,
+    "umbrella_match": false,
+    "umbrella_details": null,
+    "same_group_different_artifact": false,
+    "machine_verified_package_mismatch": false,
+    "note": "The local advisory table (OSV/GHSA feed) has no row for this CVE and package. This is not evidence that the CVE does not exist or does not affect the package, and no live lookup was made. See cve_record, when present, for what this installation holds about the CVE from other sources.",
+    "installed_version": "2.13.2.2",
+    "cve_record": {
+     "sources": [
+      {
+       "source": "dependency_check",
+       "independent": false
+      },
+      {
+       "source": "trivy",
+       "independent": false
+      }
+     ],
+     "description": {
+      "text": "Deeply nested arrays use up the stack.",
+      "source": "dependency_check",
+      "provider": "nvd",
+      "independent": false,
+      "same_as_finding_description": true
+     },
+     "cvss": [
+      {
+       "version": "3.1",
+       "score": 7.5,
+       "severity": "High",
+       "vector": null,
+       "provider": "nvd",
+       "sources": [
+        "dependency_check",
+        "trivy"
+       ],
+       "primary": true,
+       "independent": false
+      }
+     ],
+     "cwe_ids": [
+      {
+       "id": "CWE-502",
+       "sources": [
+        "dependency_check",
+        "trivy"
+       ],
+       "independent": false
+      }
+     ],
+     "references": [],
+     "published_at": null,
+     "modified_at": null,
+     "epss": {
+      "score": 0.03846,
+      "as_of": "2026-12-23",
+      "source": "epss",
+      "independent": true
+     },
+     "kev": {
+      "listed": false,
+      "date_added": null,
+      "source": "kev",
+      "independent": true
+     },
+     "note": "A scanner-source record is the scanner's copy of a vulnerability database (OSS Index, NVD). It shows that the CVE is published and names this package; it is not independent confirmation, and it does not make the advisory lookup 'found'."
+    },
+    "same_cve_findings": [
+     {
+      "component": "com.fasterxml.jackson.core:jackson-databind",
+      "version": "2.13.2.2",
+      "scanner": "Trivy Scan",
+      "false_positive": false
+     },
+     {
+      "component": "jackson-databind",
+      "version": "2.13.2.2",
+      "scanner": "Dependency Check Scan",
+      "false_positive": false
+     },
+     {
+      "component": "com.fasterxml.jackson.core:jackson-databind",
+      "version": "2.13.2.2",
+      "scanner": "Trivy Scan",
+      "false_positive": false
+     }
+    ]
+   }
+  },
+  "missing_evidence": [
+   "Local GHSA/OSV advisory lookup was unavailable to independently confirm the exact affected version range."
+  ]
+ },
+ {
+  "project": "warehouse-api",
+  "title": "com.google.protobuf:protobuf-java - CVE-2024-7254",
+  "component": "com.google.protobuf:protobuf-java",
+  "version": "3.25.1",
+  "file_path": "pom.xml",
+  "verdict": "confirmed",
+  "assessment": "valid_finding",
+  "confidence": 0.8,
+  "evidence_quality": "corroborated",
+  "reason_code": "valid_affected_component",
+  "reasoning": "Both Trivy and Dependency-Check corroborate CVE-2024-7254 (CVSS 7.5 High, stack overflow via nested unknown fields) against com.google.protobuf:protobuf-java @ 3.25.1. Although the local GHSA/OSV advisory table has no row for this CVE, there is no evidence of package misattribution, version-string mismatch, or dev-only scope. Absent such false-positive indicators, the corroborated finding against an in-use component version is treated as a valid finding.",
+  "prompt_version": "structured-v3",
+  "parse_mode": "strict_json",
+  "model_used": "google-ai-studio:gemini-4-hydrogen",
+  "machine_verified": false,
+  "evidence": {
+   "model": [
+    {
+     "claim": "CVE-2024-7254 (CVSS 7.5 High) is corroborated by both dependency_check and trivy scanner records.",
+     "source": "cve_record.sources"
+    },
+    {
+     "claim": "Multiple independent scans (Trivy Scan and Dependency Check Scan) report com.google.protobuf:protobuf-java @ 3.25.1 for this CVE.",
+     "source": "same_cve_findings"
+    },
+    {
+     "claim": "machine_verified_package_mismatch is false; no evidence of package misattribution or version-string mismatch.",
+     "source": "machine_verified_package_mismatch"
+    },
+    {
+     "claim": "EPSS score is 0.02772 and KEV listed is false.",
+     "source": "cve_record.epss, cve_record.kev"
+    }
+   ],
+   "advisory": {
+    "source": "github_advisory_database",
+    "lookup_status": "unavailable",
+    "cve": "CVE-2024-7254",
+    "ecosystem": "maven",
+    "finding_package": "com.google.protobuf:protobuf-java",
+    "affected_packages": [],
+    "advisory_ids": [],
+    "advisory_urls": [],
+    "package_match": null,
+    "umbrella_match": false,
+    "umbrella_details": null,
+    "same_group_different_artifact": false,
+    "machine_verified_package_mismatch": false,
+    "note": "The local advisory table (OSV/GHSA feed) has no row for this CVE and package. This is not evidence that the CVE does not exist or does not affect the package, and no live lookup was made. See cve_record, when present, for what this installation holds about the CVE from other sources.",
+    "installed_version": "3.25.1",
+    "cve_record": {
+     "sources": [
+      {
+       "source": "dependency_check",
+       "independent": false
+      },
+      {
+       "source": "trivy",
+       "independent": false
+      }
+     ],
+     "description": {
+      "text": "Nested unknown fields overflow the stack.",
+      "source": "dependency_check",
+      "provider": "nvd",
+      "independent": false,
+      "same_as_finding_description": true
+     },
+     "cvss": [
+      {
+       "version": "3.1",
+       "score": 7.5,
+       "severity": "High",
+       "vector": null,
+       "provider": "nvd",
+       "sources": [
+        "dependency_check",
+        "trivy"
+       ],
+       "primary": true,
+       "independent": false
+      }
+     ],
+     "cwe_ids": [
+      {
+       "id": "CWE-400",
+       "sources": [
+        "dependency_check",
+        "trivy"
+       ],
+       "independent": false
+      },
+      {
+       "id": "CWE-674",
+       "sources": [
+        "dependency_check",
+        "trivy"
+       ],
+       "independent": false
+      },
+      {
+       "id": "CWE-787",
+       "sources": [
+        "dependency_check",
+        "trivy"
+       ],
+       "independent": false
+      }
+     ],
+     "references": [],
+     "published_at": null,
+     "modified_at": null,
+     "epss": {
+      "score": 0.02772,
+      "as_of": "2026-12-23",
+      "source": "epss",
+      "independent": true
+     },
+     "kev": {
+      "listed": false,
+      "date_added": null,
+      "source": "kev",
+      "independent": true
+     },
+     "note": "A scanner-source record is the scanner's copy of a vulnerability database (OSS Index, NVD). It shows that the CVE is published and names this package; it is not independent confirmation, and it does not make the advisory lookup 'found'."
+    },
+    "same_cve_findings": [
+     {
+      "component": "com.google.protobuf:protobuf-java",
+      "version": "3.25.1",
+      "scanner": "Trivy Scan",
+      "false_positive": false
+     },
+     {
+      "component": "com.google.protobuf:protobuf-java",
+      "version": "3.25.1",
+      "scanner": "Trivy Scan",
+      "false_positive": false
+     },
+     {
+      "component": "protobuf-java",
+      "version": "3.25.1",
+      "scanner": "Dependency Check Scan",
+      "false_positive": false
+     }
+    ]
+   }
+  },
+  "missing_evidence": [
+   "Local GHSA/OSV advisory row (lookup_status: unavailable) for independent vendor/advisory confirmation."
+  ]
+ },
+ {
+  "project": "portal-web",
+  "title": "lodash - CVE-2021-23337",
+  "component": "lodash",
+  "version": "4.17.20",
+  "file_path": "package-lock.json",
+  "verdict": "confirmed",
+  "assessment": "valid_finding",
+  "confidence": 0.8,
+  "evidence_quality": "corroborated",
+  "reason_code": "valid_affected_component",
+  "reasoning": "The finding reports CVE-2021-23337 in lodash @ 4.17.20, a high-severity command/code injection vulnerability (CWE-94, CVSS 3.1 7.2) in the template function. Although the local GitHub Advisory Database lookup was unavailable, the scanner's CVE record, independent EPSS metadata (0.20608), and multiple corroborating sibling findings confirm the CVE is real and associated with this package. There is no evidence of a package mismatch, version-string mismatch, or dev-only/unreachable usage. Absent evidence of a false-positive pattern, this is treated as a valid finding.",
+  "prompt_version": "structured-v3",
+  "parse_mode": "strict_json",
+  "model_used": "google-ai-studio:gemini-4-hydrogen",
+  "machine_verified": false,
+  "evidence": {
+   "model": [
+    {
+     "claim": "Component lodash @ 4.17.20 was flagged for CVE-2021-23337 (High, CVSS 7.2, CWE-94).",
+     "source": "cve_record.cvss"
+    },
+    {
+     "claim": "EPSS score is 0.20608 as of 2026-12-23, confirming active CVE metadata.",
+     "source": "cve_record.epss"
+    },
+    {
+     "claim": "Multiple sibling Trivy Scan findings report lodash @ 4.17.20 for CVE-2021-23337 with false_positive=false.",
+     "source": "same_cve_findings"
+    },
+    {
+     "claim": "No package mismatch or umbrella mismatch is indicated (machine_verified_package_mismatch=false).",
+     "source": "advisory_evidence"
+    }
+   ],
+   "advisory": {
+    "source": "github_advisory_database",
+    "lookup_status": "unavailable",
+    "cve": "CVE-2021-23337",
+    "ecosystem": "npm",
+    "finding_package": "lodash",
+    "affected_packages": [],
+    "advisory_ids": [],
+    "advisory_urls": [],
+    "package_match": null,
+    "umbrella_match": false,
+    "umbrella_details": null,
+    "same_group_different_artifact": false,
+    "machine_verified_package_mismatch": false,
+    "note": "The local advisory table (OSV/GHSA feed) has no row for this CVE and package. This is not evidence that the CVE does not exist or does not affect the package, and no live lookup was made. See cve_record, when present, for what this installation holds about the CVE from other sources.",
+    "installed_version": "4.17.20",
+    "cve_record": {
+     "sources": [
+      {
+       "source": "trivy",
+       "independent": false
+      }
+     ],
+     "description": {
+      "text": "The template function runs code from its options.",
+      "source": "trivy",
+      "provider": null,
+      "independent": false,
+      "same_as_finding_description": true
+     },
+     "cvss": [
+      {
+       "version": "3.1",
+       "score": 7.2,
+       "severity": "High",
+       "vector": null,
+       "provider": "nvd",
+       "sources": [
+        "trivy"
+       ],
+       "primary": true,
+       "independent": false
+      }
+     ],
+     "cwe_ids": [
+      {
+       "id": "CWE-94",
+       "sources": [
+        "trivy"
+       ],
+       "independent": false
+      }
+     ],
+     "references": [],
+     "published_at": null,
+     "modified_at": null,
+     "epss": {
+      "score": 0.20608,
+      "as_of": "2026-12-23",
+      "source": "epss",
+      "independent": true
+     },
+     "kev": {
+      "listed": false,
+      "date_added": null,
+      "source": "kev",
+      "independent": true
+     },
+     "note": "A scanner-source record is the scanner's copy of a vulnerability database (OSS Index, NVD). It shows that the CVE is published and names this package; it is not independent confirmation, and it does not make the advisory lookup 'found'."
+    },
+    "same_cve_findings": [
+     {
+      "component": "lodash",
+      "version": "4.17.20",
+      "scanner": "Trivy Scan",
+      "false_positive": false
+     },
+     {
+      "component": "lodash",
+      "version": "4.17.20",
+      "scanner": "Trivy Scan",
+      "false_positive": false
+     },
+     {
+      "component": "lodash",
+      "version": "4.17.20",
+      "scanner": "Trivy Scan",
+      "false_positive": false
+     },
+     {
+      "component": "lodash",
+      "version": "4.17.20",
+      "scanner": "Trivy Scan",
+      "false_positive": false
+     },
+     {
+      "component": "lodash",
+      "version": "4.17.20",
+      "scanner": "Trivy Scan",
+      "false_positive": false
+     }
+    ]
+   }
+  },
+  "missing_evidence": [
+   "Local GitHub Advisory Database lookup was unavailable; no independent advisory row was returned."
+  ]
+ },
+ {
+  "project": "parcel-tracking-web",
+  "title": "lodash - CVE-2021-23337",
+  "component": "lodash",
+  "version": "4.17.20",
+  "file_path": "package-lock.json",
+  "verdict": "confirmed",
+  "assessment": "valid_finding",
+  "confidence": 0.75,
+  "evidence_quality": "inferred",
+  "reason_code": "valid_affected_component",
+  "reasoning": "Trivy identified lodash@4.17.20 as affected by CVE-2021-23337 (CVSS 7.2 High, CWE-94), and independent EPSS metadata confirms the CVE is active. Although the local GitHub Advisory Database lookup is unavailable, there is no evidence of a package mismatch, version-string mismatch, or dev-only/unreachable context. Absent evidence of a false-positive pattern, the finding is treated as a valid affected component.",
+  "prompt_version": "structured-v3",
+  "parse_mode": "strict_json",
+  "model_used": "google-ai-studio:gemini-4-hydrogen",
+  "machine_verified": false,
+  "evidence": {
+   "model": [
+    {
+     "claim": "Scanner (Trivy) flagged lodash@4.17.20 for CVE-2021-23337 (CVSS 3.1: 7.2 High, CWE-94).",
+     "source": "cve_record.sources[0], cve_record.cvss, cve_record.cwe_ids"
+    },
+    {
+     "claim": "EPSS score is 0.20608 and KEV status is false.",
+     "source": "cve_record.epss, cve_record.kev"
+    },
+    {
+     "claim": "No package mismatch or umbrella mismatch was detected.",
+     "source": "machine_verified_package_mismatch, umbrella_match"
+    },
+    {
+     "claim": "Multiple sibling Trivy findings report the same lodash@4.17.20 and CVE-2021-23337.",
+     "source": "same_cve_findings"
+    }
+   ],
+   "advisory": {
+    "source": "github_advisory_database",
+    "lookup_status": "unavailable",
+    "cve": "CVE-2021-23337",
+    "ecosystem": "npm",
+    "finding_package": "lodash",
+    "affected_packages": [],
+    "advisory_ids": [],
+    "advisory_urls": [],
+    "package_match": null,
+    "umbrella_match": false,
+    "umbrella_details": null,
+    "same_group_different_artifact": false,
+    "machine_verified_package_mismatch": false,
+    "note": "The local advisory table (OSV/GHSA feed) has no row for this CVE and package. This is not evidence that the CVE does not exist or does not affect the package, and no live lookup was made. See cve_record, when present, for what this installation holds about the CVE from other sources.",
+    "installed_version": "4.17.20",
+    "cve_record": {
+     "sources": [
+      {
+       "source": "trivy",
+       "independent": false
+      }
+     ],
+     "description": {
+      "text": "The template function runs code from its options.",
+      "source": "trivy",
+      "provider": null,
+      "independent": false,
+      "same_as_finding_description": true
+     },
+     "cvss": [
+      {
+       "version": "3.1",
+       "score": 7.2,
+       "severity": "High",
+       "vector": null,
+       "provider": "nvd",
+       "sources": [
+        "trivy"
+       ],
+       "primary": true,
+       "independent": false
+      }
+     ],
+     "cwe_ids": [
+      {
+       "id": "CWE-94",
+       "sources": [
+        "trivy"
+       ],
+       "independent": false
+      }
+     ],
+     "references": [],
+     "published_at": null,
+     "modified_at": null,
+     "epss": {
+      "score": 0.20608,
+      "as_of": "2026-12-23",
+      "source": "epss",
+      "independent": true
+     },
+     "kev": {
+      "listed": false,
+      "date_added": null,
+      "source": "kev",
+      "independent": true
+     },
+     "note": "A scanner-source record is the scanner's copy of a vulnerability database (OSS Index, NVD). It shows that the CVE is published and names this package; it is not independent confirmation, and it does not make the advisory lookup 'found'."
+    },
+    "same_cve_findings": [
+     {
+      "component": "lodash",
+      "version": "4.17.20",
+      "scanner": "Trivy Scan",
+      "false_positive": false
+     },
+     {
+      "component": "lodash",
+      "version": "4.17.20",
+      "scanner": "Trivy Scan",
+      "false_positive": false
+     },
+     {
+      "component": "lodash",
+      "version": "4.17.20",
+      "scanner": "Trivy Scan",
+      "false_positive": false
+     },
+     {
+      "component": "lodash",
+      "version": "4.17.20",
+      "scanner": "Trivy Scan",
+      "false_positive": false
+     },
+     {
+      "component": "lodash",
+      "version": "4.17.20",
+      "scanner": "Trivy Scan",
+      "false_positive": false
+     }
+    ]
+   }
+  },
+  "missing_evidence": [
+   "Local GitHub Advisory Database (OSV/GHSA) row for CVE-2021-23337 and lodash."
+  ]
+ },
+ {
+  "project": "parcel-label-service",
+  "title": "snakeyaml 1.33 - CVE-2022-1471",
+  "component": "snakeyaml",
+  "version": "1.33",
+  "file_path": "target/dependency/snakeyaml-1.33.jar",
+  "verdict": "confirmed",
+  "assessment": "valid_finding",
+  "confidence": 0.85,
+  "evidence_quality": "corroborated",
+  "reason_code": "valid_affected_component",
+  "reasoning": "The finding for org.yaml:snakeyaml 1.33 (CVE-2022-1471) is corroborated by multiple scanner records (dependency_check and trivy) citing CVSS 3.1 8.3 (High) and CWE-502/CWE-20, as well as an independent EPSS score of 0.99498 and three sibling Trivy findings on the same component and version. Although the local GHSA/OSV advisory table returned unavailable, there is no evidence of a package mismatch, version-string mismatch, or non-production-only usage. Absent strong evidence of a false-positive pattern, this real CVE against an in-use package version is treated as a valid finding.",
+  "prompt_version": "structured-v3",
+  "parse_mode": "strict_json",
+  "model_used": "google-ai-studio:gemini-4-hydrogen",
+  "machine_verified": false,
+  "evidence": {
+   "model": [
+    {
+     "claim": "CVE-2022-1471 is corroborated by both dependency_check and trivy scanner records for org.yaml:snakeyaml 1.33 with CVSS 3.1 score 8.3 (High) and CWE-20/CWE-502.",
+     "source": "cve_record.sources, cve_record.cvss, cve_record.cwe_ids"
+    },
+    {
+     "claim": "EPSS score is 0.99498 as of 2026-12-23, indicating high exploitation probability.",
+     "source": "cve_record.epss"
+    },
+    {
+     "claim": "Three sibling Trivy Scan findings report the same CVE on org.yaml:snakeyaml 1.33 with false_positive=false.",
+     "source": "same_cve_findings"
+    },
+    {
+     "claim": "No package mismatch was detected (machine_verified_package_mismatch=false).",
+     "source": "machine_verified_package_mismatch"
+    }
+   ],
+   "advisory": {
+    "source": "github_advisory_database",
+    "lookup_status": "unavailable",
+    "cve": "CVE-2022-1471",
+    "ecosystem": "maven",
+    "finding_package": "org.yaml:snakeyaml",
+    "affected_packages": [],
+    "advisory_ids": [],
+    "advisory_urls": [],
+    "package_match": null,
+    "umbrella_match": false,
+    "umbrella_details": null,
+    "same_group_different_artifact": false,
+    "machine_verified_package_mismatch": false,
+    "note": "The local advisory table (OSV/GHSA feed) has no row for this CVE and package. This is not evidence that the CVE does not exist or does not affect the package, and no live lookup was made. See cve_record, when present, for what this installation holds about the CVE from other sources.",
+    "installed_version": "1.33",
+    "cve_record": {
+     "sources": [
+      {
+       "source": "dependency_check",
+       "independent": false
+      },
+      {
+       "source": "trivy",
+       "independent": false
+      }
+     ],
+     "description": {
+      "text": "The default constructor creates any class a document names.",
+      "source": "dependency_check",
+      "provider": "nvd",
+      "independent": false,
+      "same_as_finding_description": true
+     },
+     "cvss": [
+      {
+       "version": "3.1",
+       "score": 8.3,
+       "severity": "High",
+       "vector": null,
+       "provider": "nvd",
+       "sources": [
+        "dependency_check",
+        "trivy"
+       ],
+       "primary": true,
+       "independent": false
+      }
+     ],
+     "cwe_ids": [
+      {
+       "id": "CWE-20",
+       "sources": [
+        "dependency_check",
+        "trivy"
+       ],
+       "independent": false
+      },
+      {
+       "id": "CWE-502",
+       "sources": [
+        "dependency_check",
+        "trivy"
+       ],
+       "independent": false
+      }
+     ],
+     "references": [],
+     "published_at": null,
+     "modified_at": null,
+     "epss": {
+      "score": 0.99498,
+      "as_of": "2026-12-23",
+      "source": "epss",
+      "independent": true
+     },
+     "kev": {
+      "listed": false,
+      "date_added": null,
+      "source": "kev",
+      "independent": true
+     },
+     "note": "A scanner-source record is the scanner's copy of a vulnerability database (OSS Index, NVD). It shows that the CVE is published and names this package; it is not independent confirmation, and it does not make the advisory lookup 'found'."
+    },
+    "same_cve_findings": [
+     {
+      "component": "org.yaml:snakeyaml",
+      "version": "1.33",
+      "scanner": "Trivy Scan",
+      "false_positive": false
+     },
+     {
+      "component": "org.yaml:snakeyaml",
+      "version": "1.33",
+      "scanner": "Trivy Scan",
+      "false_positive": false
+     },
+     {
+      "component": "org.yaml:snakeyaml",
+      "version": "1.33",
+      "scanner": "Trivy Scan",
+      "false_positive": false
+     }
+    ]
+   }
+  },
+  "missing_evidence": [
+   "Local GHSA/OSV advisory lookup was unavailable (lookup_status=unavailable), so no direct vendor or reviewed advisory record is present in the supplied context."
+  ]
+ },
+ {
+  "project": "parcel-api",
+  "title": "Formatted SQL string (src/main/java/com/example/parcel/SearchRepository.java:58)",
+  "component": "",
+  "version": "",
+  "file_path": "src/main/java/com/example/parcel/SearchRepository.java",
+  "verdict": "needs_review",
+  "assessment": "insufficient_evidence",
+  "confidence": 0.2,
+  "evidence_quality": "insufficient",
+  "reason_code": "insufficient_code_context",
+  "reasoning": "Only the single-line scanner match fragment is available; the full file could not be retrieved. While concatenating 'sender' into a SQL string is a classic CWE-89 pattern, confirming an exploitable SQL injection requires tracing 'sender' from an untrusted source, checking for any prior validation or sanitization, and verifying that 'sql' is passed to a dynamic SQL execution sink.",
+  "prompt_version": "structured-v3",
+  "parse_mode": "strict_json",
+  "model_used": "google-ai-studio:gemini-4-hydrogen",
+  "machine_verified": false,
+  "evidence": {
+   "model": [
+    {
+     "claim": "Scanner fragment shows string concatenation into a SQL query string using variable 'sender'.",
+     "source": "src/main/java/com/example/parcel/SearchRepository.java:58"
+    }
+   ],
+   "advisory": null
+  },
+  "missing_evidence": [
+   "Full source of SearchRepository.java to confirm how the constructed 'sql' string is executed (sink).",
+   "Data-flow trace of 'sender' from its origin/caller to line 58 to determine if it is attacker-controlled.",
+   "Any input validation, sanitization, or allowlisting applied to 'sender' before concatenation."
+  ]
+ },
+ {
+  "project": "portal-bff",
+  "title": "axios - CVE-2024-39338",
+  "component": "axios",
+  "version": "1.6.8",
+  "file_path": "package-lock.json",
+  "verdict": "needs_review",
+  "assessment": "insufficient_evidence",
+  "confidence": 0.35,
+  "evidence_quality": "insufficient",
+  "reason_code": "insufficient_evidence",
+  "reasoning": "The finding flags axios 1.6.8 for CVE-2024-39338 based on Trivy scanner data (CVSS 7.5, CWE-918), corroborated by EPSS and KEV metadata. However, the local GitHub Advisory Database lookup is unavailable, and no independent advisory or NVD record is present to confirm the exact affected version range for axios. Without an authoritative advisory verifying that version 1.6.8 is affected, there is insufficient evidence to confirm the finding or mark it as a false positive.",
+  "prompt_version": "structured-v3",
+  "parse_mode": "strict_json",
+  "model_used": "google-ai-studio:gemini-4-hydrogen",
+  "machine_verified": false,
+  "evidence": {
+   "model": [
+    {
+     "claim": "Trivy scanner record reports CVE-2024-39338 (CVSS 7.5 High, CWE-918) against axios 1.6.8.",
+     "source": "cve_record.sources[0]"
+    },
+    {
+     "claim": "GitHub Advisory Database lookup is unavailable locally, with no affected_packages or version range data.",
+     "source": "lookup_status"
+    },
+    {
+     "claim": "EPSS score is 0.01207 and KEV listed is false.",
+     "source": "cve_record.epss / cve_record.kev"
+    },
+    {
+     "claim": "Three sibling Trivy findings also report axios 1.6.8 for CVE-2024-39338.",
+     "source": "same_cve_findings"
+    }
+   ],
+   "advisory": {
+    "source": "github_advisory_database",
+    "lookup_status": "unavailable",
+    "cve": "CVE-2024-39338",
+    "ecosystem": "npm",
+    "finding_package": "axios",
+    "affected_packages": [],
+    "advisory_ids": [],
+    "advisory_urls": [],
+    "package_match": null,
+    "umbrella_match": false,
+    "umbrella_details": null,
+    "same_group_different_artifact": false,
+    "machine_verified_package_mismatch": false,
+    "note": "The local advisory table (OSV/GHSA feed) has no row for this CVE and package. This is not evidence that the CVE does not exist or does not affect the package, and no live lookup was made. See cve_record, when present, for what this installation holds about the CVE from other sources.",
+    "installed_version": "1.6.8",
+    "cve_record": {
+     "sources": [
+      {
+       "source": "trivy",
+       "independent": false
+      }
+     ],
+     "description": {
+      "text": "A path-relative address is sent to another host.",
+      "source": "trivy",
+      "provider": null,
+      "independent": false,
+      "same_as_finding_description": true
+     },
+     "cvss": [
+      {
+       "version": "3.1",
+       "score": 7.5,
+       "severity": "High",
+       "vector": null,
+       "provider": "nvd",
+       "sources": [
+        "trivy"
+       ],
+       "primary": true,
+       "independent": false
+      }
+     ],
+     "cwe_ids": [
+      {
+       "id": "CWE-918",
+       "sources": [
+        "trivy"
+       ],
+       "independent": false
+      }
+     ],
+     "references": [],
+     "published_at": null,
+     "modified_at": null,
+     "epss": {
+      "score": 0.01207,
+      "as_of": "2026-12-23",
+      "source": "epss",
+      "independent": true
+     },
+     "kev": {
+      "listed": false,
+      "date_added": null,
+      "source": "kev",
+      "independent": true
+     },
+     "note": "A scanner-source record is the scanner's copy of a vulnerability database (OSS Index, NVD). It shows that the CVE is published and names this package; it is not independent confirmation, and it does not make the advisory lookup 'found'."
+    },
+    "same_cve_findings": [
+     {
+      "component": "axios",
+      "version": "1.6.8",
+      "scanner": "Trivy Scan",
+      "false_positive": false
+     },
+     {
+      "component": "axios",
+      "version": "1.6.8",
+      "scanner": "Trivy Scan",
+      "false_positive": false
+     },
+     {
+      "component": "axios",
+      "version": "1.6.8",
+      "scanner": "Trivy Scan",
+      "false_positive": false
+     }
+    ]
+   }
+  },
+  "missing_evidence": [
+   "Authoritative advisory or NVD record confirming CVE-2024-39338 affected version range for npm package axios"
+  ]
+ },
+ {
+  "project": "portal-bff",
+  "title": "lodash - CVE-2021-23337",
+  "component": "lodash",
+  "version": "4.17.20",
+  "file_path": "package-lock.json",
+  "verdict": "confirmed",
+  "assessment": "valid_finding",
+  "confidence": 0.75,
+  "evidence_quality": "inferred",
+  "reason_code": "valid_affected_component",
+  "reasoning": "The finding reports CVE-2021-23337 (CWE-94, CVSS 7.2 High) in lodash @ 4.17.20. Although the local GitHub Advisory Database lookup is unavailable, the cve_record confirms the CVE is published with an active EPSS score (0.20608) and is corroborated by multiple sibling Trivy Scan findings on the same component and version. There is no evidence of a package mismatch, version-string error, or dev-only/unreachable usage. Absent evidence of a false-positive pattern, this is treated as a valid finding.",
+  "prompt_version": "structured-v3",
+  "parse_mode": "strict_json",
+  "model_used": "google-ai-studio:gemini-4-hydrogen",
+  "machine_verified": false,
+  "evidence": {
+   "model": [
+    {
+     "claim": "Trivy Scan detected CVE-2021-23337 (CVSS 7.2, CWE-94) in lodash @ 4.17.20.",
+     "source": "cve_record.sources"
+    },
+    {
+     "claim": "EPSS records a 0.20608 exploitation probability for CVE-2021-23337 as of 2026-12-23.",
+     "source": "cve_record.epss"
+    },
+    {
+     "claim": "Five sibling Trivy Scan findings report the same lodash @ 4.17.20 component without false-positive flags.",
+     "source": "same_cve_findings"
+    }
+   ],
+   "advisory": {
+    "source": "github_advisory_database",
+    "lookup_status": "unavailable",
+    "cve": "CVE-2021-23337",
+    "ecosystem": "npm",
+    "finding_package": "lodash",
+    "affected_packages": [],
+    "advisory_ids": [],
+    "advisory_urls": [],
+    "package_match": null,
+    "umbrella_match": false,
+    "umbrella_details": null,
+    "same_group_different_artifact": false,
+    "machine_verified_package_mismatch": false,
+    "note": "The local advisory table (OSV/GHSA feed) has no row for this CVE and package. This is not evidence that the CVE does not exist or does not affect the package, and no live lookup was made. See cve_record, when present, for what this installation holds about the CVE from other sources.",
+    "installed_version": "4.17.20",
+    "cve_record": {
+     "sources": [
+      {
+       "source": "trivy",
+       "independent": false
+      }
+     ],
+     "description": {
+      "text": "The template function runs code from its options.",
+      "source": "trivy",
+      "provider": null,
+      "independent": false,
+      "same_as_finding_description": true
+     },
+     "cvss": [
+      {
+       "version": "3.1",
+       "score": 7.2,
+       "severity": "High",
+       "vector": null,
+       "provider": "nvd",
+       "sources": [
+        "trivy"
+       ],
+       "primary": true,
+       "independent": false
+      }
+     ],
+     "cwe_ids": [
+      {
+       "id": "CWE-94",
+       "sources": [
+        "trivy"
+       ],
+       "independent": false
+      }
+     ],
+     "references": [],
+     "published_at": null,
+     "modified_at": null,
+     "epss": {
+      "score": 0.20608,
+      "as_of": "2026-12-23",
+      "source": "epss",
+      "independent": true
+     },
+     "kev": {
+      "listed": false,
+      "date_added": null,
+      "source": "kev",
+      "independent": true
+     },
+     "note": "A scanner-source record is the scanner's copy of a vulnerability database (OSS Index, NVD). It shows that the CVE is published and names this package; it is not independent confirmation, and it does not make the advisory lookup 'found'."
+    },
+    "same_cve_findings": [
+     {
+      "component": "lodash",
+      "version": "4.17.20",
+      "scanner": "Trivy Scan",
+      "false_positive": false
+     },
+     {
+      "component": "lodash",
+      "version": "4.17.20",
+      "scanner": "Trivy Scan",
+      "false_positive": false
+     },
+     {
+      "component": "lodash",
+      "version": "4.17.20",
+      "scanner": "Trivy Scan",
+      "false_positive": false
+     },
+     {
+      "component": "lodash",
+      "version": "4.17.20",
+      "scanner": "Trivy Scan",
+      "false_positive": false
+     },
+     {
+      "component": "lodash",
+      "version": "4.17.20",
+      "scanner": "Trivy Scan",
+      "false_positive": false
+     }
+    ]
+   }
+  },
+  "missing_evidence": [
+   "Local GitHub Advisory Database (OSV/GHSA) lookup was unavailable to independently confirm affected version ranges."
+  ]
+ },
+ {
+  "project": "portal-bff",
+  "title": "ws - CVE-2024-37890",
+  "component": "ws",
+  "version": "8.16.0",
+  "file_path": "package-lock.json",
+  "verdict": "needs_review",
+  "assessment": "insufficient_evidence",
+  "confidence": 0.3,
+  "evidence_quality": "insufficient",
+  "reason_code": "insufficient_evidence",
+  "reasoning": "The finding reports ws @ 8.16.0 as vulnerable to CVE-2024-37890, corroborated by sibling scanner/SBOM records and a Trivy-sourced CVE record (CVSS 7.5, CWE-476). However, the local GitHub Advisory Database lookup is unavailable, and no authoritative or independent advisory data is present in the supplied evidence to confirm the affected package and version range. Without an advisory specifying whether 8.16.0 is affected, neither a confirmed valid finding nor a false positive can be established from the supplied evidence.",
+  "prompt_version": "structured-v3",
+  "parse_mode": "strict_json",
+  "model_used": "google-ai-studio:gemini-4-hydrogen",
+  "machine_verified": false,
+  "evidence": {
+   "model": [
+    {
+     "claim": "Component ws @ 8.16.0 (npm) is flagged for CVE-2024-37890 (High, CVSS 7.5, CWE-476).",
+     "source": "finding / cve_record (trivy)"
+    },
+    {
+     "claim": "Local GitHub Advisory Database lookup is unavailable; no affected_packages or version range is supplied.",
+     "source": "github_advisory_database.lookup_status"
+    },
+    {
+     "claim": "cve_record vulnerability details come only from non-independent scanner data (trivy); EPSS is 0.01357 and KEV is false.",
+     "source": "cve_record"
+    },
+    {
+     "claim": "Three sibling findings (Trivy Scan, CycloneDX SBOM) also report ws @ 8.16.0 for CVE-2024-37890.",
+     "source": "same_cve_findings"
+    }
+   ],
+   "advisory": {
+    "source": "github_advisory_database",
+    "lookup_status": "unavailable",
+    "cve": "CVE-2024-37890",
+    "ecosystem": "npm",
+    "finding_package": "ws",
+    "affected_packages": [],
+    "advisory_ids": [],
+    "advisory_urls": [],
+    "package_match": null,
+    "umbrella_match": false,
+    "umbrella_details": null,
+    "same_group_different_artifact": false,
+    "machine_verified_package_mismatch": false,
+    "note": "The local advisory table (OSV/GHSA feed) has no row for this CVE and package. This is not evidence that the CVE does not exist or does not affect the package, and no live lookup was made. See cve_record, when present, for what this installation holds about the CVE from other sources.",
+    "installed_version": "8.16.0",
+    "cve_record": {
+     "sources": [
+      {
+       "source": "trivy",
+       "independent": false
+      }
+     ],
+     "description": {
+      "text": "A request with very many headers stops the server.",
+      "source": "trivy",
+      "provider": null,
+      "independent": false,
+      "same_as_finding_description": true
+     },
+     "cvss": [
+      {
+       "version": "3.1",
+       "score": 7.5,
+       "severity": "High",
+       "vector": null,
+       "provider": "nvd",
+       "sources": [
+        "trivy"
+       ],
+       "primary": true,
+       "independent": false
+      }
+     ],
+     "cwe_ids": [
+      {
+       "id": "CWE-476",
+       "sources": [
+        "trivy"
+       ],
+       "independent": false
+      }
+     ],
+     "references": [],
+     "published_at": null,
+     "modified_at": null,
+     "epss": {
+      "score": 0.01357,
+      "as_of": "2026-12-23",
+      "source": "epss",
+      "independent": true
+     },
+     "kev": {
+      "listed": false,
+      "date_added": null,
+      "source": "kev",
+      "independent": true
+     },
+     "note": "A scanner-source record is the scanner's copy of a vulnerability database (OSS Index, NVD). It shows that the CVE is published and names this package; it is not independent confirmation, and it does not make the advisory lookup 'found'."
+    },
+    "same_cve_findings": [
+     {
+      "component": "ws",
+      "version": "8.16.0",
+      "scanner": "Trivy Scan",
+      "false_positive": false
+     },
+     {
+      "component": "ws",
+      "version": "8.16.0",
+      "scanner": "CycloneDX SBOM",
+      "false_positive": false
+     },
+     {
+      "component": "ws",
+      "version": "8.16.0",
+      "scanner": "Trivy Scan",
+      "false_positive": false
+     }
+    ]
+   }
+  },
+  "missing_evidence": [
+   "Authoritative advisory (e.g., GHSA, NVD, or vendor advisory) confirming that npm package ws version 8.16.0 is within the affected version range for CVE-2024-37890."
+  ]
+ },
+ {
+  "project": "warehouse-scanner-app",
+  "title": "CVE-2024-37890 in ws",
+  "component": "ws",
+  "version": "8.16.0",
+  "file_path": "",
+  "verdict": "needs_review",
+  "assessment": "insufficient_evidence",
+  "confidence": 0.3,
+  "evidence_quality": "insufficient",
+  "reason_code": "insufficient_evidence",
+  "reasoning": "The finding reports CVE-2024-37890 against npm package ws@8.16.0, but the local GitHub Advisory Database lookup is unavailable. The cve_record only contains non-independent scanner data from Trivy (CVSS 7.5, CWE-476) alongside independent EPSS (0.01357) and KEV (not listed) metadata. Without an authoritative advisory or NVD record confirming the affected package and version range, there is insufficient evidence to confirm or refute whether ws@8.16.0 is affected.",
+  "prompt_version": "structured-v3",
+  "parse_mode": "strict_json",
+  "model_used": "google-ai-studio:gemini-4-hydrogen",
+  "machine_verified": false,
+  "evidence": {
+   "model": [
+    {
+     "claim": "Component ws@8.16.0 was flagged for CVE-2024-37890 (High, CVSS 7.5, CWE-476) by Trivy.",
+     "source": "cve_record.sources (trivy, independent=false)"
+    },
+    {
+     "claim": "Local GitHub Advisory Database lookup is unavailable with no affected_packages or advisory_ids.",
+     "source": "lookup_status=unavailable"
+    },
+    {
+     "claim": "CVE-2024-37890 is not listed in CISA KEV and has an EPSS score of 0.01357.",
+     "source": "cve_record.kev, cve_record.epss"
+    }
+   ],
+   "advisory": {
+    "source": "github_advisory_database",
+    "lookup_status": "unavailable",
+    "cve": "CVE-2024-37890",
+    "ecosystem": "npm",
+    "finding_package": "ws",
+    "affected_packages": [],
+    "advisory_ids": [],
+    "advisory_urls": [],
+    "package_match": null,
+    "umbrella_match": false,
+    "umbrella_details": null,
+    "same_group_different_artifact": false,
+    "machine_verified_package_mismatch": false,
+    "note": "The local advisory table (OSV/GHSA feed) has no row for this CVE and package. This is not evidence that the CVE does not exist or does not affect the package, and no live lookup was made. See cve_record, when present, for what this installation holds about the CVE from other sources.",
+    "installed_version": "8.16.0",
+    "cve_record": {
+     "sources": [
+      {
+       "source": "trivy",
+       "independent": false
+      }
+     ],
+     "description": {
+      "text": "A request with very many headers stops the server.",
+      "source": "trivy",
+      "provider": null,
+      "independent": false,
+      "same_as_finding_description": true
+     },
+     "cvss": [
+      {
+       "version": "3.1",
+       "score": 7.5,
+       "severity": "High",
+       "vector": null,
+       "provider": "nvd",
+       "sources": [
+        "trivy"
+       ],
+       "primary": true,
+       "independent": false
+      }
+     ],
+     "cwe_ids": [
+      {
+       "id": "CWE-476",
+       "sources": [
+        "trivy"
+       ],
+       "independent": false
+      }
+     ],
+     "references": [],
+     "published_at": null,
+     "modified_at": null,
+     "epss": {
+      "score": 0.01357,
+      "as_of": "2026-12-23",
+      "source": "epss",
+      "independent": true
+     },
+     "kev": {
+      "listed": false,
+      "date_added": null,
+      "source": "kev",
+      "independent": true
+     },
+     "note": "A scanner-source record is the scanner's copy of a vulnerability database (OSS Index, NVD). It shows that the CVE is published and names this package; it is not independent confirmation, and it does not make the advisory lookup 'found'."
+    },
+    "same_cve_findings": [
+     {
+      "component": "ws",
+      "version": "8.16.0",
+      "scanner": "Trivy Scan",
+      "false_positive": false
+     },
+     {
+      "component": "ws",
+      "version": "8.16.0",
+      "scanner": "Trivy Scan",
+      "false_positive": false
+     },
+     {
+      "component": "ws",
+      "version": "8.16.0",
+      "scanner": "Trivy Scan",
+      "false_positive": false
+     }
+    ]
+   }
+  },
+  "missing_evidence": [
+   "Authoritative advisory (e.g., GHSA/OSV or NVD) confirming that npm package ws@8.16.0 is within the affected version range for CVE-2024-37890."
+  ]
+ },
+ {
+  "project": "warehouse-scanner-app",
+  "title": "lodash - CVE-2021-23337",
+  "component": "lodash",
+  "version": "4.17.20",
+  "file_path": "package-lock.json",
+  "verdict": "confirmed",
+  "assessment": "valid_finding",
+  "confidence": 0.78,
+  "evidence_quality": "corroborated",
+  "reason_code": "valid_affected_component",
+  "reasoning": "Trivy's vulnerability database record corroborates CVE-2021-23337 (CVSS 7.2 High, CWE-94) against lodash @ 4.17.20, and EPSS confirms active exploitability scoring (0.20608). Although the local GitHub Advisory Database lookup is unavailable, there is no evidence of package misattribution or version-string mismatch. Absent false-positive indicators, this is treated as a valid finding.",
+  "prompt_version": "structured-v3",
+  "parse_mode": "strict_json",
+  "model_used": "google-ai-studio:gemini-4-hydrogen",
+  "machine_verified": false,
+  "evidence": {
+   "model": [
+    {
+     "claim": "Component lodash @ 4.17.20 is flagged for CVE-2021-23337 (High, CVSS 3.1 7.2, CWE-94).",
+     "source": "cve_record (trivy)"
+    },
+    {
+     "claim": "EPSS score is 0.20608 as of 2026-12-23; not listed in CISA KEV.",
+     "source": "cve_record (epss, kev)"
+    },
+    {
+     "claim": "No package mismatch indicated (machine_verified_package_mismatch=false).",
+     "source": "github_advisory_database"
+    },
+    {
+     "claim": "Multiple sibling Trivy Scan findings corroborate lodash @ 4.17.20 for CVE-2021-23337.",
+     "source": "same_cve_findings"
+    }
+   ],
+   "advisory": {
+    "source": "github_advisory_database",
+    "lookup_status": "unavailable",
+    "cve": "CVE-2021-23337",
+    "ecosystem": "npm",
+    "finding_package": "lodash",
+    "affected_packages": [],
+    "advisory_ids": [],
+    "advisory_urls": [],
+    "package_match": null,
+    "umbrella_match": false,
+    "umbrella_details": null,
+    "same_group_different_artifact": false,
+    "machine_verified_package_mismatch": false,
+    "note": "The local advisory table (OSV/GHSA feed) has no row for this CVE and package. This is not evidence that the CVE does not exist or does not affect the package, and no live lookup was made. See cve_record, when present, for what this installation holds about the CVE from other sources.",
+    "installed_version": "4.17.20",
+    "cve_record": {
+     "sources": [
+      {
+       "source": "trivy",
+       "independent": false
+      }
+     ],
+     "description": {
+      "text": "The template function runs code from its options.",
+      "source": "trivy",
+      "provider": null,
+      "independent": false,
+      "same_as_finding_description": true
+     },
+     "cvss": [
+      {
+       "version": "3.1",
+       "score": 7.2,
+       "severity": "High",
+       "vector": null,
+       "provider": "nvd",
+       "sources": [
+        "trivy"
+       ],
+       "primary": true,
+       "independent": false
+      }
+     ],
+     "cwe_ids": [
+      {
+       "id": "CWE-94",
+       "sources": [
+        "trivy"
+       ],
+       "independent": false
+      }
+     ],
+     "references": [],
+     "published_at": null,
+     "modified_at": null,
+     "epss": {
+      "score": 0.20608,
+      "as_of": "2026-12-23",
+      "source": "epss",
+      "independent": true
+     },
+     "kev": {
+      "listed": false,
+      "date_added": null,
+      "source": "kev",
+      "independent": true
+     },
+     "note": "A scanner-source record is the scanner's copy of a vulnerability database (OSS Index, NVD). It shows that the CVE is published and names this package; it is not independent confirmation, and it does not make the advisory lookup 'found'."
+    },
+    "same_cve_findings": [
+     {
+      "component": "lodash",
+      "version": "4.17.20",
+      "scanner": "Trivy Scan",
+      "false_positive": false
+     },
+     {
+      "component": "lodash",
+      "version": "4.17.20",
+      "scanner": "Trivy Scan",
+      "false_positive": false
+     },
+     {
+      "component": "lodash",
+      "version": "4.17.20",
+      "scanner": "Trivy Scan",
+      "false_positive": false
+     },
+     {
+      "component": "lodash",
+      "version": "4.17.20",
+      "scanner": "Trivy Scan",
+      "false_positive": false
+     },
+     {
+      "component": "lodash",
+      "version": "4.17.20",
+      "scanner": "Trivy Scan",
+      "false_positive": false
+     }
+    ]
+   }
+  },
+  "missing_evidence": [
+   "Local GitHub Advisory Database (OSV/GHSA) lookup was unavailable to independently confirm affected version ranges."
+  ]
+ },
+ {
+  "project": "warehouse-scanner-app",
+  "title": "path-to-regexp - CVE-2024-45296",
+  "component": "path-to-regexp",
+  "version": "0.1.7",
+  "file_path": "package-lock.json",
+  "verdict": "needs_review",
+  "assessment": "insufficient_evidence",
+  "confidence": 0.3,
+  "evidence_quality": "insufficient",
+  "reason_code": "insufficient_evidence",
+  "reasoning": "The local GitHub Advisory Database lookup is unavailable, so there is no independent advisory confirmation of the affected package or version range for CVE-2024-45296. The cve_record holds non-independent Trivy scanner data (CVSS 3.1 7.5 High, CWE-1333, and the finding's own description) along with independent EPSS (0.00932) and KEV (not listed) metadata. While Trivy and CycloneDX SBOM sibling findings corroborate that the CVE is published and associated with path-to-regexp 0.1.7, scanner-only data cannot independently confirm whether version 0.1.7 is within the affected range or rule out a false positive. An authoritative advisory lookup is required.",
+  "prompt_version": "structured-v3",
+  "parse_mode": "strict_json",
+  "model_used": "google-ai-studio:gemini-4-hydrogen",
+  "machine_verified": false,
+  "evidence": {
+   "model": [
+    {
+     "claim": "Local GitHub Advisory Database lookup is unavailable with no affected_packages or package_match data.",
+     "source": "github_advisory_database"
+    },
+    {
+     "claim": "cve_record contains non-independent Trivy data: CVSS 3.1 score 7.5 (High), CWE-1333, and the same description as the finding.",
+     "source": "cve_record.sources"
+    },
+    {
+     "claim": "EPSS score is 0.00932 and CVE-2024-45296 is not listed in KEV.",
+     "source": "cve_record.epss, cve_record.kev"
+    },
+    {
+     "claim": "Four sibling findings from Trivy Scan and CycloneDX SBOM report the same component path-to-regexp @ 0.1.7.",
+     "source": "same_cve_findings"
+    }
+   ],
+   "advisory": {
+    "source": "github_advisory_database",
+    "lookup_status": "unavailable",
+    "cve": "CVE-2024-45296",
+    "ecosystem": "npm",
+    "finding_package": "path-to-regexp",
+    "affected_packages": [],
+    "advisory_ids": [],
+    "advisory_urls": [],
+    "package_match": null,
+    "umbrella_match": false,
+    "umbrella_details": null,
+    "same_group_different_artifact": false,
+    "machine_verified_package_mismatch": false,
+    "note": "The local advisory table (OSV/GHSA feed) has no row for this CVE and package. This is not evidence that the CVE does not exist or does not affect the package, and no live lookup was made. See cve_record, when present, for what this installation holds about the CVE from other sources.",
+    "installed_version": "0.1.7",
+    "cve_record": {
+     "sources": [
+      {
+       "source": "trivy",
+       "independent": false
+      }
+     ],
+     "description": {
+      "text": "Some route patterns make matching block the process.",
+      "source": "trivy",
+      "provider": null,
+      "independent": false,
+      "same_as_finding_description": true
+     },
+     "cvss": [
+      {
+       "version": "3.1",
+       "score": 7.5,
+       "severity": "High",
+       "vector": null,
+       "provider": "nvd",
+       "sources": [
+        "trivy"
+       ],
+       "primary": true,
+       "independent": false
+      }
+     ],
+     "cwe_ids": [
+      {
+       "id": "CWE-1333",
+       "sources": [
+        "trivy"
+       ],
+       "independent": false
+      }
+     ],
+     "references": [],
+     "published_at": null,
+     "modified_at": null,
+     "epss": {
+      "score": 0.00932,
+      "as_of": "2026-12-23",
+      "source": "epss",
+      "independent": true
+     },
+     "kev": {
+      "listed": false,
+      "date_added": null,
+      "source": "kev",
+      "independent": true
+     },
+     "note": "A scanner-source record is the scanner's copy of a vulnerability database (OSS Index, NVD). It shows that the CVE is published and names this package; it is not independent confirmation, and it does not make the advisory lookup 'found'."
+    },
+    "same_cve_findings": [
+     {
+      "component": "path-to-regexp",
+      "version": "0.1.7",
+      "scanner": "Trivy Scan",
+      "false_positive": false
+     },
+     {
+      "component": "path-to-regexp",
+      "version": "0.1.7",
+      "scanner": "CycloneDX SBOM",
+      "false_positive": false
+     },
+     {
+      "component": "path-to-regexp",
+      "version": "0.1.7",
+      "scanner": "Trivy Scan",
+      "false_positive": false
+     },
+     {
+      "component": "path-to-regexp",
+      "version": "0.1.7",
+      "scanner": "Trivy Scan",
+      "false_positive": false
+     }
+    ]
+   }
+  },
+  "missing_evidence": [
+   "Authoritative or independent advisory (e.g., GHSA, OSV, or NVD) confirming the affected package and version range for CVE-2024-45296 against path-to-regexp 0.1.7."
+  ]
+ },
+ {
+  "project": "warehouse-sorter",
+  "title": "gunicorn - CVE-2024-1135",
+  "component": "gunicorn",
+  "version": "21.2.0",
+  "file_path": "requirements.txt",
+  "verdict": "confirmed",
+  "assessment": "valid_finding",
+  "confidence": 0.75,
+  "evidence_quality": "inferred",
+  "reason_code": "valid_affected_component",
+  "reasoning": "The Trivy scanner record corroborates that CVE-2024-1135 is published (CVSS 3.1 7.5 High, CWE-444) and applies to gunicorn 21.2.0, with sibling findings reporting the same component and version. Although the local GitHub Advisory Database lookup was unavailable, there is no evidence of a package mismatch, version-string error, or non-production-only usage. Absent strong evidence of a false-positive pattern, this real CVE against an in-use package version is treated as a valid finding.",
+  "prompt_version": "structured-v3",
+  "parse_mode": "strict_json",
+  "model_used": "google-ai-studio:gemini-4-hydrogen",
+  "machine_verified": false,
+  "evidence": {
+   "model": [
+    {
+     "claim": "Trivy scanner record identifies CVE-2024-1135 (CVSS 3.1 7.5 High, CWE-444) affecting gunicorn 21.2.0.",
+     "source": "cve_record"
+    },
+    {
+     "claim": "EPSS score is 0.02996 as of 2026-12-23 and KEV listed is false.",
+     "source": "cve_record.epss, cve_record.kev"
+    },
+    {
+     "claim": "No package mismatch was detected (machine_verified_package_mismatch=false).",
+     "source": "github_advisory_database"
+    },
+    {
+     "claim": "Three sibling Trivy Scan findings report the same CVE on gunicorn 21.2.0 without false_positive flags.",
+     "source": "same_cve_findings"
+    }
+   ],
+   "advisory": {
+    "source": "github_advisory_database",
+    "lookup_status": "unavailable",
+    "cve": "CVE-2024-1135",
+    "ecosystem": "pypi",
+    "finding_package": "gunicorn",
+    "affected_packages": [],
+    "advisory_ids": [],
+    "advisory_urls": [],
+    "package_match": null,
+    "umbrella_match": false,
+    "umbrella_details": null,
+    "same_group_different_artifact": false,
+    "machine_verified_package_mismatch": false,
+    "note": "The local advisory table (OSV/GHSA feed) has no row for this CVE and package. This is not evidence that the CVE does not exist or does not affect the package, and no live lookup was made. See cve_record, when present, for what this installation holds about the CVE from other sources.",
+    "installed_version": "21.2.0",
+    "cve_record": {
+     "sources": [
+      {
+       "source": "trivy",
+       "independent": false
+      }
+     ],
+     "description": {
+      "text": "A malformed Transfer-Encoding header is accepted.",
+      "source": "trivy",
+      "provider": null,
+      "independent": false,
+      "same_as_finding_description": true
+     },
+     "cvss": [
+      {
+       "version": "3.1",
+       "score": 7.5,
+       "severity": "High",
+       "vector": null,
+       "provider": "nvd",
+       "sources": [
+        "trivy"
+       ],
+       "primary": true,
+       "independent": false
+      }
+     ],
+     "cwe_ids": [
+      {
+       "id": "CWE-444",
+       "sources": [
+        "trivy"
+       ],
+       "independent": false
+      }
+     ],
+     "references": [],
+     "published_at": null,
+     "modified_at": null,
+     "epss": {
+      "score": 0.02996,
+      "as_of": "2026-12-23",
+      "source": "epss",
+      "independent": true
+     },
+     "kev": {
+      "listed": false,
+      "date_added": null,
+      "source": "kev",
+      "independent": true
+     },
+     "note": "A scanner-source record is the scanner's copy of a vulnerability database (OSS Index, NVD). It shows that the CVE is published and names this package; it is not independent confirmation, and it does not make the advisory lookup 'found'."
+    },
+    "same_cve_findings": [
+     {
+      "component": "gunicorn",
+      "version": "21.2.0",
+      "scanner": "Trivy Scan",
+      "false_positive": false
+     },
+     {
+      "component": "gunicorn",
+      "version": "21.2.0",
+      "scanner": "Trivy Scan",
+      "false_positive": false
+     },
+     {
+      "component": "gunicorn",
+      "version": "21.2.0",
+      "scanner": "Trivy Scan",
+      "false_positive": false
+     }
+    ]
+   }
+  },
+  "missing_evidence": [
+   "Independent advisory confirmation of the exact affected version range (local github_advisory_database lookup was unavailable)."
+  ]
+ },
+ {
+  "project": "portal-web",
+  "title": "semver - CVE-2022-25883",
+  "component": "semver",
+  "version": "7.3.8",
+  "file_path": "package-lock.json",
+  "verdict": "confirmed",
+  "assessment": "valid_finding",
+  "confidence": 0.75,
+  "evidence_quality": "corroborated",
+  "reason_code": "valid_affected_component",
+  "reasoning": "Trivy Scan identified CVE-2022-25883 (CWE-1333, ReDoS in range parsing) on semver @ 7.3.8. Independent EPSS and KEV metadata confirm CVE-2022-25883 is a real, published vulnerability. Although the local GitHub Advisory Database lookup is unavailable and no independent vendor advisory is present in cve_record, there is no evidence of a package mismatch or version-string false positive. Absent evidence of a false-positive pattern, this is treated as a valid finding.",
+  "prompt_version": "structured-v3",
+  "parse_mode": "strict_json",
+  "model_used": "google-ai-studio:gemini-4-hydrogen",
+  "machine_verified": false,
+  "evidence": {
+   "model": [
+    {
+     "claim": "Trivy Scan flagged semver @ 7.3.8 for CVE-2022-25883 (CWE-1333, CVSS 5.3 Medium).",
+     "source": "cve_record.sources, cve_record.cvss, cve_record.cwe_ids"
+    },
+    {
+     "claim": "EPSS (0.02761) and KEV (listed: false) independent records confirm CVE-2022-25883 is a published CVE.",
+     "source": "cve_record.epss, cve_record.kev"
+    },
+    {
+     "claim": "No package mismatch was detected (machine_verified_package_mismatch is false).",
+     "source": "machine_verified_package_mismatch"
+    }
+   ],
+   "advisory": {
+    "source": "github_advisory_database",
+    "lookup_status": "unavailable",
+    "cve": "CVE-2022-25883",
+    "ecosystem": "npm",
+    "finding_package": "semver",
+    "affected_packages": [],
+    "advisory_ids": [],
+    "advisory_urls": [],
+    "package_match": null,
+    "umbrella_match": false,
+    "umbrella_details": null,
+    "same_group_different_artifact": false,
+    "machine_verified_package_mismatch": false,
+    "note": "The local advisory table (OSV/GHSA feed) has no row for this CVE and package. This is not evidence that the CVE does not exist or does not affect the package, and no live lookup was made. See cve_record, when present, for what this installation holds about the CVE from other sources.",
+    "installed_version": "7.3.8",
+    "cve_record": {
+     "sources": [
+      {
+       "source": "trivy",
+       "independent": false
+      }
+     ],
+     "description": {
+      "text": "A crafted range takes very long to parse.",
+      "source": "trivy",
+      "provider": null,
+      "independent": false,
+      "same_as_finding_description": true
+     },
+     "cvss": [
+      {
+       "version": "3.1",
+       "score": 5.3,
+       "severity": "Medium",
+       "vector": null,
+       "provider": "nvd",
+       "sources": [
+        "trivy"
+       ],
+       "primary": true,
+       "independent": false
+      }
+     ],
+     "cwe_ids": [
+      {
+       "id": "CWE-1333",
+       "sources": [
+        "trivy"
+       ],
+       "independent": false
+      }
+     ],
+     "references": [],
+     "published_at": null,
+     "modified_at": null,
+     "epss": {
+      "score": 0.02761,
+      "as_of": "2026-12-23",
+      "source": "epss",
+      "independent": true
+     },
+     "kev": {
+      "listed": false,
+      "date_added": null,
+      "source": "kev",
+      "independent": true
+     },
+     "note": "A scanner-source record is the scanner's copy of a vulnerability database (OSS Index, NVD). It shows that the CVE is published and names this package; it is not independent confirmation, and it does not make the advisory lookup 'found'."
+    },
+    "same_cve_findings": [
+     {
+      "component": "semver",
+      "version": "7.3.8",
+      "scanner": "Trivy Scan",
+      "false_positive": false
+     }
+    ]
+   }
+  },
+  "missing_evidence": [
+   "Authoritative advisory record (GHSA/OSV/NVD) confirming exact affected version range for semver"
+  ]
+ },
+ {
+  "project": "portal-notify",
+  "title": "werkzeug - CVE-2024-34069",
+  "component": "werkzeug",
+  "version": "2.3.7",
+  "file_path": "requirements.txt",
+  "verdict": "needs_review",
+  "assessment": "insufficient_evidence",
+  "confidence": 0.4,
+  "evidence_quality": "insufficient",
+  "reason_code": "insufficient_evidence",
+  "reasoning": "The finding flags werkzeug @ 2.3.7 for CVE-2024-34069, and cve_record corroborates via Trivy that the CVE is published with CVSS 7.5 and CWE-352, alongside independent EPSS (0.03397) and KEV (false) metadata. However, the local GitHub Advisory Database lookup is unavailable, and no independent advisory or NVD record is present in cve_record to confirm the affected version range for werkzeug. Because scanner-only data cannot independently verify whether version 2.3.7 is within the vulnerable range, the finding requires manual review.",
+  "prompt_version": "structured-v3",
+  "parse_mode": "strict_json",
+  "model_used": "google-ai-studio:gemini-4-hydrogen",
+  "machine_verified": false,
+  "evidence": {
+   "model": [
+    {
+     "claim": "Component werkzeug @ 2.3.7 was flagged for CVE-2024-34069 (High, CVSS 7.5, CWE-352) by Trivy.",
+     "source": "cve_record.sources (trivy)"
+    },
+    {
+     "claim": "Local GitHub Advisory Database lookup is unavailable with no affected_packages or advisory_urls.",
+     "source": "github_advisory_database.lookup_status"
+    },
+    {
+     "claim": "EPSS score is 0.03397 and KEV status is false.",
+     "source": "cve_record.epss, cve_record.kev"
+    },
+    {
+     "claim": "machine_verified_package_mismatch is false.",
+     "source": "github_advisory_database.machine_verified_package_mismatch"
+    }
+   ],
+   "advisory": {
+    "source": "github_advisory_database",
+    "lookup_status": "unavailable",
+    "cve": "CVE-2024-34069",
+    "ecosystem": "pypi",
+    "finding_package": "werkzeug",
+    "affected_packages": [],
+    "advisory_ids": [],
+    "advisory_urls": [],
+    "package_match": null,
+    "umbrella_match": false,
+    "umbrella_details": null,
+    "same_group_different_artifact": false,
+    "machine_verified_package_mismatch": false,
+    "note": "The local advisory table (OSV/GHSA feed) has no row for this CVE and package. This is not evidence that the CVE does not exist or does not affect the package, and no live lookup was made. See cve_record, when present, for what this installation holds about the CVE from other sources.",
+    "installed_version": "2.3.7",
+    "cve_record": {
+     "sources": [
+      {
+       "source": "trivy",
+       "independent": false
+      }
+     ],
+     "description": {
+      "text": "A page the developer visits can reach the debugger and run code.",
+      "source": "trivy",
+      "provider": null,
+      "independent": false,
+      "same_as_finding_description": true
+     },
+     "cvss": [
+      {
+       "version": "3.1",
+       "score": 7.5,
+       "severity": "High",
+       "vector": null,
+       "provider": "nvd",
+       "sources": [
+        "trivy"
+       ],
+       "primary": true,
+       "independent": false
+      }
+     ],
+     "cwe_ids": [
+      {
+       "id": "CWE-352",
+       "sources": [
+        "trivy"
+       ],
+       "independent": false
+      }
+     ],
+     "references": [],
+     "published_at": null,
+     "modified_at": null,
+     "epss": {
+      "score": 0.03397,
+      "as_of": "2026-12-23",
+      "source": "epss",
+      "independent": true
+     },
+     "kev": {
+      "listed": false,
+      "date_added": null,
+      "source": "kev",
+      "independent": true
+     },
+     "note": "A scanner-source record is the scanner's copy of a vulnerability database (OSS Index, NVD). It shows that the CVE is published and names this package; it is not independent confirmation, and it does not make the advisory lookup 'found'."
+    },
+    "same_cve_findings": [
+     {
+      "component": "werkzeug",
+      "version": "2.3.7",
+      "scanner": "Trivy Scan",
+      "false_positive": false
+     },
+     {
+      "component": "werkzeug",
+      "version": "2.3.7",
+      "scanner": "Trivy Scan",
+      "false_positive": false
+     }
+    ]
+   }
+  },
+  "missing_evidence": [
+   "Authoritative advisory or NVD record specifying the exact affected and fixed version ranges for werkzeug under CVE-2024-34069."
+  ]
+ }
+]

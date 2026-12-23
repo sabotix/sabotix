@@ -1,0 +1,2609 @@
+{
+ "about": "Java archives of the build sandbox image as Syft 1.52.0 found them (anchore/syft:v1.52.0, image ID sha256:573b166437be27a9d615dcfb5b3ecd656a1e4ae09864af73e1809af09d0662bf, PROD-02-F2-5). \"licence\" is the text Syft read from the archive (POM licences, manifest, a licence file); null means the archive carries no licence metadata Syft could read. \"licence_source\" is set where Syft read none and the archive itself names one in its own files, or, for bsh, its published POM and source distribution do (read by hand, see ARCHIVE_LICENCES in scripts/sandbox_jars_from_syft.py). Data for scripts/third_party_notices.py sandbox; re-read it with scripts/sandbox_jars_from_syft.py when a tool version in scan-build-sandbox/Dockerfile changes. \"distribution_rule\" names the rule of \"distribution_rules\" (a path prefix) under which the Gradle, Maven or JDK distribution states its own licence for an archive that has none of its own (the distribution's LICENSE and NOTICE files, hashed in \"distribution_files\"); a row with licence null and no distribution_rule is not covered by anything.",
+ "syft_version": "1.52.0",
+ "image_id": "sha256:573b166437be27a9d615dcfb5b3ecd656a1e4ae09864af73e1809af09d0662bf",
+ "jars": [
+  {
+   "jar": "/opt/gradle/lib/agents/gradle-instrumentation-agent-8.14.6.jar",
+   "name": "gradle-instrumentation-agent",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/annotations-24.0.1.jar",
+   "name": "annotations",
+   "version": "24.0.1",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/ant-1.10.15.jar",
+   "name": "ant",
+   "version": "1.10.15",
+   "licence": "(licence file in the jar, not classified by Syft)"
+  },
+  {
+   "jar": "/opt/gradle/lib/ant-antlr-1.10.15.jar",
+   "name": "ant-antlr",
+   "version": "1.10.15",
+   "licence": "(licence file in the jar, not classified by Syft)"
+  },
+  {
+   "jar": "/opt/gradle/lib/ant-junit-1.10.15.jar",
+   "name": "ant-junit",
+   "version": "1.10.15",
+   "licence": "(licence file in the jar, not classified by Syft)"
+  },
+  {
+   "jar": "/opt/gradle/lib/ant-launcher-1.10.15.jar",
+   "name": "ant-launcher",
+   "version": "1.10.15",
+   "licence": "(licence file in the jar, not classified by Syft)"
+  },
+  {
+   "jar": "/opt/gradle/lib/antlr4-runtime-4.7.2.jar",
+   "name": "antlr4-runtime",
+   "version": "4.7.2",
+   "licence": "http://www.antlr.org/license.html"
+  },
+  {
+   "jar": "/opt/gradle/lib/asm-9.8.jar",
+   "name": "asm",
+   "version": "9.8",
+   "licence": "BSD-3-Clause"
+  },
+  {
+   "jar": "/opt/gradle/lib/asm-commons-9.8.jar",
+   "name": "asm-commons",
+   "version": "9.8",
+   "licence": "BSD-3-Clause"
+  },
+  {
+   "jar": "/opt/gradle/lib/asm-tree-9.8.jar",
+   "name": "asm-tree",
+   "version": "9.8",
+   "licence": "BSD-3-Clause"
+  },
+  {
+   "jar": "/opt/gradle/lib/commons-codec-1.16.1.jar",
+   "name": "commons-codec",
+   "version": "1.16.1",
+   "licence": "https://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+   "jar": "/opt/gradle/lib/commons-compress-1.26.1.jar",
+   "name": "commons-compress",
+   "version": "1.26.1",
+   "licence": "https://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+   "jar": "/opt/gradle/lib/commons-io-2.15.1.jar",
+   "name": "commons-io",
+   "version": "2.15.1",
+   "licence": "https://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+   "jar": "/opt/gradle/lib/commons-lang-2.6.jar",
+   "name": "commons-lang",
+   "version": "2.6",
+   "licence": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+   "jar": "/opt/gradle/lib/commons-lang3-3.18.0.jar",
+   "name": "commons-lang3",
+   "version": "3.18.0",
+   "licence": "https://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+   "jar": "/opt/gradle/lib/error_prone_annotations-2.36.0.jar",
+   "name": "error_prone_annotations",
+   "version": "2.36.0",
+   "licence": "Apache 2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/failureaccess-1.0.3.jar",
+   "name": "failureaccess",
+   "version": "1.0.3",
+   "licence": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+   "jar": "/opt/gradle/lib/fastutil-8.5.2-min.jar",
+   "name": "fastutil",
+   "version": "8.5.2-min",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/gradle-api-metadata-8.14.6.jar",
+   "name": "gradle-api-metadata",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/gradle-base-asm-8.14.6.jar",
+   "name": "gradle-base-asm",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/gradle-base-diagnostics-8.14.6.jar",
+   "name": "gradle-base-diagnostics",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/gradle-base-services-8.14.6.jar",
+   "name": "gradle-base-services",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/gradle-base-services-groovy-8.14.6.jar",
+   "name": "gradle-base-services-groovy",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/gradle-build-cache-8.14.6.jar",
+   "name": "gradle-build-cache",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/gradle-build-cache-base-8.14.6.jar",
+   "name": "gradle-build-cache-base",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/gradle-build-cache-local-8.14.6.jar",
+   "name": "gradle-build-cache-local",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/gradle-build-cache-packaging-8.14.6.jar",
+   "name": "gradle-build-cache-packaging",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/gradle-build-cache-spi-8.14.6.jar",
+   "name": "gradle-build-cache-spi",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/gradle-build-configuration-8.14.6.jar",
+   "name": "gradle-build-configuration",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/gradle-build-events-8.14.6.jar",
+   "name": "gradle-build-events",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/gradle-build-init-specs-8.14.6.jar",
+   "name": "gradle-build-init-specs",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/gradle-build-init-specs-api-8.14.6.jar",
+   "name": "gradle-build-init-specs-api",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/gradle-build-operations-8.14.6.jar",
+   "name": "gradle-build-operations",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/gradle-build-operations-trace-8.14.6.jar",
+   "name": "gradle-build-operations-trace",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/gradle-build-option-8.14.6.jar",
+   "name": "gradle-build-option",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/gradle-build-process-services-8.14.6.jar",
+   "name": "gradle-build-process-services",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/gradle-build-state-8.14.6.jar",
+   "name": "gradle-build-state",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/gradle-classloaders-8.14.6.jar",
+   "name": "gradle-classloaders",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/gradle-cli-8.14.6.jar",
+   "name": "gradle-cli",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/gradle-client-services-8.14.6.jar",
+   "name": "gradle-client-services",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/gradle-concurrent-8.14.6.jar",
+   "name": "gradle-concurrent",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/gradle-configuration-problems-base-8.14.6.jar",
+   "name": "gradle-configuration-problems-base",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/gradle-core-8.14.6.jar",
+   "name": "gradle-core",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/gradle-core-api-8.14.6.jar",
+   "name": "gradle-core-api",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/gradle-core-kotlin-extensions-8.14.6.jar",
+   "name": "gradle-core-kotlin-extensions",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/gradle-daemon-main-8.14.6.jar",
+   "name": "gradle-daemon-main",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/gradle-daemon-protocol-8.14.6.jar",
+   "name": "gradle-daemon-protocol",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/gradle-daemon-server-8.14.6.jar",
+   "name": "gradle-daemon-server",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/gradle-daemon-services-8.14.6.jar",
+   "name": "gradle-daemon-services",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/gradle-declarative-dsl-api-8.14.6.jar",
+   "name": "gradle-declarative-dsl-api",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/gradle-declarative-dsl-core-8.14.6.jar",
+   "name": "gradle-declarative-dsl-core",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/gradle-declarative-dsl-evaluator-8.14.6.jar",
+   "name": "gradle-declarative-dsl-evaluator",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/gradle-declarative-dsl-internal-utils-8.14.6.jar",
+   "name": "gradle-declarative-dsl-internal-utils",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/gradle-declarative-dsl-provider-8.14.6.jar",
+   "name": "gradle-declarative-dsl-provider",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/gradle-declarative-dsl-tooling-models-8.14.6.jar",
+   "name": "gradle-declarative-dsl-tooling-models",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/gradle-enterprise-logging-8.14.6.jar",
+   "name": "gradle-enterprise-logging",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/gradle-enterprise-operations-8.14.6.jar",
+   "name": "gradle-enterprise-operations",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/gradle-enterprise-workers-8.14.6.jar",
+   "name": "gradle-enterprise-workers",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/gradle-execution-8.14.6.jar",
+   "name": "gradle-execution",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/gradle-file-collections-8.14.6.jar",
+   "name": "gradle-file-collections",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/gradle-file-operations-8.14.6.jar",
+   "name": "gradle-file-operations",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/gradle-file-temp-8.14.6.jar",
+   "name": "gradle-file-temp",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/gradle-file-watching-8.14.6.jar",
+   "name": "gradle-file-watching",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/gradle-fileevents-0.2.7.jar",
+   "name": "gradle-fileevents",
+   "version": "0.2.7",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/gradle-files-8.14.6.jar",
+   "name": "gradle-files",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/gradle-functional-8.14.6.jar",
+   "name": "gradle-functional",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/gradle-gradle-cli-8.14.6.jar",
+   "name": "gradle-gradle-cli",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/gradle-gradle-cli-main-8.14.6.jar",
+   "name": "gradle-gradle-cli-main",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/gradle-hashing-8.14.6.jar",
+   "name": "gradle-hashing",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/gradle-input-tracking-8.14.6.jar",
+   "name": "gradle-input-tracking",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/gradle-installation-beacon-8.14.6.jar",
+   "name": "gradle-installation-beacon",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/gradle-instrumentation-agent-services-8.14.6.jar",
+   "name": "gradle-instrumentation-agent-services",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/gradle-instrumentation-reporting-8.14.6.jar",
+   "name": "gradle-instrumentation-reporting",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/gradle-internal-instrumentation-api-8.14.6.jar",
+   "name": "gradle-internal-instrumentation-api",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/gradle-io-8.14.6.jar",
+   "name": "gradle-io",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/gradle-java-api-extractor-8.14.6.jar",
+   "name": "gradle-java-api-extractor",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/gradle-jvm-services-8.14.6.jar",
+   "name": "gradle-jvm-services",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/gradle-kotlin-dsl-8.14.6.jar",
+   "name": "gradle-kotlin-dsl",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/gradle-kotlin-dsl-extensions-8.14.6.jar",
+   "name": "gradle-kotlin-dsl-extensions",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/gradle-kotlin-dsl-shared-runtime-8.14.6.jar",
+   "name": "gradle-kotlin-dsl-shared-runtime",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/gradle-kotlin-dsl-tooling-models-8.14.6.jar",
+   "name": "gradle-kotlin-dsl-tooling-models",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/gradle-launcher-8.14.6.jar",
+   "name": "gradle-launcher",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/gradle-logging-8.14.6.jar",
+   "name": "gradle-logging",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/gradle-logging-api-8.14.6.jar",
+   "name": "gradle-logging-api",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/gradle-messaging-8.14.6.jar",
+   "name": "gradle-messaging",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/gradle-model-core-8.14.6.jar",
+   "name": "gradle-model-core",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/gradle-model-groovy-8.14.6.jar",
+   "name": "gradle-model-groovy",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/gradle-model-reflect-8.14.6.jar",
+   "name": "gradle-model-reflect",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/gradle-native-8.14.6.jar",
+   "name": "gradle-native",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/gradle-normalization-java-8.14.6.jar",
+   "name": "gradle-normalization-java",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/gradle-persistent-cache-8.14.6.jar",
+   "name": "gradle-persistent-cache",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/gradle-problems-8.14.6.jar",
+   "name": "gradle-problems",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/gradle-problems-api-8.14.6.jar",
+   "name": "gradle-problems-api",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/gradle-problems-rendering-8.14.6.jar",
+   "name": "gradle-problems-rendering",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/gradle-process-memory-services-8.14.6.jar",
+   "name": "gradle-process-memory-services",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/gradle-process-services-8.14.6.jar",
+   "name": "gradle-process-services",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/gradle-report-rendering-8.14.6.jar",
+   "name": "gradle-report-rendering",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/gradle-request-handler-worker-8.14.6.jar",
+   "name": "gradle-request-handler-worker",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/gradle-resources-8.14.6.jar",
+   "name": "gradle-resources",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/gradle-resources-http-8.14.6.jar",
+   "name": "gradle-resources-http",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/gradle-runtime-api-info-8.14.6.jar",
+   "name": "gradle-runtime-api-info",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/gradle-serialization-8.14.6.jar",
+   "name": "gradle-serialization",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/gradle-service-lookup-8.14.6.jar",
+   "name": "gradle-service-lookup",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/gradle-service-provider-8.14.6.jar",
+   "name": "gradle-service-provider",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/gradle-service-registry-builder-8.14.6.jar",
+   "name": "gradle-service-registry-builder",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/gradle-service-registry-impl-8.14.6.jar",
+   "name": "gradle-service-registry-impl",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/gradle-snapshots-8.14.6.jar",
+   "name": "gradle-snapshots",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/gradle-stdlib-java-extensions-8.14.6.jar",
+   "name": "gradle-stdlib-java-extensions",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/gradle-stdlib-kotlin-extensions-8.14.6.jar",
+   "name": "gradle-stdlib-kotlin-extensions",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/gradle-time-8.14.6.jar",
+   "name": "gradle-time",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/gradle-toolchains-jvm-shared-8.14.6.jar",
+   "name": "gradle-toolchains-jvm-shared",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/gradle-tooling-api-8.14.6.jar",
+   "name": "gradle-tooling-api",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/gradle-tooling-api-provider-8.14.6.jar",
+   "name": "gradle-tooling-api-provider",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/gradle-versioned-cache-8.14.6.jar",
+   "name": "gradle-versioned-cache",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/gradle-worker-main-8.14.6.jar",
+   "name": "gradle-worker-main",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/gradle-wrapper-shared-8.14.6.jar",
+   "name": "gradle-wrapper-shared",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/groovy-3.0.25.jar",
+   "name": "groovy",
+   "version": "3.0.25",
+   "licence": "Apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/groovy-ant-3.0.25.jar",
+   "name": "groovy-ant",
+   "version": "3.0.25",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/groovy-astbuilder-3.0.25.jar",
+   "name": "groovy-astbuilder",
+   "version": "3.0.25",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/groovy-console-3.0.25.jar",
+   "name": "groovy-console",
+   "version": "3.0.25",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/groovy-datetime-3.0.25.jar",
+   "name": "groovy-datetime",
+   "version": "3.0.25",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/groovy-dateutil-3.0.25.jar",
+   "name": "groovy-dateutil",
+   "version": "3.0.25",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/groovy-docgenerator-3.0.25.jar",
+   "name": "groovy-docgenerator",
+   "version": "3.0.25",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/groovy-groovydoc-3.0.25.jar",
+   "name": "groovy-groovydoc",
+   "version": "3.0.25",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/groovy-json-3.0.25.jar",
+   "name": "groovy-json",
+   "version": "3.0.25",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/groovy-nio-3.0.25.jar",
+   "name": "groovy-nio",
+   "version": "3.0.25",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/groovy-sql-3.0.25.jar",
+   "name": "groovy-sql",
+   "version": "3.0.25",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/groovy-swing-3.0.25.jar",
+   "name": "groovy-swing",
+   "version": "3.0.25",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/groovy-templates-3.0.25.jar",
+   "name": "groovy-templates",
+   "version": "3.0.25",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/groovy-test-3.0.25.jar",
+   "name": "groovy-test",
+   "version": "3.0.25",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/groovy-xml-3.0.25.jar",
+   "name": "groovy-xml",
+   "version": "3.0.25",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/gson-2.10.jar",
+   "name": "gson",
+   "version": "2.10",
+   "licence": "Apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/guava-33.4.6-jre.jar",
+   "name": "guava",
+   "version": "33.4.6-jre",
+   "licence": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+   "jar": "/opt/gradle/lib/hamcrest-core-1.3.jar",
+   "name": "hamcrest-core",
+   "version": "1.3",
+   "licence": "BSD-3-Clause"
+  },
+  {
+   "jar": "/opt/gradle/lib/httpclient-4.5.14.jar",
+   "name": "httpclient",
+   "version": "4.5.14",
+   "licence": "Apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/httpcore-4.4.14.jar",
+   "name": "httpcore",
+   "version": "4.4.14",
+   "licence": "Apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/jackson-annotations-2.18.11.jar",
+   "name": "jackson-annotations",
+   "version": "2.18.11",
+   "licence": "https://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+   "jar": "/opt/gradle/lib/jackson-core-2.18.11.jar",
+   "name": "jackson-core",
+   "version": "2.18.11",
+   "licence": "https://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+   "jar": "/opt/gradle/lib/jackson-databind-2.18.11.jar",
+   "name": "jackson-databind",
+   "version": "2.18.11",
+   "licence": "https://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+   "jar": "/opt/gradle/lib/jackson-datatype-jdk8-2.18.11.jar",
+   "name": "jackson-datatype-jdk8",
+   "version": "2.18.11",
+   "licence": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+   "jar": "/opt/gradle/lib/jackson-datatype-jsr310-2.18.11.jar",
+   "name": "jackson-datatype-jsr310",
+   "version": "2.18.11",
+   "licence": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+   "jar": "/opt/gradle/lib/jansi-1.18.jar",
+   "name": "hawtjni-runtime",
+   "version": "1.17",
+   "licence": "Apache-2.0",
+   "licence_source": "archive:META-INF/MANIFEST.MF (Bundle-License: http://www.apache.org/licenses/LICENSE-2.0.txt), META-INF/maven/org.fusesource.hawtjni/hawtjni-runtime/pom.xml header (Licensed under the Apache License, Version 2.0)"
+  },
+  {
+   "jar": "/opt/gradle/lib/jansi-1.18.jar",
+   "name": "jansi",
+   "version": "1.18",
+   "licence": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+   "jar": "/opt/gradle/lib/jansi-1.18.jar",
+   "name": "jansi-freebsd32",
+   "version": "1.8",
+   "licence": "The Apache Software License, Version 2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/jansi-1.18.jar",
+   "name": "jansi-freebsd64",
+   "version": "1.8",
+   "licence": "The Apache Software License, Version 2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/jansi-1.18.jar",
+   "name": "jansi-linux32",
+   "version": "1.8",
+   "licence": "The Apache Software License, Version 2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/jansi-1.18.jar",
+   "name": "jansi-linux64",
+   "version": "1.8",
+   "licence": "The Apache Software License, Version 2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/jansi-1.18.jar",
+   "name": "jansi-native",
+   "version": "1.8",
+   "licence": "The Apache Software License, Version 2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/jansi-1.18.jar",
+   "name": "jansi-osx",
+   "version": "1.8",
+   "licence": "The Apache Software License, Version 2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/jansi-1.18.jar",
+   "name": "jansi-windows32",
+   "version": "1.8",
+   "licence": "The Apache Software License, Version 2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/jansi-1.18.jar",
+   "name": "jansi-windows64",
+   "version": "1.8",
+   "licence": "The Apache Software License, Version 2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/javaparser-core-3.17.0.jar",
+   "name": "javaparser-core",
+   "version": "3.17.0",
+   "licence": "GNU Lesser General Public License ; Apache License, Version 2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/jcifs-1.3.17.jar",
+   "name": "jcifs",
+   "version": "1.3.17",
+   "licence": "GNU Lesser General Public License, version 2.1"
+  },
+  {
+   "jar": "/opt/gradle/lib/jcl-over-slf4j-1.7.36.jar",
+   "name": "jcl-over-slf4j",
+   "version": "1.7.36",
+   "licence": "Apache License, Version 2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/jsoup-1.23.2.jar",
+   "name": "jsoup",
+   "version": "1.23.2",
+   "licence": "https://jsoup.org/license"
+  },
+  {
+   "jar": "/opt/gradle/lib/jsr305-3.0.2.jar",
+   "name": "jsr305",
+   "version": "3.0.2",
+   "licence": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+   "jar": "/opt/gradle/lib/jul-to-slf4j-1.7.36.jar",
+   "name": "jul-to-slf4j",
+   "version": "1.7.36",
+   "licence": null,
+   "distribution_rule": "gradle-license-mit"
+  },
+  {
+   "jar": "/opt/gradle/lib/junit-4.13.2.jar",
+   "name": "junit",
+   "version": "4.13.2",
+   "licence": "EPL-1.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/kotlin-assignment-compiler-plugin-embeddable-2.0.21.jar",
+   "name": "kotlin-assignment-compiler-plugin-embeddable",
+   "version": "2.0.21",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/kotlin-compiler-embeddable-2.0.21.jar",
+   "name": "kotlin-compiler-embeddable",
+   "version": "2.0.21",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/kotlin-daemon-embeddable-2.0.21.jar",
+   "name": "kotlin-daemon-embeddable",
+   "version": "2.0.21",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/kotlin-reflect-2.0.21.jar",
+   "name": "kotlin-reflect",
+   "version": "2.0.21",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/kotlin-sam-with-receiver-compiler-plugin-2.0.21.jar",
+   "name": "kotlin-sam-with-receiver-compiler-plugin",
+   "version": "2.0.21",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/kotlin-script-runtime-2.0.21.jar",
+   "name": "kotlin-script-runtime",
+   "version": "2.0.21",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/kotlin-scripting-common-2.0.21.jar",
+   "name": "kotlin-scripting-common",
+   "version": "2.0.21",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/kotlin-scripting-compiler-embeddable-2.0.21.jar",
+   "name": "kotlin-scripting-compiler-embeddable",
+   "version": "2.0.21",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/kotlin-scripting-compiler-impl-embeddable-2.0.21.jar",
+   "name": "kotlin-scripting-compiler-impl-embeddable",
+   "version": "2.0.21",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/kotlin-scripting-jvm-2.0.21.jar",
+   "name": "kotlin-scripting-jvm",
+   "version": "2.0.21",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/kotlin-scripting-jvm-host-2.0.21.jar",
+   "name": "kotlin-scripting-jvm-host",
+   "version": "2.0.21",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/kotlin-stdlib-2.0.21.jar",
+   "name": "kotlin-stdlib",
+   "version": "2.0.21",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/kotlinx-coroutines-core-jvm-1.6.4.jar",
+   "name": "kotlinx-coroutines-core-jvm",
+   "version": "1.6.4",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/kotlinx-metadata-jvm-0.5.0.jar",
+   "name": "kotlinx-metadata-jvm",
+   "version": "0.5.0",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/kotlinx-serialization-core-jvm-1.6.2.jar",
+   "name": "kotlinx-serialization-core-jvm",
+   "version": "1.6.2",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/kotlinx-serialization-json-jvm-1.6.2.jar",
+   "name": "kotlinx-serialization-json-jvm",
+   "version": "1.6.2",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/kryo-2.24.0.jar",
+   "name": "kryo",
+   "version": "2.24.0",
+   "licence": "http://www.opensource.org/licenses/bsd-license.php"
+  },
+  {
+   "jar": "/opt/gradle/lib/kryo-2.24.0.jar",
+   "name": "reflectasm",
+   "version": "1.09",
+   "licence": "New BSD License"
+  },
+  {
+   "jar": "/opt/gradle/lib/log4j-over-slf4j-1.7.36.jar",
+   "name": "log4j-over-slf4j",
+   "version": "1.7.36",
+   "licence": "Apache Software Licenses"
+  },
+  {
+   "jar": "/opt/gradle/lib/minlog-1.2.jar",
+   "name": "minlog",
+   "version": "1.2",
+   "licence": "New BSD License"
+  },
+  {
+   "jar": "/opt/gradle/lib/native-platform-0.22-milestone-28.jar",
+   "name": "native-platform",
+   "version": "0.22-milestone-28",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/native-platform-freebsd-amd64-libcpp-0.22-milestone-28.jar",
+   "name": "native-platform-freebsd-amd64-libcpp",
+   "version": "0.22-milestone-28",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/native-platform-linux-aarch64-0.22-milestone-28.jar",
+   "name": "native-platform-linux-aarch64",
+   "version": "0.22-milestone-28",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/native-platform-linux-aarch64-ncurses5-0.22-milestone-28.jar",
+   "name": "native-platform-linux-aarch64-ncurses5",
+   "version": "0.22-milestone-28",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/native-platform-linux-aarch64-ncurses6-0.22-milestone-28.jar",
+   "name": "native-platform-linux-aarch64-ncurses6",
+   "version": "0.22-milestone-28",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/native-platform-linux-amd64-0.22-milestone-28.jar",
+   "name": "native-platform-linux-amd64",
+   "version": "0.22-milestone-28",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/native-platform-linux-amd64-ncurses5-0.22-milestone-28.jar",
+   "name": "native-platform-linux-amd64-ncurses5",
+   "version": "0.22-milestone-28",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/native-platform-linux-amd64-ncurses6-0.22-milestone-28.jar",
+   "name": "native-platform-linux-amd64-ncurses6",
+   "version": "0.22-milestone-28",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/native-platform-osx-aarch64-0.22-milestone-28.jar",
+   "name": "native-platform-osx-aarch64",
+   "version": "0.22-milestone-28",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/native-platform-osx-amd64-0.22-milestone-28.jar",
+   "name": "native-platform-osx-amd64",
+   "version": "0.22-milestone-28",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/native-platform-windows-amd64-0.22-milestone-28.jar",
+   "name": "native-platform-windows-amd64",
+   "version": "0.22-milestone-28",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/native-platform-windows-amd64-min-0.22-milestone-28.jar",
+   "name": "native-platform-windows-amd64-min",
+   "version": "0.22-milestone-28",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/native-platform-windows-i386-0.22-milestone-28.jar",
+   "name": "native-platform-windows-i386",
+   "version": "0.22-milestone-28",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/native-platform-windows-i386-min-0.22-milestone-28.jar",
+   "name": "native-platform-windows-i386-min",
+   "version": "0.22-milestone-28",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/objenesis-2.6.jar",
+   "name": "objenesis",
+   "version": "2.6",
+   "licence": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/aws-java-sdk-core-1.12.780.jar",
+   "name": "aws-java-sdk-core",
+   "version": "1.12.780",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/aws-java-sdk-kms-1.12.780.jar",
+   "name": "aws-java-sdk-kms",
+   "version": "1.12.780",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/aws-java-sdk-s3-1.12.780.jar",
+   "name": "aws-java-sdk-s3",
+   "version": "1.12.780",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/aws-java-sdk-sts-1.12.780.jar",
+   "name": "aws-java-sdk-sts",
+   "version": "1.12.780",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/bcpg-jdk18on-1.85.jar",
+   "name": "bcpg-jdk18on",
+   "version": "1.85",
+   "licence": "MIT"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/bcprov-jdk18on-1.85.jar",
+   "name": "bcprov-jdk18on",
+   "version": "1.85",
+   "licence": "MIT"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/bcutil-jdk18on-1.85.jar",
+   "name": "bcutil-jdk18on",
+   "version": "1.85",
+   "licence": "MIT"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/bsh-2.0b6.jar",
+   "name": "bsh",
+   "version": "2.0b6",
+   "licence": "Apache-2.0 ; BSD-3-Clause (the ASM 1.3.6 classes repackaged under bsh/org/objectweb/asm/, Copyright (c) 2000-2011 INRIA, France Telecom)",
+   "licence_source": "NOT in the archive (its META-INF holds only MANIFEST.MF and services/javax.script.ScriptEngineFactory, no licence or notice file). Read on 2026-10-16 from Maven Central, org.apache-extras.beanshell:bsh:2.0b6, whose bsh-2.0b6.jar is byte-identical to this file (SHA-1 fb418f9b33a0b951e9a2978b4b6ee93b2707e72f, the digest Central publishes, and the jar inside gradle-8.14.6-bin.zip, which matches the Dockerfile SHA-256): the POM, <licenses>: \"Apache License, Version 2.0\" (http://www.apache.org/licenses/LICENSE-2.0.txt). The source distribution bsh-2.0b6-src.zip from the same Central directory agrees: LICENSE is the Apache License 2.0, NOTICE reads \"Licensed under the Apache License, Version 2.0.\", README.md reads \"BeanShell is licensed under the Apache License, version 2.0\" (2.0b4 and earlier were LGPL and SPL, which this version is not); asm/LICENSE and the header of each bsh/org/objectweb/asm source file are the 3-clause BSD licence of ASM (INRIA, France Telecom), as the source distribution's LICENSE-TODO.txt says"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/dd-plist-1.27.jar",
+   "name": "dd-plist",
+   "version": "1.27",
+   "licence": "http://opensource.org/licenses/mit"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/google-api-client-1.34.0.jar",
+   "name": "google-api-client",
+   "version": "1.34.0",
+   "licence": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/google-api-services-storage-v1-rev20220705-1.32.1.jar",
+   "name": "google-api-services-storage",
+   "version": "v1-rev20220705-1.32.1",
+   "licence": "The Apache Software License, Version 2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/google-api-services-storage-v1-rev20220705-1.32.1.jar",
+   "name": "google-api-services-storage-v1-rev20220705",
+   "version": "1.32.1",
+   "licence": "The Apache Software License, Version 2.0",
+   "licence_source": "embedded pom only: archive:META-INF/maven/com.google.apis/google-api-services-storage/pom.xml (<licenses>); the archive has no licence file. Syft lists the same archive a second time as google-api-services-storage v1-rev20220705-1.32.1, with this licence"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/google-http-client-1.42.2.jar",
+   "name": "google-http-client",
+   "version": "1.42.2",
+   "licence": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/google-http-client-apache-v2-1.42.2.jar",
+   "name": "google-http-client-apache-v2",
+   "version": "1.42.2",
+   "licence": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/google-http-client-gson-1.42.2.jar",
+   "name": "google-http-client-gson",
+   "version": "1.42.2",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/google-oauth-client-1.34.1.jar",
+   "name": "google-oauth-client",
+   "version": "1.34.1",
+   "licence": "https://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/gradle-antlr-8.14.6.jar",
+   "name": "gradle-antlr",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/gradle-base-ide-plugins-8.14.6.jar",
+   "name": "gradle-base-ide-plugins",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/gradle-bean-serialization-services-8.14.6.jar",
+   "name": "gradle-bean-serialization-services",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/gradle-build-cache-http-8.14.6.jar",
+   "name": "gradle-build-cache-http",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/gradle-build-init-8.14.6.jar",
+   "name": "gradle-build-init",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/gradle-build-profile-8.14.6.jar",
+   "name": "gradle-build-profile",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/gradle-code-quality-8.14.6.jar",
+   "name": "gradle-code-quality",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/gradle-composite-builds-8.14.6.jar",
+   "name": "gradle-composite-builds",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/gradle-configuration-cache-8.14.6.jar",
+   "name": "gradle-configuration-cache",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/gradle-configuration-cache-base-8.14.6.jar",
+   "name": "gradle-configuration-cache-base",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/gradle-core-serialization-codecs-8.14.6.jar",
+   "name": "gradle-core-serialization-codecs",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/gradle-daemon-server-worker-8.14.6.jar",
+   "name": "gradle-daemon-server-worker",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/gradle-declarative-dsl-tooling-builders-8.14.6.jar",
+   "name": "gradle-declarative-dsl-tooling-builders",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/gradle-dependency-management-8.14.6.jar",
+   "name": "gradle-dependency-management",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/gradle-dependency-management-serialization-codecs-8.14.6.jar",
+   "name": "gradle-dependency-management-serialization-codecs",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/gradle-ear-8.14.6.jar",
+   "name": "gradle-ear",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/gradle-encryption-services-8.14.6.jar",
+   "name": "gradle-encryption-services",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/gradle-enterprise-8.14.6.jar",
+   "name": "gradle-enterprise",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/gradle-flow-services-8.14.6.jar",
+   "name": "gradle-flow-services",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/gradle-graph-serialization-8.14.6.jar",
+   "name": "gradle-graph-serialization",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/gradle-guava-serialization-codecs-8.14.6.jar",
+   "name": "gradle-guava-serialization-codecs",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/gradle-ide-8.14.6.jar",
+   "name": "gradle-ide",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/gradle-ide-native-8.14.6.jar",
+   "name": "gradle-ide-native",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/gradle-ide-plugins-8.14.6.jar",
+   "name": "gradle-ide-plugins",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/gradle-instrumentation-declarations-8.14.6.jar",
+   "name": "gradle-instrumentation-declarations",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/gradle-ivy-8.14.6.jar",
+   "name": "gradle-ivy",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/gradle-jacoco-8.14.6.jar",
+   "name": "gradle-jacoco",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/gradle-java-compiler-plugin-8.14.6.jar",
+   "name": "gradle-java-compiler-plugin",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/gradle-java-platform-8.14.6.jar",
+   "name": "gradle-java-platform",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/gradle-kotlin-dsl-provider-plugins-8.14.6.jar",
+   "name": "gradle-kotlin-dsl-provider-plugins",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/gradle-kotlin-dsl-tooling-builders-8.14.6.jar",
+   "name": "gradle-kotlin-dsl-tooling-builders",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/gradle-language-groovy-8.14.6.jar",
+   "name": "gradle-language-groovy",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/gradle-language-java-8.14.6.jar",
+   "name": "gradle-language-java",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/gradle-language-jvm-8.14.6.jar",
+   "name": "gradle-language-jvm",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/gradle-language-native-8.14.6.jar",
+   "name": "gradle-language-native",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/gradle-maven-8.14.6.jar",
+   "name": "gradle-maven",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/gradle-platform-base-8.14.6.jar",
+   "name": "gradle-platform-base",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/gradle-platform-jvm-8.14.6.jar",
+   "name": "gradle-platform-jvm",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/gradle-platform-native-8.14.6.jar",
+   "name": "gradle-platform-native",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/gradle-plugin-development-8.14.6.jar",
+   "name": "gradle-plugin-development",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/gradle-plugin-use-8.14.6.jar",
+   "name": "gradle-plugin-use",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/gradle-plugins-application-8.14.6.jar",
+   "name": "gradle-plugins-application",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/gradle-plugins-distribution-8.14.6.jar",
+   "name": "gradle-plugins-distribution",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/gradle-plugins-groovy-8.14.6.jar",
+   "name": "gradle-plugins-groovy",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/gradle-plugins-java-8.14.6.jar",
+   "name": "gradle-plugins-java",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/gradle-plugins-java-base-8.14.6.jar",
+   "name": "gradle-plugins-java-base",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/gradle-plugins-java-library-8.14.6.jar",
+   "name": "gradle-plugins-java-library",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/gradle-plugins-jvm-test-fixtures-8.14.6.jar",
+   "name": "gradle-plugins-jvm-test-fixtures",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/gradle-plugins-jvm-test-suite-8.14.6.jar",
+   "name": "gradle-plugins-jvm-test-suite",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/gradle-plugins-test-report-aggregation-8.14.6.jar",
+   "name": "gradle-plugins-test-report-aggregation",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/gradle-plugins-version-catalog-8.14.6.jar",
+   "name": "gradle-plugins-version-catalog",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/gradle-publish-8.14.6.jar",
+   "name": "gradle-publish",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/gradle-reporting-8.14.6.jar",
+   "name": "gradle-reporting",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/gradle-resources-gcs-8.14.6.jar",
+   "name": "gradle-resources-gcs",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/gradle-resources-s3-8.14.6.jar",
+   "name": "gradle-resources-s3",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/gradle-resources-sftp-8.14.6.jar",
+   "name": "gradle-resources-sftp",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/gradle-scala-8.14.6.jar",
+   "name": "gradle-scala",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/gradle-security-8.14.6.jar",
+   "name": "gradle-security",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/gradle-signing-8.14.6.jar",
+   "name": "gradle-signing",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/gradle-software-diagnostics-8.14.6.jar",
+   "name": "gradle-software-diagnostics",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/gradle-stdlib-serialization-codecs-8.14.6.jar",
+   "name": "gradle-stdlib-serialization-codecs",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/gradle-test-kit-8.14.6.jar",
+   "name": "gradle-test-kit",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/gradle-test-suites-base-8.14.6.jar",
+   "name": "gradle-test-suites-base",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/gradle-testing-base-8.14.6.jar",
+   "name": "gradle-testing-base",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/gradle-testing-base-infrastructure-8.14.6.jar",
+   "name": "gradle-testing-base-infrastructure",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/gradle-testing-junit-platform-8.14.6.jar",
+   "name": "gradle-testing-junit-platform",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/gradle-testing-jvm-8.14.6.jar",
+   "name": "gradle-testing-jvm",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/gradle-testing-jvm-infrastructure-8.14.6.jar",
+   "name": "gradle-testing-jvm-infrastructure",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/gradle-testing-native-8.14.6.jar",
+   "name": "gradle-testing-native",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/gradle-toolchains-jvm-8.14.6.jar",
+   "name": "gradle-toolchains-jvm",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/gradle-tooling-api-builders-8.14.6.jar",
+   "name": "gradle-tooling-api-builders",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/gradle-tooling-native-8.14.6.jar",
+   "name": "gradle-tooling-native",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/gradle-unit-test-fixtures-8.14.6.jar",
+   "name": "gradle-unit-test-fixtures",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/gradle-version-control-8.14.6.jar",
+   "name": "gradle-version-control",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/gradle-war-8.14.6.jar",
+   "name": "gradle-war",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/gradle-workers-8.14.6.jar",
+   "name": "gradle-workers",
+   "version": "8.14.6",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/gradle-wrapper-main-8.14.6.jar",
+   "name": "gradle-wrapper",
+   "version": "UNKNOWN",
+   "licence": "Apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/gradle-wrapper-main-8.14.6.jar",
+   "name": "gradle-wrapper-main",
+   "version": "8.14.6",
+   "licence": "Apache-2.0",
+   "licence_source": "archive:gradle-wrapper.jar!/META-INF/LICENSE (Apache License 2.0; the jar nested in this archive, the outer archive has no licence file of its own). Syft lists the nested jar separately as gradle-wrapper UNKNOWN, with this licence"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/grpc-context-1.27.2.jar",
+   "name": "grpc-context",
+   "version": "1.27.2",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/ivy-2.5.3.jar",
+   "name": "ivy",
+   "version": "2.5.3",
+   "licence": "Apache-2.0 | BSD-3-Clause | MIT"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/jatl-0.2.3.jar",
+   "name": "jatl",
+   "version": "0.2.3",
+   "licence": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/jcommander-1.78.jar",
+   "name": "jcommander",
+   "version": "1.78",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/jmespath-java-1.12.780.jar",
+   "name": "jmespath-java",
+   "version": "1.12.780",
+   "licence": "Apache License, Version 2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/joda-time-2.12.2.jar",
+   "name": "joda-time",
+   "version": "2.12.2",
+   "licence": "Apache 2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/jsch-0.2.16.jar",
+   "name": "jsch",
+   "version": "0.2.16",
+   "licence": "Revised BSD ; ISC"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/junit-platform-commons-1.8.2.jar",
+   "name": "junit-platform-commons",
+   "version": "1.8.2",
+   "licence": "EPL-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/junit-platform-engine-1.8.2.jar",
+   "name": "junit-platform-engine",
+   "version": "1.8.2",
+   "licence": "EPL-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/junit-platform-launcher-1.8.2.jar",
+   "name": "junit-platform-launcher",
+   "version": "1.8.2",
+   "licence": "EPL-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/maven-builder-support-3.9.5.jar",
+   "name": "maven-builder-support",
+   "version": "3.9.5",
+   "licence": "Apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/maven-model-3.9.5.jar",
+   "name": "maven-model",
+   "version": "3.9.5",
+   "licence": "Apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/maven-repository-metadata-3.9.5.jar",
+   "name": "maven-repository-metadata",
+   "version": "3.9.5",
+   "licence": "Apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/maven-settings-3.9.5.jar",
+   "name": "maven-settings",
+   "version": "3.9.5",
+   "licence": "Apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/maven-settings-builder-3.9.5.jar",
+   "name": "maven-settings-builder",
+   "version": "3.9.5",
+   "licence": "Apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/opencensus-api-0.31.1.jar",
+   "name": "opencensus-api",
+   "version": "0.31.1",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/opencensus-contrib-http-util-0.31.1.jar",
+   "name": "opencensus-contrib-http-util",
+   "version": "0.31.1",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/opentest4j-1.3.0.jar",
+   "name": "opentest4j",
+   "version": "1.3.0",
+   "licence": "The Apache License, Version 2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/org.eclipse.jgit-5.13.5.202508271544-r.jar",
+   "name": "org.eclipse.jgit",
+   "version": "5.13.5.202508271544-r",
+   "licence": "BSD-3-Clause (Eclipse Distribution License v1.0) ; MIT (the SHA-1 UbcCheck code)",
+   "licence_source": "archive:about.html (Eclipse Distribution License - v 1.0 and SHA-1 UbcCheck - MIT), META-INF/maven/org.eclipse.jgit/org.eclipse.jgit/pom.xml header (SPDX-License-Identifier: BSD-3-Clause)"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/org.eclipse.jgit.ssh.apache-5.13.5.202508271544-r.jar",
+   "name": "org.eclipse.jgit.ssh.apache",
+   "version": "5.13.5.202508271544-r",
+   "licence": "BSD-3-Clause (Eclipse Distribution License v1.0) ; MIT (the SHA-1 UbcCheck code)",
+   "licence_source": "archive:about.html (Eclipse Distribution License - v 1.0 and SHA-1 UbcCheck - MIT), META-INF/maven/org.eclipse.jgit/org.eclipse.jgit.ssh.apache/pom.xml header (SPDX-License-Identifier: BSD-3-Clause)"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/plexus-cipher-2.0.jar",
+   "name": "plexus-cipher",
+   "version": "2.0",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/plexus-interpolation-1.26.jar",
+   "name": "plexus-interpolation",
+   "version": "1.26",
+   "licence": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/plexus-sec-dispatcher-2.0.jar",
+   "name": "plexus-sec-dispatcher",
+   "version": "2.0",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/plexus-utils-3.6.1.jar",
+   "name": "plexus-utils",
+   "version": "3.6.1",
+   "licence": "Apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/snakeyaml-2.0.jar",
+   "name": "snakeyaml",
+   "version": "2.0",
+   "licence": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/sshd-common-2.15.0.jar",
+   "name": "sshd-common",
+   "version": "2.15.0",
+   "licence": "Apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/sshd-core-2.15.0.jar",
+   "name": "sshd-core",
+   "version": "2.15.0",
+   "licence": "Apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/sshd-sftp-2.15.0.jar",
+   "name": "sshd-sftp",
+   "version": "2.15.0",
+   "licence": "https://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+   "jar": "/opt/gradle/lib/plugins/testng-6.3.1.jar",
+   "name": "testng",
+   "version": "6.3.1",
+   "licence": "http://apache.org/licenses/LICENSE-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/qdox-1.12.1.jar",
+   "name": "qdox",
+   "version": "1.12.1",
+   "licence": "The Apache Software License, Version 2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/slf4j-api-1.7.36.jar",
+   "name": "slf4j-api",
+   "version": "1.7.36",
+   "licence": null,
+   "distribution_rule": "gradle-license-mit"
+  },
+  {
+   "jar": "/opt/gradle/lib/tomlj-1.0.0.jar",
+   "name": "tomlj",
+   "version": "1.0.0",
+   "licence": null,
+   "distribution_rule": "gradle-apache-2.0"
+  },
+  {
+   "jar": "/opt/gradle/lib/trove4j-1.0.20200330.jar",
+   "name": "trove4j",
+   "version": "1.0.20200330",
+   "licence": null,
+   "distribution_rule": "gradle-license-lgpl-trove4j"
+  },
+  {
+   "jar": "/opt/gradle/lib/xml-apis-1.4.01.jar",
+   "name": "xml-apis",
+   "version": "1.4.01",
+   "licence": "Apache-2.0 ; W3C Software Notice and License and W3C Document License (the DOM bindings) ; SAX 2.0 released into the public domain",
+   "licence_source": "archive:license/LICENSE (Apache License 2.0), license/NOTICE, license/LICENSE.dom-software.txt, license/LICENSE.dom-documentation.txt, license/LICENSE.sax.txt"
+  },
+  {
+   "jar": "/opt/java/openjdk/lib/jrt-fs.jar",
+   "name": "jrt-fs",
+   "version": "17.0.20.1",
+   "licence": null,
+   "distribution_rule": "jdk-notice"
+  },
+  {
+   "jar": "/opt/maven/boot/plexus-classworlds-2.11.0.jar",
+   "name": "plexus-classworlds",
+   "version": "2.11.0",
+   "licence": "https://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+   "jar": "/opt/maven/lib/aopalliance-1.0.jar",
+   "name": "aopalliance",
+   "version": "1.0",
+   "licence": null,
+   "distribution_rule": "maven-aopalliance"
+  },
+  {
+   "jar": "/opt/maven/lib/asm-9.9.1.jar",
+   "name": "asm",
+   "version": "9.9.1",
+   "licence": "BSD-3-Clause"
+  },
+  {
+   "jar": "/opt/maven/lib/commons-cli-1.11.0.jar",
+   "name": "commons-cli",
+   "version": "1.11.0",
+   "licence": "https://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+   "jar": "/opt/maven/lib/commons-codec-1.21.0.jar",
+   "name": "commons-codec",
+   "version": "1.21.0",
+   "licence": "https://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+   "jar": "/opt/maven/lib/error_prone_annotations-2.41.0.jar",
+   "name": "error_prone_annotations",
+   "version": "2.41.0",
+   "licence": "Apache 2.0"
+  },
+  {
+   "jar": "/opt/maven/lib/failureaccess-1.0.3.jar",
+   "name": "failureaccess",
+   "version": "1.0.3",
+   "licence": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+   "jar": "/opt/maven/lib/gson-2.13.2.jar",
+   "name": "gson",
+   "version": "2.13.2",
+   "licence": "Apache-2.0"
+  },
+  {
+   "jar": "/opt/maven/lib/guava-33.6.0-jre.jar",
+   "name": "guava",
+   "version": "33.6.0-jre",
+   "licence": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+   "jar": "/opt/maven/lib/guice-5.1.0-classes.jar",
+   "name": "guice",
+   "version": "5.1.0-classes",
+   "licence": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+   "jar": "/opt/maven/lib/httpclient-4.5.14.jar",
+   "name": "httpclient",
+   "version": "4.5.14",
+   "licence": "Apache-2.0"
+  },
+  {
+   "jar": "/opt/maven/lib/httpcore-4.4.16.jar",
+   "name": "httpcore",
+   "version": "4.4.16",
+   "licence": "Apache-2.0"
+  },
+  {
+   "jar": "/opt/maven/lib/jansi-2.4.3.jar",
+   "name": "jansi",
+   "version": "2.4.3",
+   "licence": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+   "jar": "/opt/maven/lib/javax.annotation-api-1.3.2.jar",
+   "name": "javax.annotation-api",
+   "version": "1.3.2",
+   "licence": "https://github.com/javaee/javax.annotation/blob/master/LICENSE"
+  },
+  {
+   "jar": "/opt/maven/lib/jcl-over-slf4j-1.7.36.jar",
+   "name": "jcl-over-slf4j",
+   "version": "1.7.36",
+   "licence": "Apache License, Version 2.0"
+  },
+  {
+   "jar": "/opt/maven/lib/jspecify-1.0.0.jar",
+   "name": "jspecify",
+   "version": "1.0.0",
+   "licence": "https://www.apache.org/licenses/LICENSE-2.0"
+  },
+  {
+   "jar": "/opt/maven/lib/maven-artifact-3.9.16.jar",
+   "name": "maven-artifact",
+   "version": "3.9.16",
+   "licence": "Apache-2.0"
+  },
+  {
+   "jar": "/opt/maven/lib/maven-builder-support-3.9.16.jar",
+   "name": "maven-builder-support",
+   "version": "3.9.16",
+   "licence": "Apache-2.0"
+  },
+  {
+   "jar": "/opt/maven/lib/maven-compat-3.9.16.jar",
+   "name": "maven-compat",
+   "version": "3.9.16",
+   "licence": "Apache-2.0"
+  },
+  {
+   "jar": "/opt/maven/lib/maven-core-3.9.16.jar",
+   "name": "maven-core",
+   "version": "3.9.16",
+   "licence": "Apache-2.0"
+  },
+  {
+   "jar": "/opt/maven/lib/maven-embedder-3.9.16.jar",
+   "name": "maven-embedder",
+   "version": "3.9.16",
+   "licence": "Apache-2.0"
+  },
+  {
+   "jar": "/opt/maven/lib/maven-model-3.9.16.jar",
+   "name": "maven-model",
+   "version": "3.9.16",
+   "licence": "Apache-2.0"
+  },
+  {
+   "jar": "/opt/maven/lib/maven-model-builder-3.9.16.jar",
+   "name": "maven-model-builder",
+   "version": "3.9.16",
+   "licence": "Apache-2.0"
+  },
+  {
+   "jar": "/opt/maven/lib/maven-plugin-api-3.9.16.jar",
+   "name": "maven-plugin-api",
+   "version": "3.9.16",
+   "licence": "Apache-2.0"
+  },
+  {
+   "jar": "/opt/maven/lib/maven-repository-metadata-3.9.16.jar",
+   "name": "maven-repository-metadata",
+   "version": "3.9.16",
+   "licence": "Apache-2.0"
+  },
+  {
+   "jar": "/opt/maven/lib/maven-resolver-api-1.9.27.jar",
+   "name": "maven-resolver-api",
+   "version": "1.9.27",
+   "licence": "Apache-2.0"
+  },
+  {
+   "jar": "/opt/maven/lib/maven-resolver-connector-basic-1.9.27.jar",
+   "name": "maven-resolver-connector-basic",
+   "version": "1.9.27",
+   "licence": "Apache-2.0"
+  },
+  {
+   "jar": "/opt/maven/lib/maven-resolver-impl-1.9.27.jar",
+   "name": "maven-resolver-impl",
+   "version": "1.9.27",
+   "licence": "Apache-2.0"
+  },
+  {
+   "jar": "/opt/maven/lib/maven-resolver-named-locks-1.9.27.jar",
+   "name": "maven-resolver-named-locks",
+   "version": "1.9.27",
+   "licence": "Apache-2.0"
+  },
+  {
+   "jar": "/opt/maven/lib/maven-resolver-provider-3.9.16.jar",
+   "name": "maven-resolver-provider",
+   "version": "3.9.16",
+   "licence": "Apache-2.0"
+  },
+  {
+   "jar": "/opt/maven/lib/maven-resolver-spi-1.9.27.jar",
+   "name": "maven-resolver-spi",
+   "version": "1.9.27",
+   "licence": "Apache-2.0"
+  },
+  {
+   "jar": "/opt/maven/lib/maven-resolver-transport-file-1.9.27.jar",
+   "name": "maven-resolver-transport-file",
+   "version": "1.9.27",
+   "licence": "Apache-2.0"
+  },
+  {
+   "jar": "/opt/maven/lib/maven-resolver-transport-http-1.9.27.jar",
+   "name": "maven-resolver-transport-http",
+   "version": "1.9.27",
+   "licence": "Apache-2.0"
+  },
+  {
+   "jar": "/opt/maven/lib/maven-resolver-transport-wagon-1.9.27.jar",
+   "name": "maven-resolver-transport-wagon",
+   "version": "1.9.27",
+   "licence": "Apache-2.0"
+  },
+  {
+   "jar": "/opt/maven/lib/maven-resolver-util-1.9.27.jar",
+   "name": "maven-resolver-util",
+   "version": "1.9.27",
+   "licence": "Apache-2.0"
+  },
+  {
+   "jar": "/opt/maven/lib/maven-settings-3.9.16.jar",
+   "name": "maven-settings",
+   "version": "3.9.16",
+   "licence": "Apache-2.0"
+  },
+  {
+   "jar": "/opt/maven/lib/maven-settings-builder-3.9.16.jar",
+   "name": "maven-settings-builder",
+   "version": "3.9.16",
+   "licence": "Apache-2.0"
+  },
+  {
+   "jar": "/opt/maven/lib/maven-shared-utils-3.4.2.jar",
+   "name": "maven-shared-utils",
+   "version": "3.4.2",
+   "licence": "Apache-2.0"
+  },
+  {
+   "jar": "/opt/maven/lib/maven-slf4j-provider-3.9.16.jar",
+   "name": "maven-slf4j-provider",
+   "version": "3.9.16",
+   "licence": "Apache-2.0"
+  },
+  {
+   "jar": "/opt/maven/lib/org.eclipse.sisu.inject-1.0.0.jar",
+   "name": "org.eclipse.sisu.inject",
+   "version": "1.0.0",
+   "licence": "https://www.eclipse.org/legal/epl-v20.html"
+  },
+  {
+   "jar": "/opt/maven/lib/org.eclipse.sisu.plexus-1.0.0.jar",
+   "name": "org.eclipse.sisu.plexus",
+   "version": "1.0.0",
+   "licence": "https://www.eclipse.org/legal/epl-v20.html"
+  },
+  {
+   "jar": "/opt/maven/lib/plexus-cipher-2.0.jar",
+   "name": "plexus-cipher",
+   "version": "2.0",
+   "licence": null,
+   "distribution_rule": "maven-plexus-cipher"
+  },
+  {
+   "jar": "/opt/maven/lib/plexus-component-annotations-2.2.0.jar",
+   "name": "plexus-component-annotations",
+   "version": "2.2.0",
+   "licence": null,
+   "distribution_rule": "maven-plexus-component-annotations"
+  },
+  {
+   "jar": "/opt/maven/lib/plexus-interpolation-1.29.jar",
+   "name": "plexus-interpolation",
+   "version": "1.29",
+   "licence": "https://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  {
+   "jar": "/opt/maven/lib/plexus-sec-dispatcher-2.0.jar",
+   "name": "plexus-sec-dispatcher",
+   "version": "2.0",
+   "licence": null,
+   "distribution_rule": "maven-plexus-sec-dispatcher"
+  },
+  {
+   "jar": "/opt/maven/lib/plexus-utils-3.6.1.jar",
+   "name": "plexus-utils",
+   "version": "3.6.1",
+   "licence": "Apache-2.0"
+  },
+  {
+   "jar": "/opt/maven/lib/slf4j-api-1.7.36.jar",
+   "name": "slf4j-api",
+   "version": "1.7.36",
+   "licence": null,
+   "distribution_rule": "maven-slf4j-api"
+  },
+  {
+   "jar": "/opt/maven/lib/wagon-file-3.5.3.jar",
+   "name": "wagon-file",
+   "version": "3.5.3",
+   "licence": "Apache-2.0"
+  },
+  {
+   "jar": "/opt/maven/lib/wagon-http-3.5.3.jar",
+   "name": "wagon-http",
+   "version": "3.5.3",
+   "licence": "Apache-2.0"
+  },
+  {
+   "jar": "/opt/maven/lib/wagon-http-shared-3.5.3.jar",
+   "name": "wagon-http-shared",
+   "version": "3.5.3",
+   "licence": "Apache-2.0"
+  },
+  {
+   "jar": "/opt/maven/lib/wagon-provider-api-3.5.3.jar",
+   "name": "wagon-provider-api",
+   "version": "3.5.3",
+   "licence": "Apache-2.0"
+  }
+ ],
+ "distribution_files": {
+  "/opt/gradle/LICENSE": "9536d88ea948603d18e232a13f5958d67807cd80828036b082bff171d2cf0703",
+  "/opt/gradle/NOTICE": "c2de5fd9adc7ccc4e1382a0e1f38ec6e14f8ca6e28d3c20289fe80353b019aa1",
+  "/opt/maven/LICENSE": "f414d4d8d468fb5bfd42bb8157c8bdca72255264e13060fb4ce2669b960fe12b",
+  "/opt/maven/NOTICE": "9739dd84556b9458e60c049a24f4c78f3146b0d57cddaf5b4fbfb2f71da259eb",
+  "/opt/maven/lib/aopalliance.license": "f6960be1b71d602352d7d9de76a564f54f3dab550b23fa5674049f842116ca55",
+  "/opt/maven/lib/plexus-cipher.license": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+  "/opt/maven/lib/plexus-component-annotations.license": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+  "/opt/maven/lib/plexus-sec-dispatcher.license": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+  "/opt/maven/lib/slf4j-api.license": "6fbe2eaf44b193b8a40eed9208f52848572224ad8d7672dd09418aa174847e73",
+  "/opt/java/openjdk/NOTICE": "c02756bcd9fa8191bf0fda4451bc018414dd44ee35bf09922c24377a475e4b5a"
+ },
+ "distribution_rules": [
+  {
+   "id": "gradle-license-mit",
+   "prefix": "/opt/gradle/lib/",
+   "names": [
+    "slf4j-api",
+    "jul-to-slf4j"
+   ],
+   "licence": "MIT",
+   "files": [
+    "/opt/gradle/LICENSE"
+   ],
+   "statement": "The section \"Licenses for included components\" of /opt/gradle/LICENSE lists org.slf4j:slf4j-api and org.slf4j:jul-to-slf4j (with jcl-over-slf4j and log4j-over-slf4j) under the heading \"MIT\", with the MIT text \"Copyright (c) 2004-2017 QOS.ch\"."
+  },
+  {
+   "id": "gradle-license-lgpl-trove4j",
+   "prefix": "/opt/gradle/lib/",
+   "names": [
+    "trove4j"
+   ],
+   "licence": "LGPL-2.1 ; two classes (HashFunctions and PrimeFinder) under the CERN permission notice",
+   "files": [
+    "/opt/gradle/LICENSE"
+   ],
+   "statement": "The section \"Licenses for included components\" of /opt/gradle/LICENSE lists org.jetbrains.intellij.deps:trove4j under the heading \"LGPL 2.1\" (\"License for the GNU Trove library included by the Kotlin embeddable compiler\"), says two classes (HashFunctions and PrimeFinder) carry the CERN notice, and gives the source of the modified library: https://github.com/JetBrains/intellij-deps-trove4j."
+  },
+  {
+   "id": "gradle-apache-2.0",
+   "prefix": "/opt/gradle/lib/",
+   "names": null,
+   "licence": "Apache-2.0",
+   "files": [
+    "/opt/gradle/LICENSE",
+    "/opt/gradle/NOTICE"
+   ],
+   "statement": "/opt/gradle/LICENSE is the Apache License 2.0 followed by \"Licenses for included components\", which names the components that are not Apache-2.0 (EPL-1.0, 3-Clause BSD, MIT, CDDL, LGPL 2.1, Eclipse Distribution License 1.0, BSD-style, EPL-2.0, MPL-2.0). /opt/gradle/NOTICE: \"If any software distributed with Gradle does not have an Apache 2 License, its license is explicitly listed in the LICENSE file.\" This archive is under /opt/gradle/lib/ and is named by no earlier rule and by no exception in that list."
+  },
+  {
+   "id": "maven-aopalliance",
+   "prefix": "/opt/maven/lib/aopalliance-1.0.jar",
+   "names": null,
+   "licence": "Public Domain",
+   "files": [
+    "/opt/maven/LICENSE",
+    "/opt/maven/lib/aopalliance.license"
+   ],
+   "statement": "/opt/maven/LICENSE: \"lib/aopalliance-1.0.jar: aopalliance:aopalliance:jar:1.0 ... License: Public Domain (unrecognized) ... (lib/aopalliance.license)\"; the file lib/aopalliance.license reads \"Public Domain\"."
+  },
+  {
+   "id": "maven-plexus-cipher",
+   "prefix": "/opt/maven/lib/plexus-cipher-2.0.jar",
+   "names": null,
+   "licence": "Apache-2.0",
+   "files": [
+    "/opt/maven/LICENSE",
+    "/opt/maven/lib/plexus-cipher.license"
+   ],
+   "statement": "/opt/maven/LICENSE: \"lib/plexus-cipher-2.0.jar: org.codehaus.plexus:plexus-cipher:jar:2.0 ... License: Apache License, Version 2.0 (Apache-2.0)\"; lib/plexus-cipher.license is the Apache License 2.0 text."
+  },
+  {
+   "id": "maven-plexus-component-annotations",
+   "prefix": "/opt/maven/lib/plexus-component-annotations-2.2.0.jar",
+   "names": null,
+   "licence": "Apache-2.0",
+   "files": [
+    "/opt/maven/LICENSE",
+    "/opt/maven/lib/plexus-component-annotations.license"
+   ],
+   "statement": "/opt/maven/LICENSE: \"lib/plexus-component-annotations-2.2.0.jar: org.codehaus.plexus:plexus-component-annotations:jar:2.2.0 ... License: Apache License, Version 2.0 (Apache-2.0)\"; lib/plexus-component-annotations.license is the Apache License 2.0 text."
+  },
+  {
+   "id": "maven-plexus-sec-dispatcher",
+   "prefix": "/opt/maven/lib/plexus-sec-dispatcher-2.0.jar",
+   "names": null,
+   "licence": "Apache-2.0",
+   "files": [
+    "/opt/maven/LICENSE",
+    "/opt/maven/lib/plexus-sec-dispatcher.license"
+   ],
+   "statement": "/opt/maven/LICENSE: \"lib/plexus-sec-dispatcher-2.0.jar: org.codehaus.plexus:plexus-sec-dispatcher:jar:2.0 ... License: Apache License, Version 2.0 (Apache-2.0)\"; lib/plexus-sec-dispatcher.license is the Apache License 2.0 text."
+  },
+  {
+   "id": "maven-slf4j-api",
+   "prefix": "/opt/maven/lib/slf4j-api-1.7.36.jar",
+   "names": null,
+   "licence": "MIT",
+   "files": [
+    "/opt/maven/LICENSE",
+    "/opt/maven/lib/slf4j-api.license"
+   ],
+   "statement": "/opt/maven/LICENSE: \"lib/slf4j-api-1.7.36.jar: org.slf4j:slf4j-api:jar:1.7.36 ... License: MIT License (MIT)\"; lib/slf4j-api.license is the MIT text (\"Copyright (c) 2004-2022 QOS.ch Sarl (Switzerland)\")."
+  },
+  {
+   "id": "jdk-notice",
+   "prefix": "/opt/java/openjdk/",
+   "names": null,
+   "licence": "GPL-2.0 with the Classpath Exception",
+   "files": [
+    "/opt/java/openjdk/NOTICE"
+   ],
+   "statement": "/opt/java/openjdk/NOTICE, \"Declared Project Licenses\": \"made available under the terms of the GNU General Public License, version 2, with the Classpath Exception\" (SPDX-License-Identifier: GPL-2.0 WITH Classpath-exception-2.0). This archive (lib/jrt-fs.jar) is a file of the JDK itself."
+  }
+ ]
+}

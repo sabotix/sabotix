@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% import 'partials/components.html' as ui %}
+{% from 'partials/icons.html' import icon %}
+
+{% block title %}{{ _('Scans') }} · {{ site_name }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    {# Built as a block, not by concatenating strings with `~`: under autoescape
+       `~` escapes a plain-string operand as soon as another operand is Markup
+       (icon() is a macro, so it returns Markup), which turned the whole anchor
+       into visible text. page_head escapes a plain string and keeps Markup, so
+       the action has to arrive as Markup: a `{% set %}` block renders normally
+       and yields it. #}
+    {# KC-03: a read-only role reads the history and starts nothing. #}
+    {% set run_scan_action %}
+      {% if not read_only_role %}<a class="btn btn-primary btn-sm" href="{{ url_for('manual_scans.run_scan_form') }}">{{ icon('zap', size=13) }} {{ _('Run scan') }}</a>{% endif %}
+    {% endset %}
+    {{ ui.page_head(
+        _('Scans'),
+        meta=ngettext('%(num)s scan', '%(num)s scans', pagination.total),
+        subtitle=_('Repository and image scans triggered from the UI or API. Track progress, failures and imported reports.'),
+        actions=(None if read_only_role else run_scan_action)
+    ) }}
+
+    {% include 'manual_scans/_setup.html' %}
+
+    <form method="GET" action="{{ url_for('manual_scans.list_jobs') }}" class="d-flex flex-wrap align-items-end gap-2 mb-3">
+        <div>
+            <label class="u text-muted d-block mb-1" for="statusFilter">{{ _('Status') }}</label>
+            <select class="form-select form-select-sm" id="statusFilter" name="status">
+                <option value="">{{ _('All statuses') }}</option>
+                {% for status in statuses %}
+                <option value="{{ status }}" {% if filter_status == status %}selected{% endif %}>{{ status_labels[status] }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div style="min-width: 220px;">
+            {#- SELECTOR-STD-01 F9: the Environments of the jobs this person may see (the rows the page already reads), as a
+                filter: "All environments" first, submitted with Apply. `embed_all`: this list has no `options_for` class to
+                search, so it never asks the server. The label of an option names its Project. -#}
+            {{ ui.scope_select(environment_options, mode='environment', kind='filter', name='environment_id', id='envFilter',
+                               value=filter_environment_id, label=_('Environment'), embed_all=True) }}
+        </div>
+        <button type="submit" class="btn btn-sm btn-outline-secondary">{{ icon('funnel', size=13) }} {{ _('Apply') }}</button>
+        <a class="btn btn-sm btn-link" href="{{ url_for('manual_scans.list_jobs') }}">{{ _('Reset') }}</a>
+    </form>
+
+    <div class="card border-0 shadow-sm">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="bg-light text-muted small">
+                    <tr>
+                        <th scope="col" class="ps-4">{{ _('Job') }}</th>
+                        <th scope="col">{{ _('Environment') }}</th>
+                        <th scope="col">{{ _('Ref / commit') }}</th>
+                        <th scope="col">{{ _('Scanners') }}</th>
+                        <th scope="col">{{ _('Status') }}</th>
+                        <th scope="col">{{ _('Requested by') }}</th>
+                        <th scope="col" class="text-end pe-4">{{ _('Actions') }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for job in jobs %}
+                    <tr>
+                        <td class="ps-4">
+                            <a class="fw-bold text-decoration-none" href="{{ url_for('manual_scans.job_detail', job_id=job.id) }}">#{{ job.id }}</a>
+                            <div class="text-muted" style="font-size: 11.5px;">
+                                {{ job.queued_at.strftime('%Y-%m-%d %H:%M') if job.queued_at else '—' }}
+                                {% if job.attempt %}· {{ _('attempt %(n)s/%(max)s', n=job.attempt, max=job.max_attempts) }}{% endif %}
+                            </div>
+                        </td>
+                        <td class="small">
+                            {{ environment_names.get(job.environment_id, _('Environment %(id)s', id=job.environment_id)) }}
+                            {% if job.project_id %}
+                            <div class="text-muted" style="font-size: 11.5px;">{{ project_names.get(job.project_id, '—') }}</div>
+                            {% endif %}
+                        </td>
+                        <td class="small">
+                            <span class="font-monospace">{{ job.ref }}</span>
+                            <div class="text-muted font-monospace" style="font-size: 11.5px;">{{ job.short_sha }}</div>
+                        </td>
+                        <td class="small">
+                            {% for scanner in job.scanners %}{{ ui.chip(scanner, tone='default') }}{% endfor %}
+                            {% if job.scope_paths %}
+                            <div class="text-muted" style="font-size: 11.5px;">{{ _('scope: %(paths)s', paths=job.scope_paths|join(', ')) }}</div>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {{ ui.chip(job.status_label, tone=job.status_tone, dot={'ok': 'var(--ok)', 'danger': 'var(--sev-critical)', 'warn': 'var(--sev-medium)', 'accent': 'var(--accent)'}.get(job.status_tone, 'var(--ink-3)')) }}
+                            {% if job.earlier_attempt %}<div class="small text-muted" data-earlier-attempt>{{ job.earlier_attempt }}</div>{% elif job.error %}<div class="small text-danger">{{ job.error|i18n_text(job.error_i18n) }}</div>{% endif %}
+                            {% if job.missing_scanners %}
+                            <div class="text-danger" style="font-size: 11.5px;">{{ _('missing: %(scanners)s', scanners=job.missing_scanners|join(', ')) }}</div>
+                            {% endif %}
+                        </td>
+                        <td class="small text-muted">{{ job.requested_by or '—' }}<div class="small">{{ job.trigger_source|enum_label('scan_trigger') }}</div></td>
+                        <td class="text-end pe-4">
+                            <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('manual_scans.job_detail', job_id=job.id) }}">
+                                {{ icon('arrow-right', size=12) }} {{ _('Open') }}
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% if not jobs %}
+        {{ ui.empty_state(icon='list-checks', title=_('No scans yet'),
+                          message=_('Start one from an Environment with an SCM connection, or from the Run scan button above.')) }}
+        {% endif %}
+    </div>
+    {% if pagination.total %}{{ ui.pagination(pagination.page, pagination.pages, url_for('manual_scans.list_jobs'),
+        querystring_params={'status': filter_status, 'environment_id': filter_environment_id or ''},
+        total_count=pagination.total, item_label=_('scans')) }}{% endif %}
+</div>
+{% endblock %}

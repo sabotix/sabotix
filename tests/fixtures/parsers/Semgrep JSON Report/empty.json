@@ -1,0 +1,12 @@
+{
+  "version": "1.95.0",
+  "errors": [],
+  "interfile_languages_used": [],
+  "skipped_rules": [],
+  "paths": {
+    "scanned": [
+      "src/app/db.py"
+    ]
+  },
+  "results": []
+}

@@ -1,0 +1,131 @@
+{
+  "parser": "Snyk Code Scan",
+  "source": "snyk/go-application-framework pkg/local_workflows/testdata/sarif-snyk-goof-ignores.json@249e22b3160c987964e561896ef481240c5229b6 (Apache-2.0; ignoredBy name and email redacted)",
+  "checked_by_hand": "The same goof scan written by the newer CLI flow: suppressions carry `status: accepted` and a guid, all three ignores (temporary-ignore, two not-vulnerable) are read. Every result has an `identity`, which leads, so all eleven are `snyk-identity:`; `snyk/asset/finding/v1` is on two results and has the same value on both (two different findings), which `identity` first makes harmless. Eleven findings; the first ten checked against the report.",
+  "format_valid": true,
+  "scan_complete": true,
+  "count": 11,
+  "severities": {
+    "High": 4,
+    "Medium": 7
+  },
+  "findings": [
+    {
+      "unique_id_from_tool": "snyk-identity:5fe97046-d8ce-45c3-82e5-8756e8ffe20c",
+      "title": "CWE-770: Allocation of Resources Without Limits or Throttling",
+      "severity": "Medium",
+      "cve": "",
+      "cwe": "770",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "routes/index.js",
+      "line": 77
+    },
+    {
+      "unique_id_from_tool": "snyk-identity:6036809b-b137-44f1-b44e-98cf08fd8e37",
+      "title": "CWE-770: Allocation of Resources Without Limits or Throttling",
+      "severity": "Medium",
+      "cve": "",
+      "cwe": "770",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "routes/index.js",
+      "line": 166
+    },
+    {
+      "unique_id_from_tool": "snyk-identity:84bef90d-511b-4645-b0e4-fbfcdc3721fd",
+      "title": "CWE-770: Allocation of Resources Without Limits or Throttling",
+      "severity": "Medium",
+      "cve": "",
+      "cwe": "770",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "routes/index.js",
+      "line": 222
+    },
+    {
+      "unique_id_from_tool": "snyk-identity:0e275117-61b7-4344-b310-1b6e61fb5af5",
+      "title": "CWE-943: NoSQL Injection",
+      "severity": "High",
+      "cve": "",
+      "cwe": "943",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "routes/index.js",
+      "line": 39
+    },
+    {
+      "unique_id_from_tool": "snyk-identity:126a3820-25bb-4f73-9910-bb8810c7042c",
+      "title": "CWE-943: NoSQL Injection",
+      "severity": "High",
+      "cve": "",
+      "cwe": "943",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "routes/index.js",
+      "line": 116
+    },
+    {
+      "unique_id_from_tool": "snyk-identity:ef606779-f8c5-4346-97ff-5a9a6d4ef358",
+      "title": "CWE-943: NoSQL Injection",
+      "severity": "High",
+      "cve": "",
+      "cwe": "943",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "routes/index.js",
+      "line": 144
+    },
+    {
+      "unique_id_from_tool": "snyk-identity:06c2fa18-2920-46fe-a838-66d276a171f0",
+      "title": "CWE-547: Hardcoded Secret",
+      "severity": "High",
+      "cve": "",
+      "cwe": "547",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "app.js",
+      "line": 74
+    },
+    {
+      "unique_id_from_tool": "snyk-identity:c2942d51-e62d-4d15-8ba4-a716e6368604",
+      "title": "CWE-200: Information Exposure",
+      "severity": "Medium",
+      "cve": "",
+      "cwe": "200",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "app.js",
+      "line": 31
+    },
+    {
+      "unique_id_from_tool": "snyk-identity:0fc278c9-0bfe-4bdd-b206-f107a17c0101",
+      "title": "CWE-319: Cleartext Transmission of Sensitive Information",
+      "severity": "Medium",
+      "cve": "",
+      "cwe": "319",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "app.js",
+      "line": 77
+    },
+    {
+      "unique_id_from_tool": "snyk-identity:a282b3ec-cbe1-4b5c-9b31-1caccaeaaa55",
+      "title": "CWE-352: Cross-Site Request Forgery (CSRF)",
+      "severity": "Medium",
+      "cve": "",
+      "cwe": "352",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "app.js",
+      "line": 31
+    }
+  ],
+  "defectdojo": {
+    "test": null,
+    "count": null,
+    "notes": [
+      "Not a DefectDojo sample."
+    ]
+  }
+}

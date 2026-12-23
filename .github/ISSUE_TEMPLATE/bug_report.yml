@@ -1,0 +1,62 @@
+name: Bug report
+description: Something does not work as the user guide or the code says it should.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for the report. Support is best effort (see SUPPORT.md). English is preferred, Turkish is welcome.
+        **Do not report a security vulnerability here.** Use private vulnerability reporting (see SECURITY.md).
+        Do not post secrets, tokens, customer data or real hostnames. Remove them from logs and screenshots.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What did you do, what did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: The smallest set of steps that shows the problem. For a parser problem, describe the report (scanner, version) and, if you may share it, attach a cleaned sample.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Sabotix version
+      description: The version shown in the application, or the commit if you run from source.
+    validations:
+      required: true
+  - type: dropdown
+    id: how-run
+    attributes:
+      label: How do you run it?
+      options:
+        - Docker Compose (deploy/compose)
+        - Kubernetes
+        - From source
+        - Other (say how below)
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: PostgreSQL and Keycloak versions
+      description: The versions you use, if the problem might depend on them.
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or screenshots
+      description: Cleaned of secrets and personal data.
+      render: text
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before you send
+      options:
+        - label: I searched the existing issues.
+          required: true
+        - label: This is not a security vulnerability.
+          required: true

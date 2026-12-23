@@ -1,0 +1,113 @@
+{#- The report options of a scan report form (RPT-04 part 3: split from reports/scan_new.html so the request form and
+    the schedule form offer the same choices). Included WITH context; it reads `values`, `scanners`, `runs`, `states`,
+    `severities`, `languages`, `max_detailed` and, on the schedule form, `schedule_form`: a schedule reports the latest
+    run or the current state, never one chosen run (`scan_report_schedule_service.validate` refuses it), so the single
+    runs are not offered there. Lives inside the form's `.row`. -#}
+<div class="col-md-6">
+    <label class="u text-muted d-block mb-1" for="scanReportScanner">{{ _('Scanner') }}</label>
+    <select class="form-select form-select-sm" id="scanReportScanner" name="scan_tool_id">
+        <option value="">{{ _('All scanners') }}</option>
+        {% for tool in scanners %}
+        <option value="{{ tool.id }}" {% if values.scan_tool_id == tool.id %}selected{% endif %}>{{ tool.name }}</option>
+        {% endfor %}
+    </select>
+</div>
+<div class="col-md-6">
+    <label class="u text-muted d-block mb-1" for="scanReportRun">{{ _('Scan run') }}</label>
+    <select class="form-select form-select-sm" id="scanReportRun" name="run">
+        <option value="latest" {% if values.run == 'latest' %}selected{% endif %}>{{ _('Latest run of each scanner') }}</option>
+        <option value="current" {% if values.run == 'current' %}selected{% endif %}>{{ _('Current state of the environment') }}</option>
+        {% if runs and not schedule_form %}
+        <optgroup label="{{ _('A single run') }}">
+            {% for r in runs %}
+            {% set run_value = 'import:' ~ r.id %}
+            <option value="{{ run_value }}" {% if values.run == run_value %}selected{% endif %}>#{{ r.id }} · {{ r.test.scan_tool.name if r.test and r.test.scan_tool else (r.test.title if r.test else '') }} · {{ r.created|utc_to_ist|ldate('yMMMdHm') if r.created else _('Unknown') }}{% if r.test and r.test.branch_tag %} · {{ r.test.branch_tag }}{% endif %}</option>
+            {% endfor %}
+        </optgroup>
+        {% endif %}
+    </select>
+    {% if not schedule_form %}
+    <div class="form-text">{{ _('A single run fixes the scanner too.') }}</div>
+    {% endif %}
+</div>
+
+<div class="col-md-8">
+    {#- A group, not a <fieldset>: Safari has a layout bug with fieldsets in this layout. -#}
+    <div role="group" aria-labelledby="scanReportStatesLabel">
+        <div class="u text-muted mb-1" id="scanReportStatesLabel">{{ _('Findings to include') }}</div>
+        <div class="d-flex flex-wrap gap-3">
+            {% for state in states %}
+            <div class="form-check">
+                <input class="form-check-input" type="checkbox" name="states" value="{{ state }}" id="scanReportState-{{ state }}" {% if state in values.states %}checked{% endif %}>
+                <label class="form-check-label small" for="scanReportState-{{ state }}">{{ state|enum_label('finding_state') }}</label>
+            </div>
+            {% endfor %}
+        </div>
+        <div class="form-text">{{ _('Duplicates and findings under review are never in a report.') }}</div>
+    </div>
+</div>
+<div class="col-md-4">
+    <label class="u text-muted d-block mb-1" for="scanReportSeverity">{{ _('Minimum severity') }}</label>
+    <select class="form-select form-select-sm" id="scanReportSeverity" name="min_severity">
+        {% for sev in severities %}
+        <option value="{{ sev }}" {% if values.min_severity == sev %}selected{% endif %}>{{ sev|enum_label('severity') }}</option>
+        {% endfor %}
+    </select>
+</div>
+
+<div class="col-md-4">
+    <label class="u text-muted d-block mb-1" for="scanReportGroupBy">{{ _('Group findings by') }}</label>
+    <select class="form-select form-select-sm" id="scanReportGroupBy" name="group_by">
+        <option value="severity" {% if values.group_by != 'owasp2025' %}selected{% endif %}>{{ _('Severity (default)') }}</option>
+        <option value="owasp2025" {% if values.group_by == 'owasp2025' %}selected{% endif %}>{{ _('OWASP Top 10 2025 category') }}</option>
+    </select>
+    <div class="form-text">{{ _('The OWASP Top 10 2025 section is in every report; this orders the finding table and the details.') }}</div>
+</div>
+<div class="col-md-4">
+    <div class="form-check">
+        <input class="form-check-input" type="checkbox" name="detail" value="1" id="scanReportDetail" {% if values.detail %}checked{% endif %}>
+        <label class="form-check-label small" for="scanReportDetail">{{ _('Finding details section') }}</label>
+    </div>
+    <div class="form-text">{{ _('Description, recommendation and references of the first %(n)d findings, most severe first.', n=max_detailed) }}</div>
+</div>
+<div class="col-md-4">
+    <div class="form-check">
+        <input class="form-check-input" type="checkbox" name="appendix_b" value="1" id="scanReportAppendixB" {% if values.appendix_b %}checked{% endif %}>
+        <label class="form-check-label small" for="scanReportAppendixB">{{ _('Appendix: command line and warnings') }}</label>
+    </div>
+    <div class="form-text">{{ _('The scanner command line and its warnings, when the scan recorded them.') }}</div>
+</div>
+<div class="col-md-8" data-compliance-options>
+    <div class="form-check">
+        <input class="form-check-input" type="checkbox" name="compliance" value="1" id="scanReportCompliance" data-compliance-toggle {% if values.compliance %}checked{% endif %}>
+        <label class="form-check-label small" for="scanReportCompliance">{{ _('Appendix: compliance mapping (PCI DSS v4.0.1, ISO/IEC 27001:2022)') }}</label>
+    </div>
+    <div class="form-check ms-4">
+        <input class="form-check-input" type="checkbox" name="regulatory_context" value="1" id="scanReportRegulatoryContext" data-compliance-context {% if values.regulatory_context %}checked{% endif %} {% if not values.compliance %}disabled{% endif %}>
+        <label class="form-check-label small" for="scanReportRegulatoryContext">{{ _('Regulatory context for Türkiye (BDDK, SPK, Digital Transformation Office guide)') }}</label>
+    </div>
+    <div class="form-text">{{ _('For information only; it is not a statement of compliance. The context lists the provisions that ask for scanning and code review, with article numbers, and relates no finding to a provision.') }}</div>
+</div>
+
+<div class="col-md-4">
+    <label class="u text-muted d-block mb-1" for="scanReportLanguage">{{ _('Language') }}</label>
+    <select class="form-select form-select-sm" id="scanReportLanguage" name="language">
+        {% for code, name in languages.items() %}
+        <option value="{{ code }}" {% if values.language == code %}selected{% endif %}>{{ name }}</option>
+        {% endfor %}
+    </select>
+</div>
+<div class="col-md-4">
+    <label class="u text-muted d-block mb-1" for="scanReportClassification">{{ _('Classification label') }}</label>
+    <input type="text" class="form-control form-control-sm" id="scanReportClassification" name="classification" maxlength="120" value="{{ values.classification or '' }}" placeholder="{{ _('Confidential') }}">
+    <div class="form-text">{{ _('Empty: "Confidential" in the report language.') }}</div>
+</div>
+<div class="col-md-4">
+    <label class="u text-muted d-block mb-1" for="scanReportPreparedFor">{{ _('Prepared for') }}</label>
+    <input type="text" class="form-control form-control-sm" id="scanReportPreparedFor" name="prepared_for" maxlength="200" value="{{ values.prepared_for or '' }}">
+</div>
+<div class="col-12">
+    <label class="u text-muted d-block mb-1" for="scanReportTitle">{{ _('Title') }}</label>
+    <input type="text" class="form-control form-control-sm" id="scanReportTitle" name="title" maxlength="300" value="{{ values.title or '' }}">
+    <div class="form-text">{{ _('Optional. Empty: the standard title.') }}</div>
+</div>

@@ -1,0 +1,6 @@
+apiVersion: v2
+name: dashboard-deps
+description: What the dashboard needs on a cluster that has none of it - PostgreSQL, Keycloak, Valkey and an optional Cloudflare tunnel. One node, no high availability.
+type: application
+version: 0.1.0
+kubeVersion: ">=1.30.0-0"

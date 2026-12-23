@@ -1,0 +1,247 @@
+{% extends "base.html" %}
+{% import 'partials/components.html' as ui %}
+{% from 'partials/icons.html' import icon %}
+
+{% block title %}{{ _('False Positives') }} | {{ site_name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column gap-3 mb-4">
+
+  <!-- Header -->
+  <div class="d-flex justify-content-between align-items-start gap-3 flex-wrap">
+    <div>
+      <h1 class="mb-1 text-body" style="font-size: 24px; font-weight: 700; letter-spacing: -0.025em;">{{ _('False Positives') }}</h1>
+      <p class="text-muted mb-0 small">{{ _('View and manage advanced false positive validation bundles across your projects. A withdrawn bundle keeps its record — the findings revert, the decision and its justification do not disappear.') }}</p>
+    </div>
+    <div class="no-print">
+      <span class="chip" style="font-size: 11px;">{% trans count=total_count %}<span class="m fw-semibold">{{ count }}</span> Bundle{% pluralize %}<span class="m fw-semibold">{{ count }}</span> Bundles{% endtrans %}</span>
+    </div>
+  </div>
+
+  {# FPRA-LIST-01: Product and Project, only the ones the viewer may read. #}
+  <div class="no-print">
+    {% with filter_action=url_for('projects.false_positives_list'),
+            filter_carry={'per_page': request.args.get('per_page')},
+            filter_clear=url_for('projects.false_positives_list', per_page=request.args.get('per_page')) %}
+    {% include 'partials/fpra_scope_filter.html' %}
+    {% endwith %}
+  </div>
+
+  <!-- Table Card -->
+  <div class="card border rounded-3 overflow-hidden shadow-none bg-surface">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="bg-sunken">
+          <tr style="font-size: 10.5px;">
+            {{ ui.sortable_th(_('Bundle Name'), column_idx=0, extra_class='ps-3') }}
+            {{ ui.sortable_th(_('Review Date'), column_idx=1) }}
+            {{ ui.sortable_th(_('Linked Findings'), column_idx=2, extra_class='text-center') }}
+            {{ ui.sortable_th(_('Justification'), column_idx=3) }}
+            {{ ui.sortable_th(_('Status'), column_idx=4) }}
+            <th scope="col" class="text-end pe-3">{{ _('Actions') }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for fp in false_positives %}
+          <tr>
+            <td class="ps-3 fw-semibold text-body" style="font-size: 13px;">{{ fp.name }}</td>
+            <td class="small text-muted" style="font-size: 12px;">
+              {% if fp.review_date %}
+                {{ fp.review_date|ldate('yMMMd') }}
+              {% else %}
+                <span class="text-muted">{{ _('No review set') }}</span>
+              {% endif %}
+            </td>
+            {# The count is the way INTO the findings. It used to be a dead chip:
+               the list named a number and gave no route to any row behind it. #}
+            <td class="text-center">
+              {% if fp.findings %}
+              <button type="button" class="chip" style="cursor: pointer;"
+                      data-bs-toggle="modal" data-bs-target="#fpDetailsModal{{ fp.id }}"
+                      aria-label="{{ _('Show the linked findings in %(name)s', name=fp.name) }}">
+                {% if fp.hidden_count %}{{ _('%(visible)s of %(total)s findings', visible=fp.visible_links|length, total=fp.findings|length) }}{% else %}{{ ngettext('%(num)s finding', '%(num)s findings', fp.findings|length) }}{% endif %}
+              </button>
+              {% else %}
+              <span class="chip" style="font-size: 11px;">{{ _('None') }}</span>
+              {% endif %}
+            </td>
+            <td>
+              <span class="small text-muted text-truncate d-inline-block" style="max-width: 320px; font-size: 12px;" title="{{ fp.justification }}">
+                {{ fp.justification }}
+              </span>
+            </td>
+            <td>
+              {% if fp.retired_at %}
+              <span class="chip text-muted" title="{% if fp.retired_reason %}{{ _('Withdrawn %(date)s — %(reason)s', date=fp.retired_at|ldate('yMMMd'), reason=fp.retired_reason) }}{% else %}{{ _('Withdrawn %(date)s', date=fp.retired_at|ldate('yMMMd')) }}{% endif %}">{{ _('Withdrawn') }}</span>
+              {% else %}
+              <span class="chip text-success" style="background: color-mix(in oklab, var(--ok) 12%, var(--surface));">{{ _('Active') }}</span>
+              {% endif %}
+            </td>
+            <td class="text-end pe-3">
+              <div class="d-inline-flex align-items-center gap-1">
+                <button type="button" class="btn btn-sm btn-light border py-0 px-2 d-inline-flex align-items-center gap-1" data-bs-toggle="modal" data-bs-target="#fpDetailsModal{{ fp.id }}" style="height: 26px; font-size: 11.5px;">
+                  {{ icon('eye', size=12) }} {{ _('Details') }}
+                </button>
+                {# A withdrawal needs the right on every Project the bundle covers, so a bundle that reaches Projects the
+                   viewer cannot read, or a read-only role, is not offered one (the route refuses it too). #}
+                {% if not fp.retired_at and not fp.hidden_count and not read_only_role %}
+                <button type="button" class="btn btn-sm btn-light border py-0 px-2 text-danger d-inline-flex align-items-center gap-1" data-bs-toggle="modal" data-bs-target="#fpWithdrawModal{{ fp.id }}" style="height: 26px; font-size: 11.5px;">
+                  {{ icon('rotate-ccw', size=12) }} {{ _('Withdraw') }}
+                </button>
+                {% endif %}
+              </div>
+            </td>
+          </tr>
+          {% else %}
+          <tr>
+            <td colspan="6" class="text-center py-5 text-muted small">
+              {{ ui.empty_state(icon='ban', title=_('No False Positives'), message=_('No False Positive bundles found.')) }}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if total_pages and total_pages > 1 %}
+    <div class="card-footer bg-surface border-top p-3">
+      {{ ui.pagination(
+          current_page=page,
+          total_pages=total_pages,
+          base_url=url_for('projects.false_positives_list'),
+          querystring_params=request.args,
+          total_count=total_count,
+          start_index=start_index,
+          end_index=end_index,
+          item_label=_('false positives')
+      ) }}
+    </div>
+    {% endif %}
+  </div>
+
+</div>
+
+{# Modals live OUTSIDE the table. A Bootstrap modal nested inside <tbody> is
+   invalid markup: the browser hoists it out of the table on parse, before
+   Bootstrap ever binds it to the trigger. #}
+{% for fp in false_positives %}
+<div class="modal fade" id="fpDetailsModal{{ fp.id }}" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-content border shadow-none" style="border-color: var(--line) !important; border-radius: var(--radius-lg);">
+      <div class="modal-header px-4 py-3 bg-sunken border-bottom" style="border-color: var(--line-2) !important;">
+        <div>
+          <h5 class="modal-title fw-bold text-body" style="font-size: 15px;">{{ fp.name }}</h5>
+          <span class="small text-muted" style="font-size: 11.5px;">{{ _('False Positive bundle #%(id)s', id=fp.id) }}</span>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body p-4">
+        <div class="row g-3 mb-3">
+          <div class="col-6">
+            <span class="u text-muted d-block mb-1">{{ _('Owner') }}</span>
+            <span class="fw-semibold text-body">{{ fp.owner.username if fp.owner else '—' }}</span>
+          </div>
+          <div class="col-6">
+            <span class="u text-muted d-block mb-1">{{ _('Created By') }}</span>
+            <span class="fw-semibold text-body">{{ fp.created_by.username if fp.created_by else '—' }}</span>
+          </div>
+          <div class="col-6">
+            <span class="u text-muted d-block mb-1">{{ _('Review Date') }}</span>
+            <span class="fw-semibold text-body">{{ fp.review_date|ldate('yMMMd') if fp.review_date else _('No review set') }}</span>
+          </div>
+          <div class="col-6">
+            <span class="u text-muted d-block mb-1">{{ _('Status') }}</span>
+            {% if fp.retired_at %}
+            <span class="chip text-muted">{{ _('Withdrawn') }}</span>
+            {% else %}
+            <span class="chip text-success" style="background: color-mix(in oklab, var(--ok) 12%, var(--surface));">{{ _('Active') }}</span>
+            {% endif %}
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <span class="u text-muted d-block mb-1">{{ _('Justification') }}</span>
+          <p class="mb-0 small text-body p-2.5 rounded border bg-sunken" style="white-space: pre-wrap; font-size: 12px; border-color: var(--line-2) !important;">{{ fp.justification }}</p>
+        </div>
+
+        {% if fp.retired_at %}
+        <div class="mb-3">
+          <span class="u text-danger d-block mb-1">{{ _('Withdrawn') }}</span>
+          <p class="mb-0 small text-danger p-2.5 rounded border bg-sunken" style="white-space: pre-wrap; font-size: 12px; border-color: var(--line-2) !important;">{{ _('%(who)s on %(date)s — %(reason)s', who=(fp.retired_by.username if fp.retired_by else '—'), date=fp.retired_at|ldate('yMMMd'), reason=(fp.retired_reason or _('No reason recorded.'))) }}</p>
+        </div>
+        {% endif %}
+
+        <div>
+          <span class="u text-muted d-block mb-2">{% if fp.hidden_count %}{{ _('Linked Findings (%(visible)s of %(total)s visible)', visible=fp.visible_links|length, total=fp.findings|length) }}{% else %}{{ _('Linked Findings (%(num)s)', num=fp.findings|length) }}{% endif %}</span>
+          {% if fp.visible_links %}
+          <div class="border rounded bg-sunken overflow-y-auto" style="max-height: 260px; border-color: var(--line-2) !important;">
+            <table class="table table-hover align-middle mb-0">
+              <tbody>
+                {% for junction in fp.visible_links|sort(attribute='finding_id') %}
+                {% set linked = junction.finding %}
+                <tr>
+                  <td class="ps-3 pe-2">
+                    {{ ui.finding_link(
+                        linked,
+                        href=url_for('projects.finding_details', finding_id=junction.finding_id) if linked else None,
+                        finding_id=junction.finding_id,
+                        show_severity=linked is not none
+                    ) }}
+                  </td>
+                  <td class="text-end pe-3" style="width: 120px;">
+                    {% if not fp.retired_at and linked and not fp.hidden_count and not read_only_role %}
+                    <form action="{{ url_for('projects.remove_finding_from_fp', fp_id=fp.id, finding_id=junction.finding_id) }}" method="POST" style="display:inline;">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      <button type="submit" class="btn btn-sm btn-light border py-0 px-2 text-danger d-inline-flex align-items-center gap-1" style="height: 26px; font-size: 11.5px;"
+                              data-confirm-submit="{{ _('Remove finding #%(id)s from this bundle? It reopens unless another decision still covers it.', id=junction.finding_id) }}">
+                        {{ icon('link-2-off', size=12) }} {{ _('Remove') }}
+                      </button>
+                    </form>
+                    {% endif %}
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          {% else %}
+          <p class="small text-muted mb-0">{{ _('This bundle has no linked findings.') }}</p>
+          {% endif %}
+        </div>
+      </div>
+      <div class="modal-footer px-4 py-3 bg-sunken border-top" style="border-color: var(--line-2) !important;">
+        <button type="button" class="btn btn-sm btn-light border" data-bs-dismiss="modal">{{ _('Close') }}</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% if not fp.retired_at and not fp.hidden_count and not read_only_role %}
+<div class="modal fade" id="fpWithdrawModal{{ fp.id }}" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border shadow-none" style="border-color: var(--line) !important; border-radius: var(--radius-lg);">
+      <form action="{{ url_for('projects.delete_false_positive', fp_id=fp.id) }}" method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="modal-header px-4 py-3 bg-sunken border-bottom" style="border-color: var(--line-2) !important;">
+          <h5 class="modal-title fw-bold text-body" style="font-size: 15px;">{{ _('Withdraw "%(name)s"', name=fp.name) }}</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body p-4">
+          <p class="small text-muted">
+            {{ ngettext('The %(num)s linked finding will be re-evaluated one by one and reopen unless another decision still covers it.', 'The %(num)s linked findings will be re-evaluated one by one and reopen unless another decision still covers them.', fp.findings|length) }}
+            {{ _('The bundle itself is kept as the record of this decision.') }}
+          </p>
+          <label class="form-label fw-semibold small" for="fp-withdraw-reason-{{ fp.id }}">{{ _('Reason for Withdrawal') }} <span class="text-danger">*</span></label>
+          <textarea class="form-control" id="fp-withdraw-reason-{{ fp.id }}" name="reason" rows="3" required
+                    placeholder="{{ _('Why is this false positive no longer valid?') }}"></textarea>
+        </div>
+        <div class="modal-footer px-4 py-3 bg-sunken border-top" style="border-color: var(--line-2) !important;">
+          <button type="button" class="btn btn-sm btn-light border" data-bs-dismiss="modal">{{ _('Cancel') }}</button>
+          <button type="submit" class="btn btn-sm btn-danger px-3 fw-semibold">{{ _('Withdraw Bundle') }}</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endfor %}
+{% endblock %}

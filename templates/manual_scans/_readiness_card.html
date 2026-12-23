@@ -1,0 +1,28 @@
+{#- DAST-20-B: the readiness card of the DAST run page, the markup of Run scan's (`readiness` from
+    scan_readiness_service.check_readiness with `dast_definition`). -#}
+{% import 'partials/components.html' as ui %}
+{% from 'partials/icons.html' import icon %}
+<div class="card border-0 shadow-sm mb-3" aria-labelledby="dastReadinessTitle">
+    <div class="card-header bg-white py-3 border-0 d-flex justify-content-between align-items-center">
+        <h6 class="fw-bold mb-0" id="dastReadinessTitle">{{ _('Scan readiness') }}</h6>
+        {% if readiness.status == 'ready' and readiness.warnings %}{{ ui.chip(pgettext('scan readiness', 'ready, with warnings'), tone='warn') }}
+        {% elif readiness.status == 'ready' %}{{ ui.chip(pgettext('scan readiness', 'ready'), tone='ok') }}
+        {% elif readiness.status == 'unknown' %}{{ ui.chip(pgettext('scan readiness', 'needs verification'), tone='warn') }}
+        {% else %}{{ ui.chip(pgettext('scan readiness', 'blocked'), tone='danger') }}{% endif %}
+    </div>
+    <div class="card-body py-2">
+        <div class="row g-2">
+        {% for check in readiness.checks %}
+            <div class="col-md-6 col-xl-4 small d-flex gap-2 align-items-start" data-check-status="{{ check.status }}" data-check-key="{{ check.key }}">
+                {% if check.status == 'ready' %}{{ icon('circle-check', size=14, cls='text-success mt-1') }}
+                {% elif check.status == 'blocked' %}{{ icon('circle-x', size=14, cls='text-danger mt-1') }}
+                {% elif check.status == 'warning' %}{{ icon('triangle-alert', size=14, cls='text-warning mt-1') }}
+                {% else %}{{ icon('circle-help', size=14, cls='text-warning mt-1') }}{% endif %}
+                <div><strong>{{ check.label }}</strong><div class="text-muted">{{ check.detail }}</div>
+                {% if check.remediation and check.status != 'ready' %}<div class="text-muted fst-italic">{{ check.remediation }}</div>{% endif %}
+                {% include 'manual_scans/_readiness_runner_link.html' %}</div>
+            </div>
+        {% endfor %}
+        </div>
+    </div>
+</div>

@@ -1,0 +1,250 @@
+{% extends "base.html" %}
+{% import 'partials/components.html' as ui %}
+{% from 'partials/icons.html' import icon %}
+
+{#- INV-01 part 2. Where is this package installed: a name (equal or a prefix), an optional ecosystem and an optional
+    version range, over the newest package list of every scan stream, in the projects the viewer holds a grant on. An
+    empty result never says "not installed": an environment with no inventory cannot say what it lacks, so the page
+    names how many there are. Read only; the data comes from `services/component_inventory_service.search`. -#}
+
+{% block title %}{{ _('Components') }} | {{ site_name }}{% endblock %}
+
+{% block content %}
+{% set head_actions %}
+<a href="{{ url_for('components.component_coverage') }}" class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-1" data-components-coverage-link>
+    {{ icon('triangle-alert', 14) }} {{ _('Coverage gaps') }}
+</a>
+{% if result and result.rows %}
+<a href="{{ url_for('components.component_export', q=q, ecosystem=ecosystem or None, version=version or None) }}"
+   class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-1" data-components-export>
+    {{ icon('download', 14) }} {{ _('Export CSV') }}
+</a>
+{% endif %}
+{% endset %}
+{{ ui.page_head(_('Components'),
+                subtitle=_('Where a package is installed: the packages the latest scan of each stream listed, in the projects you hold a grant on. A package no scan lists is not shown, and an environment with no list says nothing about what it contains.')|e,
+                actions=head_actions) }}
+
+{% call ui.filter_bar(id='componentsSearch', method='GET', action=url_for('components.component_search')) %}
+    <label for="componentsName" class="visually-hidden">{{ _('Package name') }}</label>
+    <input type="search" name="q" id="componentsName" value="{{ q }}" maxlength="200" autocomplete="off"
+           class="form-control form-control-sm {% if error and error.field == 'name' %}is-invalid{% endif %}" style="max-width: 20rem;"
+           placeholder="{{ _('Package name, for example log4j-core') }}">
+    <label for="componentsEcosystem" class="visually-hidden">{{ _('Ecosystem') }}</label>
+    <select name="ecosystem" id="componentsEcosystem" class="form-select form-select-sm {% if error and error.field == 'ecosystem' %}is-invalid{% endif %}" style="max-width: 12rem;">
+        <option value="">{{ _('Any ecosystem') }}</option>
+        {% for eco in ecosystems %}
+        <option value="{{ eco }}" {% if ecosystem == eco %}selected{% endif %}>{{ eco }}</option>
+        {% endfor %}
+    </select>
+    <label for="componentsVersion" class="visually-hidden">{{ _('Version range') }}</label>
+    <input type="text" name="version" id="componentsVersion" value="{{ version }}" maxlength="200" autocomplete="off"
+           class="form-control form-control-sm {% if error and error.field == 'version' %}is-invalid{% endif %}" style="max-width: 14rem;"
+           placeholder="{{ _('Version range, for example < 2.17.1') }}"
+           title="{{ _('Needs an ecosystem. Clauses joined by commas, with the operators >=, >, <=, < and =. An apk distribution (alpine) takes one exact version.') }}">
+    <button type="submit" class="btn btn-sm btn-primary">{{ icon('search', size=13) }} {{ _('Search') }}</button>
+    {% if searched %}
+    <a href="{{ url_for('components.component_search') }}" class="btn btn-sm btn-light border">{{ _('Clear') }}</a>
+    {% endif %}
+{% endcall %}
+
+{% if error %}
+{% call ui.status_band(error.message, tone='danger', kind='components-search-error') %}{% endcall %}
+{% elif result and result.rows %}
+<div class="card" id="componentsResults" data-components-total="{{ result.total }}">
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead>
+                <tr>
+                    <th scope="col">{{ _('Project') }}</th>
+                    <th scope="col">{{ _('Environment') }}</th>
+                    <th scope="col">{{ _('Package') }}</th>
+                    <th scope="col">{{ _('Version') }}</th>
+                    <th scope="col">{{ _('Ecosystem') }}</th>
+                    <th scope="col">{{ _('Scanners') }}</th>
+                    <th scope="col" class="text-end">{{ _('Open findings') }}</th>
+                    <th scope="col">{{ _('Last seen') }}</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for row in result.rows %}
+                <tr data-component-row data-project-id="{{ row.project_id }}" data-environment-id="{{ row.environment_id }}" data-package="{{ row.package }}" data-version="{{ row.version }}">
+                    <td class="fw-semibold"><a href="{{ url_for('projects.project_page', project_id=row.project_id) }}" class="text-decoration-none">{{ row.project }}</a></td>
+                    <td class="small"><a href="{{ url_for('components.project_components', project_id=row.project_id, environment_id=row.environment_id) }}" class="text-decoration-none">{{ row.environment }}</a></td>
+                    <td>{{ row.name }}</td>
+                    <td>
+                        <span class="m">{{ row.version }}</span>
+                        {% if row.readable is false %}<span data-version-unreadable>{{ ui.chip(_('unreadable'), tone='default') }}</span>{% endif %}
+                    </td>
+                    <td>
+                        {{ ui.chip(row.ecosystem) }}
+                        {% if row.ecosystem == 'jdk' %}<span data-runtime-badge>{{ ui.chip(_('Runtime')) }}</span>{% endif %}
+                    </td>
+                    <td class="small">{{ row.scanners|join(', ') }}</td>
+                    <td class="text-end" data-open-findings="{{ row.open_findings }}">
+                        {% if row.open_findings %}<a href="{{ url_for('dashboard.all_findings', environment_id=row.environment_id, component_ecosystem=row.ecosystem, component_package=row.package, component_version=row.version) }}" class="fw-semibold text-decoration-none" data-open-findings-link title="{{ _('Show these open findings') }}">{{ row.open_findings }}</a>{% else %}<span class="text-muted">0</span>{% endif %}
+                    </td>
+                    <td class="small text-muted">{% if row.scan_date %}{{ row.scan_date|ldate('yMMMd') }}{% else %}-{% endif %}</td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% set first = (result.page - 1) * result.page_size + 1 %}
+    {{ ui.pagination(result.page, result.pages, url_for('components.component_search'),
+                     querystring_params={'q': q, 'ecosystem': ecosystem, 'version': version}, total_count=result.total,
+                     start_index=first, end_index=first + result.rows|length - 1, item_label=_('installations'),
+                     anchor='componentsResults') }}
+</div>
+{% elif result %}
+<div data-no-result>
+{{ ui.empty_state(icon='package-open', title=_('Not in any current package list in your scope'),
+                  message=_('No scan list in the projects you can see has this package. That is not proof it is absent: an environment that lists no packages cannot say what it contains.')) }}
+</div>
+{% if gap_count %}
+{% call ui.status_band(ngettext('%(num)s environment has no inventory: whether the package is there is unknown.', '%(num)s environments have no inventory: whether the package is there is unknown.', gap_count), tone='warning', href=url_for('components.component_coverage'), link_label=_('See the environments'), kind='components-no-inventory') %}{% endcall %}
+{% endif %}
+{% elif overview is not none %}
+{#- INV-04. Without a search the page opens with the overview: four tiles and one row per package (ecosystem, package
+    key) of the current lists in the viewer's scope, open findings first. The tiles follow the Product and Project
+    filters; the ecosystem and "only with open findings" filters narrow the table. A row leads to the search for that
+    package, which lists where each version is installed. -#}
+{% set ov = overview %}
+{% set carry = overview_params %}
+<div id="componentsOverview" data-components-overview>
+<div class="row g-3 mb-3">
+    <div class="col-6 col-md" data-overview-tile="packages">
+        {{ ui.stat_card(label=_('Packages'), value=ov.tiles.packages, icon='package-open', color='primary',
+                        subtitle=_('Distinct packages in the latest lists')) }}
+    </div>
+    <div class="col-6 col-md" data-overview-tile="environments">
+        {{ ui.stat_card(label=_('Environments with an inventory'), value=ov.tiles.environments_with, icon='layers', color='info',
+                        subtitle=_('%(num)s without one: see the coverage gaps', num=ov.tiles.environments_without),
+                        href=url_for('components.component_coverage')) }}
+    </div>
+    <div class="col-6 col-md" data-overview-tile="open">
+        {{ ui.stat_card(label=_('Packages with open findings'), value=ov.tiles.packages_with_open, icon='shield-alert', color='danger',
+                        subtitle=_('Show only these'),
+                        href=url_for('components.component_search', eco=carry.eco, product_type_id=carry.product_type_id, product_id=carry.product_id, open='1')) }}
+    </div>
+    <div class="col-6 col-md" data-overview-tile="ecosystems">
+        {{ ui.stat_card(label=_('Ecosystems'), value=ov.tiles.ecosystems|length, icon='boxes', color='secondary',
+                        subtitle=_('Packages per ecosystem below')) }}
+    </div>
+    {#- INV-06 K5: the Java runtimes the lists name, by vendor and major version; the card leads to the `jdk` overview.
+        The breakdown below it is one link per vendor and major version, to the search for where it is installed. -#}
+    <div class="col-6 col-md" data-overview-tile="runtimes">
+        {{ ui.stat_card(label=_('Runtimes'), value=ov.tiles.runtimes|length, icon='cpu', color='secondary',
+                        subtitle=_('Java installations by vendor and version'),
+                        href=url_for('components.component_search', eco='jdk', product_type_id=carry.product_type_id, product_id=carry.product_id)) }}
+    </div>
+</div>
+
+{% if ov.tiles.runtimes %}
+<div class="d-flex flex-wrap align-items-center gap-1.5 mb-3" data-overview-runtimes>
+    <span class="small text-muted">{{ _('Runtimes') }}</span>
+    {% for runtime in ov.tiles.runtimes %}
+    {% set major = runtime.major %}
+    <span data-overview-runtime="{{ runtime.vendor }}" data-major="{{ major }}" data-environments="{{ runtime.environments }}">{{ ui.chip(runtime.vendor ~ ' ' ~ major ~ ' · ' ~ ngettext('%(num)s environment', '%(num)s environments', runtime.environments),
+              href=url_for('components.component_search', q=runtime.vendor, ecosystem='jdk', version='>= ' ~ major ~ ', < ' ~ ((major|int) + 1) if major.isdigit() else None)) }}</span>
+    {% endfor %}
+</div>
+{% endif %}
+
+{% if ov.tiles.ecosystems %}
+<div class="d-flex flex-wrap align-items-center gap-1.5 mb-3" data-overview-ecosystems>
+    {% for eco, count in ov.tiles.ecosystems %}
+    <span data-overview-ecosystem="{{ eco }}" data-count="{{ count }}">{{ ui.chip(eco ~ ' · ' ~ count, active=(overview_filters.ecosystem == eco),
+              href=url_for('components.component_search', eco=eco, product_type_id=carry.product_type_id, product_id=carry.product_id, open=carry.open)) }}</span>
+    {% endfor %}
+</div>
+{% endif %}
+
+{% call ui.filter_bar(id='componentsOverviewFilter', method='GET', action=url_for('components.component_search')) %}
+    <label for="overviewEcosystem" class="visually-hidden">{{ _('Ecosystem') }}</label>
+    <select name="eco" id="overviewEcosystem" class="form-select form-select-sm" style="max-width: 12rem;">
+        <option value="">{{ _('Any ecosystem') }}</option>
+        {% for eco, count in ov.tiles.ecosystems %}
+        <option value="{{ eco }}" {% if overview_filters.ecosystem == eco %}selected{% endif %}>{{ eco }}</option>
+        {% endfor %}
+    </select>
+    {#- SELECTOR-STD-01 P9: the Projects with an inventory, the Product in front narrows them; the fields are
+        `product_type_id` and `product_id`, as before. -#}
+    {{ ui.scope_select(overview_scope_options, mode='project', kind='filter', name='product_id', id='overviewProject',
+                       product_name='product_type_id', value=overview_filters.project_id,
+                       product_value=overview_filters.product_type_id,
+                       label=_('Project'), product_label=_('Product'), hide_label=True) }}
+    <div class="form-check mb-0">
+        <input class="form-check-input" type="checkbox" name="open" value="1" id="overviewOpenOnly" {% if overview_filters.open_only %}checked{% endif %}>
+        <label class="form-check-label small" for="overviewOpenOnly">{{ _('Only with open findings') }}</label>
+    </div>
+    <button type="submit" class="btn btn-sm btn-primary d-inline-flex align-items-center gap-1.5">{{ icon('list-checks', size=13) }} {{ _('Apply') }}</button>
+    {% if overview_filtered %}
+    <a href="{{ url_for('components.component_search') }}" class="btn btn-sm btn-light border">{{ _('Clear') }}</a>
+    {% endif %}
+{% endcall %}
+
+{% if ov.rows %}
+<div class="card" id="componentsOverviewTable" data-overview-total="{{ ov.total }}">
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead>
+                <tr>
+                    <th scope="col">{{ _('Package') }}</th>
+                    <th scope="col">{{ _('Ecosystem') }}</th>
+                    <th scope="col">{{ _('Versions in use') }}</th>
+                    <th scope="col" class="text-end">{{ _('Projects') }}</th>
+                    <th scope="col" class="text-end">{{ _('Environments') }}</th>
+                    <th scope="col">{{ _('Open findings') }}</th>
+                    <th scope="col">{{ _('Licence') }}</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for row in ov.rows %}
+                <tr data-overview-row data-ecosystem="{{ row.ecosystem }}" data-package="{{ row.package }}" data-open="{{ row.open_findings }}" data-projects="{{ row.projects }}" data-environments="{{ row.environments }}">
+                    <td class="fw-semibold"><a href="{{ url_for('components.component_search', q=row.package, ecosystem=row.ecosystem) }}" class="text-decoration-none" data-overview-drill>{{ row.name }}</a></td>
+                    <td>{{ ui.chip(row.ecosystem) }}</td>
+                    <td class="small" data-overview-versions>
+                        {% for version in row.versions[:versions_shown] %}<span class="m">{{ version }}</span>{% if not loop.last %}, {% endif %}{% endfor %}
+                        {% if row.versions|length > versions_shown %}
+                        <span class="text-muted" title="{{ row.versions[versions_shown:]|join(', ') }}" data-overview-more>+{{ row.versions|length - versions_shown }}</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-end m">{{ row.projects }}</td>
+                    <td class="text-end m">{{ row.environments }}</td>
+                    <td>
+                        {% if row.open_findings %}
+                        <span class="d-inline-flex align-items-center gap-2"><span class="m fw-semibold">{{ row.open_findings }}</span>{{ ui.severity_chip(row.top_severity) }}</span>
+                        {% else %}<span class="text-muted m">0</span>{% endif %}
+                    </td>
+                    <td class="small" data-overview-licences>
+                        {% for name, verdict in row.licences %}
+                        <span class="d-inline-flex align-items-center">{{ name }}{{ ui.oss_licence_verdict(verdict, compact=True) }}</span>{% if not loop.last %}<br>{% endif %}
+                        {% endfor %}
+                    </td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% set first = (ov.page - 1) * ov.page_size + 1 %}
+    {{ ui.pagination(ov.page, ov.pages, url_for('components.component_search'),
+                     querystring_params=carry, total_count=ov.total,
+                     start_index=first, end_index=first + ov.rows|length - 1, item_label=_('packages'),
+                     anchor='componentsOverviewTable') }}
+</div>
+{% elif ov.tiles.packages %}
+<div data-overview-empty>
+{{ ui.empty_state(icon='package-open', title=_('No package matches these filters'),
+                  message=_('Clear a filter to see more of the inventory.')) }}
+</div>
+{% else %}
+<div data-overview-empty>
+{{ ui.empty_state(icon='package-open', title=_('No package list in your scope yet'),
+                  message=_('No latest scan in the projects you can see has listed its packages. The coverage gaps page names the environments that should have one.'),
+                  action_url=url_for('components.component_coverage'), action_label=_('Coverage gaps')) }}
+</div>
+{% endif %}
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,8 @@
+{#- PROD-05 (K18 b): what everyone but an administrator sees while the installation has no valid licence. No form, no
+    detail: who to ask. -#}
+{% extends 'licence/_layout.html' %}
+{% block licence_title %}{{ _('Licence') }}{% endblock %}
+{% block licence_body %}
+<h1 id="licence-title" class="login-title">{{ _('This installation has no valid licence') }}</h1>
+<p class="login-lead">{{ _('Please ask your administrator. Your data is kept, and everything continues where it stopped once a valid licence is installed.') }}</p>
+{% endblock %}

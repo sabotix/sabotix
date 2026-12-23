@@ -1,0 +1,99 @@
+{#- TOK-SELF-01: "My API tokens", a section of the person's own page (Profile). Self-contained: include it anywhere; it
+    reads `my_tokens` when the page passes it, else the `my_tokens_context()` Jinja global
+    (api_token_service.my_tokens_context), and draws nothing when that is None. Posts to my_tokens.create and
+    my_tokens.revoke (routes/my_tokens.py); their refusals come back as flashes, a new token on its own page. -#}
+{% import 'partials/components.html' as ui %}
+{% from 'partials/icons.html' import icon %}
+{% set t = my_tokens if my_tokens is defined else my_tokens_context() %}
+{% if t %}
+<div class="card mb-3" id="api-tokens" data-my-api-tokens>
+    <div class="card-body preferences-body">
+        <h2 class="h6 fw-semibold d-flex align-items-center gap-2 mb-1">{{ icon('key-round', size=16) }} {{ _('My API tokens') }}</h2>
+        {% if t.staff %}
+        <p class="small text-muted mb-0" data-my-api-tokens-staff>{{ _('As an admin or security admin you create and revoke every token on the API tokens page.') }}
+            <a href="{{ url_for('config.api_tokens') }}">{{ _('Open the API tokens page') }}</a></p>
+        {% else %}
+        <p class="small text-muted">{{ _('Tokens you create for your CI pipelines. Each one works only for the Product or Project you chose, expires on its date, and stops at once if you lose your access there. You get an e-mail 14 days and 1 day before a token expires.') }}</p>
+
+        {% if t.tokens %}
+        <div class="table-responsive mb-3">
+            <table class="table table-sm small align-middle mb-0" data-my-token-list>
+                <thead><tr>
+                    <th scope="col">{{ _('Token') }}</th>
+                    <th scope="col">{{ _('For') }}</th>
+                    <th scope="col">{{ _('Scopes') }}</th>
+                    <th scope="col">{{ _('Expires') }}</th>
+                    <th scope="col">{{ _('Last used') }}</th>
+                    <th scope="col">{{ _('Status') }}</th>
+                    <th scope="col" class="text-end"><span class="visually-hidden">{{ _('Actions') }}</span></th>
+                </tr></thead>
+                <tbody>
+                {% for tok in t.tokens %}
+                {% set summary = t.summaries.get(tok.id, {}) %}
+                <tr data-token-id="{{ tok.id }}">
+                    <td><span class="fw-semibold">{{ tok.name }}</span> <span class="m text-muted">{{ tok.token_prefix }}…</span></td>
+                    <td>{% for name in summary.get('portfolios', []) %}{{ ui.chip(_('Product: %(name)s', name=name)) }} {% endfor %}{% for name in summary.get('projects', []) %}{{ ui.chip(_('Project: %(name)s', name=name)) }} {% endfor %}</td>
+                    <td class="m">{{ tok.scopes.replace(',', ', ') }}</td>
+                    <td>{{ tok.expires_at.strftime('%Y-%m-%d') if tok.expires_at else '—' }}</td>
+                    <td>{{ tok.last_used_at.strftime('%Y-%m-%d %H:%M') if tok.last_used_at else _('Never') }}</td>
+                    <td>
+                        {% if tok.id in t.usable %}{{ ui.chip(_('Active'), dot='var(--ok)') }}
+                        {% elif tok.is_active %}{{ ui.chip(_('Expired'), dot='var(--ink-4)') }}
+                        {% else %}{{ ui.chip(_('Revoked'), dot='var(--ink-4)') }}{% endif %}
+                    </td>
+                    <td class="text-end">
+                        {% if tok.is_active %}
+                        <form method="POST" action="{{ url_for('my_tokens.revoke', token_id=tok.id) }}" class="d-inline" data-confirm-message="{{ _("Are you sure you want to revoke token '%(name)s'? Pipelines using this token will fail immediately.", name=tok.name) }}">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="btn btn-sm btn-outline-danger">{{ _('Revoke') }}</button>
+                        </form>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% endif %}
+
+        {% if t.switch and t.may_create %}
+        <h3 class="h6 fw-semibold mt-2 mb-1">{{ _('Create a token') }}</h3>
+        <p class="small text-muted mb-2" data-token-count>{{ _('%(active)s of %(max)s active tokens.', active=t.active, max=t.max_active) }}</p>
+        <form method="POST" action="{{ url_for('my_tokens.create') }}" class="d-flex flex-column gap-2" data-my-token-form>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div>
+                <label class="form-label small mb-0" for="myTokenName">{{ _('Token name') }}</label>
+                <input id="myTokenName" name="token_name" type="text" class="form-control form-control-sm" maxlength="100" required style="max-width: 360px;">
+            </div>
+            <div>
+                <label class="form-label small mb-0" for="myTokenTarget">{{ _('For') }}</label>
+                <select id="myTokenTarget" name="target" class="form-select form-select-sm" required style="max-width: 360px;">
+                    {% if t.products %}<optgroup label="{{ _('Products (every project in it, later ones too)') }}">
+                        {% for pid, name in t.products %}<option value="portfolio:{{ pid }}">{{ name }}</option>{% endfor %}
+                    </optgroup>{% endif %}
+                    {% if t.projects %}<optgroup label="{{ _('Projects (this project only)') }}">
+                        {% for pid, name in t.projects %}<option value="project:{{ pid }}">{{ name }}</option>{% endfor %}
+                    </optgroup>{% endif %}
+                </select>
+            </div>
+            <div role="group" aria-labelledby="myTokenScopesLabel">
+                <div id="myTokenScopesLabel" class="form-label small mb-0">{{ _('Scopes') }}</div>
+                <div class="d-flex flex-wrap gap-3">
+                    {% for scope in t.scopes %}
+                    <label class="form-check-label small d-flex align-items-center gap-1"><input type="checkbox" class="form-check-input mt-0" name="scopes" value="{{ scope }}"{% if scope in ('read', 'import') %} checked{% endif %}> <span class="m" lang="en">{{ scope }}</span></label>
+                    {% endfor %}
+                </div>
+            </div>
+            <div>
+                <label class="form-label small mb-0" for="myTokenExpiry">{{ _('Expires after') }}</label>
+                <select id="myTokenExpiry" name="expiry_days" class="form-select form-select-sm" required style="max-width: 180px;">
+                    {% for days in t.expiry_choices %}<option value="{{ days }}"{% if days == t.default_expiry %} selected{% endif %}>{{ ngettext('%(num)s day', '%(num)s days', days) }}</option>{% endfor %}
+                </select>
+            </div>
+            <div><button type="submit" class="btn btn-primary btn-sm">{{ _('Create token') }}</button></div>
+        </form>
+        {% endif %}
+        {% endif %}
+    </div>
+</div>
+{% endif %}

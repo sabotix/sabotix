@@ -1,0 +1,74 @@
+{% from 'partials/icons.html' import icon %}
+
+{# The modal-panel twin of the page's "Grant User" modal: same form, same
+   endpoint, expanded in place because Bootstrap cannot stack modals. #}
+<div class="collapse mb-3" id="grantUserInline">
+    <div class="border rounded p-3 bg-light">
+        <form action="{{ user_grant_url }}" method="POST" id="grantUserForm">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            {% if return_url %}<input type="hidden" name="return_url" value="{{ return_url }}">{% endif %}
+<div class="mb-3">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <label class="form-label fw-semibold small mb-0">{{ _('User Account(s)') }} <span class="text-danger">*</span></label>
+                        <span class="badge bg-light text-primary border rounded-pill" id="selectedUserCount">{{ ngettext('%(n)s selected', '%(n)s selected', 0, n=0) }}</span>
+                    </div>
+
+                    <!-- Filter search input -->
+                    <div class="input-group input-group-sm mb-2 shadow-sm">
+                        <span class="input-group-text bg-light text-muted border-end-0">{{ icon('search', size=13) }}</span>
+                        <input type="text" class="form-control bg-light border-start-0" id="userFilterInput" placeholder="{{ _('Filter by name, email, or role...') }}" autocomplete="off">
+                        <button class="btn btn-outline-secondary border-start-0 text-muted d-none" type="button" id="clearUserFilterBtn" title="{{ _('Clear filter') }}">
+                            {{ icon('x', size=12) }}
+                        </button>
+                    </div>
+
+                    <!-- Selected Users Chip Strip -->
+                    <div id="selectedUserChips" class="d-flex flex-wrap gap-1 mb-2 p-2 bg-light rounded border d-none" style="max-height: 80px; overflow-y: auto;"></div>
+
+                    <!-- Scrollable Checkbox List -->
+                    <div class="border rounded bg-white shadow-sm" style="max-height: 240px; overflow-y: auto;" id="userCheckboxList">
+                        <div class="list-group list-group-flush" id="userListGroup">
+                            {% for u in users %}
+                            <label class="list-group-item list-group-item-action d-flex align-items-center gap-3 py-2 px-3 user-row"
+                                   style="cursor: pointer;"
+                                   data-user-id="{{ u.id }}"
+                                   data-user-name="{{ u.name or u.email }}"
+                                   data-label="{{ ((u.name or u.email) ~ ' ' ~ u.email ~ ' ' ~ u.role)|lower }}">
+                                <input class="form-check-input flex-shrink-0 user-picker-checkbox" type="checkbox" name="user_id" value="{{ u.id }}" data-name="{{ u.name or u.email }}" style="cursor: pointer;">
+                                <div class="bg-light text-primary rounded-circle d-flex align-items-center justify-content-center fw-bold border flex-shrink-0" style="width: 30px; height: 30px; font-size: 0.75rem;">
+                                    {{ (u.name or u.email)[:1]|upper }}
+                                </div>
+                                <div class="flex-grow-1 overflow-hidden text-start">
+                                    <div class="fw-bold text-dark small text-truncate">{{ u.name or u.email }}</div>
+                                    <div class="text-muted d-flex align-items-center gap-2" style="font-size: 0.7rem;">
+                                        <span class="text-truncate">{{ u.email }}</span>
+                                        <span class="badge bg-light text-secondary border rounded-pill px-2" style="font-size: 0.65rem;">{{ u.role|enum_label('role') }}</span>
+                                    </div>
+                                </div>
+                            </label>
+                            {% endfor %}
+                        </div>
+                        <div id="userListEmpty" class="p-3 text-center text-muted small d-none">
+                            {{ icon('user-x', size=13, cls='me-1') }} {{ _('No matching users found.') }}
+                        </div>
+                    </div>
+                    <div id="userSelectError" class="text-danger small mt-1 d-none">
+                        {{ icon('circle-alert', size=13, cls='me-1') }} {{ _('Please select at least one user.') }}
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-semibold small">{{ _('Capabilities Level') }}</label>
+                    <select name="access_level" class="form-select">
+                        <option value="viewer">{{ _('Viewer (Read-Only)') }}</option>
+                        <option value="developer">{{ _('Developer (Remediation & Notes)') }}</option>
+                        <option value="maintainer">{{ _('Maintainer (Configuration Access)') }}</option>
+                        <option value="owner">{{ _('Owner (Authorization Controls)') }}</option>
+                    </select>
+                </div>
+            <div class="d-flex justify-content-end gap-2">
+                <button type="button" class="btn btn-sm btn-secondary rounded-pill px-3" data-bs-toggle="collapse" data-bs-target="#grantUserInline">{{ _('Cancel') }}</button>
+                <button type="submit" class="btn btn-sm btn-success fw-bold rounded-pill px-3">{{ _('Save Grant') }}</button>
+            </div>
+        </form>
+    </div>
+</div>

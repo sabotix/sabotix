@@ -1,0 +1,17 @@
+{
+  "parser": "Snyk Code Scan",
+  "source": "snyk/cli test/fixtures/sast/empty-sarif.json@22bb7c5d242cd5c7d17c2796b35fe4f85df8c72c (Apache-2.0; ignoredBy name and email redacted)",
+  "checked_by_hand": "Snyk CLI's own clean run: no rules, no results, coverage of 8 JavaScript and 1 HTML files. A complete clean scan.",
+  "format_valid": true,
+  "scan_complete": true,
+  "count": 0,
+  "severities": {},
+  "findings": [],
+  "defectdojo": {
+    "test": null,
+    "count": null,
+    "notes": [
+      "Not a DefectDojo sample."
+    ]
+  }
+}

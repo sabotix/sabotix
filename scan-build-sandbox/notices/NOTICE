@@ -1,0 +1,33 @@
+Sabotix
+Copyright (C) 2026 Ferhat Kacar
+
+This program is free software: you can redistribute it and/or modify it under the terms of the GNU
+Affero General Public License, version 3 only (AGPL-3.0-only), as published by the Free Software
+Foundation. The licence text is in the file LICENSE.
+
+This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without
+even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the licence
+for details.
+
+Contributions: the copyright in a contribution stays with its author. Contributions are licensed to
+the project under CLA.md.
+
+Name and logo: the licence does not give a right to use the name or the logo of the project. See
+TRADEMARKS.md.
+
+Third-party components: this product contains and uses software from third parties. Each keeps its
+own licence and copyright. Their licence texts and facts are in third_party/. The notices that ship
+with the container images are THIRD_PARTY_NOTICES.txt and WRITTEN_OFFER.txt: in the application image
+(in /app), and in this repository under scan-runner/notices/ and scan-build-sandbox/notices/ for the
+scan runner and build sandbox images. Where a component's licence asks for its source code, the
+written offer in WRITTEN_OFFER.txt names where it is, and the contact address of the offer is the
+address below.
+
+Some of these components are libraries under the GNU Lesser General Public License that the program
+loads when it runs (they are listed in THIRD_PARTY_NOTICES.txt). They stay under that licence. You
+may replace them with modified versions. Copies of the GNU GPL and LGPL are in third_party/licenses/.
+
+Names of other products and scanners are used only to say what this software works with. They belong
+to their owners; this project is not affiliated with or endorsed by them.
+
+Contact (source code requests and questions about this notice): contact@sabotix.app

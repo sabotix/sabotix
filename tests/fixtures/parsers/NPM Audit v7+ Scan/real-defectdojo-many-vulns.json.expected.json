@@ -1,0 +1,54 @@
+{
+  "parser": "NPM Audit v7+ Scan",
+  "source": "DefectDojo unittests/scans/npm_audit_7_plus/many_vulns.json@8b12d80ae30904fed44f5a84ff71f28da14bebaf (BSD-3-Clause)",
+  "checked_by_hand": "Three advisories (debug, semver moderate; undici low) on packages reached through vercel; moderate -> Medium. npm audit gives ranges, not installed versions, so component_version is empty.",
+  "format_valid": true,
+  "scan_complete": true,
+  "count": 3,
+  "severities": {
+    "Low": 1,
+    "Medium": 2
+  },
+  "findings": [
+    {
+      "unique_id_from_tool": "GHSA-3787-6prv-h9w3|npm|undici",
+      "title": "Undici proxy-authorization header not cleared on cross-origin redirect in fetch",
+      "severity": "Low",
+      "cve": "",
+      "cwe": "",
+      "component_name": "undici",
+      "component_version": "",
+      "file_path": "",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "GHSA-c2qf-rxjj-qqgw|npm|semver",
+      "title": "semver vulnerable to Regular Expression Denial of Service",
+      "severity": "Medium",
+      "cve": "",
+      "cwe": "",
+      "component_name": "semver",
+      "component_version": "",
+      "file_path": "",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "GHSA-gxpj-cx7g-858c|npm|debug",
+      "title": "Regular Expression Denial of Service in debug",
+      "severity": "Medium",
+      "cve": "",
+      "cwe": "",
+      "component_name": "debug",
+      "component_version": "",
+      "file_path": "",
+      "line": null
+    }
+  ],
+  "defectdojo": {
+    "test": "unittests/tools/test_npm_audit_7_plus_parser.py::test_npm_audit_7_plus_parser_with_many_vuln_has_many_findings",
+    "count": 6,
+    "notes": [
+      "3 vs 6: DefectDojo makes one finding per vulnerable package, including the three that are only affected through a dependency (@vercel/fun, @vercel/node, vercel); we make one per advisory."
+    ]
+  }
+}

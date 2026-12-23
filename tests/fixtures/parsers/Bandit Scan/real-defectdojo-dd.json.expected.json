@@ -1,0 +1,131 @@
+{
+  "parser": "Bandit Scan",
+  "source": "DefectDojo unittests/scans/bandit/dd.json@8b12d80ae30904fed44f5a84ff71f28da14bebaf (BSD-3-Clause)",
+  "checked_by_hand": "First 10 checked (test_id, file, line, MEDIUM/LOW).",
+  "format_valid": true,
+  "scan_complete": true,
+  "count": 47,
+  "severities": {
+    "Low": 11,
+    "Medium": 36
+  },
+  "findings": [
+    {
+      "unique_id_from_tool": "B303|dojo/tools/acunetix/parser.py|39",
+      "title": "B303: Use of insecure MD2, MD4, MD5, or SHA1 hash function.",
+      "severity": "Medium",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "dojo/tools/acunetix/parser.py",
+      "line": 39
+    },
+    {
+      "unique_id_from_tool": "B410|dojo/tools/acunetix/parser_helper.py|5",
+      "title": "B410: Using etree to parse untrusted XML data is known to be vulnerable to XML attacks. Replace etree with the equivalent defusedxml package.",
+      "severity": "Low",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "dojo/tools/acunetix/parser_helper.py",
+      "line": 5
+    },
+    {
+      "unique_id_from_tool": "B410|dojo/tools/acunetix/parser_helper.py|6",
+      "title": "B410: Using XMLSyntaxError to parse untrusted XML data is known to be vulnerable to XML attacks. Replace XMLSyntaxError with the equivalent defusedxml package.",
+      "severity": "Low",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "dojo/tools/acunetix/parser_helper.py",
+      "line": 6
+    },
+    {
+      "unique_id_from_tool": "B320|dojo/tools/acunetix/parser_helper.py|23",
+      "title": "B320: Using lxml.etree.parse to parse untrusted XML data is known to be vulnerable to XML attacks. Replace lxml.etree.parse with its defusedxml equivalent function.",
+      "severity": "Medium",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "dojo/tools/acunetix/parser_helper.py",
+      "line": 23
+    },
+    {
+      "unique_id_from_tool": "B303|dojo/tools/blackduck/parser.py|45",
+      "title": "B303: Use of insecure MD2, MD4, MD5, or SHA1 hash function.",
+      "severity": "Medium",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "dojo/tools/blackduck/parser.py",
+      "line": 45
+    },
+    {
+      "unique_id_from_tool": "B303|dojo/tools/bugcrowd/parser.py|73",
+      "title": "B303: Use of insecure MD2, MD4, MD5, or SHA1 hash function.",
+      "severity": "Medium",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "dojo/tools/bugcrowd/parser.py",
+      "line": 73
+    },
+    {
+      "unique_id_from_tool": "B303|dojo/tools/bundler_audit/parser.py|62",
+      "title": "B303: Use of insecure MD2, MD4, MD5, or SHA1 hash function.",
+      "severity": "Medium",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "dojo/tools/bundler_audit/parser.py",
+      "line": 62
+    },
+    {
+      "unique_id_from_tool": "B303|dojo/tools/ccvs/parser.py|53",
+      "title": "B303: Use of insecure MD2, MD4, MD5, or SHA1 hash function.",
+      "severity": "Medium",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "dojo/tools/ccvs/parser.py",
+      "line": 53
+    },
+    {
+      "unique_id_from_tool": "B303|dojo/tools/cobalt/parser.py|56",
+      "title": "B303: Use of insecure MD2, MD4, MD5, or SHA1 hash function.",
+      "severity": "Medium",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "dojo/tools/cobalt/parser.py",
+      "line": 56
+    },
+    {
+      "unique_id_from_tool": "B303|dojo/tools/contrast/parser.py|43",
+      "title": "B303: Use of insecure MD2, MD4, MD5, or SHA1 hash function.",
+      "severity": "Medium",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "dojo/tools/contrast/parser.py",
+      "line": 43
+    }
+  ],
+  "defectdojo": {
+    "test": "unittests/tools/test_bandit_parser.py::test_bandit_parser_has_many_findings_recent",
+    "count": 47,
+    "notes": [
+      "Equal."
+    ]
+  }
+}

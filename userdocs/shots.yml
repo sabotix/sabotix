@@ -1,0 +1,286 @@
+# Screenshot definitions for the user guide (DOCS-INFRA-04). A content page asks for an image by writing a shot here
+# and the two lines `![...](img/<name>.png#only-light)` / `![...](img/<name>-dark.png#only-dark)`; the capture
+# (`tests/userdocs/test_shots.py -m docs_shots`, README "Screenshots") draws every shot in English and Turkish, light
+# and dark, from the fictional seed in tests/userdocs/seed.py and never from real data.
+#
+# Fields of a shot (all but name and url are optional):
+#   name        path under content/<lang>/img/ without .png and without -dark; unique; lower case
+#   url         path of the app, starts with "/". The seed is deterministic: finding ids run 1..80 in the order the
+#               seed creates them (1 = the Critical lodash finding of atlas-web, listed in KEV), project ids from 2.
+#   role        admin | sec_admin | po | user_maintainer | user_viewer   (the five seeded people)
+#   width       viewport width in px (default 1440; 390 for a phone)
+#   themes      [light, dark]        langs   [en, tr]
+#   clip        CSS selector, or 1-4 selectors whose union is used: only these elements, with 12 px of margin.
+#               Omitted: the whole viewport.
+#   highlight   CSS selectors, up to 9: a ring and a numbered badge (1, 2, ...) are drawn on each, in this order
+#   wait_for    CSS selector to wait for before the picture
+#   before      small steps first: {click: sel}, {hover: sel}, {fill: {selector: sel, value: text}},
+#               {select: {selector: sel, value: option}}, {wait: sel}
+# A content agent writes shots here; it does not edit templates. A selector the page does not offer is asked for in the
+# task file's "Doğrulanamadı" section (the organizer may add a data-doc attribute for it).
+defaults: {width: 1440, themes: [light, dark], langs: [en, tr], role: user_maintainer}
+shots:
+  - name: findings/workbench-filters
+    url: /findings?severity=Critical
+    role: sec_admin
+    wait_for: ".table tbody tr"
+    before: [{click: ".advanced-filters summary"}]
+    highlight: ["#findingSearch", ".input-group:has(> select[name=severity])", ".advanced-filters summary", "#workbenchFilterForm button[type=submit]"]
+  - name: findings/ai-review-card
+    url: /finding/1
+    role: user_maintainer
+    wait_for: "#ai-assessment"
+    before: [{hover: "#ai-assessment"}]
+    clip: "#ai-assessment"
+  - name: findings/finding-page
+    url: /finding/1
+    role: sec_admin
+    wait_for: "h1"
+    highlight: ["h1", "[data-remediation-guide]"]
+  # 0.8.27: the Decision card (FP-DECISION-CARD-01) on its own: one line per check, the summary, the reason and the actions.
+  - name: findings/decision-card
+    url: /finding/1
+    role: sec_admin
+    wait_for: "#fpDecisionCard"
+    clip: "#fpDecisionCard"
+  - name: findings/finding-header
+    url: /finding/1
+    role: sec_admin
+    clip: ".d-flex.align-items-start.justify-content-between"
+    highlight: [".d-flex.align-items-center.gap-2.flex-wrap.mt-1"]
+  - name: findings/priority-card
+    url: /finding/1
+    role: sec_admin
+    clip: "#threat"
+  - name: findings/timeline
+    url: /finding/1
+    role: sec_admin
+    clip: "#activity" 
+  - name: administration/settings-mail
+    url: /config/settings/mail
+    role: admin
+    wait_for: "#settingsForm"
+    highlight: ["[name=MAIL_SERVER]", "[name=MAIL_PORT]", "[name=MAIL_USERNAME]"]
+  - name: start/shell-tour
+    url: /findings
+    role: user_maintainer
+    wait_for: ".table tbody tr"
+    highlight: [".nav-menu", "#globalSearchInput", "#topbarMonthForm", "[data-bs-target='#activityCenterDrawer']", "#themeToggleBtn", ".sidebar-footer"]
+  - {name: findings/workbench, url: /findings, role: sec_admin, wait_for: ".table tbody tr"}
+  - name: findings/more-filters
+    url: /findings
+    role: sec_admin
+    wait_for: ".table tbody tr"
+    before: [{click: ".advanced-filters summary"}]
+    clip: "#workbenchFilterForm"
+    highlight: ["select[name=age_bucket]"]
+  - name: governance/ra-request-modal
+    url: /finding/1
+    role: user_maintainer
+    wait_for: "h1"
+    before: [{click: "button[data-bs-target='#advancedRiskAcceptanceModal']:not([data-ra-prefill])"}, {wait: "#advancedRiskAcceptanceModal .modal-content"}]
+    clip: "#advancedRiskAcceptanceModal .modal-content"
+  - {name: governance/ra-list, url: /risk-acceptances/, role: sec_admin, wait_for: ".table"}
+  - {name: governance/auto-rules, url: /config/rules, role: sec_admin}
+  - {name: governance/no-fix-dashboard, url: /config/no-fix-auto-ra, role: sec_admin}
+  - {name: governance/no-fix-evidence, url: /finding/57, role: sec_admin, wait_for: "[data-no-fix-panel]", before: [{hover: "[data-no-fix-panel]"}], clip: "[data-no-fix-panel]"}
+  - {name: governance/owasp-index, url: /standards, role: user_maintainer}
+  - {name: governance/cve-page, url: /cve/CVE-2026-90001, role: user_maintainer}
+
+  - {name: governance/fp-list, url: /false-positives/, role: sec_admin}
+  - {name: governance/relocated-risk, url: /advisory/relocated-risk, role: sec_admin}
+
+  - {name: projects/product-page, url: /product/1, role: user_maintainer}
+  - {name: projects/project-page, url: /project/1, role: user_maintainer}
+  - name: projects/project-settings
+    url: /project/1
+    role: user_maintainer
+    wait_for: "h1"
+    before: [{click: "button[data-bs-target='#productSettingsModal']"}, {wait: "#productSettingsModal .modal-content"}]
+    clip: "#productSettingsModal .modal-content"
+  - {name: projects/project-management, url: /config/products, role: sec_admin}
+  - {name: projects/coverage, url: /config/scan-coverage, role: sec_admin}
+  - name: start/access-panel
+    url: /config/products/2/access
+    role: admin
+    clip: ".card"
+  - {name: findings/triage, url: /triage, role: user_maintainer}
+  - name: findings/new-finding-form
+    url: /product/1/finding/new
+    role: user_maintainer
+    clip: "form.needs-validation"
+  - {name: findings/review-queue, url: /review-queue, role: sec_admin}
+  # 0.8.27: the form after a branch is chosen and Check has run (the capture answers the Scope check from the fictional
+  # repository, seed.install_scope_preview): Queue the scan is above the Scope check. The next shot is the Registry login
+  # that appears under the image once Trivy Image is chosen.
+  - name: scans/run-form
+    url: /scans/run?environment_id=1&ref=main
+    role: user_maintainer
+    wait_for: "#scopeCheck"
+    clip: [".card:has(#readinessTitle)", "#scopeCheck"]
+  - name: scans/run-form-registry-login
+    url: /scans/run?environment_id=1&ref=main
+    role: user_maintainer
+    wait_for: "#scopeCheck"
+    before: [{click: "input[name=scanner][value='Trivy Image']"}, {fill: {selector: "#imageRefInput", value: "registry.example.com/atlas/web@sha256:3f1c9a7be25d4c60a8e1b9f07d52c4e86a1fd3b0c97e5a2468d1bf03e7c95a41"}}, {wait: "#registryLoginSelect:not([disabled])"}, {click: "#scopeCheck h6"}]
+    clip: ["[data-definition-override]", "[data-image-scan-target]"]
+  - name: scans/job-detail
+    url: /scans/1
+    role: user_maintainer
+  - name: scans/schedules
+    url: /scans/schedules
+    role: user_maintainer
+  - {name: scans/dependency-updates, url: /renovate, role: sec_admin}
+  - {name: scans/wizard-step1, url: /integration, role: user_maintainer}
+  # 0.8.27: step 3 as the person types: the Project exists (its line says so), the Environment does not (new, created at the first upload).
+  - {name: scans/wizard-options, url: '/integration?ci=gitlab&scanner=Trivy%20Scan&product_id=1&project=atlas-web&environment=preview&step=3', role: user_maintainer}
+  - {name: scans/wizard-code, url: '/integration?ci=gitlab&scanner=Trivy%20Scan&product_id=1&project=atlas-web&environment=staging&go=1', role: user_maintainer, clip: .cig-card}
+  - {name: integrations/dast-routing, url: '/product/1/dast-routing?tab=rules', role: sec_admin}
+  - {name: integrations/dast-rule-form, url: /product/1/dast-routing/rules/new, role: sec_admin, clip: "form[data-dast-preview-url]"}
+  - name: notifications/product-notifications
+    url: /config/products/1/notifications
+    role: user_maintainer
+  - name: notifications/activity-center
+    url: /
+    role: user_maintainer
+    before: [{click: "button[data-bs-target='#activityCenterDrawer']"}, {wait: "#activityCenterDrawer.show"}]
+    clip: "#activityCenterDrawer"
+  - {name: scans/scan-streams, url: /config/scan-streams, role: sec_admin}
+  - {name: scans/parser-builder, url: /config/parsers/builder, role: sec_admin}
+  - {name: notifications/weekly-report-settings, url: /config/settings/mail, role: admin, before: [{click: '#tab-Weekly-Reports'}, {wait: '#section-Weekly-Reports'}]}
+  - name: notifications/sla-page
+    url: /config/sla
+    role: sec_admin
+  # 0.8.27: down to the Legacy settings card (the retired SCM Integration tab's credentials, listed here with Clear).
+  - {name: integrations/connections-list, url: /config/integrations/, role: admin, wait_for: "#legacy-settings", clip: [h1, "#legacy-settings"]}
+  - {name: integrations/connection-form, url: /config/integrations/new, role: admin}
+  - {name: integrations/gitlab-form, url: /config/integrations/new, role: admin, clip: '[data-integration-connection-form]'}
+  - {name: integrations/github-form, url: /config/integrations/new, role: admin, clip: '[data-integration-connection-form]', before: [{select: {selector: '#provider', value: github}}]}
+  - {name: integrations/azure-devops-form, url: /config/integrations/new, role: admin, clip: '[data-integration-connection-form]', before: [{select: {selector: '#provider', value: azure_devops}}]}
+  - {name: integrations/bitbucket-form, url: /config/integrations/new, role: admin, clip: '[data-integration-connection-form]', before: [{select: {selector: '#provider', value: bitbucket}}]}
+  - {name: integrations/jira-form, url: /config/integrations/new, role: admin, clip: '[data-integration-connection-form]', before: [{select: {selector: '#provider', value: jira}}]}
+  - {name: integrations/connected-features, url: /config/connected-features, role: admin}
+  - name: integrations/binding-section
+    url: /project/1
+    role: admin
+    wait_for: "h1"
+    # The modal body scrolls inside the window. Hovering the middle of the section brings it to the middle of the body,
+    # so the whole section sits inside the window and the 12 px of margin are the window's own padding, not the page.
+    before: [{click: "button[data-bs-target='#productSettingsModal']"}, {wait: "[data-issue-binding-section]"}, {hover: "[data-issue-binding-section] .bg-light.rounded-3"}]
+    clip: "[data-issue-binding-section]"
+  - name: integrations/create-issue
+    url: /finding/2
+    role: sec_admin      # the button shows to someone who can run a tracker (a maintainer sees none in the seed)
+    wait_for: "h1"
+    before: [{click: "button[data-bs-target='#createIssueModal']"}, {wait: "#createIssueModal .modal-content"}]
+    clip: "#createIssueModal .modal-content"
+  - {name: integrations/issues-report, url: /reports/issues, role: sec_admin}
+  - {name: integrations/issue-rules-list, url: /issue-rules/, role: sec_admin}
+  - {name: integrations/issue-rule-form, url: /issue-rules/new, role: sec_admin, clip: '.col-xl-5 > .card'}
+  - {name: start/login, url: /auth/login, role: anon, clip: ".login-card"}
+  - {name: start/overview, url: /, role: sec_admin}
+  - {name: start/my-security, url: /home, role: user_maintainer}
+  - name: reports/scan-list
+    url: /reports/scan/
+    role: sec_admin
+  - name: reports/new-report
+    url: /reports/scan/project/1/new?environment_id=1
+    role: sec_admin
+    wait_for: "form[method=POST].card"
+  - name: reports/schedule-form
+    url: /reports/scan/project/1/schedules/new?environment_id=1
+    role: sec_admin
+    wait_for: "form[method=POST].card"
+  - name: reports/verify
+    url: /reports/scan/verify
+    role: sec_admin
+  - name: analytics/posture
+    url: /metrics/posture
+    role: sec_admin
+  - name: analytics/flow
+    url: /metrics/flow
+    role: sec_admin
+  - name: analytics/operations
+    url: /metrics/operations
+    role: sec_admin
+  - name: analytics/leaderboard
+    url: /performance
+    role: sec_admin
+  - name: analytics/team-detail
+    url: /teams/1
+    role: sec_admin
+  - name: threat-intel/vuln-intel
+    url: /config/vuln-intel
+    role: sec_admin
+  - name: threat-intel/data-sources
+    url: /data-sources
+  - name: threat-intel/advisory-settings
+    url: /config/settings/advisory
+    role: sec_admin
+  - name: threat-intel/verdict-card
+    url: /finding/1
+    role: sec_admin
+    wait_for: "#advisoryIdentityCard"
+    # With the Decision card on top of the right column the rail scrolls inside itself: hovering the card brings it into view.
+    before: [{hover: "#advisoryIdentityCard"}]
+    clip: "#advisoryIdentityCard"
+  - name: administration/users
+    url: /config/users
+    role: admin
+  - name: administration/auth-settings
+    url: /config/settings/authentication
+    role: admin
+  - name: administration/branding
+    url: /config/settings/branding
+    role: admin
+  - name: administration/api-tokens
+    url: /config/api-tokens
+    role: sec_admin
+  - name: administration/job-health
+    url: /config/job-health
+    role: sec_admin
+  - name: administration/job-health-note
+    url: /config/job-health
+    role: sec_admin
+    wait_for: "tr:has-text('cpe_check_sweep')"
+    before: [{click: "tr:has-text('cpe_check_sweep') button[data-bs-target^='#note-']"}, {wait: "tr[id^='note-'].show [data-job-note]"}]
+    clip: ["tr:has(button[data-bs-target^='#note-'])", "tr[id^='note-'].show"]
+  - name: administration/audit-log
+    url: /config/audit
+    role: sec_admin
+  - name: administration/retro
+    url: /config/retroactive-actions/
+    role: sec_admin
+  - name: administration/siem
+    url: /config/settings/siem
+    role: admin
+  - name: administration/ai-settings
+    url: /config/settings/ai-review
+    role: sec_admin
+  - name: you/preferences
+    url: /profile/
+    role: user_viewer
+  - name: you/whats-new
+    url: /whats-new
+  - name: findings/status-menu
+    url: /finding/1
+    role: sec_admin
+    # With issue rules in the seed the rail also holds the "Automatic issues" card and is taller than the window (it
+    # scrolls inside itself): hovering the Request risk acceptance button scrolls it to the end, so the card the page is
+    # about is whole in the picture.
+    before: [{hover: "button[data-bs-target='#advancedRiskAcceptanceModal']:not([data-ra-prefill])"}]
+    clip: ".finding-rail"
+  - name: findings/bulk-bar
+    url: /findings?severity=Info      # four rows: the page behind the bar is empty, so the clip's margin shows no table text
+    role: sec_admin
+    wait_for: ".table tbody tr"
+    before: [{click: ".table tbody tr:first-child input.select-item"}, {click: ".table tbody tr:nth-child(2) input.select-item"}]
+    highlight: ["#bulkActionBar"]
+  # 0.8.26 re-shoot: the pages of 0.8.25/0.8.26 the guide describes (Scan definitions, evidence pack, What you get).
+  - {name: scans/scan-definitions, url: /project/1/scan-definitions, role: sec_admin, wait_for: "[data-definition-row]"}
+  - name: reports/what-you-get
+    url: /reports/scan/project/1/new?environment_id=1
+    role: sec_admin
+    wait_for: "[data-what-you-get]"
+    clip: "[data-what-you-get]"
+  - {name: reports/evidence-pack-form, url: /reports/scan/evidence-pack/new, role: sec_admin}

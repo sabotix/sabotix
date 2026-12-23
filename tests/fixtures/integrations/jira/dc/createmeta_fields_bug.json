@@ -1,0 +1,194 @@
+{
+ "maxResults": 50,
+ "startAt": 0,
+ "total": 10,
+ "isLast": true,
+ "values": [
+  {
+   "required": true,
+   "schema": {
+    "type": "string",
+    "system": "summary"
+   },
+   "name": "Summary",
+   "fieldId": "summary",
+   "hasDefaultValue": false,
+   "operations": [
+    "set"
+   ]
+  },
+  {
+   "required": true,
+   "schema": {
+    "type": "issuetype",
+    "system": "issuetype"
+   },
+   "name": "Issue Type",
+   "fieldId": "issuetype",
+   "hasDefaultValue": false,
+   "operations": []
+  },
+  {
+   "required": true,
+   "schema": {
+    "type": "project",
+    "system": "project"
+   },
+   "name": "Project",
+   "fieldId": "project",
+   "hasDefaultValue": false,
+   "operations": [
+    "set"
+   ]
+  },
+  {
+   "required": true,
+   "schema": {
+    "type": "user",
+    "system": "reporter"
+   },
+   "name": "Reporter",
+   "fieldId": "reporter",
+   "autoCompleteUrl": "https://jira.corp.example/jira/rest/api/2/user/search?username=",
+   "hasDefaultValue": true,
+   "operations": [
+    "set"
+   ]
+  },
+  {
+   "required": false,
+   "schema": {
+    "type": "string",
+    "system": "description"
+   },
+   "name": "Description",
+   "fieldId": "description",
+   "hasDefaultValue": false,
+   "operations": [
+    "set"
+   ]
+  },
+  {
+   "required": false,
+   "schema": {
+    "type": "array",
+    "items": "string",
+    "system": "labels"
+   },
+   "name": "Labels",
+   "fieldId": "labels",
+   "autoCompleteUrl": "https://jira.corp.example/jira/rest/api/2/jql/autocompletedata/suggestions?fieldName=labels&fieldValue=",
+   "hasDefaultValue": false,
+   "operations": [
+    "add",
+    "set",
+    "remove"
+   ]
+  },
+  {
+   "required": false,
+   "schema": {
+    "type": "date",
+    "system": "duedate"
+   },
+   "name": "Due Date",
+   "fieldId": "duedate",
+   "hasDefaultValue": false,
+   "operations": [
+    "set"
+   ]
+  },
+  {
+   "required": false,
+   "schema": {
+    "type": "user",
+    "system": "assignee"
+   },
+   "name": "Assignee",
+   "fieldId": "assignee",
+   "autoCompleteUrl": "https://jira.corp.example/jira/rest/api/2/user/assignable/search?issueKey=null&username=",
+   "hasDefaultValue": false,
+   "operations": [
+    "set"
+   ]
+  },
+  {
+   "required": false,
+   "schema": {
+    "type": "priority",
+    "system": "priority"
+   },
+   "name": "Priority",
+   "fieldId": "priority",
+   "hasDefaultValue": true,
+   "operations": [
+    "set"
+   ],
+   "allowedValues": [
+    {
+     "self": "https://jira.corp.example/jira/rest/api/2/priority/1",
+     "iconUrl": "https://jira.corp.example/jira/images/icons/priorities/highest.svg",
+     "name": "Highest",
+     "id": "1"
+    },
+    {
+     "self": "https://jira.corp.example/jira/rest/api/2/priority/2",
+     "iconUrl": "https://jira.corp.example/jira/images/icons/priorities/high.svg",
+     "name": "High",
+     "id": "2"
+    },
+    {
+     "self": "https://jira.corp.example/jira/rest/api/2/priority/3",
+     "iconUrl": "https://jira.corp.example/jira/images/icons/priorities/medium.svg",
+     "name": "Medium",
+     "id": "3"
+    },
+    {
+     "self": "https://jira.corp.example/jira/rest/api/2/priority/4",
+     "iconUrl": "https://jira.corp.example/jira/images/icons/priorities/low.svg",
+     "name": "Low",
+     "id": "4"
+    },
+    {
+     "self": "https://jira.corp.example/jira/rest/api/2/priority/5",
+     "iconUrl": "https://jira.corp.example/jira/images/icons/priorities/lowest.svg",
+     "name": "Lowest",
+     "id": "5"
+    }
+   ],
+   "defaultValue": {
+    "self": "https://jira.corp.example/jira/rest/api/2/priority/3",
+    "iconUrl": "https://jira.corp.example/jira/images/icons/priorities/medium.svg",
+    "name": "Medium",
+    "id": "3"
+   }
+  },
+  {
+   "required": false,
+   "schema": {
+    "type": "securitylevel",
+    "system": "security"
+   },
+   "name": "Security Level",
+   "fieldId": "security",
+   "hasDefaultValue": false,
+   "operations": [
+    "set"
+   ],
+   "allowedValues": [
+    {
+     "self": "https://jira.corp.example/jira/rest/api/2/securitylevel/10100",
+     "id": "10100",
+     "description": "Security team only",
+     "name": "Security"
+    },
+    {
+     "self": "https://jira.corp.example/jira/rest/api/2/securitylevel/10101",
+     "id": "10101",
+     "description": "Staff",
+     "name": "Internal"
+    }
+   ]
+  }
+ ]
+}

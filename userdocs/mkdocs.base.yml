@@ -1,0 +1,127 @@
+# User guide: settings shared by both languages and both profiles (DOCS-INFRA-01).
+# Built through mkdocs.en.yml / mkdocs.tr.yml (in-app) and mkdocs.public.en.yml / mkdocs.public.tr.yml (public),
+# never on its own. Rules (docs-00 §3.1): plain Markdown and pymdown extensions, no Insiders, no theme overrides, no
+# third-party plugins, no asset from another host. README.md has the commands.
+
+# No product name: installations rename the dashboard (white-label) and a static site cannot know the new name. The
+# product name appears once, on the start page (docs-00 K4). mkdocs.tr.yml translates this title.
+site_name: "User guide"
+strict: true
+use_directory_urls: false
+
+theme:
+  name: material
+  # No Google Fonts request (AIR): Material falls back to the system font stack.
+  font: false
+  features:
+    # The sections are in the left sidebar, each one opening to its pages (the current page's section opens by itself).
+    # No navigation.tabs: twelve top-level sections do not fit in one row of tabs. No navigation.sections: it would
+    # draw every section open, one long column; collapsed sections keep the sidebar to one line per section.
+    - navigation.indexes
+    - navigation.top
+    - toc.follow
+    - search.suggest
+    - search.highlight
+    - content.code.copy
+    - content.tabs.link
+    - content.tooltips
+    # navigation.instant stays off: the offline plugin cannot work with it.
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/weather-night
+        name: Switch to dark theme
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/weather-sunny
+        name: Switch to light theme
+
+hooks:
+  - tools/hooks.py
+
+# `mkdocs serve` also reloads when the shared assets or the hook change.
+watch:
+  - assets
+  - tools
+
+# Mapping form, so a profile file can switch one plugin off (mkdocs.public.<lang>.yml: offline enabled: false).
+plugins:
+  search: {}
+  offline: {}
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - tables
+  - footnotes
+  - toc:
+      permalink: true
+  - pymdownx.details
+  - pymdownx.superfences:
+      custom_fences:
+        # Drawn by assets/mermaid-init.js with the local Mermaid copy. The class is not "mermaid" on purpose:
+        # Material's own integration would fetch Mermaid from a CDN for pre.mermaid.
+        - name: mermaid
+          class: diagram-source
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.highlight
+  - pymdownx.inlinehilite
+  - pymdownx.keys
+  - pymdownx.snippets:
+      # Only the language's own directory; a missing snippet stops the build. `--8<-- "enabled-by.md"` is a snippet of
+      # _snippets/; `--8<-- "_generated/settings-table.md"` is a generated part (tools/gen_reference.py, DOCS-INFRA-05,
+      # not committed: run the generator before building).
+      base_path:
+        - !relative $docs_dir/_snippets
+        - !relative $docs_dir
+      restrict_base_path: true
+      check_paths: true
+
+extra_css:
+  - assets/extra.css
+
+extra_javascript:
+  - assets/vendor/mermaid-11.17.2/mermaid.min.js
+  - assets/mermaid-init.js
+
+# Snippet sources and generated parts are included into pages, never built as pages of their own.
+exclude_docs: |
+  _snippets/
+  _generated/
+
+extra:
+  profile: in-app
+  # The offline plugin adds Material's file:// worker shim from unpkg.com unless a polyfill named "iframe-worker" is
+  # already listed; this is the local copy (assets/vendor/README.md). It only acts when the page is opened from a file.
+  polyfills:
+    - assets/vendor/iframe-worker-1.0.4/shim.js
+  generator: false
+  # The language selector. Relative to the site root, so the same link works under /docs/<lang>/, in the offline zip
+  # (en/ and tr/ side by side) and on the public site (/<lang>/).
+  alternate:
+    - name: English
+      link: ../en/index.html
+      lang: en
+    - name: Türkçe
+      link: ../tr/index.html
+      lang: tr
+
+validation:
+  nav:
+    omitted_files: warn
+    not_found: warn
+    absolute_links: warn
+  links:
+    not_found: warn
+    absolute_links: relative_to_docs
+    anchors: warn
+    unrecognized_links: warn

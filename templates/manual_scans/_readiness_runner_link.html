@@ -1,0 +1,7 @@
+{#- RUNNER-01 part 1.5: under a readiness row `runner` that is not ready, the way to the Runners page, for an administrator
+    only (the page answers 403 to everyone else, so nobody else is shown the way). `check` is the row. F9: the same under
+    the `runner_scanners` row (always a warning). -#}
+{% from 'partials/icons.html' import icon %}
+{% if check.key in ('runner', 'runner_scanners') and check.status != 'ready' and current_user.role == 'admin' %}
+<div><a class="d-inline-flex align-items-center gap-1" href="{{ url_for('scan_runners.list_runners') }}" data-runners-link>{{ icon('cpu', size=12) }} {{ _('Open Runners') }}</a></div>
+{% endif %}

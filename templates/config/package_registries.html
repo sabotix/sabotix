@@ -1,0 +1,185 @@
+{% extends "base.html" %}
+{% from 'partials/icons.html' import icon %}
+{% from 'partials/components.html' import empty_state %}
+{% import 'partials/components.html' as ui %}
+
+{% block title %}{{ _('Package registries') }} | {{ site_name }}{% endblock %}
+
+{% block head %}
+<style>
+    /* Action details live inside a table; allow their edit/test panels to
+       extend below the row instead of being clipped by Bootstrap's default
+       overflow-x:auto wrapper. */
+    .package-registry-table-wrap {
+        overflow: visible;
+        position: relative;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+{% set head_actions %}
+<a href="{{ url_for('config.no_fix_auto_ra_dashboard') }}" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+    {{ icon('bot', size=13, cls='me-1') }} {{ _('Awaiting-fix acceptances') }}
+</a>
+{% endset %}
+{{ ui.page_head(_('Package registries'),
+                subtitle=_('Route PyPI, npm, Maven, and NuGet packages to any standards-compatible registry, including Nexus, Artifactory, GitLab, or an internal repository.'),
+                actions=head_actions) }}
+
+<div class="alert alert-info d-flex gap-2 align-items-start small">
+    {{ icon('shield-check', size=16, cls='flex-shrink-0 mt-1') }}
+    <div>{{ _('Credentials are stored as secret settings and sent only through the selected authentication method. Private routes are authoritative by default, so an unavailable internal registry cannot silently fall back to a public source.') }}</div>
+</div>
+
+<div class="card mb-4">
+    <div class="card-header d-flex align-items-center justify-content-between">
+        <h5 class="mb-0">{{ icon('server', size=16, cls='me-2') }} {{ _('Registry Profiles') }}</h5>
+        <span class="chip">{{ ngettext('%(num)s profile', '%(num)s profiles', registries|length) }}</span>
+    </div>
+    <div class="card-body p-0">
+        {% if registries %}
+        <div class="table-responsive package-registry-table-wrap">
+            <table class="table align-middle mb-0">
+                <thead><tr><th scope="col">{{ _('Profile') }}</th><th scope="col">{{ _('Protocol') }}</th><th scope="col">{{ _('Endpoint') }}</th><th scope="col">{{ _('Auth') }}</th><th scope="col">{{ _('Status') }}</th><th scope="col" class="text-end">{{ _('Actions') }}</th></tr></thead>
+                <tbody>
+                {% for registry in registries %}
+                    <tr>
+                        <td><strong>{{ registry.name }}</strong></td>
+                        <td><span class="chip">{{ registry.ecosystem|upper }}</span><div class="small text-muted mt-1">{{ registry.protocol }}</div></td>
+                        <td><code class="small text-break">{{ registry.base_url }}</code>{% if registry.ecosystem == 'oci' %}<div class="small text-muted mt-1">{{ _('Used by Trivy Image manual scans for images on this host.') }}</div>{% set bound = bindings.get(registry.id, {}) %}<div class="small mt-1" data-registry-scope>{% if not registry.bound_only %}{{ _('Every Project may use it.') }}{% elif bound.products or bound.projects %}{{ _('Only: %(names)s', names=((bound.products or []) + (bound.projects or []))|map(attribute=1)|join(', ')) }}{% else %}{{ ui.chip(_('No Project may use it'), dot='var(--warning)') }}{% endif %}</div>{% elif registry.ecosystem == 'nuget' %}<div class="small text-muted mt-1">{{ _('Used by the build sandbox to restore .NET projects for Trivy manual scans.') }}</div>{% endif %}
+                            {% for ca in ca_summaries.get(registry.id, []) %}
+                            <div class="small text-muted mt-1" data-registry-ca>
+                                {{ icon('shield-check', size=12, cls='me-1') }}{{ _('CA: %(subject)s, until %(date)s, %(fingerprint)s', subject=ca.subject, date=ca.not_after.isoformat(), fingerprint=ca.fingerprint) }}
+                                {% if ca.expired %}{{ ui.chip(_('Expired'), dot='var(--danger)') }}{% elif ca.expiring %}{{ ui.chip(ngettext('Expires in %(num)s day', 'Expires in %(num)s days', ca.days_left), dot='var(--warning)') }}{% endif %}
+                            </div>
+                            {% endfor %}</td>
+                        <td>{{ registry.auth_type }}{% if registry.auth_header %}<div class="small text-muted">{{ registry.auth_header }}</div>{% endif %}</td>
+                        <td><span class="badge bg-{{ 'success' if registry.enabled else 'secondary' }}-subtle text-{{ 'success' if registry.enabled else 'secondary' }}">{{ _('Enabled') if registry.enabled else _('Disabled') }}</span>{% if not registry.verify_tls %}<div class="mt-1">{{ ui.chip(_('TLS verification off (legacy)'), dot='var(--warning)') }}</div>{% endif %}</td>
+                        <td class="text-end position-relative">
+                            <details class="d-inline-block text-start me-1">
+                                <summary class="btn btn-sm btn-light border">{{ _('Edit') }}</summary>
+                                <div class="card position-absolute end-0 mt-2 shadow-lg" style="z-index: 20; width: min(620px, 90vw);">
+                                    <div class="card-body">
+                                        <form action="{{ url_for('config.save_package_registry') }}" method="POST">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                            <input type="hidden" name="profile_id" value="{{ registry.id }}">
+                                            {% set current = registry %}
+                                            {% include 'config/partials/package_registry_fields.html' %}
+                                            <button type="submit" class="btn btn-primary btn-sm">{{ _('Save Profile') }}</button>
+                                        </form>
+                                    </div>
+                                </div>
+                            </details>
+                            {% if registry.ecosystem != 'oci' %}
+                            <details class="d-inline-block text-start me-1">
+                                <summary class="btn btn-sm btn-outline-primary">{{ _('Test') }}</summary>
+                                <div class="card position-absolute end-0 mt-2 shadow-lg" style="z-index: 20; width: min(420px, 90vw);">
+                                    <div class="card-body">
+                                        <form action="{{ url_for('config.test_package_registry', profile_id=registry.id) }}" method="POST">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                            <label class="form-label small fw-bold">{{ _('Package name') }}</label>
+                                            <input class="form-control form-control-sm mb-2" name="package_name" required placeholder="{{ _('northwind-lib or com.example:artifact') }}">
+                                            <label class="form-label small fw-bold">{{ _('Installed version') }}</label>
+                                            <input class="form-control form-control-sm mb-3" name="installed_version" required placeholder="1.0.0">
+                                            <button type="submit" class="btn btn-primary btn-sm">{{ _('Run Test') }}</button>
+                                        </form>
+                                    </div>
+                                </div>
+                            </details>
+                            {% endif %}
+                            <form action="{{ url_for('config.delete_package_registry', profile_id=registry.id) }}" method="POST" class="d-inline" data-confirm-message="{{ _('Delete this registry profile?') }}">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="submit" class="btn btn-sm btn-outline-danger">{{ _('Delete') }}</button>
+                            </form>
+                        </td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+            {{ empty_state(icon='server', title=_('No custom registries'), subtitle=_('Public package sources remain active until a matching custom route is configured.')) }}
+        {% endif %}
+    </div>
+</div>
+
+<div class="card mb-4">
+    <div class="card-header"><h5 class="mb-0">{{ _('Add Registry Profile') }}</h5></div>
+    <div class="card-body">
+        <form action="{{ url_for('config.save_package_registry') }}" method="POST">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            {% set current = none %}
+            {% include 'config/partials/package_registry_fields.html' %}
+            <button type="submit" class="btn btn-primary">{{ icon('plus', size=14, cls='me-1') }} {{ _('Add Profile') }}</button>
+        </form>
+    </div>
+</div>
+
+<div class="card mb-4">
+    <div class="card-header d-flex align-items-center justify-content-between"><h5 class="mb-0">{{ icon('git-fork', size=16, cls='me-2') }} {{ _('Routing Rules') }}</h5><span class="chip">{{ ngettext('%(num)s rule', '%(num)s rules', routes|length) }}</span></div>
+    <div class="card-body p-0">
+        {% if routes %}
+        <div class="table-responsive package-registry-table-wrap">
+            <table class="table align-middle mb-0">
+                <thead><tr><th scope="col">{{ _('Rule') }}</th><th scope="col">{{ _('Match') }}</th><th scope="col">{{ _('Registry') }}</th><th scope="col">{{ _('Scope') }}</th><th scope="col">{{ _('Fallback') }}</th><th scope="col">{{ _('Priority') }}</th><th scope="col" class="text-end">{{ _('Actions') }}</th></tr></thead>
+                <tbody>
+                {% for route in routes %}
+                    <tr>
+                        <td><strong>{{ route.name }}</strong></td>
+                        <td><span class="chip">{{ route.match_type }}</span> <code>{{ route.pattern or '*' }}</code></td>
+                        <td>{{ route.registry.name }}</td>
+                        <td>{{ route.project.name if route.project else _('Global') }}</td>
+                        <td>{{ route.fallback_policy }}</td>
+                        <td>{{ route.priority }}</td>
+                        <td class="text-end position-relative">
+                            <details class="d-inline-block text-start me-1">
+                                <summary class="btn btn-sm btn-light border">{{ _('Edit') }}</summary>
+                                <div class="card position-absolute end-0 mt-2 shadow-lg" style="z-index: 20; width: min(760px, 90vw);">
+                                    <div class="card-body">
+                                        <form action="{{ url_for('config.save_package_registry_route') }}" method="POST">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                            <input type="hidden" name="route_id" value="{{ route.id }}">
+                                            {% set current_route = route %}
+                                            {% include 'config/partials/package_registry_route_fields.html' %}
+                                            <button type="submit" class="btn btn-primary btn-sm">{{ _('Save Rule') }}</button>
+                                        </form>
+                                    </div>
+                                </div>
+                            </details>
+                            <form action="{{ url_for('config.requeue_package_registry_route', route_id=route.id) }}" method="POST" class="d-inline" data-confirm-message="{{ _('Requeue matching failed awaiting-fix checks for this route?') }}">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button class="btn btn-sm btn-outline-primary" type="submit">{{ _('Requeue') }}</button>
+                            </form>
+                            <form action="{{ url_for('config.delete_package_registry_route', route_id=route.id) }}" method="POST" class="d-inline" data-confirm-message="{{ _('Delete this routing rule?') }}">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button class="btn btn-sm btn-outline-danger" type="submit">{{ _('Delete') }}</button>
+                            </form>
+                        </td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+            {{ empty_state(icon='git-fork', title=_('No routing rules'), subtitle=_('Without a matching rule, the existing public registry clients are used.')) }}
+        {% endif %}
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header"><h5 class="mb-0">{{ _('Add Routing Rule') }}</h5></div>
+    <div class="card-body">
+        {% if registries %}
+        <form action="{{ url_for('config.save_package_registry_route') }}" method="POST">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            {% set current_route = none %}
+            {% include 'config/partials/package_registry_route_fields.html' %}
+            <button type="submit" class="btn btn-primary">{{ icon('plus', size=14, cls='me-1') }} {{ _('Add Rule') }}</button>
+        </form>
+        {% else %}
+        <p class="text-muted mb-0">{{ _('Add at least one registry profile before creating a route.') }}</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

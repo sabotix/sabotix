@@ -1,0 +1,59 @@
+{
+  "ok": false,
+  "projectName": "demo-app",
+  "displayTargetFile": "package-lock.json",
+  "packageManager": "npm",
+  "vulnerabilities": [
+    {
+      "id": "SNYK-JS-EXAMPLEPKG-1000001",
+      "packageName": "example-pkg",
+      "version": "2.0.0",
+      "title": "Prototype Pollution",
+      "severity": "high",
+      "identifiers": {
+        "CVE": [
+          "CVE-2024-33333"
+        ],
+        "CWE": [
+          "CWE-1321"
+        ]
+      },
+      "description": "Prototype pollution in example-pkg.",
+      "fixedIn": [
+        "2.0.1"
+      ],
+      "references": [
+        {
+          "title": "Advisory",
+          "url": "https://security.snyk.io/vuln/SNYK-JS-EXAMPLEPKG-1000001"
+        }
+      ],
+      "cvssScore": 7.5,
+      "from": [
+        "demo-app@1.0.0",
+        "example-pkg@2.0.0"
+      ]
+    },
+    {
+      "id": "SNYK-JS-OTHERPKG-1000002",
+      "packageName": "other-pkg",
+      "version": "0.3.1",
+      "title": "Regular Expression Denial of Service (ReDoS)",
+      "severity": "medium",
+      "identifiers": {
+        "CVE": [],
+        "CWE": [
+          "CWE-1333"
+        ]
+      },
+      "description": "ReDoS in other-pkg.",
+      "fixedIn": [],
+      "references": [],
+      "cvssScore": 5.3,
+      "from": [
+        "demo-app@1.0.0",
+        "other-pkg@0.3.1"
+      ]
+    }
+  ]
+}

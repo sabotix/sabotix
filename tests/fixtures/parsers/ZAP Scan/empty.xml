@@ -1,0 +1,6 @@
+<?xml version="1.0"?>
+<OWASPZAPReport programName="ZAP" version="2.15.0" generated="Tue, 1 Sep 2026 10:00:00">
+  <site name="https://app.example.test" host="app.example.test" port="443" ssl="true">
+    <alerts></alerts>
+  </site>
+</OWASPZAPReport>

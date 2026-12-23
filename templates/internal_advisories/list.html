@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% from 'partials/icons.html' import icon %}
+{% import 'partials/components.html' as ui %}
+{#- INV-03 part 2: the internal advisories (internal_advisory_view_service.list_advisories). Staff and managers see
+    every advisory; anyone else the published ones that affect a project they hold a grant on. Text is escaped. -#}
+
+{% block title %}{{ _('Internal advisories') }} | {{ site_name }}{% endblock %}
+
+{% block content %}
+{% set status_labels = {'draft': pgettext('internal advisory status', 'Draft'), 'published': pgettext('internal advisory status', 'Published'), 'withdrawn': pgettext('internal advisory status', 'Withdrawn')} %}
+<div class="container-fluid px-3 px-lg-4 py-3 d-flex flex-column gap-3" data-internal-advisories>
+  {% set actions %}{% if can_write %}<a href="{{ url_for('internal_advisories.new') }}" class="btn btn-sm btn-primary d-inline-flex align-items-center gap-1.5" data-new-advisory>{{ icon('plus', size=14) }}{{ _('New internal advisory') }}</a>{% endif %}{% endset %}
+  {{ ui.page_head(_('Internal advisories'), subtitle=(_('The security team\'s own records of a vulnerability no feed carries yet. Once published, Inventory Watch matches them against the component lists.') if reads_all else _('Internal advisories of the security team that affect your projects.'))|e, actions=actions) }}
+
+  {% if rows %}
+  <section class="card border rounded-3 overflow-hidden shadow-none bg-surface" style="border-color: var(--line-2) !important;">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0" style="font-size: 12.5px;">
+        <thead>
+          <tr>
+            <th scope="col">{{ _('ID') }}</th>
+            <th scope="col">{{ _('Title') }}</th>
+            <th scope="col">{{ _('Status') }}</th>
+            <th scope="col">{{ _('Severity') }}</th>
+            <th scope="col">{{ _('CVE') }}</th>
+            <th scope="col" class="text-end">{{ _('Affected packages') }}</th>
+            <th scope="col" class="text-end">{{ _('Open findings') }}</th>
+            <th scope="col" class="text-end">{{ _('Closed') }}</th>
+            <th scope="col">{{ _('Published') }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in rows %}
+          {% set a = row.advisory %}
+          <tr data-advisory-row="{{ a.id }}" data-advisory-status="{{ a.status }}">
+            <td class="m text-nowrap"><a href="{{ url_for('internal_advisories.detail', internal_id=a.id) }}" class="text-decoration-none">{{ a.advisory_id }}</a></td>
+            <td style="overflow-wrap: anywhere;"><a href="{{ url_for('internal_advisories.detail', internal_id=a.id) }}" class="text-body text-decoration-none">{{ a.title }}</a></td>
+            <td>{{ ui.chip(status_labels.get(a.status, a.status), tone='accent' if a.status == 'published' else 'default') }}</td>
+            <td>{% if a.severity %}{{ ui.severity_chip(a.severity) }}{% else %}<span class="text-muted">{{ _('Not rated') }}</span>{% endif %}</td>
+            <td>{% if a.cve %}{{ ui.cve_link(a.cve) }}{% else %}<span class="text-muted">{{ _('None yet') }}</span>{% endif %}</td>
+            <td class="text-end m">{{ row.affected_count }}</td>
+            <td class="text-end m" data-open-findings>{{ row.open }}</td>
+            <td class="text-end m" data-closed-findings>{{ row.closed }}</td>
+            <td class="text-nowrap">{% if a.published_at %}{{ a.published_at|utc_to_ist|ldate('yMMMd') }}{% else %}<span class="text-muted">&mdash;</span>{% endif %}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  {% else %}
+  <section class="card border rounded-3 shadow-none bg-surface" style="border-color: var(--line-2) !important;">
+    {{ ui.empty_state(icon='triangle-alert', title=_('No internal advisories'), message=(_('Write one when a vulnerability is known before any feed carries it. A draft affects nothing until it is published.') if can_write else _('No internal advisory affects your projects.')), action_url=(url_for('internal_advisories.new') if can_write else None), action_label=(_('New internal advisory') if can_write else None)) }}
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

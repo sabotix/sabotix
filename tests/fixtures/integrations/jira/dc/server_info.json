@@ -1,0 +1,16 @@
+{
+ "baseUrl": "https://jira.corp.example/jira",
+ "version": "10.3.4",
+ "versionNumbers": [
+  10,
+  3,
+  4
+ ],
+ "deploymentType": "DataCenter",
+ "buildNumber": 10030004,
+ "buildDate": "2025-12-02T00:00:00.000+0000",
+ "databaseBuildNumber": 10030004,
+ "serverTime": "2026-10-04T09:40:00.000+0000",
+ "scmInfo": "5c3d9e1f2a4b6c7d8e9f0a1b2c3d4e5f6a7b8c9d",
+ "serverTitle": "Company Jira"
+}

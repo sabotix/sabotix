@@ -1,0 +1,274 @@
+{% extends "base.html" %}
+{% from 'partials/icons.html' import icon %}
+{% import 'partials/components.html' as ui %}
+{% from 'partials/components.html' import severity_chip, cve_link %}
+{% from 'issue_rules/_macros.html' import identifier_list %}
+
+{% block title %}{{ page.cwe_id }}{% if page.short_name %} · {{ page.short_name }}{% endif %} | {{ site_name }}{% endblock %}
+
+{% macro card_head(title, icon_name, aside=None) %}
+<div class="card-header bg-transparent d-flex align-items-center justify-content-between gap-2 flex-wrap px-3 py-2 border-bottom" style="min-height: 44px; border-color: var(--line-2) !important;">
+  <h2 class="mb-0 text-body d-flex align-items-center gap-2" style="font-size: 13.5px; font-weight: 600; letter-spacing: -0.01em;">
+    <span style="color: var(--accent); display: inline-flex;">{{ icon(icon_name, size=15) }}</span>{{ title }}
+  </h2>
+  {% if aside %}<span class="text-muted" style="font-size: 11.5px;">{{ aside }}</span>{% endif %}
+</div>
+{% endmacro %}
+
+{% block head %}
+<style>
+  /* Phone width: the findings table becomes one card per finding (no sideways scroll). */
+  @media (max-width: 767.98px) {
+    .cwe-findings thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    .cwe-findings, .cwe-findings tbody, .cwe-findings tr, .cwe-findings td { display: block; width: 100%; }
+    .cwe-findings tr { padding: 10px 16px; border-bottom: 1px solid var(--line-2); }
+    .cwe-findings tr:last-child { border-bottom: 0; }
+    .cwe-findings td { padding: 2px 0; border: 0; background: transparent; box-shadow: none; }
+    .cwe-findings td[data-label]::before { content: attr(data-label) ": "; color: var(--ink-3); font-size: 11px; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+{# CVP-09: the labels of the catalogue's raw values. The raw value never reaches a URL, a data attribute or a CSS class. #}
+{% set kind_labels = {'weakness': pgettext('CWE kind', 'Weakness'), 'category': pgettext('CWE kind', 'Category'), 'view': pgettext('CWE kind', 'View')} %}
+{% set abstraction_labels = {'Pillar': pgettext('CWE abstraction', 'Pillar'), 'Class': pgettext('CWE abstraction', 'Class'), 'Base': pgettext('CWE abstraction', 'Base'), 'Variant': pgettext('CWE abstraction', 'Variant'), 'Compound': pgettext('CWE abstraction', 'Compound')} %}
+{% set status_labels = {'Stable': pgettext('CWE status', 'Stable'), 'Draft': pgettext('CWE status', 'Draft'), 'Incomplete': pgettext('CWE status', 'Incomplete'), 'Deprecated': pgettext('CWE status', 'Deprecated'), 'Obsolete': pgettext('CWE status', 'Obsolete')} %}
+{% set severity_colors = {'critical': 'var(--sev-critical)', 'high': 'var(--sev-high)', 'medium': 'var(--sev-medium)', 'low': 'var(--sev-low)'} %}
+{% set env = page.environment %}
+{% set findings_url = url_for('dashboard.all_findings', cwe=page.number, category='code') %}
+<div class="container-fluid px-3 px-lg-4 py-3 d-flex flex-column gap-3" data-cwe-page="{{ page.number }}">
+
+  <nav aria-label="{{ _('breadcrumb') }}">
+    <ol class="breadcrumb mb-0" style="font-size: 12px;">
+      <li class="breadcrumb-item"><a href="{{ url_for('dashboard.index') }}" class="text-decoration-none text-muted">{{ _('Home') }}</a></li>
+      <li class="breadcrumb-item"><a href="{{ url_for('standards.owasp_index') }}" class="text-decoration-none text-muted">{{ _('Standards') }}</a></li>
+      <li class="breadcrumb-item active text-body fw-medium" aria-current="page">{{ page.cwe_id }}</li>
+    </ol>
+  </nav>
+
+  {# Header #}
+  <section class="d-flex flex-column flex-lg-row align-items-start justify-content-between gap-3">
+    <div class="d-flex flex-column gap-1.5" style="min-width: 0;">
+      <span class="u text-muted" style="font-size: 10.5px;">{{ _('Common Weakness Enumeration') }}</span>
+      <h1 class="mb-0" style="font-size: 24px; font-weight: 700; letter-spacing: -0.02em; color: var(--ink); overflow-wrap: anywhere;">
+        <span class="m">{{ page.cwe_id }}</span>{% if page.short_name %} <span aria-hidden="true">·</span> <span lang="en">{{ page.short_name }}</span>{% endif %}
+      </h1>
+      {% if page.in_catalogue and page.name %}
+      <p class="mb-0" lang="en" style="font-size: 14px; color: var(--ink-2); max-width: 780px;" data-cwe-official-name>{{ page.name }}</p>
+      {% endif %}
+      <div class="d-flex align-items-center gap-1.5 flex-wrap mt-1" data-cwe-chips>
+        {% if page.in_catalogue %}
+        {% if kind_labels.get(page.kind) %}{{ ui.chip(kind_labels[page.kind]) }}{% endif %}
+        {% if abstraction_labels.get(page.abstraction) %}{{ ui.chip(abstraction_labels[page.abstraction]) }}{% endif %}
+        {% if status_labels.get(page.status) %}{{ ui.chip(status_labels[page.status]) }}{% endif %}
+        {% else %}
+        {{ ui.chip(_('Not in the bundled catalogue'), cls='cwe-not-in-catalogue') }}
+        {% endif %}
+        {% if page.top25_rank %}
+        {% set top25 %}{% trans rank=page.top25_rank, year=page.top25_year %}CWE Top 25 · #{{ rank }} ({{ year }}){% endtrans %}{% endset %}
+        {{ ui.chip(top25, tone='accent', cls='cwe-top25') }}
+        {% endif %}
+      </div>
+    </div>
+    <div class="d-flex align-items-center gap-2 flex-wrap">
+    {% if identifier_rules is defined and identifier_rules is not none %}
+    <a class="btn btn-light border btn-sm d-inline-flex align-items-center gap-1.5" href="{{ url_for('issue_rules.new_rule', scope='installation', cwes=page.cwe_id) }}" data-create-issue-rule>{{ icon('list-checks', size=14) }} {{ _('Create issue rule') }}</a>
+    {% endif %}
+    {% if env.open_findings %}
+    <a class="btn btn-primary btn-sm d-inline-flex align-items-center justify-content-center gap-1.5 flex-shrink-0 align-self-stretch align-self-lg-start" href="{{ findings_url }}" data-open-findings>
+      {% trans count=env.open_findings %}View {{ count }} open finding{% pluralize %}View {{ count }} open findings{% endtrans %} {{ icon('arrow-right', size=14) }}
+    </a>
+    {% endif %}
+    </div>
+  </section>
+
+  {{ identifier_list(identifier_rules, _('Issue rules that name this CWE')) }}
+
+  <div class="row g-3">
+    {# Main column #}
+    <div class="col-12 col-lg-8 d-flex flex-column gap-3">
+
+      <section class="card border rounded-3 overflow-hidden shadow-none bg-surface" style="border-color: var(--line-2) !important;" data-section="definition">
+        {{ card_head(_('Definition'), 'file-text', ('MITRE CWE ' ~ page.catalogue_version) if page.in_catalogue and page.catalogue_version else None) }}
+        <div class="card-body p-3">
+          {% if page.in_catalogue and page.description %}
+          <p class="mb-0" lang="en" style="font-size: 13.5px; line-height: 1.65; overflow-wrap: anywhere;">{{ page.description }}</p>
+          {% elif page.in_catalogue %}
+          <p class="mb-0 text-muted" style="font-size: 12.5px;">{{ _('The bundled catalogue gives no description for this entry.') }}</p>
+          {% else %}
+          <p class="mb-0 text-muted" style="font-size: 12.5px;" data-cwe-no-definition>{% trans number=page.number %}CWE-{{ number }} is not in the bundled catalogue, so there is no official name or definition to show. Findings in the projects you can access carry this number.{% endtrans %}</p>
+          {% endif %}
+        </div>
+      </section>
+
+      <section class="card border rounded-3 overflow-hidden shadow-none bg-surface" style="border-color: var(--line-2) !important;" data-section="owasp">
+        {{ card_head(_('OWASP Top 10 %(version)s', version='2025'), 'shield-check', _('Official CWE mapping')) }}
+        <div class="card-body p-3 d-flex flex-column gap-2">
+          {% for c in page.owasp_categories %}
+          <div class="d-flex flex-column flex-md-row align-items-md-center gap-2 gap-md-3 p-3 rounded-2" style="border: 1px solid var(--accent-line); background: var(--accent-weak);" data-owasp-category="{{ c.code }}">
+            <span class="m fw-semibold flex-shrink-0" style="color: var(--accent);">{{ c.code }}:{{ c.version }}</span>
+            <div class="flex-grow-1" style="min-width: 0;">
+              <a class="fw-semibold text-decoration-none text-body" style="font-size: 13px;" href="{{ url_for('standards.owasp_detail', version=c.version, code=c.code) }}" lang="en">{{ c.name }}</a>
+              {% if c.summary %}<p class="mb-0 text-muted" style="font-size: 12px;">{{ c.summary }}</p>{% endif %}
+            </div>
+            <div class="d-flex flex-column align-items-md-end gap-1 flex-shrink-0" style="font-size: 12px; font-weight: 600;">
+              <a class="text-decoration-none" style="color: var(--accent);" href="{{ url_for('standards.owasp_detail', version=c.version, code=c.code) }}">{{ _('Open guide') }} {{ icon('arrow-right', size=12) }}</a>
+              {% if env.open_findings %}
+              <a class="text-decoration-none fw-normal text-muted" href="{{ findings_url }}">{{ ngettext('%(num)s open finding with CWE-%(cwe)s', '%(num)s open findings with CWE-%(cwe)s', env.open_findings, cwe=page.number) }}</a>
+              {% endif %}
+            </div>
+          </div>
+          {% else %}
+          <p class="mb-0 text-muted" style="font-size: 12.5px;" data-owasp-none>{% trans number=page.number %}CWE-{{ number }} is not in the official OWASP Top 10 2025 mapping.{% endtrans %}</p>
+          {% endfor %}
+        </div>
+      </section>
+
+      <section class="card border rounded-3 overflow-hidden shadow-none bg-surface" style="border-color: var(--line-2) !important;" data-section="findings">
+        {{ card_head(_('Open findings'), 'bug', _('Highest priority · %(shown)s of %(total)s shown', shown=page.findings|length, total=env.open_findings) if page.findings else None) }}
+        {% if env.failed %}
+        <div class="card-body p-3 text-muted" style="font-size: 12.5px;" data-counts-failed>{{ _('Counts could not be loaded.') }}</div>
+        {% elif page.findings %}
+        <div class="table-responsive">
+          <table class="table table-sm mb-0 cwe-findings" style="font-size: 12.5px;">
+            <thead><tr>
+              <th scope="col">{{ _('Severity') }}</th>
+              <th scope="col">{{ _('Finding') }}</th>
+              <th scope="col">{{ _('Project / Environment') }}</th>
+              <th scope="col">{{ _('Age') }}</th>
+            </tr></thead>
+            <tbody>
+              {% for f in page.findings %}
+              <tr data-finding="{{ f.finding_id }}">
+                <td>{{ severity_chip(f.severity) }}</td>
+                <td style="min-width: 0;">
+                  <a class="fw-semibold text-body text-decoration-none d-block mb-1" style="overflow-wrap: anywhere;" href="{{ url_for('projects.finding_details', finding_id=f.finding_id) }}">{{ f.title or _('Untitled finding') }}</a>
+                  <span class="text-muted d-block" style="font-size: 11.5px; overflow-wrap: anywhere;">
+                    {%- if f.file_path %}<span class="m">{{ f.file_path }}{% if f.line %}:{{ f.line }}{% endif %}</span>{% endif %}
+                    {%- if f.cve %}{% if f.file_path %} · {% endif %}{{ cve_link(f.cve) }}{% endif %}
+                    {%- if f.scanner %}{% if f.file_path or f.cve %} · {% endif %}{{ f.scanner }}{% endif %}
+                  </span>
+                </td>
+                <td data-label="{{ _('Project') }}">
+                  <span class="fw-semibold" style="overflow-wrap: anywhere;">{{ f.project_name }}</span>
+                  {% if f.environment_name %}<div class="text-muted" style="font-size: 11.5px;">{{ f.environment_name }}</div>{% endif %}
+                </td>
+                <td class="m text-nowrap" data-label="{{ _('Age') }}">{{ _('%(n)s d', n=f.age_days) }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        <div class="d-flex align-items-center justify-content-between gap-3 flex-wrap px-3 py-2 border-top text-muted" style="border-color: var(--line-2) !important; font-size: 11.5px;">
+          <span>{{ _('Open code findings with exactly CWE-%(num)s', num=page.number) }}</span>
+          <a class="text-decoration-none fw-semibold" style="color: var(--accent); font-size: 12px;" href="{{ findings_url }}">{{ _('Open in Findings') }} {{ icon('arrow-right', size=12) }}</a>
+        </div>
+        {% else %}
+        <div class="card-body p-3 text-muted" style="font-size: 12.5px;" data-no-findings>{% if env.scoped %}{{ _('No open code findings with this CWE in the projects you can access.') }}{% else %}{{ _('No open code findings with this CWE.') }}{% endif %}</div>
+        {% endif %}
+      </section>
+    </div>
+
+    {# Side column #}
+    <div class="col-12 col-lg-4 d-flex flex-column gap-3">
+
+      <section class="card border rounded-3 overflow-hidden shadow-none bg-surface" style="border-color: var(--line-2) !important;" data-section="environment">
+        {{ card_head(_('In our environment'), 'server', _('Your access') if env.scoped else None) }}
+        <div class="card-body p-3 d-flex flex-column gap-3">
+          {% if env.failed %}
+          <span class="text-muted" style="font-size: 12.5px;">{{ _('Counts could not be loaded.') }}</span>
+          {% else %}
+          <div class="d-grid" style="grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px;">
+            {% for label, value, key in [(_('Open findings'), env.open_findings, 'findings'), (_('Projects'), env.projects, 'projects'), (_('Environments'), env.environments, 'environments'), (_('Oldest open'), env.oldest_open_days if env.oldest_open_days is not none else 0, 'oldest')] %}
+            {% set shown = (_('%(n)s d', n=env.oldest_open_days) if env.oldest_open_days is not none else '—') if key == 'oldest' else value %}
+            <div class="d-flex flex-column gap-1" data-env-{{ key }}="{{ value }}">
+              <span class="u text-muted" style="font-size: 10px;">{{ label }}</span>
+              <span class="m" style="font-size: 20px; font-weight: 600; line-height: 1;">{{ shown }}</span>
+            </div>
+            {% endfor %}
+          </div>
+          {% if env.open_findings %}
+          {% set top = env.severity|map(attribute='count')|max %}
+          <div class="d-flex flex-column gap-2 pt-3 border-top" style="border-color: var(--line-2) !important; font-size: 11.5px;" role="group" aria-label="{{ _('Severity distribution') }}" data-severity-distribution>
+            {% for s in env.severity if s.count %}
+            <div class="d-grid align-items-center" style="grid-template-columns: 64px minmax(0, 1fr) 32px; gap: 8px;" data-severity="{{ s.severity }}">
+              <span>{{ (s.severity|enum_label('severity')) if s.severity != 'other' else _('Other') }}</span>
+              <div style="height: 6px; border-radius: var(--radius-sm); background: var(--sunken); overflow: hidden;"><div style="width: {{ (s.count * 100 / top)|round(1) }}%; height: 100%; border-radius: var(--radius-sm); background: {{ severity_colors.get(s.severity, 'var(--ink-3)') }};"></div></div>
+              <span class="m fw-semibold text-end">{{ s.count }}</span>
+            </div>
+            {% endfor %}
+          </div>
+          {% endif %}
+          {% if env.scoped %}<span class="text-muted" style="font-size: 11.5px;">{{ _('Counts cover only the projects you can access.') }}</span>{% endif %}
+          {% endif %}
+        </div>
+      </section>
+
+      {% if env.top_projects %}
+      <section class="card border rounded-3 overflow-hidden shadow-none bg-surface" style="border-color: var(--line-2) !important;" data-section="projects">
+        {{ card_head(_('Projects'), 'folder', _('By open findings')) }}
+        <div class="card-body px-3 py-2 d-flex flex-column" style="font-size: 12px;">
+          {% for p in env.top_projects %}
+          <div class="d-flex align-items-center gap-2 py-1.5 border-bottom" style="border-color: var(--line-2) !important;" data-env-project>
+            <a class="text-decoration-none text-body fw-semibold text-truncate" href="{{ url_for('dashboard.all_findings', cwe=page.number, category='code', product_id=p.project_id) }}">{{ p.name }}</a>
+            <span class="m ms-auto fw-semibold">{{ p.findings }}</span>
+          </div>
+          {% endfor %}
+          {% if env.more_projects %}
+          <div class="d-flex align-items-center gap-2 py-1.5">
+            <a class="text-decoration-none text-muted" href="{{ findings_url }}">{{ ngettext('+%(num)s more project', '+%(num)s more projects', env.more_projects) }}</a>
+            <span class="m ms-auto text-muted">{{ env.more_findings }}</span>
+          </div>
+          {% endif %}
+        </div>
+      </section>
+      {% endif %}
+
+      {% if page.related_cves %}
+      <section class="card border rounded-3 overflow-hidden shadow-none bg-surface" style="border-color: var(--line-2) !important;" data-section="related-cves">
+        {{ card_head(_('Related CVEs'), 'list', _('Open findings only')) }}
+        <div class="card-body px-3 py-2 d-flex flex-column" style="font-size: 12px;">
+          {% for g in page.related_cves %}
+          <div class="d-flex align-items-center gap-2 py-1.5 border-bottom" style="border-color: var(--line-2) !important;" data-related-cve="{{ g.cve }}">
+            {{ cve_link(g.cve) }}
+            <a class="m ms-auto fw-semibold text-decoration-none" style="color: var(--accent);" href="{{ url_for('dashboard.all_findings', cwe=page.number, category='code', cve=g.cve) }}" title="{{ ngettext('%(num)s open finding with CWE-%(cwe)s', '%(num)s open findings with CWE-%(cwe)s', g.findings, cwe=page.number) }}">{{ g.findings }}</a>
+          </div>
+          {% endfor %}
+          {% if page.more_cves %}
+          <div class="py-1.5 text-muted">{{ ngettext('+%(num)s more CVE', '+%(num)s more CVEs', page.more_cves) }}</div>
+          {% endif %}
+        </div>
+      </section>
+      {% endif %}
+
+      <section class="card border rounded-3 overflow-hidden shadow-none bg-surface" style="border-color: var(--line-2) !important;" data-section="sources">
+        {{ card_head(_('Sources'), 'layers', _('Offline data')) }}
+        <div class="card-body px-3 py-2 d-flex flex-column" style="font-size: 12px;">
+          <div class="d-flex justify-content-between gap-3 py-1.5 border-bottom" style="border-color: var(--line-2) !important;">
+            <span class="text-muted">{{ _('Bundled catalogue') }}</span>
+            <span class="text-end" data-cwe-catalogue-version>MITRE CWE {{ page.catalogue_version }} <span class="text-muted">· {{ _('bundled with this release') }}</span></span>
+          </div>
+          {% if page.catalogue_date %}
+          <div class="d-flex justify-content-between gap-3 py-1.5 border-bottom" style="border-color: var(--line-2) !important;">
+            <span class="text-muted">{{ _('Catalogue date') }}</span>
+            <span class="m text-end">{{ (released|ldate('yMMMd')) if released else page.catalogue_date }}</span>
+          </div>
+          {% endif %}
+          <div class="d-flex justify-content-between gap-3 py-1.5">
+            <span class="text-muted">{{ _('OWASP mapping') }}</span>
+            <span class="text-end">{{ _('OWASP Top 10 %(version)s', version='2025') }}</span>
+          </div>
+          <div class="d-flex flex-column gap-1.5 pt-3">
+            <div class="d-flex gap-1.5 flex-wrap" data-upstream>
+              <a class="chip text-decoration-none" href="{{ page.upstream_url|safe_href }}" target="_blank" rel="noopener noreferrer">{{ _('MITRE definition') }} {{ icon('external-link', size=11) }}</a>
+            </div>
+            <span class="text-muted" style="font-size: 11.5px;">{{ _('Opens outside this install.') }}</span>
+            {% if page.catalogue_attribution %}<span class="text-muted" style="font-size: 10.5px; overflow-wrap: anywhere;" lang="en" data-cwe-attribution>{{ page.catalogue_attribution }}</span>{% endif %}
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+{% endblock %}

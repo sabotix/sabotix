@@ -1,0 +1,4 @@
+Id,Vulnerability,Risk,Summary,Location,Package
+A-1,Outdated TLS,High,TLS 1.0 enabled,host-a:443,
+A-2,Weak cipher,Medium,RC4 offered,host-a:443,
+A-3,Old lib,Low,Known CVE,,"lodash@4.17.20"

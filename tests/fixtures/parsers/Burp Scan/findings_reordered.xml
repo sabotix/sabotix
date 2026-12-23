@@ -1,0 +1,164 @@
+<?xml version="1.0"?>
+<!DOCTYPE issues [
+<!ELEMENT issues (issue*)>
+<!ATTLIST issues burpVersion CDATA "">
+<!ATTLIST issues exportTime CDATA "">
+<!ELEMENT issue (serialNumber, type, name, host, path, location, severity, confidence, issueBackground?, remediationBackground?, references?, vulnerabilityClassifications?, issueDetail?, issueDetailItems?, remediationDetail?, requestresponse*, collaboratorEvent*, infiltratorEvent*, staticAnalysis*, dynamicAnalysis*, prototypePollution*)>
+<!ELEMENT serialNumber (#PCDATA)>
+<!ELEMENT type (#PCDATA)>
+<!ELEMENT name (#PCDATA)>
+<!ELEMENT host (#PCDATA)>
+<!ATTLIST host ip CDATA "">
+<!ELEMENT path (#PCDATA)>
+<!ELEMENT location (#PCDATA)>
+<!ELEMENT severity (#PCDATA)>
+<!ELEMENT confidence (#PCDATA)>
+<!ELEMENT issueBackground (#PCDATA)>
+<!ELEMENT remediationBackground (#PCDATA)>
+<!ELEMENT references (#PCDATA)>
+<!ELEMENT vulnerabilityClassifications (#PCDATA)>
+<!ELEMENT issueDetail (#PCDATA)>
+<!ELEMENT issueDetailItems (issueDetailItem*)>
+<!ELEMENT issueDetailItem (#PCDATA)>
+<!ELEMENT remediationDetail (#PCDATA)>
+<!ELEMENT requestresponse (request?, response?, responseRedirected?)>
+<!ELEMENT request (#PCDATA)>
+<!ATTLIST request method CDATA "">
+<!ATTLIST request base64 (true|false) "false">
+<!ELEMENT response (#PCDATA)>
+<!ATTLIST response base64 (true|false) "false">
+<!ELEMENT responseRedirected (#PCDATA)>
+]>
+<issues burpVersion="2024.8.4" exportTime="Tue Sep 02 08:00:00 UTC 2026">
+  <issue>
+    <serialNumber>9000000000000000000</serialNumber>
+    <type>2098688</type>
+    <name>Cross-site request forgery</name>
+    <host ip="203.0.113.10">https://shop.example.com</host>
+    <path><![CDATA[/account/email]]></path>
+    <location><![CDATA[/account/email]]></location>
+    <severity>False positive</severity>
+    <confidence>Tentative</confidence>
+    <issueDetail><![CDATA[Marked as a false positive in Burp.]]></issueDetail>
+  </issue>
+  <issue>
+    <serialNumber>9000000000000000001</serialNumber>
+    <type>2097920</type>
+    <name>Cross-site scripting (reflected)</name>
+    <host ip="203.0.113.12">https://Shop.Example.com:8443</host>
+    <path><![CDATA[/profile]]></path>
+    <location><![CDATA[/profile [name parameter]]]></location>
+    <severity>High</severity>
+    <confidence>Certain</confidence>
+    <issueBackground><![CDATA[<p>Reflected cross-site scripting vulnerabilities arise when data is copied from a request and echoed into the response in an unsafe way.</p>]]></issueBackground>
+    <remediationBackground><![CDATA[<p>Validate input on arrival and HTML-encode output.</p>]]></remediationBackground>
+    <references><![CDATA[<ul><li><a href="https://docs.example.invalid/web-security/xss">Cross-site scripting</a></li></ul>]]></references>
+    <vulnerabilityClassifications><![CDATA[<ul><li><a href="https://cwe.example.invalid/data/definitions/79.html">CWE-79: Improper Neutralization of Input During Web Page Generation</a></li><li><a href="https://cwe.example.invalid/data/definitions/116.html">CWE-116: Improper Encoding or Escaping of Output</a></li></ul>]]></vulnerabilityClassifications>
+    <issueDetail><![CDATA[The value of the <b>name</b> request parameter is copied into the HTML document as plain text between tags. The payload <b>&lt;script&gt;alert(1)&lt;/script&gt;</b> was submitted.]]></issueDetail>
+    <requestresponse>
+      <request method="POST" base64="true"><![CDATA[UE9TVCAvcHJvZmlsZSBIVFRQLzEuMQ0KSG9zdDogc2hvcC5leGFtcGxlLmNvbTo4NDQzDQpDb250ZW50LVR5cGU6IGFwcGxpY2F0aW9uL3gtd3d3LWZvcm0tdXJsZW5jb2RlZA0KDQpuYW1lPSUzQ3NjcmlwdCUzRQ==]]></request>
+      <response base64="true"><![CDATA[SFRUUC8xLjEgMjAwIE9LDQoNCjxzY3JpcHQ+YWxlcnQoMSk8L3NjcmlwdD4=]]></response>
+      <responseRedirected>false</responseRedirected>
+    </requestresponse>
+  </issue>
+  <issue>
+    <serialNumber>9000000000000000002</serialNumber>
+    <type>16777472</type>
+    <name>TLS certificate</name>
+    <host ip="203.0.113.10">https://shop.example.com</host>
+    <path><![CDATA[/]]></path>
+    <location><![CDATA[/]]></location>
+    <severity>Information</severity>
+    <confidence>Certain</confidence>
+    <issueDetail><![CDATA[The server presented a valid, trusted TLS certificate.]]></issueDetail>
+  </issue>
+  <issue>
+    <serialNumber>9000000000000000003</serialNumber>
+    <type>16777984</type>
+    <name>Strict transport security not enforced</name>
+    <host ip="203.0.113.10">https://shop.example.com</host>
+    <path><![CDATA[/]]></path>
+    <location><![CDATA[/]]></location>
+    <severity>Low</severity>
+    <confidence>Certain</confidence>
+    <issueBackground><![CDATA[<p>The application fails to prevent users from connecting to it over unencrypted connections.</p>]]></issueBackground>
+    <remediationBackground><![CDATA[<p>Enable HTTP Strict Transport Security (HSTS).</p>]]></remediationBackground>
+    <vulnerabilityClassifications><![CDATA[<ul><li><a href="https://cwe.example.invalid/data/definitions/523.html">CWE-523: Unprotected Transport of Credentials</a></li></ul>]]></vulnerabilityClassifications>
+  </issue>
+  <issue>
+    <serialNumber>9000000000000000004</serialNumber>
+    <type>134217728</type>
+    <name>Custom check: verbose server banner</name>
+    <host ip="203.0.113.10">https://shop.example.com</host>
+    <path><![CDATA[/debug]]></path>
+    <location><![CDATA[/debug]]></location>
+    <severity>Low</severity>
+    <confidence>Certain</confidence>
+    <issueDetail><![CDATA[The response carried a detailed Server header.]]></issueDetail>
+  </issue>
+  <issue>
+    <serialNumber>9000000000000000005</serialNumber>
+    <type>134217728</type>
+    <name>Custom check: debug endpoint exposed</name>
+    <host ip="203.0.113.10">https://shop.example.com</host>
+    <path><![CDATA[/debug]]></path>
+    <location><![CDATA[/debug]]></location>
+    <severity>Medium</severity>
+    <confidence>Certain</confidence>
+    <issueDetail><![CDATA[The debug endpoint answered without authentication.]]></issueDetail>
+  </issue>
+  <issue>
+    <serialNumber>9000000000000000006</serialNumber>
+    <type>1049088</type>
+    <name>SQL injection</name>
+    <host ip="203.0.113.10">https://shop.example.com</host>
+    <path><![CDATA[/search]]></path>
+    <location><![CDATA[/search [category URL parameter]]]></location>
+    <severity>High</severity>
+    <confidence>Tentative</confidence>
+    <issueBackground><![CDATA[<p>SQL injection vulnerabilities arise when user-controllable data is incorporated into database SQL queries in an unsafe manner.</p>]]></issueBackground>
+    <remediationBackground><![CDATA[<p>Use parameterized queries (prepared statements) for every database query.</p>]]></remediationBackground>
+    <references><![CDATA[<ul><li><a href="https://docs.example.invalid/web-security/sql-injection">SQL injection</a></li><li><a href="https://docs.example.invalid/cheatsheets/sqli">Prevention cheat sheet</a></li></ul>]]></references>
+    <vulnerabilityClassifications><![CDATA[<ul><li><a href="https://cwe.example.invalid/data/definitions/89.html">CWE-89: Improper Neutralization of Special Elements used in an SQL Command</a></li><li><a href="https://cwe.example.invalid/data/definitions/94.html">CWE-94: Code Injection</a></li><li><a href="https://capec.example.invalid/data/definitions/66.html">CAPEC-66: SQL Injection</a></li></ul>]]></vulnerabilityClassifications>
+    <issueDetail><![CDATA[The <b>category</b> URL parameter appears to be vulnerable to SQL injection attacks.]]></issueDetail>
+  </issue>
+  <issue>
+    <serialNumber>9000000000000000007</serialNumber>
+    <type>1049088</type>
+    <name>SQL injection</name>
+    <host ip="203.0.113.11">https://api.example.com</host>
+    <path><![CDATA[/search]]></path>
+    <location><![CDATA[/search [q URL parameter]]]></location>
+    <severity>High</severity>
+    <confidence>Firm</confidence>
+    <issueBackground><![CDATA[<p>SQL injection vulnerabilities arise when user-controllable data is incorporated into database SQL queries in an unsafe manner.</p>]]></issueBackground>
+    <remediationBackground><![CDATA[<p>Use parameterized queries (prepared statements) for every database query.</p>]]></remediationBackground>
+    <references><![CDATA[<ul><li><a href="https://docs.example.invalid/web-security/sql-injection">SQL injection</a></li><li><a href="https://docs.example.invalid/cheatsheets/sqli">Prevention cheat sheet</a></li></ul>]]></references>
+    <vulnerabilityClassifications><![CDATA[<ul><li><a href="https://cwe.example.invalid/data/definitions/89.html">CWE-89: Improper Neutralization of Special Elements used in an SQL Command</a></li><li><a href="https://cwe.example.invalid/data/definitions/94.html">CWE-94: Code Injection</a></li><li><a href="https://capec.example.invalid/data/definitions/66.html">CAPEC-66: SQL Injection</a></li></ul>]]></vulnerabilityClassifications>
+    <issueDetail><![CDATA[The <b>q</b> URL parameter appears to be vulnerable to SQL injection attacks.]]></issueDetail>
+    <requestresponse>
+      <request method="GET" base64="true"><![CDATA[R0VUIC9zZWFyY2g/cT0xJTI3IEhUVFAvMS4xDQpIb3N0OiBhcGkuZXhhbXBsZS5jb20NCg0K]]></request>
+      <responseRedirected>false</responseRedirected>
+    </requestresponse>
+  </issue>
+  <issue>
+    <serialNumber>9000000000000000008</serialNumber>
+    <type>1049088</type>
+    <name>SQL injection</name>
+    <host ip="203.0.113.10">https://shop.example.com</host>
+    <path><![CDATA[/search]]></path>
+    <location><![CDATA[/search [q URL parameter]]]></location>
+    <severity>High</severity>
+    <confidence>Firm</confidence>
+    <issueBackground><![CDATA[<p>SQL injection vulnerabilities arise when user-controllable data is incorporated into database SQL queries in an unsafe manner.</p>]]></issueBackground>
+    <remediationBackground><![CDATA[<p>Use parameterized queries (prepared statements) for every database query.</p>]]></remediationBackground>
+    <references><![CDATA[<ul><li><a href="https://docs.example.invalid/web-security/sql-injection">SQL injection</a></li><li><a href="https://docs.example.invalid/cheatsheets/sqli">Prevention cheat sheet</a></li></ul>]]></references>
+    <vulnerabilityClassifications><![CDATA[<ul><li><a href="https://cwe.example.invalid/data/definitions/89.html">CWE-89: Improper Neutralization of Special Elements used in an SQL Command</a></li><li><a href="https://cwe.example.invalid/data/definitions/94.html">CWE-94: Code Injection</a></li><li><a href="https://capec.example.invalid/data/definitions/66.html">CAPEC-66: SQL Injection</a></li></ul>]]></vulnerabilityClassifications>
+    <issueDetail><![CDATA[The <b>q</b> URL parameter appears to be vulnerable to SQL injection attacks. A single quote was submitted and a database error message was returned.]]></issueDetail>
+    <requestresponse>
+      <request method="GET" base64="true"><![CDATA[R0VUIC9zZWFyY2g/cT0xJTI3IEhUVFAvMS4xDQpIb3N0OiBzaG9wLmV4YW1wbGUuY29tDQoNCg==]]></request>
+      <response base64="true"><![CDATA[SFRUUC8xLjEgNTAwIEludGVybmFsIFNlcnZlciBFcnJvcg0KDQpTUUwgc3ludGF4IGVycm9y]]></response>
+      <responseRedirected>false</responseRedirected>
+    </requestresponse>
+  </issue>
+</issues>

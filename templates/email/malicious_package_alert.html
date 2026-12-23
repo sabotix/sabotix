@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f4f4f4;
+            margin: 0;
+            padding: 20px;
+            -webkit-font-smoothing: antialiased;
+        }
+        .container {
+            max-width: 650px;
+            margin: 0 auto;
+            background-color: #1a1a1a;
+            border: 1px solid #333;
+            border-radius: 8px;
+            overflow: hidden;
+            color: #ffffff;
+        }
+        .header {
+            padding: 25px 30px;
+            border-bottom: 2px solid #dc3545;
+            background: #222222;
+        }
+        .header h2 {
+            margin: 0;
+            color: #ff6b6b;
+            font-size: 22px;
+            font-weight: bold;
+        }
+        .content {
+            padding: 30px;
+        }
+        .alert-box {
+            background: #252525;
+            border-left: 4px solid #dc3545;
+            padding: 16px 20px;
+            margin-bottom: 25px;
+            border-radius: 0 6px 6px 0;
+            font-size: 14px;
+            line-height: 1.6;
+            color: #e0e0e0;
+        }
+        .detail-table {
+            width: 100%;
+            margin-bottom: 25px;
+            border-collapse: collapse;
+        }
+        .detail-table th {
+            text-align: left;
+            padding: 8px 12px;
+            border-bottom: 1px solid #444;
+            font-size: 12px;
+            color: #888;
+            font-weight: 600;
+        }
+        .detail-table td {
+            padding: 10px 12px;
+            border-bottom: 1px solid #333;
+            font-size: 14px;
+            vertical-align: top;
+            color: #f0f0f0;
+        }
+        .detail-table a {
+            color: #ff6b6b;
+        }
+        .steps {
+            font-size: 14px;
+            line-height: 1.6;
+            color: #e0e0e0;
+            padding-left: 20px;
+        }
+        .btn-view {
+            display: inline-block;
+            background-color: #dc3545;
+            color: #ffffff;
+            text-decoration: none;
+            padding: 10px 22px;
+            border-radius: 5px;
+            font-weight: bold;
+            font-size: 14px;
+            margin-top: 10px;
+        }
+        .footer {
+            padding: 20px 30px;
+            border-top: 1px solid #333;
+            background: #151515;
+            font-size: 12px;
+            color: #777;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h2>{{ _('Malicious package in %(project)s', project=project_name) }}</h2>
+        </div>
+        <div class="content">
+            <div class="alert-box">
+                {% trans num=findings|length, project=project_name %}A scan of project <strong>{{ project }}</strong> lists {{ num }} package version(s) that the OpenSSF malicious-packages records (via OSV) name as malicious. Treat this as a security incident: code published to harm its users ran, or will run, wherever the package was installed.{% endtrans %}
+            </div>
+
+            <table class="detail-table">
+                <tr>
+                    <th>{{ _('Package') }}</th>
+                    <th>{{ _('Version') }}</th>
+                    <th>{{ _('Ecosystem') }}</th>
+                    <th>{{ _('Record') }}</th>
+                    <th>{{ _('Environment') }}</th>
+                </tr>
+                {% for f in findings %}
+                <tr>
+                    <td><a href="{{ dashboard_url }}/finding/{{ f.id }}">{{ f.package }}</a></td>
+                    <td>{{ f.version }}</td>
+                    <td>{{ f.ecosystem }}</td>
+                    <td>{{ f.advisory_id }}</td>
+                    <td>{{ f.environment }}</td>
+                </tr>
+                {% endfor %}
+            </table>
+
+            <ol class="steps">
+                <li>{{ _('Remove the package from the project: take it out of the manifest and the lockfile, and rebuild every image and artifact that included it.') }}</li>
+                <li>{{ _('Treat every secret the build or the running service could read as exposed: rotate the credentials, tokens and keys of the CI runners, the build machines and the runtime environment.') }}</li>
+                <li>{{ _('Check the lockfile and version control history for when the package came in and what brought it in, and look for its activity in the logs of that period.') }}</li>
+            </ol>
+
+            <div style="text-align: center; margin-top: 25px;">
+                <a href="{{ dashboard_url }}/project/{{ project_id }}" class="btn-view">{% trans site=site_name %}Open the project in {{ site }}{% endtrans %}</a>
+            </div>
+        </div>
+        <div class="footer">
+            {{ site_name }} • {{ _('Automated Vulnerability Management & Risk Tracking') }}
+        </div>
+    </div>
+</body>
+</html>

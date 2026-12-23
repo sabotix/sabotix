@@ -1,0 +1,90 @@
+[
+  {
+    "check_type": "dockerfile",
+    "results": {
+      "passed_checks": [],
+      "failed_checks": [
+        {
+          "check_id": "CKV_DOCKER_5",
+          "bc_check_id": "BC_DKR_5",
+          "check_name": "Ensure update instructions are not use alone in the Dockerfile",
+          "check_result": {"result": "FAILED", "results_configuration": {"instruction": "RUN"}},
+          "file_path": "/app/Dockerfile",
+          "file_abs_path": "/builds/acme/app/Dockerfile",
+          "repo_file_path": "/app/Dockerfile",
+          "file_line_range": [4, 4],
+          "resource": "/app/Dockerfile.RUN",
+          "severity": null,
+          "guideline": "https://docs.example.invalid/policies/docker-5"
+        },
+        {
+          "check_id": "CKV_DOCKER_5",
+          "bc_check_id": "BC_DKR_5",
+          "check_name": "Ensure update instructions are not use alone in the Dockerfile",
+          "check_result": {"result": "FAILED", "results_configuration": {"instruction": "RUN"}},
+          "file_path": "/app/Dockerfile",
+          "file_abs_path": "/builds/acme/app/Dockerfile",
+          "repo_file_path": "/app/Dockerfile",
+          "file_line_range": [9, 9],
+          "resource": "/app/Dockerfile.RUN",
+          "severity": null,
+          "guideline": "https://docs.example.invalid/policies/docker-5"
+        },
+        {
+          "check_id": "CKV_DOCKER_3",
+          "bc_check_id": "BC_DKR_3",
+          "check_name": "Ensure that a user for the container has been created",
+          "check_result": {"result": "FAILED"},
+          "file_path": "/app/Dockerfile",
+          "file_abs_path": "/builds/acme/app/Dockerfile",
+          "repo_file_path": "/app/Dockerfile",
+          "file_line_range": [1, 12],
+          "resource": "/app/Dockerfile.",
+          "severity": "LOW",
+          "guideline": "https://docs.example.invalid/policies/docker-3"
+        }
+      ],
+      "skipped_checks": [],
+      "parsing_errors": []
+    },
+    "summary": {
+      "passed": 6,
+      "failed": 3,
+      "skipped": 0,
+      "parsing_errors": 0,
+      "resource_count": 1,
+      "checkov_version": "3.2.255"
+    }
+  },
+  {
+    "check_type": "kubernetes",
+    "results": {
+      "passed_checks": [],
+      "failed_checks": [
+        {
+          "check_id": "CKV_K8S_20",
+          "bc_check_id": "BC_K8S_19",
+          "check_name": "Containers should not run with allowPrivilegeEscalation",
+          "check_result": {"result": "FAILED", "evaluated_keys": ["spec/template/spec/containers/[0]/securityContext/allowPrivilegeEscalation"]},
+          "file_path": "/deploy/web.yaml",
+          "file_abs_path": "/builds/acme/app/deploy/web.yaml",
+          "repo_file_path": "/deploy/web.yaml",
+          "file_line_range": [1, 30],
+          "resource": "Deployment.default.web",
+          "severity": "MEDIUM",
+          "guideline": "https://docs.example.invalid/policies/k8s-19"
+        }
+      ],
+      "skipped_checks": [],
+      "parsing_errors": []
+    },
+    "summary": {
+      "passed": 40,
+      "failed": 1,
+      "skipped": 0,
+      "parsing_errors": 0,
+      "resource_count": 1,
+      "checkov_version": "3.2.255"
+    }
+  }
+]

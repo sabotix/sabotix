@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+{% import 'partials/components.html' as ui %}
+{% from 'partials/icons.html' import icon %}
+
+{#- RPT-04 part 3: the scan report schedule form, new (`schedule` none) and edit. One environment of one project; the
+    report options are the request form's (partials/scan_report_options.html) without the single runs. The day field
+    follows the cadence through `initScanReportScheduleDays` (static/js/secops.js); without script both are shown and
+    the server reads only the one the cadence names. The time of day is the timetable's (`send_clock`), never the
+    schedule's. The recipient preview is computed on the server (`scan_report_schedule_service.recipients`). -#}
+
+{% set heading = _('Edit report schedule') if schedule else _('New report schedule') %}
+{% block title %}{{ heading }} · {{ site_name }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4" data-scan-report-schedule-form>
+    <nav aria-label="{{ _('breadcrumb') }}" class="mb-2">
+        <ol class="breadcrumb mb-0 small">
+            <li class="breadcrumb-item"><a href="{{ url_for('projects.project_page', project_id=project.id) }}">{{ project.name }}</a></li>
+            <li class="breadcrumb-item"><a href="{{ url_for('reports.scan_report_schedules') }}">{{ _('Report schedules') }}</a></li>
+            <li class="breadcrumb-item active" aria-current="page">{{ heading }}</li>
+        </ol>
+    </nav>
+
+    {{ ui.page_head(
+        heading,
+        subtitle=_("The environment's scan report, every week or every month, queued on the chosen day at %(time)s Turkey time. The people who may open it get an e-mail with a link to its page.", time=send_clock)
+    ) }}
+
+    {% if error %}
+    <div class="alert alert-danger border-0 shadow-sm mb-3" role="alert" data-scan-report-schedule-error>{{ error }}</div>
+    {% endif %}
+
+    {% if environment is none %}
+    <div class="card border-0 shadow-sm mb-3">
+        <div class="card-body">
+            {% if environment_options.environments %}
+            <form method="GET" action="{{ url_for('reports.scan_report_schedule_new', project_id=project.id) }}" class="d-flex flex-wrap align-items-end gap-2">
+                <div style="min-width: 260px;">
+                    {{ ui.scope_select(environment_options, mode='environment', kind='action', name='environment_id', id='scheduleEnvironment',
+                                       label=_('Environment'), placeholder=_('Select environment…'), project_id=project.id) }}
+                </div>
+                <button type="submit" class="btn btn-primary btn-sm d-inline-flex align-items-center gap-1">
+                    {{ icon('arrow-right', size=14) }} {{ _('Continue') }}
+                </button>
+            </form>
+            {% else %}
+            {{ ui.empty_state(icon='layers', title=_('No environments'), message=_('This project has no environment to report on yet.')) }}
+            {% endif %}
+        </div>
+    </div>
+    {% else %}
+    <form method="POST" action="{{ url_for('reports.scan_report_schedule_update', schedule_id=schedule.id) if schedule else url_for('reports.scan_report_schedule_create', project_id=project.id) }}" class="card border-0 shadow-sm mb-3">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="environment_id" value="{{ environment.id }}">
+        <div class="card-header bg-white py-3 border-0 d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div>
+                <div class="u text-muted">{{ _('Environment') }}</div>
+                <div class="fw-semibold">{{ project.name }} › {{ environment.name or _('Untitled Environment') }}</div>
+            </div>
+            {% if not schedule and environment_options.total > 1 %}
+            <a href="{{ url_for('reports.scan_report_schedule_new', project_id=project.id) }}" class="small">{{ _('Choose another environment') }}</a>
+            {% endif %}
+        </div>
+        <div class="card-body">
+            <div class="row g-3 mb-3" data-schedule-days>
+                <div class="col-md-4">
+                    <label class="u text-muted d-block mb-1" for="scheduleCadence">{{ _('Cadence') }}</label>
+                    <select class="form-select form-select-sm" id="scheduleCadence" name="cadence" data-schedule-cadence>
+                        {% for cadence in cadences %}
+                        <option value="{{ cadence }}" {% if values.cadence == cadence %}selected{% endif %}>{{ cadence|enum_label('report_cadence') }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-4" data-schedule-day="weekly">
+                    <label class="u text-muted d-block mb-1" for="scheduleWeekday">{{ _('Day of the week') }}</label>
+                    <select class="form-select form-select-sm" id="scheduleWeekday" name="weekday">
+                        {% for name in weekday_names %}
+                        <option value="{{ loop.index0 }}" {% if values.weekday == loop.index0 %}selected{% endif %}>{{ name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-4" data-schedule-day="monthly">
+                    <label class="u text-muted d-block mb-1" for="scheduleDayOfMonth">{{ _('Day of the month') }}</label>
+                    <select class="form-select form-select-sm" id="scheduleDayOfMonth" name="day_of_month">
+                        {% for day in month_days %}
+                        <option value="{{ day }}" {% if values.day_of_month == day %}selected{% endif %}>{{ day }}</option>
+                        {% endfor %}
+                    </select>
+                    <div class="form-text">{{ _('1 to %(max)d, so every month has the day.', max=month_days|last) }}</div>
+                </div>
+            </div>
+
+            <div class="row g-3">
+                {% include 'partials/scan_report_options.html' %}
+            </div>
+        </div>
+
+        {#- Who the e-mail goes to now. Read again when each report is sent, so a grant or a preference changed later
+            counts then. -#}
+        <div class="card-body border-top" data-schedule-recipients>
+            <div class="u text-muted mb-1">{{ _('Recipients') }}</div>
+            <p class="small text-muted mb-2">{{ _("The project's owners and the person who set the schedule up: the people who may open the report. The PDF is never attached.") }}</p>
+            {% if recipients and recipients.emails %}
+            <ul class="list-unstyled small mb-2" data-schedule-recipient-list>
+                {% for email in recipients.emails %}
+                <li class="m">{{ email }}</li>
+                {% endfor %}
+            </ul>
+            {% else %}
+            <p class="small mb-2" data-schedule-no-recipients>{{ _('Nobody would get the e-mail now. The report is still made and listed.') }}</p>
+            {% endif %}
+            {% if recipients and recipients.skipped %}
+            <div class="small text-muted">{{ _('Left out:') }}</div>
+            <ul class="list-unstyled small text-muted mb-0" data-schedule-skipped-list>
+                {% for item in recipients.skipped %}
+                <li><span class="m">{{ item.email }}</span> · {% if item.reason == 'no_email' %}{{ _('no e-mail address') }}{% elif item.reason == 'deactivated' %}{{ _('deactivated') }}{% elif item.reason == 'no_access' %}{{ _('can no longer open this project\'s reports') }}{% elif item.reason == 'read_only_role' %}{{ _('has a read-only role, which receives the weekly manager report only') }}{% elif item.reason == 'notifications_disabled' %}{{ _('turned notifications off for this project') }}{% else %}{{ _('turned report e-mails off for this project') }}{% endif %}</li>
+                {% endfor %}
+            </ul>
+            {% endif %}
+            <p class="small text-muted mt-2 mb-0" data-schedule-recipients-optout>{{ _('Each person can turn these e-mails off on their own Profile page; nobody else can do it for them.') }}</p>
+        </div>
+
+        <div class="card-footer bg-white border-0 d-flex flex-wrap justify-content-between align-items-center gap-2 pb-3">
+            <span class="text-muted small">{% if schedule and schedule.next_run_at %}{{ _('Next report: %(date)s at %(time)s Turkey time.', date=schedule.next_run_at|utc_to_ist|ldate('yMMMEd'), time=send_clock) }}{% else %}{{ _('Nothing is queued until the chosen day.') }}{% endif %}</span>
+            <div class="d-flex gap-2">
+                <a href="{{ url_for('reports.scan_report_schedules') }}" class="btn btn-outline-secondary btn-sm">{{ _('Cancel') }}</a>
+                <button type="submit" class="btn btn-primary btn-sm d-inline-flex align-items-center gap-1">
+                    {{ icon('calendar-days', size=14) }} {{ _('Save schedule') }}
+                </button>
+            </div>
+        </div>
+    </form>
+    {% endif %}
+</div>
+{% endblock %}

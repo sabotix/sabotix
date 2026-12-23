@@ -1,0 +1,217 @@
+# Continuous integration: tests (sharded, PostgreSQL service), static checks, image build.
+# No job needs a secret, writes to the repository or pushes an image (images.yml does that, for a release tag).
+
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# Read-only token for every job. No job below asks for more: nothing writes to the repository, comments on a pull
+# request, uploads a package or pushes an image.
+permissions:
+  contents: read
+
+# A new push to a pull request cancels the older run of that pull request. A push to the default branch is never
+# cancelled (every commit there keeps its own result).
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # pyproject.toml declares ^3.12, but the Dockerfile, CONTRIBUTING.md and the test harness (sys.monitoring in
+  # tests/impact_tracer.py, a psycopg2 test written against the cp313 wheel) use 3.13. The tests run on 3.13 only.
+  PYTHON_VERSION: "3.13"
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+
+jobs:
+  tests:
+    name: tests (shard ${{ matrix.shard }} of 8)
+    runs-on: ubuntu-latest
+    # The suite is about 400 CPU minutes, so a shard is about 15 minutes with 4 workers on 4 CPUs.
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7]
+    env:
+      SHARD_INDEX: ${{ matrix.shard }}
+      SHARD_COUNT: "8"
+      # tests/pg_support.py accepts only host localhost/127.0.0.1, database lifecycle_release_test and role
+      # lifecycle_test; the port is not checked. The service container below is published on this runner's loopback.
+      # Every matrix job runs on its own runner VM and so has its own PostgreSQL: no two runs share a database
+      # (the rule is repeated in CONTRIBUTING.md).
+      # The password is a throwaway for a container that lives as long as this job; it is not a secret, which is why
+      # it is written here and no `secrets.*` is used.
+      TEST_DATABASE_URL: postgresql://lifecycle_test:lifecycle_test@127.0.0.1:5432/lifecycle_release_test
+    services:
+      postgres:
+        # The major version the tests are written against (CONTRIBUTING.md: "Use PostgreSQL 18 to match the tests").
+        image: postgres:18
+        env:
+          POSTGRES_USER: lifecycle_test
+          POSTGRES_PASSWORD: lifecycle_test
+          POSTGRES_DB: lifecycle_release_test
+        ports:
+          - 127.0.0.1:5432:5432
+        # The runner waits for this health check before the first step. (The role is the image's superuser, so it has
+        # CREATEDB: under xdist each worker then makes a database of its own, tests/pg_support.py use_worker_database.)
+        options: >-
+          --health-cmd "pg_isready -U lifecycle_test -d lifecycle_release_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      # pycairo (needed by xhtml2pdf) has no Linux wheel and is built from source; .docker/Dockerfile lines 7-11 install
+      # these packages for the same reason. build-essential is already on the runner image.
+      - name: Install system libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libcairo2-dev pkg-config
+
+      # Poetry in an environment of its own, from the hash lock the image build uses. It installs the project into a
+      # second one, whose bin directory goes on PATH for the steps below.
+      - name: Install Poetry and the dependencies from poetry.lock
+        run: |
+          python -m venv "$RUNNER_TEMP/poetry"
+          "$RUNNER_TEMP/poetry/bin/python" -m pip install --require-hashes --no-deps --only-binary=:all: \
+            -r .docker/poetry-requirements.txt
+          poetry="$RUNNER_TEMP/poetry/bin/poetry"
+          "$poetry" install --with dev,docs --no-root --no-interaction --no-ansi
+          # The last line wins: `python` is the project's, `poetry` comes from its own environment.
+          echo "$RUNNER_TEMP/poetry/bin" >> "$GITHUB_PATH"
+          echo "$("$poetry" env info --path)/bin" >> "$GITHUB_PATH"
+
+      # Stable split: the sorted list of tests/test_*.py, shard i takes every 8th file starting at i. The suite is too
+      # long for one job. The split is by whole file
+      # because several tests check "the whole file in one process", which is also why pytest gets `--dist loadfile`.
+      # Subdirectories of tests/ (tests/userdocs/test_shots.py needs Playwright, tests/perf/ is a benchmark) are not
+      # collected, as before.
+      - name: Choose this shard's test files
+        run: |
+          python - <<'PY' > "$RUNNER_TEMP/shard_files.txt"
+          import glob, os
+          files = sorted(glob.glob('tests/test_*.py'))
+          index, count = int(os.environ['SHARD_INDEX']), int(os.environ['SHARD_COUNT'])
+          print('\n'.join(files[index::count]))
+          PY
+          echo "files in this shard: $(wc -l < "$RUNNER_TEMP/shard_files.txt")"
+
+      # -n 4: the runner has 4 vCPUs. Safe because each xdist worker gets its own schema and (CREATEDB) its own
+      # database; the per-worker names carry the run's id (tests/pg_support.py lines 453-501).
+      # -rs lists every skip with its reason, so a test that stops running is visible in the log.
+      - name: Run the tests
+        run: |
+          mapfile -t FILES < "$RUNNER_TEMP/shard_files.txt"
+          python -m pytest "${FILES[@]}" -q -rs -n 4 --dist loadfile
+
+  # One name for branch protection to require, whatever the shard count is.
+  tests-complete:
+    name: tests (all shards)
+    needs: tests
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Fail unless every shard passed
+        env:
+          TESTS_RESULT: ${{ needs.tests.result }}
+        run: |
+          echo "tests: $TESTS_RESULT"
+          test "$TESTS_RESULT" = "success"
+
+  static-checks:
+    name: static checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      NO_MKDOCS_2_WARNING: "true"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Install system libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libcairo2-dev pkg-config
+
+      # Poetry in an environment of its own, from the hash lock the image build uses. It installs the project into a
+      # second one, whose bin directory goes on PATH for the steps below.
+      - name: Install Poetry and the dependencies from poetry.lock
+        run: |
+          python -m venv "$RUNNER_TEMP/poetry"
+          "$RUNNER_TEMP/poetry/bin/python" -m pip install --require-hashes --no-deps --only-binary=:all: \
+            -r .docker/poetry-requirements.txt
+          poetry="$RUNNER_TEMP/poetry/bin/poetry"
+          "$poetry" install --with dev,docs --no-root --no-interaction --no-ansi
+          # The last line wins: `python` is the project's, `poetry` comes from its own environment.
+          echo "$RUNNER_TEMP/poetry/bin" >> "$GITHUB_PATH"
+          echo "$("$poetry" env info --path)/bin" >> "$GITHUB_PATH"
+
+      # Fails when someone edits pyproject.toml without re-locking.
+      - name: poetry.lock matches pyproject.toml
+        run: poetry check --lock
+
+      # The user guide gate: generated reference, honesty lint, both languages with `mkdocs build --strict`, then the
+      # site check. Needs no database.
+      - name: User guide, reference and lint
+        run: |
+          python userdocs/tools/gen_reference.py
+          python userdocs/tools/docs_lint.py --warnings-as-errors
+
+      - name: User guide, build both languages
+        run: |
+          python -m mkdocs build --strict -f userdocs/mkdocs.en.yml
+          python -m mkdocs build --strict -f userdocs/mkdocs.tr.yml
+          python userdocs/tools/check_site.py --require-verified-line userdocs/site
+
+      # The public build of the guide and its "nothing internal" check.
+      # DOCS_PUBLIC_URL is an example: this build is only checked, never uploaded.
+      - name: Public user guide build and check
+        env:
+          DOCS_PUBLIC_URL: https://docs.example.com
+        run: python userdocs/tools/build_public.py --verified-line if-present
+
+      # scripts/i18n_lint.py: reports user-facing template text not marked for translation, exit 1 on a hit
+      # (usage in the file's docstring). Reads only templates/ and the two allow-lists next to it.
+      - name: Templates are marked for translation
+        run: python scripts/i18n_lint.py
+
+      # The Turkish catalogue must compile. This is `scripts/i18n.sh compile` (line 23, `pybabel compile -d translations
+      # -l tr --statistics`) but to a temporary file, because the tracked messages.mo must not change in a check.
+      - name: Turkish catalogue compiles
+        run: pybabel compile -i translations/tr/LC_MESSAGES/messages.po -o "$RUNNER_TEMP/messages.mo" -l tr --statistics
+
+      # Third-party notices of the two build images are checked in; `--check` fails when they are stale
+      # (scripts/third_party_notices.py lines 5-6 and 16-21, 1072).
+      - name: Third-party notices are current
+        run: |
+          python scripts/third_party_notices.py runner --check
+          python scripts/third_party_notices.py sandbox --check
+
+  image-build:
+    name: image build (not pushed)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Plain `docker build`, no registry login, no push. The base image is pinned in the Dockerfile.
+      - name: Build the application image
+        run: docker build --file .docker/Dockerfile --tag app-ci:build .

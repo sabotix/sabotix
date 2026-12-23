@@ -1,0 +1,340 @@
+[
+ {
+  "ecosystem": "maven",
+  "finding_package": "org.apache.tomcat.embed:tomcat-embed-core",
+  "finding_version": "10.1.50",
+  "advisory_package": "org.apache.tomcat:tomcat-coyote-ffm",
+  "vulnerable_version_ranges": [
+   ">= 10.1.0-M7, < 10.1.53",
+   ">= 10.1.22, < 10.1.54",
+   ">= 11.0.0-M1, < 11.0.20",
+   ">= 11.0.0-M14, < 11.0.21",
+   ">= 9.0.83, < 9.0.116",
+   ">= 9.0.92, < 9.0.117"
+  ],
+  "advisory_version_chosen": "10.1.50",
+  "expected_outcome": "disjoint",
+  "shared": 0,
+  "coverage": 0.0,
+  "relocated": 0.0511,
+  "cve": "CVE-2026-34500"
+ },
+ {
+  "ecosystem": "maven",
+  "finding_package": "io.netty:netty-codec-mqtt",
+  "finding_version": "4.1.132.Final",
+  "advisory_package": "io.netty:netty-resolver-dns",
+  "vulnerable_version_ranges": [
+   "< 4.1.135.Final",
+   ">= 4.2.0.Final, < 4.2.15.Final"
+  ],
+  "advisory_version_chosen": "4.1.132.Final",
+  "expected_outcome": "disjoint",
+  "shared": 0,
+  "coverage": 0.0,
+  "relocated": 0.0,
+  "cve": "CVE-2026-45674"
+ },
+ {
+  "ecosystem": "maven",
+  "finding_package": "io.netty:netty-transport",
+  "finding_version": "4.1.132.Final",
+  "advisory_package": "io.netty:netty-resolver-dns",
+  "vulnerable_version_ranges": [
+   "< 4.1.135.Final",
+   ">= 4.2.0.Final, < 4.2.15.Final"
+  ],
+  "advisory_version_chosen": "4.1.132.Final",
+  "expected_outcome": "disjoint",
+  "shared": 0,
+  "coverage": 0.0,
+  "relocated": 0.0,
+  "cve": "CVE-2026-45674"
+ },
+ {
+  "ecosystem": "maven",
+  "finding_package": "io.netty:netty-codec-memcache",
+  "finding_version": "4.1.132.Final",
+  "advisory_package": "io.netty:netty-resolver-dns",
+  "vulnerable_version_ranges": [
+   "< 4.1.135.Final",
+   ">= 4.2.0.Final, < 4.2.15.Final"
+  ],
+  "advisory_version_chosen": "4.1.132.Final",
+  "expected_outcome": "disjoint",
+  "shared": 0,
+  "coverage": 0.0,
+  "relocated": 0.0,
+  "cve": "CVE-2026-45674"
+ },
+ {
+  "ecosystem": "maven",
+  "finding_package": "io.netty:netty-transport",
+  "finding_version": "4.2.16.Final",
+  "advisory_package": "io.netty:netty-transport-sctp",
+  "vulnerable_version_ranges": [
+   "< 4.1.137.Final",
+   ">= 4.2.0.Final, < 4.2.17.Final"
+  ],
+  "advisory_version_chosen": "4.2.16.Final",
+  "expected_outcome": "disjoint",
+  "shared": 0,
+  "coverage": 0.0,
+  "relocated": 0.0,
+  "cve": "CVE-2026-59902"
+ },
+ {
+  "ecosystem": "maven",
+  "finding_package": "org.springframework:spring-core",
+  "finding_version": "7.0.7",
+  "advisory_package": "org.springframework:spring-webmvc",
+  "vulnerable_version_ranges": [
+   "<= 5.3.39",
+   ">= 6.1.0, <= 6.1.21",
+   ">= 6.2.0, < 6.2.19",
+   ">= 7.0.0, < 7.0.8"
+  ],
+  "advisory_version_chosen": "7.0.7",
+  "expected_outcome": "disjoint",
+  "shared": 0,
+  "coverage": 0.0,
+  "relocated": 0.0,
+  "cve": "CVE-2026-41844"
+ },
+ {
+  "ecosystem": "maven",
+  "finding_package": "org.springframework.security:spring-security-core",
+  "finding_version": "7.0.5",
+  "advisory_package": "org.springframework.security:spring-security-saml2-service-provider",
+  "vulnerable_version_ranges": [
+   "<= 5.7.23",
+   ">= 5.8.0, <= 5.8.25",
+   ">= 6.3.0, <= 6.3.16",
+   ">= 6.4.0, <= 6.4.16",
+   ">= 6.5.0, < 6.5.11",
+   ">= 7.0.0, < 7.0.6"
+  ],
+  "advisory_version_chosen": "7.0.5",
+  "expected_outcome": "disjoint",
+  "shared": 0,
+  "coverage": 0.0,
+  "relocated": 0.0,
+  "cve": "CVE-2026-40988"
+ },
+ {
+  "ecosystem": "maven",
+  "finding_package": "org.springframework.boot:spring-boot-starter-data-jpa",
+  "finding_version": "3.5.9",
+  "advisory_package": "org.springframework.boot:spring-boot-starter-mail",
+  "vulnerable_version_ranges": [
+   ">= 3.4.0, <= 3.4.16",
+   ">= 3.5.0, < 3.5.15",
+   ">= 4.0.0, < 4.0.7"
+  ],
+  "advisory_version_chosen": null,
+  "expected_outcome": "no_code",
+  "shared": null,
+  "coverage": null,
+  "relocated": null,
+  "cve": "CVE-2026-40992"
+ },
+ {
+  "ecosystem": "maven",
+  "finding_package": "org.jetbrains.kotlin:kotlin-stdlib-common",
+  "finding_version": "1.9.10",
+  "advisory_package": "org.jetbrains.kotlin:kotlin-stdlib",
+  "vulnerable_version_ranges": [
+   "< 1.4.21"
+  ],
+  "advisory_version_chosen": null,
+  "expected_outcome": "no_code",
+  "shared": null,
+  "coverage": null,
+  "relocated": null,
+  "cve": "CVE-2020-29582"
+ },
+ {
+  "ecosystem": "maven",
+  "finding_package": "org.jetbrains.kotlin:kotlin-stdlib",
+  "finding_version": "2.4.10",
+  "advisory_package": "org.jetbrains.kotlin:kotlin-gradle-plugin",
+  "vulnerable_version_ranges": [
+   "< 2.4.20-Beta1"
+  ],
+  "advisory_version_chosen": "2.4.10",
+  "expected_outcome": "partial",
+  "shared": 5,
+  "coverage": 0.0003,
+  "relocated": 0.0016,
+  "cve": "CVE-2026-53914"
+ },
+ {
+  "ecosystem": "maven",
+  "finding_package": "org.apache.logging.log4j:log4j-api",
+  "finding_version": "2.25.3",
+  "advisory_package": "org.apache.logging.log4j:log4j-core",
+  "vulnerable_version_ranges": [
+   ">= 2.12.0, < 2.25.4",
+   ">= 3.0.0-alpha1, <= 3.0.0-beta3"
+  ],
+  "advisory_version_chosen": "2.25.3",
+  "expected_outcome": "disjoint",
+  "shared": 0,
+  "coverage": 0.0,
+  "relocated": 0.0041,
+  "cve": "CVE-2026-34477"
+ },
+ {
+  "ecosystem": "maven",
+  "finding_package": "org.keycloak:keycloak-admin-client",
+  "finding_version": "26.0.9",
+  "advisory_package": "org.keycloak:keycloak-server-spi-private",
+  "vulnerable_version_ranges": [
+   "< 26.5.2"
+  ],
+  "advisory_version_chosen": "26.0.8",
+  "expected_outcome": "disjoint",
+  "shared": 0,
+  "coverage": 0.0,
+  "relocated": 0.0,
+  "cve": "CVE-2026-0871"
+ },
+ {
+  "ecosystem": "maven",
+  "finding_package": "commons-beanutils:commons-beanutils-core",
+  "finding_version": "1.8.0",
+  "advisory_package": "commons-beanutils:commons-beanutils",
+  "vulnerable_version_ranges": [
+   "< 1.9.4",
+   ">= 1.0, < 1.11.0",
+   ">= 1.8.0, < 1.9.4"
+  ],
+  "advisory_version_chosen": "1.8.0",
+  "expected_outcome": "bundled",
+  "shared": 118,
+  "coverage": 0.8613,
+  "relocated": 0.0,
+  "cve": "CVE-2025-48734"
+ },
+ {
+  "ecosystem": "maven",
+  "finding_package": "tools.jackson.core:jackson-databind",
+  "finding_version": "3.0.4",
+  "advisory_package": "tools.jackson.core:jackson-core",
+  "vulnerable_version_ranges": [
+   ">= 3.0.0, < 3.1.0"
+  ],
+  "advisory_version_chosen": "3.0.4",
+  "expected_outcome": "disjoint",
+  "shared": 0,
+  "coverage": 0.0,
+  "relocated": 0.005,
+  "cve": "CVE-2026-29062"
+ },
+ {
+  "ecosystem": "maven",
+  "finding_package": "org.apache.tomcat.embed:tomcat-embed-core",
+  "finding_version": "10.1.16",
+  "advisory_package": "org.apache.tomcat:tomcat-catalina",
+  "vulnerable_version_ranges": [
+   "< 9.0.96",
+   ">= 10.1.0-M1, < 10.1.30",
+   ">= 11.0.0-M1, < 11.0.1"
+  ],
+  "advisory_version_chosen": "10.1.16",
+  "expected_outcome": "bundled",
+  "shared": 676,
+  "coverage": 1.0,
+  "relocated": 0.0136,
+  "cve": "CVE-2024-52316"
+ },
+ {
+  "ecosystem": "maven",
+  "finding_package": "io.netty:netty",
+  "finding_version": "3.7.0.Final",
+  "advisory_package": "io.netty:netty-codec-http",
+  "vulnerable_version_ranges": [
+   "< 4.1.108.Final",
+   "< 4.1.125.Final",
+   "< 4.1.129.Final",
+   "< 4.1.132.Final",
+   "< 4.1.133.Final",
+   "< 4.1.135.Final",
+   "< 4.1.136.Final",
+   ">= 4.2.0.Alpha1, < 4.2.10.Final",
+   ">= 4.2.0.Alpha1, < 4.2.13.Final",
+   ">= 4.2.0.Alpha1, < 4.2.5.Final",
+   ">= 4.2.0.Alpha1, < 4.2.8.Final",
+   ">= 4.2.0.Final, < 4.2.15.Final",
+   ">= 4.2.0.Final, < 4.2.16.Final"
+  ],
+  "advisory_version_chosen": "4.0.0.Final",
+  "expected_outcome": "relocated_bundle",
+  "shared": 0,
+  "coverage": 0.0,
+  "relocated": 0.7928,
+  "cve": "CVE-2024-29025"
+ },
+ {
+  "ecosystem": "pypi",
+  "finding_package": "litellm-proxy-extras",
+  "finding_version": "0.1.0",
+  "advisory_package": "litellm",
+  "vulnerable_version_ranges": [
+   "< 1.34.42",
+   "< 1.35.36",
+   "< 1.40.0",
+   "< 1.44.12",
+   "< 1.56.2",
+   "< 1.82.0",
+   "< 1.83.0",
+   "< 1.83.10",
+   "< 1.83.14",
+   "< 1.83.7",
+   "< 1.84.0",
+   "<= 1.63.1",
+   "<= 1.82.2",
+   "<= 1.82.5",
+   ">= 1.40.3.dev2, <= 1.40.12",
+   ">= 1.81.8, < 1.83.10"
+  ],
+  "advisory_version_chosen": "1.83.14",
+  "expected_outcome": "disjoint",
+  "shared": null,
+  "coverage": null,
+  "relocated": null,
+  "cve": "CVE-2024-2952",
+  "research_version_chosen": "0.1.0"
+ },
+ {
+  "ecosystem": "pypi",
+  "finding_package": "litellm-enterprise",
+  "finding_version": "0.1.1",
+  "advisory_package": "litellm",
+  "vulnerable_version_ranges": [
+   "< 1.34.42",
+   "< 1.35.36",
+   "< 1.40.0",
+   "< 1.44.12",
+   "< 1.56.2",
+   "< 1.82.0",
+   "< 1.83.0",
+   "< 1.83.10",
+   "< 1.83.14",
+   "< 1.83.7",
+   "< 1.84.0",
+   "<= 1.63.1",
+   "<= 1.82.2",
+   "<= 1.82.5",
+   ">= 1.40.3.dev2, <= 1.40.12",
+   ">= 1.81.8, < 1.83.10"
+  ],
+  "advisory_version_chosen": "1.83.14",
+  "expected_outcome": "disjoint",
+  "shared": null,
+  "coverage": null,
+  "relocated": null,
+  "cve": "CVE-2024-2952",
+  "research_version_chosen": "0.1.1"
+ }
+]

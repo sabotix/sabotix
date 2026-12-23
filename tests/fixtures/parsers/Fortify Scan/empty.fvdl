@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<FVDL xmlns="xmlns://www.fortifysoftware.com/schema/fvdl" version="1.26">
+  <Build>
+    <BuildID>demo-app</BuildID>
+    <NumberFiles>12</NumberFiles>
+    <LOC type="Fortify">1200</LOC>
+  </Build>
+  <Vulnerabilities/>
+  <EngineData>
+    <EngineVersion>24.2.0</EngineVersion>
+  </EngineData>
+</FVDL>

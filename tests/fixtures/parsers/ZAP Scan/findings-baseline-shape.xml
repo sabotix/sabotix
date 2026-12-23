@@ -1,0 +1,406 @@
+<?xml version="1.0"?><OWASPZAPReport programName="ZAP" version="2.16.1" generated="Sun, 25 Oct 2026 10:00:00">
+  <site name="https://secops.example.test" host="secops.example.test" port="443" ssl="true">
+    <alerts>
+      <alertitem>
+        <pluginid>10038</pluginid>
+        <alertRef>10038-1</alertRef>
+        <alert>Content Security Policy (CSP) Header Not Set</alert>
+        <name>Content Security Policy (CSP) Header Not Set</name>
+        <riskcode>2</riskcode>
+        <confidence>3</confidence>
+        <riskdesc>Medium (High)</riskdesc>
+        <desc>&lt;p&gt;Content Security Policy (CSP) is an added layer of security.&lt;/p&gt;</desc>
+        <instances>
+          <instance>
+            <uri>https://secops.example.test/</uri>
+            <method>GET</method>
+            <param></param>
+            <attack></attack>
+            <evidence></evidence>
+            <otherinfo></otherinfo>
+          </instance>
+          <instance>
+            <uri>https://secops.example.test/auth/login</uri>
+            <method>GET</method>
+            <param></param>
+            <attack></attack>
+            <evidence></evidence>
+            <otherinfo></otherinfo>
+          </instance>
+          <instance>
+            <uri>https://secops.example.test/login?next=%2Fdashboard</uri>
+            <method>GET</method>
+            <param></param>
+            <attack></attack>
+            <evidence></evidence>
+            <otherinfo></otherinfo>
+          </instance>
+        </instances>
+        <count>3</count>
+        <solution>&lt;p&gt;Set the Content-Security-Policy header.&lt;/p&gt;</solution>
+        <otherinfo></otherinfo>
+        <reference>&lt;p&gt;https://developer.mozilla.org/en-US/docs/Web/HTTP/CSP&lt;/p&gt;&lt;p&gt;https://www.w3.org/TR/CSP/&lt;/p&gt;</reference>
+        <cweid>693</cweid>
+        <wascid>15</wascid>
+        <sourceid>1</sourceid>
+      </alertitem>
+      <alertitem>
+        <pluginid>90004</pluginid>
+        <alertRef>90004-1</alertRef>
+        <alert>Insufficient Site Isolation Against Spectre Vulnerability</alert>
+        <name>Insufficient Site Isolation Against Spectre Vulnerability</name>
+        <riskcode>1</riskcode>
+        <confidence>2</confidence>
+        <riskdesc>Low (Medium)</riskdesc>
+        <desc>&lt;p&gt;Cross-Origin-Resource-Policy header is an opt-in header.&lt;/p&gt;</desc>
+        <instances>
+          <instance>
+            <uri>https://secops.example.test/</uri>
+            <method>GET</method>
+            <param>Cross-Origin-Resource-Policy</param>
+            <attack></attack>
+            <evidence></evidence>
+            <otherinfo></otherinfo>
+          </instance>
+          <instance>
+            <uri>https://secops.example.test/auth/login</uri>
+            <method>GET</method>
+            <param>Cross-Origin-Resource-Policy</param>
+            <attack></attack>
+            <evidence></evidence>
+            <otherinfo></otherinfo>
+          </instance>
+          <instance>
+            <uri>https://secops.example.test/login?next=%2Fdashboard</uri>
+            <method>GET</method>
+            <param>Cross-Origin-Resource-Policy</param>
+            <attack></attack>
+            <evidence></evidence>
+            <otherinfo></otherinfo>
+          </instance>
+          <instance>
+            <uri>https://secops.example.test/static/app.css?v=8f2a</uri>
+            <method>GET</method>
+            <param>Cross-Origin-Resource-Policy</param>
+            <attack></attack>
+            <evidence></evidence>
+            <otherinfo></otherinfo>
+          </instance>
+          <instance>
+            <uri>https://secops.example.test/static/app.js?v=8f2a</uri>
+            <method>GET</method>
+            <param>Cross-Origin-Resource-Policy</param>
+            <attack></attack>
+            <evidence></evidence>
+            <otherinfo></otherinfo>
+          </instance>
+          <instance>
+            <uri>https://secops.example.test/static/icons.svg</uri>
+            <method>GET</method>
+            <param>Cross-Origin-Resource-Policy</param>
+            <attack></attack>
+            <evidence></evidence>
+            <otherinfo></otherinfo>
+          </instance>
+          <instance>
+            <uri>https://secops.example.test/robots.txt</uri>
+            <method>GET</method>
+            <param>Cross-Origin-Resource-Policy</param>
+            <attack></attack>
+            <evidence></evidence>
+            <otherinfo></otherinfo>
+          </instance>
+          <instance>
+            <uri>https://secops.example.test/sitemap.xml</uri>
+            <method>GET</method>
+            <param>Cross-Origin-Resource-Policy</param>
+            <attack></attack>
+            <evidence></evidence>
+            <otherinfo></otherinfo>
+          </instance>
+          <instance>
+            <uri>https://secops.example.test/favicon.ico</uri>
+            <method>GET</method>
+            <param>Cross-Origin-Resource-Policy</param>
+            <attack></attack>
+            <evidence></evidence>
+            <otherinfo></otherinfo>
+          </instance>
+          <instance>
+            <uri>https://secops.example.test/health</uri>
+            <method>GET</method>
+            <param>Cross-Origin-Resource-Policy</param>
+            <attack></attack>
+            <evidence></evidence>
+            <otherinfo></otherinfo>
+          </instance>
+          <instance>
+            <uri>https://secops.example.test/static/logo.png</uri>
+            <method>GET</method>
+            <param>Cross-Origin-Resource-Policy</param>
+            <attack></attack>
+            <evidence></evidence>
+            <otherinfo></otherinfo>
+          </instance>
+          <instance>
+            <uri>https://secops.example.test/static/fonts/inter.woff2</uri>
+            <method>GET</method>
+            <param>Cross-Origin-Resource-Policy</param>
+            <attack></attack>
+            <evidence></evidence>
+            <otherinfo></otherinfo>
+          </instance>
+        </instances>
+        <count>12</count>
+        <solution>&lt;p&gt;Set Cross-Origin-Resource-Policy.&lt;/p&gt;</solution>
+        <otherinfo></otherinfo>
+        <reference>&lt;p&gt;https://developer.mozilla.org/en-US/docs/Web/HTTP/Cross-Origin_Resource_Policy&lt;/p&gt;</reference>
+        <cweid>693</cweid>
+        <wascid>15</wascid>
+        <sourceid>1</sourceid>
+      </alertitem>
+      <alertitem>
+        <pluginid>10044</pluginid>
+        <alertRef>10044</alertRef>
+        <alert>Big Redirect Detected (Potential Sensitive Information Leak)</alert>
+        <name>Big Redirect Detected (Potential Sensitive Information Leak)</name>
+        <riskcode>1</riskcode>
+        <confidence>2</confidence>
+        <riskdesc>Low (Medium)</riskdesc>
+        <desc>&lt;p&gt;The server has responded with a redirect that seems to provide a large response.&lt;/p&gt;</desc>
+        <instances>
+          <instance>
+            <uri>https://secops.example.test/auth/login?state=a81f</uri>
+            <method>GET</method>
+            <param></param>
+            <attack></attack>
+            <evidence></evidence>
+            <otherinfo></otherinfo>
+          </instance>
+        </instances>
+        <count>1</count>
+        <solution>&lt;p&gt;Ensure that no sensitive information is leaked via redirect responses.&lt;/p&gt;</solution>
+        <otherinfo></otherinfo>
+        <reference></reference>
+        <cweid>201</cweid>
+        <wascid>15</wascid>
+        <sourceid>1</sourceid>
+      </alertitem>
+      <alertitem>
+        <pluginid>10116</pluginid>
+        <alertRef>10116</alertRef>
+        <alert>ZAP is Out of Date</alert>
+        <name>ZAP is Out of Date</name>
+        <riskcode>1</riskcode>
+        <confidence>3</confidence>
+        <riskdesc>Low (High)</riskdesc>
+        <desc>&lt;p&gt;The version of ZAP you are using to test your app is out of date.&lt;/p&gt;</desc>
+        <instances>
+          <instance>
+            <uri>https://secops.example.test</uri>
+            <method>GET</method>
+            <param></param>
+            <attack></attack>
+            <evidence></evidence>
+            <otherinfo></otherinfo>
+          </instance>
+        </instances>
+        <count>1</count>
+        <solution>&lt;p&gt;Download the latest version.&lt;/p&gt;</solution>
+        <otherinfo></otherinfo>
+        <reference>&lt;p&gt;https://www.zaproxy.org/download/&lt;/p&gt;</reference>
+        <cweid>-1</cweid>
+        <wascid>15</wascid>
+        <sourceid>1</sourceid>
+      </alertitem>
+      <alertitem>
+        <pluginid>10015</pluginid>
+        <alertRef>10015</alertRef>
+        <alert>Re-examine Cache-control Directives</alert>
+        <name>Re-examine Cache-control Directives</name>
+        <riskcode>0</riskcode>
+        <confidence>1</confidence>
+        <riskdesc>Informational (Low)</riskdesc>
+        <desc>&lt;p&gt;The cache-control header has not been set properly.&lt;/p&gt;</desc>
+        <instances>
+          <instance>
+            <uri>https://secops.example.test/</uri>
+            <method>GET</method>
+            <param>cache-control</param>
+            <attack></attack>
+            <evidence>max-age=0</evidence>
+            <otherinfo></otherinfo>
+          </instance>
+          <instance>
+            <uri>https://secops.example.test/auth/login</uri>
+            <method>GET</method>
+            <param>cache-control</param>
+            <attack></attack>
+            <evidence>max-age=0</evidence>
+            <otherinfo></otherinfo>
+          </instance>
+          <instance>
+            <uri>https://secops.example.test/login?next=%2Fdashboard</uri>
+            <method>GET</method>
+            <param>cache-control</param>
+            <attack></attack>
+            <evidence>max-age=0</evidence>
+            <otherinfo></otherinfo>
+          </instance>
+          <instance>
+            <uri>https://secops.example.test/static/app.css?v=8f2a</uri>
+            <method>GET</method>
+            <param>cache-control</param>
+            <attack></attack>
+            <evidence>max-age=0</evidence>
+            <otherinfo></otherinfo>
+          </instance>
+          <instance>
+            <uri>https://secops.example.test/static/app.js?v=8f2a</uri>
+            <method>GET</method>
+            <param>cache-control</param>
+            <attack></attack>
+            <evidence>max-age=0</evidence>
+            <otherinfo></otherinfo>
+          </instance>
+        </instances>
+        <count>5</count>
+        <solution>&lt;p&gt;Set no-cache, no-store, must-revalidate.&lt;/p&gt;</solution>
+        <otherinfo></otherinfo>
+        <reference>&lt;p&gt;https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html&lt;/p&gt;</reference>
+        <cweid>525</cweid>
+        <wascid>15</wascid>
+        <sourceid>1</sourceid>
+      </alertitem>
+      <alertitem>
+        <pluginid>10049</pluginid>
+        <alertRef>10049-1</alertRef>
+        <alert>Non-Storable Content</alert>
+        <name>Non-Storable Content</name>
+        <riskcode>0</riskcode>
+        <confidence>2</confidence>
+        <riskdesc>Informational (Medium)</riskdesc>
+        <desc>&lt;p&gt;The response contents are not storable by caching components.&lt;/p&gt;</desc>
+        <instances>
+          <instance>
+            <uri>https://secops.example.test/</uri>
+            <method>GET</method>
+            <param></param>
+            <attack></attack>
+            <evidence>no-store</evidence>
+            <otherinfo></otherinfo>
+          </instance>
+          <instance>
+            <uri>https://secops.example.test/auth/login</uri>
+            <method>GET</method>
+            <param></param>
+            <attack></attack>
+            <evidence>no-store</evidence>
+            <otherinfo></otherinfo>
+          </instance>
+          <instance>
+            <uri>https://secops.example.test/login?next=%2Fdashboard</uri>
+            <method>GET</method>
+            <param></param>
+            <attack></attack>
+            <evidence>no-store</evidence>
+            <otherinfo></otherinfo>
+          </instance>
+          <instance>
+            <uri>https://secops.example.test/static/app.css?v=8f2a</uri>
+            <method>GET</method>
+            <param></param>
+            <attack></attack>
+            <evidence>no-store</evidence>
+            <otherinfo></otherinfo>
+          </instance>
+          <instance>
+            <uri>https://secops.example.test/static/app.js?v=8f2a</uri>
+            <method>GET</method>
+            <param></param>
+            <attack></attack>
+            <evidence>no-store</evidence>
+            <otherinfo></otherinfo>
+          </instance>
+          <instance>
+            <uri>https://secops.example.test/static/icons.svg</uri>
+            <method>GET</method>
+            <param></param>
+            <attack></attack>
+            <evidence>no-store</evidence>
+            <otherinfo></otherinfo>
+          </instance>
+        </instances>
+        <count>6</count>
+        <solution>&lt;p&gt;Content may be cached if needed.&lt;/p&gt;</solution>
+        <otherinfo></otherinfo>
+        <reference>&lt;p&gt;https://datatracker.ietf.org/doc/html/rfc7234&lt;/p&gt;</reference>
+        <cweid>524</cweid>
+        <wascid>15</wascid>
+        <sourceid>1</sourceid>
+      </alertitem>
+      <alertitem>
+        <pluginid>10112</pluginid>
+        <alertRef>10112</alertRef>
+        <alert>Session Management Response Identified</alert>
+        <name>Session Management Response Identified</name>
+        <riskcode>0</riskcode>
+        <confidence>2</confidence>
+        <riskdesc>Informational (Medium)</riskdesc>
+        <desc>&lt;p&gt;The given response has been identified as containing a session management token.&lt;/p&gt;</desc>
+        <instances>
+          <instance>
+            <uri>https://secops.example.test/auth/login</uri>
+            <method>GET</method>
+            <param>KEYCLOAK_SESSION</param>
+            <attack></attack>
+            <evidence>KEYCLOAK_SESSION</evidence>
+            <otherinfo></otherinfo>
+          </instance>
+          <instance>
+            <uri>https://secops.example.test/auth/login?state=a81f</uri>
+            <method>GET</method>
+            <param>KEYCLOAK_SESSION</param>
+            <attack></attack>
+            <evidence>KEYCLOAK_SESSION</evidence>
+            <otherinfo></otherinfo>
+          </instance>
+        </instances>
+        <count>2</count>
+        <solution>&lt;p&gt;This is an informational alert.&lt;/p&gt;</solution>
+        <otherinfo></otherinfo>
+        <reference>&lt;p&gt;https://www.zaproxy.org/docs/desktop/addons/authentication-helper/&lt;/p&gt;</reference>
+        <cweid>-1</cweid>
+        <wascid>15</wascid>
+        <sourceid>1</sourceid>
+      </alertitem>
+      <alertitem>
+        <pluginid>10109</pluginid>
+        <alertRef>10109</alertRef>
+        <alert>Modern Web Application</alert>
+        <name>Modern Web Application</name>
+        <riskcode>0</riskcode>
+        <confidence>2</confidence>
+        <riskdesc>Informational (Medium)</riskdesc>
+        <desc>&lt;p&gt;The application appears to be a modern web application.&lt;/p&gt;</desc>
+        <instances>
+          <instance>
+            <uri>https://secops.example.test/</uri>
+            <method>GET</method>
+            <param></param>
+            <attack></attack>
+            <evidence>&lt;script src="/static/app.js"&gt;</evidence>
+            <otherinfo></otherinfo>
+          </instance>
+        </instances>
+        <count>1</count>
+        <solution>&lt;p&gt;This is an informational alert.&lt;/p&gt;</solution>
+        <otherinfo></otherinfo>
+        <reference></reference>
+        <cweid>-1</cweid>
+        <wascid>15</wascid>
+        <sourceid>1</sourceid>
+      </alertitem>
+    </alerts>
+  </site>
+</OWASPZAPReport>

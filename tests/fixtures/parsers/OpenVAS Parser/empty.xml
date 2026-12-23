@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<report id="5f2c7a1e-0000-4000-8000-000000000001" format_id="a994b278-1f62-11e1-96ac-406186ea4fc5" extension="xml" content_type="text/xml">
+<owner><name>admin</name></owner>
+<name>2026-09-01T07:40:00Z</name>
+<comment/>
+<creation_time>2026-09-01T07:40:00Z</creation_time>
+<modification_time>2026-09-01T08:10:00Z</modification_time>
+<writable>0</writable>
+<in_use>0</in_use>
+<task id="7c1d2e3f-0000-4000-8000-000000000002"><name>Weekly infrastructure</name></task>
+<report_format id="a994b278-1f62-11e1-96ac-406186ea4fc5"><name>XML</name></report_format>
+<report id="5f2c7a1e-0000-4000-8000-000000000001">
+<gmp><version>22.7</version></gmp>
+<scan_run_status>Done</scan_run_status>
+<hosts><count>1</count></hosts>
+<closed_cves><count>0</count></closed_cves>
+<vulns><count>0</count></vulns>
+<os><count>1</count></os>
+<apps><count>2</count></apps>
+<ssl_certs><count>1</count></ssl_certs>
+<task id="7c1d2e3f-0000-4000-8000-000000000002"><name>Weekly infrastructure</name><comment/><target id="t-1"><trash>0</trash><name>DB network</name><comment/></target><progress>100</progress></task>
+<ports start="1" max="-1"><count>3</count></ports>
+<results start="1" max="100">
+
+</results>
+<result_count>0<full>0</full><filtered>0</filtered></result_count>
+<severity><full>9.8</full><filtered>9.8</filtered></severity>
+<host><ip>192.0.2.10</ip><asset asset_id="a-192.0.2.10"/><start>2026-09-01T07:40:00Z</start><end>2026-09-01T08:10:00Z</end><port_count><page>3</page></port_count><detail><name>hostname</name><value>db01.example.com</value></detail></host>
+<scan_start>2026-09-01T07:40:00Z</scan_start>
+<scan_end>2026-09-01T08:10:00Z</scan_end>
+<errors><count>0</count></errors>
+<report_format/>
+</report>
+</report>

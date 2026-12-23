@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<analysis xmlns="https://jeremylong.github.io/DependencyCheck/dependency-check.4.0.xsd">
+  <scanInfo><engineVersion>12.1.0</engineVersion></scanInfo>
+  <projectInfo><name>embedded-archives</name></projectInfo>
+  <dependencies>
+    <dependency isVirtual="false">
+      <fileName>adapter.ear: dom4j-2.1.1.jar</fileName>
+      <filePath>/srv/app/adapter.ear/lib/dom4j-2.1.1.jar</filePath>
+      <vulnerabilities>
+        <vulnerability source="NVD">
+          <name>CVE-2020-10683</name>
+          <severity>CRITICAL</severity>
+          <description>XML External Entity in dom4j.</description>
+        </vulnerability>
+      </vulnerabilities>
+    </dependency>
+    <dependency isVirtual="false">
+      <fileName>app.ear: web.war: jackson-databind-2.9.8.jar</fileName>
+      <filePath>/srv/app/app.ear/web.war/WEB-INF/lib/jackson-databind-2.9.8.jar</filePath>
+      <vulnerabilities>
+        <vulnerability source="NVD">
+          <name>CVE-2019-12384</name>
+          <severity>HIGH</severity>
+          <description>Polymorphic typing deserialization in jackson-databind.</description>
+        </vulnerability>
+      </vulnerabilities>
+    </dependency>
+    <dependency isVirtual="false">
+      <fileName>swagger-ui-5.32.2.jar: swagger-ui-es-bundle.js</fileName>
+      <filePath>/root/.m2/repository/org/webjars/swagger-ui/5.32.2/swagger-ui-5.32.2.jar/META-INF/resources/webjars/swagger-ui/5.32.2/swagger-ui-es-bundle.js</filePath>
+      <vulnerabilities>
+        <vulnerability source="NVD">
+          <name>CVE-2018-25031</name>
+          <severity>MEDIUM</severity>
+          <description>Spoofing in swagger-ui.</description>
+        </vulnerability>
+      </vulnerabilities>
+    </dependency>
+    <dependency isVirtual="false">
+      <fileName>app.ear: internal-util.jar</fileName>
+      <filePath>/srv/app/app.ear/lib/internal-util.jar</filePath>
+      <vulnerabilities>
+        <vulnerability source="NVD">
+          <name>CVE-2021-44228</name>
+          <severity>CRITICAL</severity>
+          <description>A version-less inner jar.</description>
+        </vulnerability>
+      </vulnerabilities>
+    </dependency>
+    <dependency isVirtual="false">
+      <fileName>portal.ear: liquibase-core-3.5.3.jar: jquery.js</fileName>
+      <filePath>/srv/app/portal.ear/lib/liquibase-core-3.5.3.jar/META-INF/jquery.js</filePath>
+      <vulnerabilities>
+        <vulnerability source="NVD">
+          <name>CVE-2020-11022</name>
+          <severity>MEDIUM</severity>
+          <description>Cross-site scripting in jQuery.</description>
+        </vulnerability>
+      </vulnerabilities>
+    </dependency>
+    <dependency isVirtual="false">
+      <fileName>billing.ear: commons-text-1.9.jar</fileName>
+      <filePath>/srv/app/billing.ear/lib/commons-text-1.9.jar</filePath>
+      <identifiers>
+        <package confidence="HIGH"><id>pkg:maven/org.apache.commons/commons-text@1.9</id></package>
+      </identifiers>
+      <vulnerabilities>
+        <vulnerability source="NVD">
+          <name>CVE-2022-42889</name>
+          <severity>CRITICAL</severity>
+          <description>Text4Shell: the package URL wins over the file name.</description>
+        </vulnerability>
+      </vulnerabilities>
+    </dependency>
+    <dependency isVirtual="false">
+      <fileName>graphql-java-230521-nf-execution.jar (shaded: com.google.guava:guava:30.0-jre)</fileName>
+      <filePath>/root/.m2/graphql-java-230521-nf-execution.jar</filePath>
+      <vulnerabilities>
+        <vulnerability source="NVD">
+          <name>CVE-2023-2976</name>
+          <severity>HIGH</severity>
+          <description>A shaded name: not an embedded file.</description>
+        </vulnerability>
+      </vulnerabilities>
+    </dependency>
+    <dependency isVirtual="false">
+      <fileName>yargs-parser:5.0.0</fileName>
+      <filePath>/src/package-lock.json?yargs-parser</filePath>
+      <vulnerabilities>
+        <vulnerability source="NVD">
+          <name>CVE-2020-7608</name>
+          <severity>MEDIUM</severity>
+          <description>name:version, not an embedded file.</description>
+        </vulnerability>
+      </vulnerabilities>
+    </dependency>
+  </dependencies>
+</analysis>

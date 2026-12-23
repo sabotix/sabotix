@@ -1,0 +1,6 @@
+Open-licensed Semgrep rules bundled with the Sabotix scan-runner image.
+Each directory holds one upstream rule set, its LICENSE (unchanged) and a SOURCE file naming the
+repository and the commit it was taken from. See docs/semgrep-rules.md.
+
+elttam: https://github.com/elttam/semgrep-rules @ 244268562cc92d33f54b8a60a187df5520f91b26 (MIT)
+0xdea: https://github.com/0xdea/semgrep-rules @ dae50da6e6e629750f1daec73a01ef9206a372ab (MIT)

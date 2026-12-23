@@ -1,0 +1,16 @@
+<?xml version="1.0"?>
+<!DOCTYPE issues [
+<!ENTITY xxe SYSTEM "file:///etc/passwd">
+]>
+<issues burpVersion="2024.8.4" exportTime="Mon Sep 01 08:00:00 UTC 2026">
+  <issue>
+    <serialNumber>1</serialNumber>
+    <type>1049088</type>
+    <name>&xxe;</name>
+    <host ip="203.0.113.10">https://shop.example.com</host>
+    <path><![CDATA[/]]></path>
+    <location><![CDATA[/]]></location>
+    <severity>High</severity>
+    <confidence>Firm</confidence>
+  </issue>
+</issues>

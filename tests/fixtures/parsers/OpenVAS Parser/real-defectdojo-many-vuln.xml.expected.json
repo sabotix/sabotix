@@ -1,0 +1,136 @@
+{
+  "source": "https://github.com/DefectDojo/django-DefectDojo/blob/8b12d80ae30904fed44f5a84ff71f28da14bebaf/unittests/scans/openvas/many_vuln.xml",
+  "license": "BSD-3-Clause (DefectDojo)",
+  "retrieved": "2026-09-29",
+  "checked": "Count and severity distribution re-derived from the raw report by a separate reader that does not use services/parsers (the tool's own severity field: riskcode, severity attribute, CVSS score, ...), and the values DefectDojo's unit test asserts for this file compared field by field. 2026-09-29, ea.",
+  "defectdojo": {
+    "test": "https://github.com/DefectDojo/django-DefectDojo/blob/8b12d80ae30904fed44f5a84ff71f28da14bebaf/unittests/tools/test_openvas_parser.py",
+    "count": 44,
+    "notes": [
+      "Same count.",
+      "Severity from the CVSS score through the one table (9.8 is Critical); DefectDojo uses the threat word, which has no Critical in this GVM version."
+    ]
+  },
+  "parser_key": "OpenVAS Parser",
+  "format_valid": true,
+  "scan_complete": true,
+  "count": 44,
+  "severities": {
+    "Critical": 8,
+    "High": 11,
+    "Medium": 25
+  },
+  "uids_sha256": "4a01b3f1c34e4d9bccca229d1ae571db57c41c31979a56fd82f5a5e6431bd30d",
+  "first_findings_by_uid": [
+    {
+      "unique_id_from_tool": "1.3.6.1.4.1.25623.1.0.100111|192.168.1.1001|512/tcp",
+      "title": "The rexec service is running",
+      "severity": "Critical",
+      "cve": "CVE-1999-0618",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "192.168.1.1001:512/tcp",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "1.3.6.1.4.1.25623.1.0.10056|192.168.1.1001|80/tcp",
+      "title": "/doc directory browsable",
+      "severity": "Medium",
+      "cve": "CVE-1999-0678",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "192.168.1.1001:80/tcp",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "1.3.6.1.4.1.25623.1.0.103185|192.168.1.1001|21/tcp",
+      "title": "vsftpd Compromised Source Packages Backdoor Vulnerability",
+      "severity": "High",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "192.168.1.1001:21/tcp",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "1.3.6.1.4.1.25623.1.0.103185|192.168.1.1001|6200/tcp",
+      "title": "vsftpd Compromised Source Packages Backdoor Vulnerability",
+      "severity": "High",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "192.168.1.1001:6200/tcp",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "1.3.6.1.4.1.25623.1.0.103210|192.168.1.1001|80/tcp",
+      "title": "awiki <= 20100125 Multiple LFI Vulnerabilities - Active Check",
+      "severity": "Medium",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "192.168.1.1001:80/tcp",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "1.3.6.1.4.1.25623.1.0.103440|192.168.1.1001|5432/tcp",
+      "title": "SSL/TLS: Report Weak Cipher Suites",
+      "severity": "Medium",
+      "cve": "CVE-2013-2566",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "192.168.1.1001:5432/tcp",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "1.3.6.1.4.1.25623.1.0.103482|192.168.1.1001|80/tcp",
+      "title": "PHP-CGI-based setups vulnerability when parsing query string parameters\n                        from php files.",
+      "severity": "High",
+      "cve": "CVE-2012-1823",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "192.168.1.1001:80/tcp",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "1.3.6.1.4.1.25623.1.0.103549|192.168.1.1001|1524/tcp",
+      "title": "Possible Backdoor: Ingreslock",
+      "severity": "Critical",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "192.168.1.1001:1524/tcp",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "1.3.6.1.4.1.25623.1.0.103552|192.168.1.1001|5432/tcp",
+      "title": "PostgreSQL Default Credentials (PostgreSQL Protocol)",
+      "severity": "Critical",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "192.168.1.1001:5432/tcp",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "1.3.6.1.4.1.25623.1.0.103553|192.168.1.1001|3632/tcp",
+      "title": "DistCC RCE Vulnerability (CVE-2004-2687)",
+      "severity": "Critical",
+      "cve": "CVE-2004-2687",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "192.168.1.1001:3632/tcp",
+      "line": null
+    }
+  ]
+}

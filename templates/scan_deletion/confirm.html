@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% import 'partials/components.html' as ui %}
+{% from 'partials/icons.html' import icon %}
+
+{#- DAST-06. The preview and the confirmed delete of one scan: an upload, its imports and the findings first reported
+    in it, for any scanner. Reached from the History list on the Project page; `p` is
+    `services/scan_deletion_service.ScanDeletionPreview`. A scan with an open issue link or a risk acceptance in force
+    names them and asks for a second confirmation. -#}
+
+{% block title %}{{ _('Delete scan') }} - {{ p.project_name }} | {{ site_name }}{% endblock %}
+
+{% block content %}
+{% set back_url = url_for('projects.project_page', project_id=p.project_id, environment_id=p.environment_id) %}
+{% set head_actions %}
+<a href="{{ back_url }}" class="btn btn-outline-secondary btn-sm" data-scan-delete-back>
+    {{ icon('arrow-left', size=14, cls='me-2') }}{{ _('Back to project') }}
+</a>
+{% endset %}
+{{ ui.page_head(_('Delete scan'), meta=p.project_name|e, actions=head_actions) }}
+
+<div class="card mb-3" data-scan-delete-summary="{{ p.test_id }}">
+    <div class="card-body p-3">
+        <div class="fw-semibold mb-1">{{ p.title or _('(untitled)') }}{% if p.service %} <span class="text-muted fw-normal">/ {{ p.service }}</span>{% endif %}</div>
+        <div class="text-muted small mb-3">
+            {{ p.tool_name or _('No scanner') }} · {{ _('Environment') }}: {{ p.environment_name }}{% if p.branch_tag %} · {{ p.branch_tag }}{% endif %}
+            · {{ ngettext('%(num)s import', '%(num)s imports', p.imports) }}
+            {% if p.last_import_at %}· {{ _('last import %(when)s', when=p.last_import_at|utc_to_ist|ldate('yMMMdHm')) }}{% endif %}
+        </div>
+        <p class="mb-2" data-scan-delete-counts>
+            {% trans n=p.findings_total, o=p.findings_open, i=p.with_issue, a=p.accepted -%}
+            This deletes <strong>{{ n }}</strong> findings ({{ o }} open), <strong>{{ i }}</strong> with an issue link and <strong>{{ a }}</strong> under a risk acceptance.
+            {%- endtrans %}
+        </p>
+        <p class="text-muted small mb-0">{{ _('A finding stays in the scan that first reported it: findings that later scans of this stream saw again are in this count and are deleted too. Notes, decisions, review cases and history of these findings go with them. Nothing here can be undone; the audit log keeps the counts.') }}</p>
+    </div>
+</div>
+
+{% if p.with_open_issue %}
+<div class="card mb-3" data-scan-delete-issues="{{ p.with_open_issue }}">
+    <div class="card-header bg-transparent fw-semibold">{{ icon('triangle-alert', size=14, cls='me-2') }}{{ _('Findings with an open issue') }}</div>
+    <div class="card-body p-3 small">
+        <p class="mb-2">{{ _('The link between the finding and its issue is removed. The issue itself stays open in the tracker, and its address is written to the audit log.') }}</p>
+        <ul class="mb-0">
+            {% for r in p.issue_rows %}
+            <li><a href="{{ url_for('projects.finding_details', finding_id=r.finding_id) }}">#{{ r.finding_id }}</a> {{ r.title }}
+                {% if r.url %}· <a href="{{ r.url|safe_href }}" target="_blank" rel="noopener noreferrer">{{ r.url }}</a>{% elif r.number %}· {{ r.tracker }} {{ r.number }}{% endif %}</li>
+            {% endfor %}
+        </ul>
+        {% if p.issue_more %}<div class="text-muted mt-1">{{ _('and %(n)s more', n=p.issue_more) }}</div>{% endif %}
+    </div>
+</div>
+{% endif %}
+
+{% if p.accepted %}
+<div class="card mb-3" data-scan-delete-accepted="{{ p.accepted }}">
+    <div class="card-header bg-transparent fw-semibold">{{ icon('triangle-alert', size=14, cls='me-2') }}{{ _('Findings under a risk acceptance') }}</div>
+    <div class="card-body p-3 small">
+        <p class="mb-2">{{ _('The finding leaves its risk acceptance. An acceptance that still covers other findings stays for them; an automatic awaiting-fix acceptance left with none is rejected.') }}
+            {% if p.acceptances_emptied %}{{ ngettext('%(num)s acceptance is left covering no finding.', '%(num)s acceptances are left covering no finding.', p.acceptances_emptied) }}{% endif %}</p>
+        <ul class="mb-0">
+            {% for r in p.accepted_rows %}
+            <li><a href="{{ url_for('projects.finding_details', finding_id=r.finding_id) }}">#{{ r.finding_id }}</a> {{ r.title }}
+                {% if r.acceptance %}· {{ r.acceptance }} ({{ r.status }}){% endif %}</li>
+            {% endfor %}
+        </ul>
+        {% if p.accepted_more %}<div class="text-muted mt-1">{{ _('and %(n)s more', n=p.accepted_more) }}</div>{% endif %}
+    </div>
+</div>
+{% endif %}
+
+<div class="card mb-3" data-scan-delete-stream>
+    <div class="card-header bg-transparent fw-semibold">{{ _('What the stream shows afterwards') }}</div>
+    <div class="card-body p-3 small">
+        {% if p.other_scans == 0 %}
+        <p class="mb-0">{{ _('This is the only scan of its stream. The stream leaves the coverage list. If the pipeline uploads it again, it starts over and every finding in it is new.') }}</p>
+        {% elif p.was_latest %}
+        <p class="mb-0">{{ _('This is the latest scan of its stream. After the delete the latest one is the scan of %(when)s; the next upload is compared with the findings that remain, so a finding deleted here that the scanner still reports comes back as new.', when=(p.next_latest_at|utc_to_ist|ldate('yMMMdHm')) if p.next_latest_at else '') }}</p>
+        {% else %}
+        <p class="mb-0">{{ _('A later scan of this stream exists, so the stream keeps its latest scan. A finding deleted here that the scanner still reports comes back as new at the next upload.') }}</p>
+        {% endif %}
+    </div>
+</div>
+
+<form method="post" action="{{ url_for('scan_deletion.delete', project_id=p.project_id, test_id=p.test_id) }}" class="card" data-scan-delete-form>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="expected_findings" value="{{ p.findings_total }}">
+    <div class="card-body p-3">
+        <div class="form-check mb-2">
+            <input class="form-check-input" type="checkbox" id="scanDeleteConfirm" name="confirm" value="1">
+            <label class="form-check-label" for="scanDeleteConfirm">{{ _('I understand: this scan, its imports and its findings are deleted for good.') }}</label>
+        </div>
+        {% if p.needs_confirmation %}
+        <div class="form-check mb-2">
+            <input class="form-check-input" type="checkbox" id="scanDeleteConfirmLinked" name="confirm_linked" value="1">
+            <label class="form-check-label" for="scanDeleteConfirmLinked">{{ _('I have read the issues and risk acceptances above and agree that their links are removed.') }}</label>
+        </div>
+        {% endif %}
+        <div class="d-flex gap-2 mt-3">
+            <button type="submit" class="btn btn-sm btn-danger d-inline-flex align-items-center gap-1" data-scan-delete-submit>{{ icon('trash-2', size=13) }} {{ _('Delete scan') }}</button>
+            <a href="{{ back_url }}" class="btn btn-sm btn-light border">{{ _('Cancel') }}</a>
+        </div>
+    </div>
+</form>
+{% endblock %}

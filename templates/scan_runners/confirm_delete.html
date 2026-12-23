@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% from 'partials/icons.html' import icon %}
+{% import 'partials/components.html' as ui %}
+
+{#- RUNNER-01 part 1.2: the confirmation before a delete; it names how many jobs the runner holds. Nothing changes
+    until the form below is posted. -#}
+
+{% block title %}{{ _('Delete runner') }} | {{ site_name }}{% endblock %}
+
+{% block content %}
+{{ ui.page_head(_('Delete %(name)s', name=runner.name)) }}
+<div class="card mb-3" style="max-width: 720px;" data-confirm-delete>
+    <form method="POST" action="{{ url_for('scan_runners.delete_runner', runner_id=runner.id) }}" class="card-body">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <p class="mb-2" data-held-jobs="{{ held }}">{{ ngettext('This runner holds %(num)s job now.', 'This runner holds %(num)s jobs now.', held) }}</p>
+        <p class="mb-2">{{ _('Its token stops working at once. A job it already holds keeps its own credential and can finish; cancel the job from its page if you want it stopped. Past scans keep the runner\'s name.') }}</p>
+        <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-danger btn-sm">{{ _('Delete the runner') }}</button>
+            <a href="{{ url_for('scan_runners.list_runners') }}" class="btn btn-light border btn-sm">{{ _('Cancel') }}</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

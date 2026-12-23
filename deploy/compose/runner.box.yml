@@ -1,0 +1,161 @@
+# What the installation (compose.yml) changes in RUNNER-01's runner.compose.yml (COMPOSE-01, part K5). compose.yml's
+# `include` reads the two files as one, this one on top. runner.compose.yml itself is not edited and stays valid alone.
+#
+# `runner-init` is adjusted, and for the `dast` profile (part K6) `runner-dast-init` the same way, with one small service
+# of its own (and of `runner` only the list of scanners whose data it keeps, at the end of the file).
+# runner.compose.yml leaves both init services without the application's environment ("added by an overriding file"), and
+# in this installation that environment is the file `init` wrote: the database address and password, the Flask secret
+# key, the Valkey address and the Keycloak client secret. The file is read the way `web` reads
+# it (compose.yml `x-app-service`): a shell reads it and starts the command, so no secret value is in `environment:` and
+# none shows in `docker compose config` or `docker inspect`.
+#
+# `runner-init` runs as the application's user (10001), not as root: that user owns the application's directory of the
+# secrets volume, and `init` hands it the volume `runner-secrets` too, where the token file is written. The directory
+# stays that user's alone (mode 0700). The `runner` service reads the file as root; it holds DAC_OVERRIDE for that and
+# mounts the volume read only.
+#
+# Networks: `runner-init` is on `backend` (it needs PostgreSQL); `runner` stays on the `runner` network only, where
+# `web` is the one other service of the installation. That is the whole of the rule that the runner cannot reach
+# postgres, valkey or keycloak: they are on `backend` only, and Docker's DNS answers a service name only on a network the
+# asker is on. The same holds for `runner-dast` (profile `dast`): `runner` network only, as runner.compose.yml has it.
+#
+# The `dast` profile (`docker compose --profile dast up -d --wait`): RUNNER-01's services `runner-tools`,
+# `runner-dast-home`, `runner-dast-init` and `runner-dast` start, and the ZAP image is pulled; without the profile none of
+# them runs and nothing below about DAST applies. `runner-dast-init` creates the runner `compose-dast-runner` (tag `dast`,
+# no untagged jobs, so it never takes a repository scan and the runner `compose-runner` keeps them) and, in that same
+# call only, adds ZAP to MANUAL_SCAN_SCANNERS (`--add-scans`): what the dashboard's DAST gate asks in `runner` mode, with
+# a runner that carries `dast` and reports ZAP. The ZAP image setting of the Settings page is not needed: the runner keeps
+# its own pinned image (runner.compose.yml, `x-zap-image`).
+
+services:
+  runner-init:
+    user: "10001:10001"
+    # The command is runner.compose.yml's, after the shell that loads the application's secret file (`$$@` is the
+    # rest of the arguments, `flask ...`).
+    entrypoint:
+      - /bin/sh
+      - -c
+      - set -eu; set -a; . /run/dashboard-secrets/env; set +a; exec "$$@"
+      - runner-init-entrypoint
+      - flask
+      - --app
+      - app
+      - scan-runner
+      - create
+      - --name
+      - ${RUNNER_NAME:-compose-runner}
+      # Run Scan is on after the first start: in the call that creates the runner (and only then) this sets
+      # MANUAL_SCAN_ENABLED to true and MANUAL_SCAN_SCANNERS to this list, in the runner's own transaction. Later starts
+      # leave both as an administrator left them. The environment cannot do it: both are database rows (migration 108)
+      # and a row beats the environment. The list is what an in-process runner with `scanner_data: cache` runs without
+      # more set-up: Trivy and Semgrep (source), Gitleaks (secrets). Left out: Grype (a 4 GiB database), OSV-Scanner
+      # (a database of its own and the same dependency findings as Trivy), Syft (an SBOM, no findings), Trivy Image (its
+      # own switch and registry images), Dependency-Check (needs the build sandbox, a Kubernetes pod) and ZAP (the `dast`
+      # profile).
+      #
+      # One list for both: the anchor below is also the `runner` service's `SCAN_RUNNER_DATA_SCANNERS`, so the runner
+      # downloads the data of exactly the scanners that are switched on (Trivy's two databases; Semgrep and Gitleaks keep
+      # none), not OSV-Scanner's and Grype's, which this installation does not run.
+      # tests/test_compose_01_static.py holds the two equal.
+      - --enable-scans
+      - &box_scanners Trivy,Semgrep,Gitleaks
+      - --token-file
+      - /run/runner-secrets/token
+    # The same non-secret settings `web` has (compose.yml `x-app-env`); the application reads them when it starts.
+    # APP_MODE, DASHBOARD_URL and the Keycloak names are repeated here because a YAML anchor does not reach into another
+    # file; tests/test_compose_01_static.py holds them equal.
+    environment: &box-app-env
+      APP_MODE: development
+      DASHBOARD_URL: ${INSTALL_DASHBOARD_URL:-http://localhost:${INSTALL_DASHBOARD_PORT:-8080}}
+      KEYCLOAK_URL: ${INSTALL_KEYCLOAK_URL:-http://keycloak.localhost:${INSTALL_KEYCLOAK_PORT:-8081}}
+      KEYCLOAK_REALM: dashboard
+      KEYCLOAK_CLIENT_ID: dashboard
+    volumes:
+      - &box-app-secrets
+        type: volume
+        source: secrets
+        target: /run/dashboard-secrets
+        read_only: true
+        volume:
+          subpath: app
+    # The runner tables exist once `web` has migrated, and the application's start reads Keycloak's metadata.
+    depends_on:
+      init:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+      valkey:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+      web:
+        condition: service_healthy
+
+  # -- profile `dast` (K6) --------------------------------------------------------------------------------------------
+
+  # Once per start: hands the DAST runner's token volume (`runner-dast-secrets`, new and owned by root) to the
+  # application's user, as `init` does for `runner-secrets`. `init` cannot: it runs without the profile too, and would
+  # then create the volume. No network; only the two capabilities a change of owner and mode needs.
+  runner-dast-token-dir:
+    profiles:
+      - dast
+    image: ${DASHBOARD_IMAGE:?set DASHBOARD_IMAGE to the application image, a version tag or a digest}
+    user: "0"
+    entrypoint:
+      - /bin/sh
+      - -c
+      - chown 10001:10001 /run/runner-secrets && chmod 0700 /run/runner-secrets
+    restart: "no"
+    network_mode: none
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - FOWNER
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    volumes:
+      - runner-dast-secrets:/run/runner-secrets
+
+  # As `runner-init`: the application's secret file read by a shell, as the application's user. `--add-scans ZAP`
+  # adds ZAP to the scanner list in the call that creates the runner, and only then (a later start leaves the list as an
+  # administrator left it; `MANUAL_SCAN_ENABLED` is never touched). It waits for `runner-init`, so that the list it adds
+  # to is the one `runner-init` wrote on a first start with the profile.
+  runner-dast-init:
+    user: "10001:10001"
+    entrypoint:
+      - /bin/sh
+      - -c
+      - set -eu; set -a; . /run/dashboard-secrets/env; set +a; exec "$$@"
+      - runner-dast-init-entrypoint
+      - flask
+      - --app
+      - app
+      - scan-runner
+      - create
+      - --name
+      - ${RUNNER_DAST_NAME:-compose-dast-runner}
+      - --tag
+      - dast
+      - --no-run-untagged
+      - --add-scans
+      - ZAP
+      - --token-file
+      - /run/runner-secrets/token
+    environment: *box-app-env
+    volumes:
+      - *box-app-secrets
+    depends_on:
+      runner-dast-token-dir:
+        condition: service_completed_successfully
+      runner-init:
+        condition: service_completed_successfully
+      web:
+        condition: service_healthy
+
+  # RUNNER-01's service as it is; the box adds only the scanners whose data it keeps: the list `runner-init` switches on (the
+  # anchor on `--enable-scans` above; an alias must come after its anchor, so this service is last).
+  runner:
+    environment:
+      SCAN_RUNNER_DATA_SCANNERS: *box_scanners

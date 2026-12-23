@@ -1,0 +1,22 @@
+{{- if .Values.keycloak.enabled }}
+Keycloak: {{ .Values.keycloak.url }}
+The first administrator is the user "admin" of the realm "dashboard"; the password is first-admin-password of the Secret
+{{ .Values.keycloak.existingSecret }}, and Keycloak asks for a new one at the first sign-in.
+
+Keycloak's own administrator (temp-admin, realm master) is temporary: make a permanent one and delete it.
+{{- end }}
+{{- if .Values.tunnel.enabled }}
+
+The tunnel is ready when Cloudflare accepted the token:
+
+  kubectl -n {{ .Release.Namespace }} rollout status deployment/tunnel
+
+In Cloudflare, both public names of the tunnel lead to http://tunnel-gateway.{{ .Release.Namespace }}:8080
+The dashboard chart needs, in its values:
+
+  hostAliases:
+    - ip: {{ .Values.tunnel.internalClusterIP }}
+      hostnames: [{{ (urlParse .Values.keycloak.url).hostname }}]
+  extraCA:
+    existingConfigMap: <a ConfigMap with the certificate of the Secret {{ .Values.tunnel.internalTlsSecret }}>
+{{- end }}

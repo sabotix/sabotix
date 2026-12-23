@@ -1,0 +1,130 @@
+{
+  "parser": "SARIF",
+  "source": "DefectDojo unittests/scans/sarif/spotbugs.sarif@8b12d80ae30904fed44f5a84ff71f28da14bebaf (BSD-3-Clause)",
+  "checked_by_hand": "56 results, level note -> Low; the run reports executionSuccessful=false, so the report is incomplete and may not close.",
+  "format_valid": true,
+  "scan_complete": false,
+  "count": 56,
+  "severities": {
+    "Low": 56
+  },
+  "findings": [
+    {
+      "unique_id_from_tool": "DMI_HARDCODED_ABSOLUTE_FILENAME|Boot.java|23",
+      "title": "Dmi Hardcoded Absolute Filename (Boot.java:23)",
+      "severity": "Low",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "Boot.java",
+      "line": 23
+    },
+    {
+      "unique_id_from_tool": "DM_DEFAULT_ENCODING|Boot.java|104",
+      "title": "Reliance on default encoding. (Boot.java:104)",
+      "severity": "Low",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "Boot.java",
+      "line": 104
+    },
+    {
+      "unique_id_from_tool": "DM_DEFAULT_ENCODING|Boot.java|125",
+      "title": "Reliance on default encoding. (Boot.java:125)",
+      "severity": "Low",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "Boot.java",
+      "line": 125
+    },
+    {
+      "unique_id_from_tool": "DM_DEFAULT_ENCODING|Boot.java|84",
+      "title": "Reliance on default encoding. (Boot.java:84)",
+      "severity": "Low",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "Boot.java",
+      "line": 84
+    },
+    {
+      "unique_id_from_tool": "DM_DEFAULT_ENCODING|Boot.java|64",
+      "title": "Reliance on default encoding. (Boot.java:64)",
+      "severity": "Low",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "Boot.java",
+      "line": 64
+    },
+    {
+      "unique_id_from_tool": "WMI_WRONG_MAP_ITERATOR|Boot.java|210",
+      "title": "Wmi Wrong Map Iterator (Boot.java:210)",
+      "severity": "Low",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "Boot.java",
+      "line": 210
+    },
+    {
+      "unique_id_from_tool": "WMI_WRONG_MAP_ITERATOR|Boot.java|166",
+      "title": "Wmi Wrong Map Iterator (Boot.java:166)",
+      "severity": "Low",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "Boot.java",
+      "line": 166
+    },
+    {
+      "unique_id_from_tool": "WMI_WRONG_MAP_ITERATOR|Boot.java|246",
+      "title": "Wmi Wrong Map Iterator (Boot.java:246)",
+      "severity": "Low",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "Boot.java",
+      "line": 246
+    },
+    {
+      "unique_id_from_tool": "EI_EXPOSE_REP|Log.java|9",
+      "title": "Ei Expose Rep (Log.java:9)",
+      "severity": "Low",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "Log.java",
+      "line": 9
+    },
+    {
+      "unique_id_from_tool": "EI_EXPOSE_REP2|Log.java|13",
+      "title": "Ei Expose Rep2 (Log.java:13)",
+      "severity": "Low",
+      "cve": "",
+      "cwe": "",
+      "component_name": "",
+      "component_version": "",
+      "file_path": "Log.java",
+      "line": 13
+    }
+  ],
+  "defectdojo": {
+    "test": null,
+    "count": null,
+    "notes": [
+      "Not asserted by DefectDojo tests."
+    ]
+  }
+}

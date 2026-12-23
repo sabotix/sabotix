@@ -1,0 +1,100 @@
+/* User guide theme (DOCS-INFRA-01): the dashboard's colours on Material for MkDocs.
+ *
+ * The built site does not load the application's CSS (it is also read from a zip and, later, from a public host), so
+ * the values are copied here from static/css/tokens.css as of 2026-10-10. The severity colours passed a
+ * colour-blindness validation in the application: copy them again if tokens.css changes, never pick new ones here.
+ * This is the only stylesheet the site adds; there are no theme overrides (docs-00 §3.1). */
+
+/* Light scheme (tokens.css :root) */
+:root,
+[data-md-color-scheme="default"] {
+  --doc-sev-critical: #a51c2c;
+  --doc-sev-high: #c85f10;
+  --doc-sev-medium: #dda80c;
+  --doc-sev-low: #3b7cc4;
+  --doc-ok: #2c8a5e;
+  --doc-ink-2: #556070;
+  --doc-line: #e4e7ec;
+}
+
+[data-md-color-primary="custom"] {
+  --md-primary-fg-color: #3730a3;        /* --accent */
+  --md-primary-fg-color--light: #4f48c0;
+  --md-primary-fg-color--dark: #2a2480;
+  --md-primary-bg-color: #ffffff;        /* --on-accent */
+  --md-primary-bg-color--light: #ffffffb3;
+}
+
+[data-md-color-accent="custom"] {
+  --md-accent-fg-color: #3730a3;         /* --accent */
+  --md-accent-fg-color--transparent: #3730a31a;
+  --md-accent-bg-color: #ffffff;
+  --md-accent-bg-color--light: #ffffffb3;
+}
+
+/* Dark scheme (tokens.css [data-bs-theme="dark"]) */
+[data-md-color-scheme="slate"] {
+  --doc-sev-critical: #f0607f;
+  --doc-sev-high: #ad631c;
+  --doc-sev-medium: #c5ab55;
+  --doc-sev-low: #5a95d8;
+  --doc-ok: #4b9d72;
+  --doc-ink-2: #a5b0bd;
+  --doc-line: #232c36;
+  --md-default-bg-color: #0d1116;        /* --canvas */
+  --md-code-bg-color: #111820;           /* --sunken */
+}
+
+[data-md-color-scheme="slate"][data-md-color-primary="custom"] {
+  --md-primary-fg-color: #141b23;        /* --surface: the header stays dark, the accent marks links */
+  --md-primary-fg-color--light: #1b232c;
+  --md-primary-fg-color--dark: #0d1116;
+  --md-primary-bg-color: #e6ebf1;        /* --ink */
+  --md-primary-bg-color--light: #e6ebf1b3;
+  --md-typeset-a-color: #8b85e8;         /* --accent */
+}
+
+[data-md-color-scheme="slate"][data-md-color-accent="custom"] {
+  --md-accent-fg-color: #8b85e8;         /* --accent */
+  --md-accent-fg-color--transparent: #8b85e81a;
+  --md-accent-bg-color: #10161d;         /* --on-accent */
+  --md-accent-bg-color--light: #10161db3;
+}
+
+/* Severity chip, for a page that shows a severity the way the dashboard does:
+ * <span class="sev sev-critical">Critical</span> */
+.md-typeset .sev {
+  display: inline-block;
+  padding: 0 0.5em;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  font-size: 0.75em;
+  font-weight: 600;
+  line-height: 1.6;
+  white-space: nowrap;
+}
+.md-typeset .sev-critical { color: var(--doc-sev-critical); }
+.md-typeset .sev-high { color: var(--doc-sev-high); }
+.md-typeset .sev-medium { color: var(--doc-sev-medium); }
+.md-typeset .sev-low { color: var(--doc-sev-low); }
+
+/* "Verified against x.y.z" line at the end of a page. DOCS-INFRA-05's hook prints it; pages do not write it. */
+.md-typeset .doc-verified {
+  margin-top: 2.5em;
+  padding-top: 0.75em;
+  border-top: 1px solid var(--doc-line);
+  color: var(--doc-ink-2);
+  font-size: 0.7rem;
+}
+
+/* Diagrams drawn by assets/mermaid-init.js from the local Mermaid copy. Until they are drawn (or without
+ * JavaScript) the source stays readable as a code block. */
+.md-typeset pre.diagram-source svg {
+  max-width: 100%;
+  height: auto;
+}
+.md-typeset .diagram {
+  margin: 1em 0;
+  text-align: center;
+  overflow-x: auto;
+}

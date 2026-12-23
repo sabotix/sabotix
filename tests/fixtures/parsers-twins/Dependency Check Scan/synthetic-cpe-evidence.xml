@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<analysis xmlns="https://jeremylong.github.io/DependencyCheck/dependency-check.4.1.xsd">
+  <scanInfo><engineVersion>12.1.0</engineVersion></scanInfo>
+  <projectInfo><name>cpe-02-synthetic</name></projectInfo>
+  <dependencies>
+    <dependency isVirtual="false">
+      <fileName>elasticsearch-rest-client-8.18.8.jar</fileName>
+      <filePath>/app/lib/elasticsearch-rest-client-8.18.8.jar</filePath>
+      <sha1>0123456789abcdef0123456789abcdef01234567</sha1>
+      <sha256>00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff</sha256>
+      <evidenceCollected>
+        <evidence type="vendor" confidence="HIGH"><source>pom</source><name>url</name><value>https://github.com/elastic/elasticsearch.git</value></evidence>
+        <evidence type="product" confidence="HIGH"><source>Manifest</source><name>Implementation-URL</name><value>https://www.elastic.co</value></evidence>
+        <evidence type="vendor" confidence="LOW"><source>Manifest</source><name>Bundle-SCM</name><value>scm:git:git@github.com:elastic/elasticsearch.git</value></evidence>
+      </evidenceCollected>
+      <identifiers>
+        <package confidence="HIGHEST"><id>pkg:maven/org.elasticsearch.client/elasticsearch-rest-client@8.18.8</id></package>
+        <package confidence="LOW"><id>pkg:generic/elasticsearch-rest-client@8.18.8</id></package>
+        <vulnerabilityIds confidence="LOW"><id>cpe:2.3:a:elasticsearch:elasticsearch:8.18.8:*:*:*:*:*:*:*</id></vulnerabilityIds>
+        <vulnerabilityIds confidence="HIGHEST"><id>cpe:2.3:a:elastic:elasticsearch:8.18.8:*:*:*:*:*:*:*</id></vulnerabilityIds>
+        <suppressedVulnerabilityIds confidence="LOW"><id>cpe:2.3:a:elastic:kibana:8.18.8:*:*:*:*:*:*:*</id></suppressedVulnerabilityIds>
+      </identifiers>
+      <vulnerabilities>
+        <vulnerability source="NVD">
+          <name>CVE-2026-94398</name><severity>MEDIUM</severity>
+          <cwes><cwe>CWE-400</cwe></cwes>
+          <description>Synthetic: a server-side resource exhaustion, for CPE-02 tests.</description><notes></notes>
+          <references>
+            <reference><source>security@elastic.co</source><url>https://discuss.example.test/esa-2026-179</url><name>VENDOR_ADVISORY</name></reference>
+            <reference><source>OSSINDEX</source><url>https://ossindex.sonatype.org/vulnerability/CVE-2026-94398?component-type=maven&amp;component-name=org.elasticsearch%2Felasticsearch&amp;utm_source=dependency-check</url><name></name></reference>
+          </references>
+          <vulnerableSoftware>
+            <software vulnerabilityIdMatched="true" versionStartIncluding="8.12.0" versionEndExcluding="8.19.22">
+              cpe:2.3:a:elastic:elasticsearch:*:*:*:*:*:*:*:*</software>
+            <software versionStartIncluding="9.5.0" versionEndExcluding="9.5.4">
+              cpe:2.3:a:elastic:elasticsearch:*:*:*:*:*:*:*:*</software>
+            <software versionStartIncluding="9.0.0" versionEndExcluding="9.4.7">
+              cpe:2.3:a:elastic:elasticsearch:*:*:*:*:*:*:*:*</software>
+            <software vulnerable="false">
+              cpe:2.3:o:linux:linux_kernel:-:*:*:*:*:*:*:*</software>
+            <software versionStartExcluding="8.0.0" versionEndIncluding="8.19.21">
+              cpe:2.3:a:elastic:kibana:*:*:*:*:*:*:*:*</software>
+          </vulnerableSoftware>
+        </vulnerability>
+        <vulnerability source="OSSINDEX">
+          <name>CVE-2026-90001</name><severity>HIGH</severity>
+          <cwes><cwe>CWE-400</cwe></cwes>
+          <description>Synthetic: an OSS Index match on the client package itself.</description><notes></notes>
+          <references>
+            <reference><source>OSSINDEX</source><url>https://ossindex.sonatype.org/vulnerability/CVE-2026-90001?component-type=maven&amp;component-name=org.elasticsearch.client%2Felasticsearch-rest-client&amp;utm_source=dependency-check</url><name></name></reference>
+          </references>
+          <vulnerableSoftware>
+            <software vulnerabilityIdMatched="true">
+              cpe:2.3:a:*:elasticsearch-rest-client:8.18.8:*:*:*:*:*:*:*</software>
+          </vulnerableSoftware>
+        </vulnerability>
+      </vulnerabilities>
+    </dependency>
+    <dependency isVirtual="false">
+      <fileName>libfb303-0.9.3.jar</fileName>
+      <filePath>/app/lib/libfb303-0.9.3.jar</filePath>
+      <sha1>89abcdef0123456789abcdef0123456789abcdef</sha1>
+      <evidenceCollected>
+        <evidence type="vendor" confidence="HIGH"><source>pom</source><name>scm</name><value>scm:git:https://git-wip-us.apache.org/repos/asf/thrift.git</value></evidence>
+        <evidence type="vendor" confidence="LOW"><source>jar</source><name>package name</name><value>com.facebook.fb303</value></evidence>
+      </evidenceCollected>
+      <identifiers>
+        <package confidence="HIGHEST"><id>pkg:maven/org.apache.thrift/libfb303@0.9.3</id></package>
+        <vulnerabilityIds confidence="LOW"><id>cpe:2.3:a:facebook:thrift:0.9.3:*:*:*:*:*:*:*</id></vulnerabilityIds>
+      </identifiers>
+      <vulnerabilities>
+        <vulnerability source="NVD">
+          <name>CVE-2021-24028</name><severity>HIGH</severity>
+          <cwes><cwe>CWE-400</cwe></cwes>
+          <description>Synthetic: an invalid free in a fork of the library.</description><notes></notes>
+          <references>
+            <reference><source>facebook</source><url>https://github.com/facebook/fbthrift/commit/bfda1efa</url><name>PATCH</name></reference>
+          </references>
+          <vulnerableSoftware>
+            <software vulnerabilityIdMatched="true" versionEndExcluding="2021.02.22.00">
+              cpe:2.3:a:facebook:thrift:*:*:*:*:*:*:*:*</software>
+          </vulnerableSoftware>
+        </vulnerability>
+      </vulnerabilities>
+    </dependency>
+    <dependency isVirtual="true">
+      <fileName>yargs-parser:5.0.0</fileName>
+      <filePath>/app/package-lock.json?yargs-parser</filePath>
+      <identifiers>
+        <package confidence="HIGHEST"><id>pkg:npm/yargs-parser@5.0.0</id></package>
+      </identifiers>
+      <vulnerabilities>
+        <vulnerability source="NPM">
+          <name>GHSA-p9pc-299p-vxgp</name><severity>MODERATE</severity>
+          <cwes><cwe>CWE-400</cwe></cwes>
+          <description>Synthetic: an npm advisory, matched by the npm analyzer.</description><notes></notes>
+          <references>
+            <reference><source>NPM</source><url>https://github.com/advisories/GHSA-p9pc-299p-vxgp</url><name></name></reference>
+          </references>
+          <vulnerableSoftware>
+            <software vulnerabilityIdMatched="true">
+              cpe:2.3:a:*:yargs-parser:\&lt;13.1.2\|\&gt;\=14.0.0\&lt;15.0.1:*:*:*:*:*:*:*</software>
+          </vulnerableSoftware>
+        </vulnerability>
+      </vulnerabilities>
+    </dependency>
+    <dependency isVirtual="false">
+      <fileName>commons-text-1.9.jar</fileName>
+      <filePath>/app/lib/commons-text-1.9.jar</filePath>
+      <identifiers>
+        <package confidence="HIGHEST"><id>pkg:maven/org.apache.commons/commons-text@1.9</id></package>
+        <identifier type="cpe" confidence="HIGHEST"><name>cpe:/a:apache:commons_text:1.9</name></identifier>
+      </identifiers>
+      <vulnerabilities>
+        <vulnerability>
+          <name>CVE-2022-42889</name><severity>CRITICAL</severity>
+          <cwes><cwe>CWE-400</cwe></cwes>
+          <description>Synthetic: a report written before the source attribute existed.</description><notes></notes>
+          <vulnerableSoftware>
+            <software allPreviousVersion="true">
+              cpe:/a:apache:commons_text:1.9</software>
+          </vulnerableSoftware>
+        </vulnerability>
+      </vulnerabilities>
+    </dependency>
+  </dependencies>
+</analysis>

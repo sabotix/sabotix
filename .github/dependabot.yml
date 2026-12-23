@@ -1,0 +1,35 @@
+# Dependency updates, one grouped pull request a month for each ecosystem. A pull request here is a notice: the change is
+# made in the maintainers' working repository and comes out with the next release (CONTRIBUTING.md). Security alerts and
+# their pull requests are a repository setting and do not wait for this schedule.
+version: 2
+updates:
+  # Python: pyproject.toml and poetry.lock at the root.
+  - package-ecosystem: pip
+    directory: /
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 2
+    groups:
+      python-minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]
+
+  # Base images named in a FROM line. The tool versions and digests that are build arguments in scan-runner/Dockerfile and
+  # scan-build-sandbox/Dockerfile are not updated: a bump there changes a version and its digest together.
+  - package-ecosystem: docker
+    directories:
+      - /.docker
+      - /scan-runner
+      - /scan-build-sandbox
+    schedule:
+      interval: monthly
+    groups:
+      base-images:
+        patterns: ["*"]

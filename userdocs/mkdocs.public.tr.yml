@@ -1,0 +1,22 @@
+# User guide, Turkish, public profile (docs-infra-01 §2.1; published by DOCS-INFRA-07).
+# Only what differs from the in-app build. The address comes from DOCS_PUBLIC_URL when the build runs
+# (tools/hooks.py); no host is written here. The same documentation as in-app, not a marketing site.
+INHERIT: mkdocs.tr.yml
+
+site_dir: site-public/tr
+use_directory_urls: true
+
+# A list replaces the inherited one, so both hooks are named: hooks.py first (it reads DOCS_PUBLIC_URL and sets site_url),
+# then hooks_public.py (product name, documentation version, hreflang), which only the public profile uses.
+hooks:
+  - tools/hooks.py
+  - tools/hooks_public.py
+
+plugins:
+  offline:
+    enabled: false
+
+extra:
+  profile: public
+  # The file:// worker shim is for the offline copy only.
+  polyfills: []

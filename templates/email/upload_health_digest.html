@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f4f4f4; margin: 0; padding: 20px; }
+        .container { max-width: 760px; margin: 0 auto; background-color: #1a1a1a; border: 1px solid #333; border-radius: 8px; overflow: hidden; color: #ffffff; }
+        .header { padding: 28px; border-bottom: 2px solid #f0ad4e; }
+        .header h2 { margin: 0; color: #f0ad4e; font-size: 22px; }
+        .content { padding: 28px; font-size: 14px; line-height: 1.5; color: #dddddd; }
+        h3 { margin: 24px 0 4px; font-size: 15px; color: #ffffff; }
+        table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 13px; }
+        th { text-align: left; color: #999999; font-weight: 600; border-bottom: 1px solid #444444; padding: 8px 6px; }
+        td { border-bottom: 1px solid #333333; padding: 8px 6px; vertical-align: top; }
+        code { color: #f0ad4e; }
+        a { color: #f0ad4e; }
+        .new { color: #1a1a1a; background: #f0ad4e; border-radius: 3px; padding: 0 4px; font-size: 11px; font-weight: 600; }
+        .muted { color: #999999; }
+        .btn { display: inline-block; margin-top: 20px; padding: 10px 18px; background: #f0ad4e; color: #1a1a1a; text-decoration: none; border-radius: 4px; font-weight: 600; }
+        .footer { padding: 18px 28px; font-size: 12px; color: #888888; border-top: 1px solid #333333; }
+    </style>
+</head>
+<body>
+{# SCANS-10. Every stream and field value below was sent by a CI job (some without a valid token):
+   autoescaped, never |safe. #}
+<div class="container">
+    <div class="header">
+        <h2>{% if reminder %}{{ _('Reminder: upload health') }}{% else %}{{ _('Upload health') }}{% endif %}</h2>
+    </div>
+    <div class="content">
+        {% if late %}
+        <h3>{% trans count=late|length %}{{ count }} scan stream missed its rhythm{% pluralize %}{{ count }} scan streams missed their rhythm{% endtrans %}</h3>
+        <p class="muted">{{ _('Each of these used to import on a regular rhythm and has now been silent well past its usual interval. Nothing was refused: the upload never arrived.') }}
+        {% if reminder %}{{ _('Nothing changed in the last 7 days; they are still late.') }}{% endif %}</p>
+        <table>
+            <tr><th>{{ _('Project / Environment') }}</th><th>{{ _('Stream') }}</th><th>{{ _('Usually every') }}</th><th>{{ _('Last run') }}</th></tr>
+            {% for s in late %}
+            <tr>
+                <td><a href="{{ dashboard_url }}/metrics/operations?product_id={{ s.project_id }}">{{ s.project_name or '—' }}</a><br><span class="muted">{{ s.environment_name or '—' }}</span></td>
+                <td>{% if s.new %}<span class="new">{{ _('New')|upper_locale }}</span> {% endif %}<code>{{ s.label|stream_label }}</code><br><span class="muted">{{ s.tool_name or '—' }}{% if s.probably_renamed %} · {{ _('probably renamed: another stream of this scanner imported since') }}{% endif %}</span></td>
+                <td>{{ _('%(hours).0f h', hours=s.median_hours) if s.median_hours < 48 else _('%(days).1f d', days=s.median_hours / 24) }}</td>
+                <td>{{ s.last_run.strftime('%Y-%m-%d %H:%M') }} UTC<br>{% if s.cadences %}<span class="muted">{{ _('%(times).1f × the usual interval', times=s.cadences) }}</span>{% endif %}</td>
+            </tr>
+            {% endfor %}
+        </table>
+        {% endif %}
+        {% if rejections %}
+        <h3>{% trans count=rejections|length %}{{ count }} new kind of refused upload in the last 24 hours{% pluralize %}{{ count }} new kinds of refused upload in the last 24 hours{% endtrans %}</h3>
+        <p class="muted">{{ _('A CI job reached the server and was refused. Each line is a way of failing seen for the first time; repeats are counted on the Operations page, not mailed again.') }}</p>
+        <table>
+            <tr><th>{{ _('Project') }}</th><th>{{ _('Sent') }}</th><th>{{ _('Answer') }}</th><th>{{ _('Times') }}</th></tr>
+            {% for r in rejections[:50] %}
+            <tr>
+                <td><a href="{{ dashboard_url }}/metrics/operations{% if r.project_id %}?product_id={{ r.project_id }}{% endif %}">{{ r.project_name or _('(no project sent)') }}</a><br><span class="muted">{{ r.token_name or _('no valid token') }}</span></td>
+                <td><code>{{ r.api_version }} {{ r.endpoint }}</code><br><span class="muted">{{ r.environment or '—' }} · {{ r.test_title or r.scan_type or '—' }}</span></td>
+                <td><code>{{ r.last }}</code></td>
+                <td>{{ r.count }}</td>
+            </tr>
+            {% endfor %}
+        </table>
+        {% if rejections|length > 50 %}<p class="muted">{% trans more=rejections|length - 50 %}And {{ more }} more on the Operations page.{% endtrans %}</p>{% endif %}
+        {% endif %}
+        {% if ci_alerts %}
+        <h3>{{ _('CI uploads') }}</h3>
+        <p class="muted">{{ _('A scanner whose uploads have stopped, or have been refused on consecutive days. Each line is listed once, when it starts; it is listed again only after it has recovered and failed again.') }}</p>
+        <ul>
+            {% for a in ci_alerts[:100] %}
+            <li><a href="{{ dashboard_url }}/project/{{ a.project_id }}/uploads">{{ a.project_name or '—' }}</a>:
+                {% if a.scanner %}<code>{{ a.scanner }}</code> — {% endif %}
+                {% if a.kind == 'stale' %}{% trans count=a.days %}no accepted upload for {{ count }} day{% pluralize %}no accepted upload for {{ count }} days{% endtrans %}{% else %}{{ _('uploads refused on consecutive days') }}{% endif %}</li>
+            {% endfor %}
+        </ul>
+        {% if ci_alerts|length > 100 %}<p class="muted">{% trans more=ci_alerts|length - 100 %}And {{ more }} more on the CI upload health page.{% endtrans %}</p>{% endif %}
+        {% endif %}
+        {% if not owners_only %}<a class="btn" href="{{ dashboard_url }}/metrics/operations">{{ _('Open Operations') }}</a>{% endif %}
+    </div>
+    <div class="footer">
+        {% trans site=site_name %}Sent only when something is new, with a reminder after 7 days while streams stay late. This is an automated digest from {{ site }}.{% endtrans %}
+    </div>
+</div>
+</body>
+</html>

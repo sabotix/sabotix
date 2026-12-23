@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% import 'partials/components.html' as ui %}
+{% from 'partials/icons.html' import icon %}
+
+{% block title %}{{ _('Create Risk Acceptance') }} | {{ site_name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column gap-3 mb-4">
+
+  <!-- Header & Back Action -->
+  <div class="d-flex justify-content-between align-items-start gap-3 flex-wrap">
+    <div>
+      <div class="mb-1">
+        <a href="{{ url_for('projects.risk_acceptances_list') }}" class="btn btn-sm btn-light border py-1 px-2.5 d-inline-flex align-items-center gap-1.5" style="font-size: 11.5px;">
+          {{ icon('arrow-left', size=13) }} {{ _('Back to List') }}
+        </a>
+      </div>
+      <h1 class="mb-1 text-body" style="font-size: 24px; font-weight: 700; letter-spacing: -0.025em;">{{ _('Request Risk Acceptance') }}</h1>
+      <p class="text-muted mb-0 small">{{ _('Submits a request with automated tracking parameters. Findings stay active until an eligible maintainer approves it.') }}</p>
+    </div>
+  </div>
+
+  <div class="row justify-content-center">
+    <div class="col-lg-8">
+      <div class="card border rounded-3 p-4 shadow-none bg-surface" style="border-color: var(--line-2) !important;">
+        <h2 class="mb-4 text-body d-flex align-items-center gap-2" style="font-size: 15px; font-weight: 600; letter-spacing: -0.01em;">
+          {{ icon('shield', size=15, cls='text-primary') }} {{ _('New Bundle Details') }}
+        </h2>
+
+        <form action="{{ url_for('projects.new_risk_acceptance') }}" method="POST" id="raForm">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">{{ _('Bundle Name') }} <span class="text-danger">*</span></label>
+            <input type="text" class="form-control" name="name" placeholder="{{ _('e.g. Q2 Infrastructure Risk Acceptance') }}" required>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">{{ _('Bundle Owner') }}</label>
+            <select class="form-select" name="owner_id">
+              {% for u in users %}
+              <option value="{{ u.id }}" {% if u.id == current_user.id %}selected{% endif %}>
+                {{ u.name }} ({{ u.username }})
+              </option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">{{ _('Justification / Proof') }} <span class="text-danger">*</span></label>
+            <textarea class="form-control" name="proof" rows="4" placeholder="{{ _('Provide justification or external proof for accepting these vulnerabilities.') }}" required></textarea>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">{{ _('Security Recommendations') }}</label>
+            <textarea class="form-control" name="security_recommendation" rows="3" placeholder="{{ _('Recommended mitigations or compensating controls.') }}"></textarea>
+          </div>
+
+          <div class="row g-3 mb-3">
+            <div class="col-md-6">
+              <label class="form-label fw-semibold small">{{ _('Expiration Date') }}</label>
+              <input type="date" class="form-control" name="expiration_date" id="expirationDateInput" required>
+              <div class="form-check form-switch mt-2">
+                <input class="form-check-input" type="checkbox" id="isPermanentCheck">
+                <label class="form-check-label small text-muted" for="isPermanentCheck">
+                  {{ _('Permanent — accept indefinitely (no expiration date)') }}
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div class="mb-4 pt-1">
+            <div class="form-check form-switch mb-2">
+              <input class="form-check-input" type="checkbox" id="reactivate_expired" name="reactivate_expired" checked>
+              <label class="form-check-label small text-body" for="reactivate_expired">{{ _('Auto-reactivate findings on expiry') }}</label>
+            </div>
+            <div class="form-check form-switch">
+              <input class="form-check-input" type="checkbox" id="restart_sla_expired" name="restart_sla_expired">
+              <label class="form-check-label small text-body" for="restart_sla_expired">{{ _('Restart SLA clock on expiry') }}</label>
+            </div>
+          </div>
+
+          <div class="mb-4 pt-3 border-top" style="border-color: var(--line-2) !important;">
+            <span class="u text-primary d-block mb-1">{{ _('Attach Initial Findings') }}</span>
+            <div class="mb-1">
+              <input type="text" class="form-control" name="finding_ids" placeholder="{{ _('Enter Finding IDs (e.g. 1024, 1025)') }}">
+            </div>
+            <div class="small text-muted" style="font-size: 11px;">{{ _('Comma-separated list of Finding IDs. You must have at least developer access to each one.') }}</div>
+          </div>
+
+          <button type="submit" class="btn btn-primary fw-semibold py-2 w-100" style="height: 38px;">
+            {{ _('Submit Request') }}
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  var dateInput = document.getElementById('expirationDateInput');
+  var permanentCheck = document.getElementById('isPermanentCheck');
+  if (permanentCheck && dateInput) {
+    permanentCheck.addEventListener('change', function () {
+      if (this.checked) {
+        dateInput.value = '';
+        dateInput.required = false;
+        dateInput.disabled = true;
+      } else {
+        dateInput.required = true;
+        dateInput.disabled = false;
+      }
+    });
+  }
+})();
+</script>
+{% endblock %}

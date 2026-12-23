@@ -1,0 +1,92 @@
+{
+  "source": "https://github.com/DefectDojo/django-DefectDojo/blob/8b12d80ae30904fed44f5a84ff71f28da14bebaf/unittests/scans/gitlab_dep_scan/gl-dependency-scanning-report-many-vuln_v15.json",
+  "license": "BSD-3-Clause (DefectDojo)",
+  "retrieved": "2026-09-29",
+  "checked": "Count and severity distribution re-derived from the raw report by a separate reader that does not use services/parsers (the tool's own severity field: riskcode, severity attribute, CVSS score, ...), and the values DefectDojo's unit test asserts for this file compared field by field. 2026-09-29, ea.",
+  "defectdojo": {
+    "test": "https://github.com/DefectDojo/django-DefectDojo/blob/8b12d80ae30904fed44f5a84ff71f28da14bebaf/unittests/tools/test_gitlab_dep_scan_parser.py",
+    "count": "more than 2 (not pinned)",
+    "notes": [
+      "DefectDojo asserts only \"more than 2\" and that the first finding carries CVE-2020-29652; ours has it (High).",
+      "One advisory (XML Entity Expansion, gopkg.in/yaml.v2) says severity \"Unknown\", read as Info on purpose (PARSE-02 table).",
+      "golang.org/x/text v0.3.0 and v0.3.2 are two findings: the identity keeps the version (PARSE-02)."
+    ]
+  },
+  "parser_key": "GitLab Dependency Scanning Report",
+  "format_valid": true,
+  "scan_complete": true,
+  "count": 6,
+  "severities": {
+    "High": 5,
+    "Info": 1
+  },
+  "uids_sha256": "d7f626321a925eb4ed9b00c3602d0eaedee646fb73a882c515b37acd9b569ea5",
+  "first_findings_by_uid": [
+    {
+      "unique_id_from_tool": "dependency_scanning|gemnasium:7368f513-0aa9-4e34-a08d-40ea81f48e0e|service/go.sum|gopkg.in/yaml.v2@v2.2.2",
+      "title": "XML Entity Expansion",
+      "severity": "Info",
+      "cve": "",
+      "cwe": "",
+      "component_name": "gopkg.in/yaml.v2",
+      "component_version": "v2.2.2",
+      "file_path": "service/go.sum",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "dependency_scanning|gemnasium:8ab0265a-d1a9-4085-a661-0d9d9931f0ad|service/go.sum|golang.org/x/text@v0.3.0",
+      "title": "Loop with Unreachable Exit Condition (Infinite Loop)",
+      "severity": "High",
+      "cve": "CVE-2020-14040",
+      "cwe": "",
+      "component_name": "golang.org/x/text",
+      "component_version": "v0.3.0",
+      "file_path": "service/go.sum",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "dependency_scanning|gemnasium:8ab0265a-d1a9-4085-a661-0d9d9931f0ad|service/go.sum|golang.org/x/text@v0.3.2",
+      "title": "Loop with Unreachable Exit Condition (Infinite Loop)",
+      "severity": "High",
+      "cve": "CVE-2020-14040",
+      "cwe": "",
+      "component_name": "golang.org/x/text",
+      "component_version": "v0.3.2",
+      "file_path": "service/go.sum",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "dependency_scanning|gemnasium:ffb814a0-404c-11eb-b378-0242ac130002|service/go.sum|golang.org/x/crypto@v0.0.0-20190219172222-a4c6cb3142f2",
+      "title": "Nil Pointer Dereference",
+      "severity": "High",
+      "cve": "CVE-2020-29652",
+      "cwe": "",
+      "component_name": "golang.org/x/crypto",
+      "component_version": "v0.0.0-20190219172222-a4c6cb3142f2",
+      "file_path": "service/go.sum",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "dependency_scanning|gemnasium:ffb814a0-404c-11eb-b378-0242ac130002|service/go.sum|golang.org/x/crypto@v0.0.0-20190308221718-c2843e01d9a2",
+      "title": "Nil Pointer Dereference",
+      "severity": "High",
+      "cve": "CVE-2020-29652",
+      "cwe": "",
+      "component_name": "golang.org/x/crypto",
+      "component_version": "v0.0.0-20190308221718-c2843e01d9a2",
+      "file_path": "service/go.sum",
+      "line": null
+    },
+    {
+      "unique_id_from_tool": "dependency_scanning|gemnasium:ffb814a0-404c-11eb-b378-0242ac130002|service/go.sum|golang.org/x/crypto@v0.0.0-20200302210943-78000ba7a073",
+      "title": "Nil Pointer Dereference",
+      "severity": "High",
+      "cve": "CVE-2020-29652",
+      "cwe": "",
+      "component_name": "golang.org/x/crypto",
+      "component_version": "v0.0.0-20200302210943-78000ba7a073",
+      "file_path": "service/go.sum",
+      "line": null
+    }
+  ]
+}

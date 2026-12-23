@@ -1,0 +1,13 @@
+{{- if and .Values.web.pdb.enabled (ge (int .Values.web.replicas) 2) }}
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ include "dashboard.fullname" . }}-web
+  labels:
+    {{- include "dashboard.labels" (dict "root" $ "component" "web") | nindent 4 }}
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      {{- include "dashboard.selectorLabels" (dict "root" $ "component" "web") | nindent 6 }}
+{{- end }}

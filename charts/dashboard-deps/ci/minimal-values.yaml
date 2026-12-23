@@ -1,0 +1,3 @@
+# PostgreSQL, Valkey and Keycloak, without the tunnel.
+dashboard: {url: https://dashboard.example.com}
+keycloak: {url: https://auth.example.com, image: registry.example.com/keycloak:0.9.16}

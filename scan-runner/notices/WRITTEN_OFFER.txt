@@ -1,0 +1,222 @@
+Sabotix scan runner 0.9.16: written offer for source code
+==========================================================
+
+This image contains software that is distributed under licences which ask us to make its source code
+available (the GNU General Public Licence and Lesser General Public Licence, the Mozilla Public
+Licence and similar). The components concerned are listed below with the exact version in this image
+and where the corresponding source code is.
+
+Source code is available at the addresses given. If you cannot obtain it that way, or you want it on
+a physical medium, ask the maintainer of the product by writing to contact@sabotix.app and naming
+the product, the version and the component. The offer is valid for three years from the day you
+received this image, for anyone who holds a copy of it.
+
+The licences of these components apply to them independently of the licence of the product as a
+whole (GNU Affero General Public License, version 3 only). Semgrep is installed as an ordinary
+Python package, unmodified, so you can replace it with a modified build of your own and run the
+image with it.
+
+Trivy 0.77.0
+    Licence:  Apache-2.0
+    Upstream: https://github.com/aquasecurity/trivy
+    Source:   https://github.com/aquasecurity/trivy/archive/refs/tags/v0.77.0.tar.gz
+    In image: /opt/tools/trivy
+
+OSV-Scanner 2.6.0
+    Licence:  Apache-2.0
+    Upstream: https://github.com/google/osv-scanner
+    Source:   https://github.com/google/osv-scanner/archive/refs/tags/v2.6.0.tar.gz
+    In image: /opt/tools/osv-scanner
+
+Syft 1.52.0
+    Licence:  Apache-2.0
+    Upstream: https://github.com/anchore/syft
+    Source:   https://github.com/anchore/syft/archive/refs/tags/v1.52.0.tar.gz
+    In image: /opt/tools/syft
+
+Gitleaks 8.30.1
+    Licence:  MIT
+    Upstream: https://github.com/gitleaks/gitleaks
+    Source:   https://github.com/gitleaks/gitleaks/archive/refs/tags/v8.30.1.tar.gz
+    In image: /opt/tools/gitleaks
+
+Grype 0.122.1
+    Licence:  Apache-2.0
+    Upstream: https://github.com/anchore/grype
+    Source:   https://github.com/anchore/grype/archive/refs/tags/v0.122.1.tar.gz
+    In image: /opt/tools/grype
+
+OWASP Dependency-Check 12.2.2
+    Licence:  Apache-2.0
+    Upstream: https://github.com/dependency-check/DependencyCheck
+    Source:   https://github.com/dependency-check/DependencyCheck/archive/refs/tags/v12.2.2.tar.gz
+    In image: /opt/tools/dependency-check
+
+Semgrep 1.177.0
+    Licence:  LGPL-2.1-or-later
+    Upstream: https://github.com/semgrep/semgrep
+    Source:   https://github.com/semgrep/semgrep/archive/refs/tags/v1.177.0.tar.gz
+    In image: Python package semgrep (command semgrep) with semgrep/bin/semgrep-core
+
+------------------------------------------------------------------------------
+Go modules under MPL-2.0 linked into the scanners, with the version each program links. Their source
+is in each module's repository (the module path is the address) or from the Go module proxy as
+https://proxy.golang.org/<module>/@v/<version>.zip:
+
+  github.com/anchore/go-version            Syft v1.2.2-0.20200701162849-18adb9c92b9b, Grype v1.2.2-0.20210903204242-51efa5b487c4
+  github.com/cyphar/filepath-securejoin    Trivy v0.7.0, OSV-Scanner v0.7.0, Syft v0.6.1, Grype v0.7.0
+  github.com/hashicorp/aws-sdk-go-base/v2  Trivy v2.0.0-beta.74, Syft v2.0.0-beta.74, Grype v2.0.0-beta.74
+  github.com/hashicorp/errwrap             Trivy v1.1.0, Syft v1.1.0, Grype v1.1.0
+  github.com/hashicorp/go-cleanhttp        Trivy v0.5.2, Syft v0.5.2, Grype v0.5.2
+  github.com/hashicorp/go-getter           Trivy v1.8.10, Syft v1.8.9, Grype v1.8.10
+  github.com/hashicorp/go-multierror       Trivy v1.1.1, Syft v1.1.1, Grype v1.1.1
+  github.com/hashicorp/go-uuid             Trivy v1.0.4
+  github.com/hashicorp/go-version          Trivy v1.9.0, Syft v1.9.0, Grype v1.9.0
+  github.com/hashicorp/golang-lru/v2       Trivy v2.0.7, Syft v2.0.7, Grype v2.0.7
+  github.com/hashicorp/hcl/v2              Trivy v2.25.0, Syft v2.24.0, Grype v2.25.0
+  modernc.org/sqlite                       Trivy v1.62.0, Grype v1.61.1
+
+------------------------------------------------------------------------------
+Libraries in semgrep/bin/libs of the wheel
+semgrep-1.177.0-cp310.cp311.cp312.cp313.cp314.py310.py311.py312.py313.py314-none-manylinux_2_34_x86_64.whl
+(SHA-256 32d92d0cd2e18a1495b32abfef926be0ed3c972d8cd169bffe6cbb8418e3bb5e). Read on 2026-10-11 from
+semgrep/bin/libs/ in the wheel scan-runner/Dockerfile installs (26 files; the wheel had the SHA-256
+the Dockerfile pins). The versions are the "version-release" parts of each library's debug-link name
+and strings inside the files. The wheel is built on AlmaLinux 9, so the libraries are AlmaLinux
+builds of the upstream versions named here and may carry that distribution's patches; their source
+packages are AlmaLinux's (for example https://vault.almalinux.org/ and https://repo.almalinux.org/).
+The linux/arm64 image installs the wheel
+semgrep-1.177.0-cp310.cp311.cp312.cp313.cp314.py310.py311.py312.py313.py314-none-manylinux_2_34_aarch64.whl
+(SHA-256 f27725632d468fb1a0d740ce5a98e406376a88de91fc6f902fb9fb3b1d6ed4d9) instead. That wheel's
+semgrep/bin/libs holds the same 26 file names (compared on 2026-12-21 with the PyPI file; its
+OpenSSL and curl libraries carry the same versions, 3.5.5 and 7.76.1). The versions of the other
+libraries in it were not read separately, so the table below is the amd64 wheel's and is taken to
+hold for the aarch64 one.
+
+  OpenSSL (libssl, libcrypto) 3.5.5
+      Files:    libssl.so.3, libcrypto.so.3
+      Licence:  Apache-2.0
+      Source:   https://github.com/openssl/openssl/tree/openssl-3.5.5 (release files:
+                https://www.openssl.org/source/)
+      Texts:    Apache-2.0 (section 7)
+  curl (libcurl) 7.76.1
+      Files:    libcurl.so.4
+      Licence:  curl licence (MIT-style)
+      Source:   https://github.com/curl/curl/tree/curl-7_76_1 (release files:
+                https://curl.se/download/)
+      Texts:    curl-COPYING (section 7)
+  nghttp2 (libnghttp2) 1.43.0
+      Files:    libnghttp2.so.14
+      Licence:  MIT
+      Source:   https://github.com/nghttp2/nghttp2/tree/v1.43.0
+      Texts:    nghttp2-COPYING (section 7)
+  zlib (libz) 1.2.11
+      Files:    libz.so.1
+      Licence:  zlib licence (no notice is required in binary distributions)
+      Source:   https://github.com/madler/zlib/tree/v1.2.11
+      Note:     No licence text is included: the zlib licence asks for no notice in binary
+                distributions.
+  bzip2 (libbz2) 1.0.8
+      Files:    libbz2.so.1
+      Licence:  bzip2 licence (BSD-style, no notice is required in binary distributions)
+      Source:   https://sourceware.org/bzip2/ (tag bzip2-1.0.8; GitHub mirror
+                https://github.com/libarchive/bzip2/tree/bzip2-1.0.8)
+      Note:     No licence text is included: the bzip2 licence asks for no notice in binary
+                distributions.
+  XZ Utils (liblzma) 5.2.5
+      Files:    liblzma.so.5
+      Licence:  public domain
+      Source:   https://github.com/tukaani-project/xz/tree/v5.2.5 (release files:
+                https://tukaani.org/xz/)
+  Zstandard (libzstd) 1.5.5
+      Files:    libzstd.so.1
+      Licence:  BSD-3-Clause (zstd is dual licensed with GPL-2.0; the BSD licence is used)
+      Source:   https://github.com/facebook/zstd/tree/v1.5.5
+      Texts:    zstd-BSD-LICENSE (section 7)
+  PCRE2 (libpcre2-8) 10.40
+      Files:    libpcre2-8.so.0
+      Licence:  BSD-3-Clause
+      Source:   https://github.com/PCRE2Project/pcre2/tree/pcre2-10.40
+      Texts:    pcre2-LICENCE (section 7)
+  libselinux 3.6
+      Files:    libselinux.so.1
+      Licence:  public domain
+      Source:   https://github.com/SELinuxProject/selinux/tree/3.6
+      Texts:    libselinux-LICENSE (section 7)
+  MIT Kerberos (libgssapi_krb5, libkrb5, libk5crypto, libkrb5support) 1.21.1
+      Files:    libgssapi_krb5.so.2, libkrb5.so.3, libk5crypto.so.3, libkrb5support.so.0
+      Licence:  MIT-style (the krb5 NOTICE file)
+      Source:   https://github.com/krb5/krb5/tree/krb5-1.21.1-final (release files:
+                https://kerberos.org/dist/krb5/1.21/)
+      Texts:    krb5-1.21.1-NOTICE (section 7)
+  libcom_err (e2fsprogs) 1.46.5
+      Files:    libcom_err.so.2
+      Licence:  MIT SIPB permission notice (lib/et), BSD-3-Clause for com_right.c (Kungliga Tekniska
+                Hogskolan)
+      Source:   https://github.com/tytso/e2fsprogs/tree/v1.46.5 (release files:
+                https://e2fsprogs.sourceforge.net/)
+      Texts:    e2fsprogs-libcom_err-NOTICE (section 7)
+      Note:     The text is the lib/et notices of e2fsprogs 1.42.9, not of release 1.46.5, whose
+                lib/et headers were not read.
+  libkeyutils (keyutils) 1.6.3
+      Files:    libkeyutils.so.1
+      Licence:  LGPL-2.1-or-later
+      Source:   https://git.kernel.org/pub/scm/linux/kernel/git/dhowells/keyutils.git (release
+                files: https://people.redhat.com/~dhowells/keyutils/)
+      Texts:    LGPL-2.1 (section 7)
+  elfutils (libdw, libelf) 0.194
+      Files:    libdw.so.1, libelf.so.1
+      Licence:  LGPL-3.0-or-later or GPL-2.0-or-later (dual)
+      Source:   https://sourceware.org/git/elfutils.git (tag elfutils-0.194; release files:
+                https://sourceware.org/elfutils/ftp/0.194/)
+      Texts:    LGPL-3.0, GPL-3.0, GPL-2.0 (section 7)
+  libev 4.33
+      Files:    libev.so.4
+      Licence:  BSD-2-Clause or GPL-2.0-or-later (dual)
+      Source:   http://software.schmorp.de/pkg/libev.html
+      Texts:    libev-LICENSE, GPL-2.0 (section 7)
+  GMP (libgmp) 6.2.0
+      Files:    libgmp.so.10
+      Licence:  LGPL-3.0-or-later or GPL-2.0-or-later (dual)
+      Source:   https://gmplib.org/download/gmp-6.2.0/
+      Texts:    LGPL-3.0, GPL-3.0, GPL-2.0 (section 7)
+  GCC runtime (libgcc_s, libstdc++) 11.5.0
+      Files:    libgcc_s.so.1, libstdc++.so.6
+      Licence:  GPL-3.0-or-later with the GCC Runtime Library Exception 3.1
+      Source:   https://github.com/gcc-mirror/gcc/tree/releases/gcc-11.5.0 (release files:
+                https://ftp.gnu.org/gnu/gcc/gcc-11.5.0/)
+      Texts:    GPL-3.0, GCC-exception-3.1 (section 7)
+  GNU C Library (libm, libresolv) 2.34
+      Files:    libm.so.6, libresolv.so.2
+      Licence:  LGPL-2.1-or-later
+      Source:   https://sourceware.org/git/glibc.git (tag glibc-2.34; release files:
+                https://ftp.gnu.org/gnu/glibc/)
+      Texts:    LGPL-2.1 (section 7)
+  libunwind 1.8.0
+      Files:    libunwind.so.8
+      Licence:  MIT
+      Source:   https://github.com/libunwind/libunwind/tree/v1.8.0
+      Texts:    libunwind-COPYING (section 7)
+  tree-sitter (libtree-sitter) 0.22.x (release not shown in the file)
+      Files:    libtree-sitter.so.0.22
+      Licence:  MIT
+      Source:   https://github.com/tree-sitter/tree-sitter/tree/v0.22.6
+      Texts:    tree-sitter-LICENSE (section 7)
+
+------------------------------------------------------------------------------
+The base layer is Debian 12 (bookworm-slim, pinned by digest in the Dockerfile) plus the apt
+packages listed above with their dependencies. Debian packages are distributed under GPL, LGPL and
+other licences; each package's licence file is /usr/share/doc/<package>/copyright. OS_PACKAGES.txt
+lists every installed package with its version, source package and source version, so the exact
+source can be obtained (see the written offer).
+Source for the Debian packages: https://snapshot.debian.org/ or "apt-get source <source
+package>=<source version>" with the versions in OS_PACKAGES.txt.
+
+------------------------------------------------------------------------------
+Dependency-Check: The jars are the unmodified contents of the release zip; each carries its own
+licence files where its project provided them, and the release's NOTICE.txt and LICENSE.txt stay in
+/opt/tools/dependency-check. The sources of every jar are on Maven Central as
+<artifact>-<version>-sources.jar (unverified for six small jars of the Dependency-Check, Sonatype
+and retire.js projects). The licence of the jars that need a licence text was checked on 2026-10-11
+against the MANIFEST.MF and pom.xml inside the jars of the pinned release zip (the "evidence" of
+each entry); the texts of the licences those jars name are in section 7.

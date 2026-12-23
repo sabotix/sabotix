@@ -1,0 +1,462 @@
+{% extends "base.html" %}
+{% import 'partials/components.html' as ui %}
+{% from 'partials/icons.html' import icon %}
+
+{% block title %}{{ _('Parsers') }} | {{ _('Configurations') }} | {{ site_name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column gap-3 mb-4">
+
+  <!-- Breadcrumb & Header -->
+  <div>
+    <nav aria-label="{{ _('breadcrumb') }}" class="mb-1">
+      <ol class="breadcrumb small mb-0">
+        <li class="breadcrumb-item"><a href="{{ url_for('config.index') }}" class="text-decoration-none text-muted">{{ _('Configurations') }}</a></li>
+        <li class="breadcrumb-item active text-body" aria-current="page">{{ _('Parsers') }}</li>
+      </ol>
+    </nav>
+    {% set head_actions %}
+    {% if current_user.role in ('admin', 'sec_admin') %}
+    <div class="no-print">
+      <a href="{{ url_for('config.parser_builder') }}" class="btn btn-sm btn-primary px-3 fw-semibold btn-head-32">
+        {{ icon('plus', size=13, cls='me-1') }} {{ _('Create Custom Parser') }}
+      </a>
+    </div>
+    {% endif %}
+    {% endset %}
+    {{ ui.page_head(_('Parsers'),
+                    subtitle=_('Manage built-in engine parsers and custom unified schema extractors.'),
+                    actions=head_actions) }}
+  </div>
+
+  {#- UX-5 M8: one field set for the Add window and the one shared Edit window. The Edit window is filled from the
+      opener's data-scanner-* attributes by static/js/parsers_page.js; nothing is rendered per scanner. -#}
+  {% macro scanner_form_fields(prefix, shared_edit=False) %}
+    {% if not shared_edit %}
+    <div class="mb-3">
+      <label class="form-label fw-semibold small" for="{{ prefix }}-name">{{ _('Scanner name') }}</label>
+      <input type="text" class="form-control form-control-sm" id="{{ prefix }}-name" name="name" maxlength="200" required
+             placeholder="{{ _('e.g. CodeQL') }}">
+      <div class="form-text">{% trans %}The name CI and API clients send as <code>scan_type</code>. It cannot be changed later.{% endtrans %}</div>
+    </div>
+    {% endif %}
+    <div class="mb-3">
+      <label class="form-label fw-semibold small" for="{{ prefix }}-parser">{{ _('Parser') }}</label>
+      <select class="form-select form-select-sm" id="{{ prefix }}-parser" name="parser" data-scanner-field="parser">
+        <optgroup label="{{ _('Built-in') }}">
+          {% for key in builtin_parser_keys %}
+          <option value="builtin:{{ key }}">{{ key }}</option>
+          {% endfor %}
+        </optgroup>
+        {% if custom_parsers %}
+        <optgroup label="{{ _('Custom (cannot close findings)') }}">
+          {% for cp in custom_parsers %}
+          <option value="custom:{{ cp.id }}">{{ cp.name }}</option>
+          {% endfor %}
+        </optgroup>
+        {% endif %}
+      </select>
+      {% if shared_edit %}
+      {#- A default scanner keeps its parser: the select is disabled and this hidden field sends the value instead. -#}
+      <input type="hidden" name="parser" value="" disabled data-scanner-locked-parser>
+      <div class="form-text" hidden data-scanner-locked-note>{{ _('Default scanners keep their parser: changing it would change how existing findings are matched.') }}</div>
+      {% endif %}
+    </div>
+    <div class="mb-3">
+      <label class="form-label fw-semibold small" for="{{ prefix }}-category">{{ _('Category') }}</label>
+      <select class="form-select form-select-sm" id="{{ prefix }}-category" name="category" data-scanner-field="category">
+        <option value="">—</option>
+        {% for c in scanner_categories %}
+        <option value="{{ c }}">{{ c|upper }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="mb-3">
+      <label class="form-label fw-semibold small" for="{{ prefix }}-aliases">{{ _('Other accepted names') }}</label>
+      <input type="text" class="form-control form-control-sm" id="{{ prefix }}-aliases" name="aliases" data-scanner-field="aliases"
+             value="" placeholder="{{ _('Comma separated') }}">
+      <div class="form-text">{{ _('Case, spaces, hyphens and underscores are ignored when matching, so list only genuinely different names.') }}</div>
+    </div>
+    <div class="mb-1">
+      <label class="form-label fw-semibold small" for="{{ prefix }}-drivers">{{ _('SARIF driver names') }}</label>
+      <input type="text" class="form-control form-control-sm" id="{{ prefix }}-drivers" name="sarif_drivers" data-scanner-field="drivers"
+             value="" placeholder="{{ _('Only for SARIF parsers, e.g. CodeQL') }}">
+      <div class="form-text">{% trans %}Used when a client sends <code>scan_type=SARIF</code>: a file whose <code>runs[].tool.driver.name</code> equals or starts with one of these is imported as this scanner.{% endtrans %}</div>
+    </div>
+  {% endmacro %}
+
+  {% macro closing_chip(value) %}
+    {% if value == 'closes' %}{{ ui.chip(_('Closes findings'), dot='var(--ok)') }}
+    {% elif value == 'closes_unless_empty' %}{{ ui.chip(_('Closes unless report is empty'), dot='var(--sev-medium)') }}
+    {% else %}{{ ui.chip(_('Never closes findings'), dot='var(--sev-critical)') }}{% endif %}
+  {% endmacro %}
+
+  <!-- Scanner catalog (IAV-01) -->
+  <section class="card border rounded-3 overflow-hidden shadow-none bg-surface border-line-2" aria-labelledby="scanner-catalog-title">
+    <div class="card-header bg-transparent d-flex align-items-center justify-content-between gap-2 flex-wrap px-3 py-2 border-bottom min-h-44 border-line-2">
+      <div>
+        <h2 id="scanner-catalog-title" class="mb-0 text-body d-flex align-items-center gap-2 panel-title">
+          {{ icon('list-checks', size=14, cls='text-primary') }} {{ _('Scanner catalog') }}
+        </h2>
+        <p class="text-muted mb-0 fs-12">{% trans %}The <code>scan_type</code> values the v3 import API accepts. Uploads never create scanners; add them here.{% endtrans %}</p>
+      </div>
+      <div class="d-flex align-items-center gap-2">
+        <span class="chip fs-11">{{ _('%(n)s enabled', n=scanners|selectattr('tool.import_enabled')|list|length) }}</span>
+        {% if can_edit_scanners %}
+        <button type="button" class="btn btn-sm btn-primary px-3 fw-semibold btn-head-30" data-bs-toggle="modal" data-bs-target="#scannerNewModal">
+          {{ icon('plus', size=13, cls='me-1') }} {{ _('Add scanner') }}
+        </button>
+        {% endif %}
+      </div>
+    </div>
+    {% if scanners %}
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="bg-sunken">
+          <tr class="fs-10-5">
+            <th scope="col" class="ps-3">{{ _('Scanner') }}</th>
+            <th scope="col">{{ _('Parser') }}</th>
+            <th scope="col">{{ _('Category') }}</th>
+            <th scope="col">{{ _('Also accepted') }}</th>
+            <th scope="col">{{ _('Closing') }}</th>
+            <th scope="col">{{ _('Imports') }}</th>
+            {% if can_edit_scanners %}<th scope="col" class="pe-3 text-end">{{ _('Actions') }}</th>{% endif %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for entry in scanners %}
+          {% set t = entry.tool %}
+          <tr>
+            <td class="ps-3 text-nowrap fs-13">
+              <span class="fw-semibold text-body">{{ t.name }}</span>
+              {% if t.is_default %}<span class="text-muted small ms-1">{{ _('default') }}</span>{% endif %}
+            </td>
+            <td class="fs-12-5">{{ entry.parser }}</td>
+            <td class="fs-12-5">{{ (t.category or '—')|upper }}</td>
+            <td class="fs-12">
+              {% if t.aliases %}<div>{% for a in t.aliases %}<code>{{ a }}</code>{% if not loop.last %}, {% endif %}{% endfor %}</div>{% endif %}
+              {% if t.sarif_drivers %}<div class="text-muted">{{ ngettext('SARIF driver:', 'SARIF drivers:', t.sarif_drivers|length) }} {% for d in t.sarif_drivers %}<code>{{ d }}</code>{% if not loop.last %}, {% endif %}{% endfor %}</div>{% endif %}
+              {% if not t.aliases and not t.sarif_drivers %}<span class="text-muted">—</span>{% endif %}
+            </td>
+            <td>{{ closing_chip(entry.closing) }}</td>
+            <td>
+              {% if t.import_enabled %}{{ ui.chip(_('Enabled'), dot='var(--ok)') }}{% else %}{{ ui.chip(_('Disabled'), dot='var(--ink-4)') }}{% endif %}
+            </td>
+            {% if can_edit_scanners %}
+            <td class="pe-3 text-end">
+              <div class="d-inline-flex align-items-center gap-1">
+                <button type="button" class="btn btn-sm btn-light border py-0 px-2 btn-xs-26" data-bs-toggle="modal" data-bs-target="#scannerEditModal"
+                        data-scanner-url="{{ url_for('config.update_scanner', tid=t.id) }}" data-scanner-name="{{ t.name }}"
+                        data-scanner-parser="{{ entry.parser_choice }}" data-scanner-category="{{ t.category or '' }}"
+                        data-scanner-aliases="{{ (t.aliases or [])|join(', ') }}" data-scanner-drivers="{{ (t.sarif_drivers or [])|join(', ') }}"
+                        data-scanner-locked="{{ '1' if t.is_default else '0' }}" title="{{ _('Edit %(name)s', name=t.name) }}" aria-label="{{ _('Edit %(name)s', name=t.name) }}">
+                  {{ icon('edit-3', size=12) }}
+                </button>
+                <form action="{{ url_for('config.set_scanner_enabled', tid=t.id) }}" method="POST" class="d-inline">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <input type="hidden" name="enabled" value="{{ 'false' if t.import_enabled else 'true' }}">
+                  <button type="submit" class="btn btn-sm btn-light border py-0 px-2 justify-content-center btn-xs-26 min-w-60">
+                    {{ _('Disable') if t.import_enabled else _('Enable') }}
+                  </button>
+                </form>
+              </div>
+            </td>
+            {% endif %}
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="text-center py-4 text-muted small">{{ _('No scanners configured. The built-in scanners are added when this page loads; reload it, and check the application log if the list stays empty.') }}</div>
+    {% endif %}
+  </section>
+
+  <!-- Parser health (PARSE-06). Reasons are composed by the app from counts; scanner names are escaped. -->
+  <section id="parser-health" class="card border rounded-3 overflow-hidden shadow-none bg-surface border-line-2" aria-labelledby="parser-health-title" data-section="parser-health">
+    <div class="card-header bg-transparent d-flex align-items-center justify-content-between gap-2 flex-wrap px-3 py-2 border-bottom min-h-44 border-line-2">
+      <div>
+        <h2 id="parser-health-title" class="mb-0 text-body d-flex align-items-center gap-2 panel-title">
+          {{ icon('activity', size=14, cls='text-primary') }} {{ _('Parser health') }}
+        </h2>
+        <p class="text-muted mb-0 fs-12">{{ _('Traces a parser that reads wrongly leaves in the findings: one severity for everything, an expected field missing, severity words no mapping knows, values that break the parser contract. Checked daily; nothing is changed.') }}</p>
+      </div>
+      {% if parser_health %}<span class="chip fs-11" title="{{ _('%(time)s UTC', time=parser_health.computed_at) }}">{{ _('Checked %(time)s UTC', time=parser_health.computed_at[:16]|replace('T', ' ')) }}</span>{% endif %}
+    </div>
+    {% if parser_health is none %}
+    <div class="py-4 px-3 text-center small text-sev-high" data-unavailable="parser health">{{ icon('circle-alert', size=13, cls='me-1') }}{{ _('Parser health could not be loaded. This is not the same as "every parser is healthy": check the application log.') }}</div>
+    {% elif not parser_health.scanners %}
+    <div class="text-center py-4 text-muted small" data-parser-health="none">{{ _('No scanner has findings or imports yet.') }}</div>
+    {% else %}
+    <div class="table-responsive">
+      <table class="table align-middle mb-0">
+        <thead class="bg-sunken">
+          <tr class="fs-10-5">
+            <th scope="col" class="ps-3">{{ _('Scanner') }}</th>
+            <th scope="col">{{ _('Status') }}</th>
+            <th scope="col" class="text-end">{{ _('Open') }}</th>
+            <th scope="col" class="text-end">{{ _('Last 30 days') }}</th>
+            <th scope="col">{{ _('Severity words') }}</th>
+            <th scope="col" class="pe-3">{{ _('Why') }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for h in parser_health.scanners %}
+          <tr data-parser-health-row="{{ h.name }}" data-status="{{ h.status }}">
+            <td class="ps-3 text-nowrap fs-13"><span class="fw-semibold text-body">{{ h.name }}</span> <span class="text-muted small">{{ (h.category or '')|upper }}</span></td>
+            <td>
+              {% if h.status == 'check' %}{{ ui.chip(_('Check'), dot='var(--sev-high)') }}
+              {% elif h.status == 'healthy' %}{{ ui.chip(_('Healthy'), dot='var(--ok)') }}
+              {% else %}{{ ui.chip(_('Not enough data'), dot='var(--ink-4)') }}{% endif %}
+            </td>
+            <td class="text-end m fs-12-5">{{ h.open }}</td>
+            <td class="text-end m fs-12-5">{{ h.recent }}</td>
+            <td class="fs-12">
+              {% if h.severity_words == 'counted' %}{{ _('Counted') }}{% elif h.severity_words == 'fixed' %}<span class="text-muted">{{ _('Set by rule') }}</span>{% elif h.severity_words == 'not_counted' %}<span class="text-muted">{{ _('Not counted') }}</span>{% else %}<span class="text-muted">—</span>{% endif %}
+            </td>
+            <td class="pe-3 fs-12">
+              {% for r in h.reasons %}
+              <div {% if r.level == 'check' %}class="fw-semibold text-sev-high"{% else %}class="text-muted"{% endif %} data-reason="{{ r.signal }}">{{ r|parser_reason }}</div>
+              {% else %}<span class="text-muted">—</span>{% endfor %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endif %}
+  </section>
+
+  {% if can_edit_scanners %}
+  {% set scanner_new_footer %}
+  <button type="button" class="btn btn-sm btn-light border" data-bs-dismiss="modal">{{ _('Cancel') }}</button>
+  <button type="submit" form="scannerNewForm" class="btn btn-sm btn-primary fw-semibold">{{ _('Add scanner') }}</button>
+  {% endset %}
+  {% call ui.modal('scannerNewModal', _('Add scanner'), footer=scanner_new_footer) %}
+  <form id="scannerNewForm" action="{{ url_for('config.create_scanner') }}" method="POST">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {{ scanner_form_fields('scanner-new') }}
+  </form>
+  {% endcall %}
+
+  {#- One Edit window for every scanner row (UX-5 M8): the row's button carries data-scanner-url, -name, -parser,
+      -category, -aliases, -drivers and -locked; static/js/parsers_page.js fills the form when the window opens. -#}
+  {% set scanner_edit_footer %}
+  <button type="button" class="btn btn-sm btn-light border" data-bs-dismiss="modal">{{ _('Cancel') }}</button>
+  <button type="submit" form="scannerEditForm" class="btn btn-sm btn-primary fw-semibold">{{ _('Save') }}</button>
+  {% endset %}
+  {% call ui.modal('scannerEditModal', _('Edit scanner'), footer=scanner_edit_footer) %}
+  <form id="scannerEditForm" action="" method="POST" data-scanner-edit-form
+        data-title-template="{{ _('Edit scanner: %(name)s', name='__NAME__') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {{ scanner_form_fields('scanner-edit', shared_edit=True) }}
+  </form>
+  {% endcall %}
+  {% endif %}
+
+  <div class="row g-3">
+    <!-- Predefined Parsers -->
+    <div class="col-md-6">
+      <div class="card border rounded-3 overflow-hidden shadow-none bg-surface h-100 border-line-2">
+        <div class="card-header bg-transparent d-flex align-items-center justify-content-between px-3 py-2 border-bottom min-h-44 border-line-2">
+          <h2 class="mb-0 text-body d-flex align-items-center gap-2 panel-title">
+            {{ icon('box', size=14, cls='text-primary') }} {{ _('Predefined Built-In Parsers') }}
+          </h2>
+          <span class="chip fs-11">{{ ngettext('%(num)s Parser', '%(num)s Parsers', predefined|length) }}</span>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead class="bg-sunken">
+              <tr class="fs-10-5">
+                <th scope="col" class="ps-3">{{ _('Parser Name') }}</th>
+                <th scope="col" class="pe-3 text-end">{{ _('Format') }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for p in predefined %}
+              <tr>
+                <td class="ps-3">
+                  <a href="#" class="fw-semibold text-body text-decoration-none hover-primary d-inline-flex align-items-center gap-1.5 fs-13" data-bs-toggle="modal" data-bs-target="#predefModal-{{ loop.index }}">
+                    {{ icon('info', size=12, cls='text-primary opacity-75') }} {{ p.name }}
+                  </a>
+                </td>
+                <td class="pe-3 text-end">
+                  <span class="chip text-muted fs-11">{{ p.format }}</span>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Unified Custom Parsers -->
+    <div class="col-md-6">
+      <div class="card border rounded-3 overflow-hidden shadow-none bg-surface h-100 border-line-2">
+        <div class="card-header bg-transparent d-flex align-items-center justify-content-between px-3 py-2 border-bottom min-h-44 border-line-2">
+          <h2 class="mb-0 text-body d-flex align-items-center gap-2 panel-title">
+            {{ icon('zap', size=14, cls='text-warning') }} {{ _('Unified Custom Parsers') }}
+          </h2>
+          <span class="chip fs-11">{{ _('%(n)s Configured', n=custom_parsers|length) }}</span>
+        </div>
+        <div class="card-body p-0">
+          {% if custom_parsers %}
+          <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+              <thead class="bg-sunken">
+                <tr class="fs-10-5">
+                  <th scope="col" class="ps-3">{{ _('Name') }}</th>
+                  <th scope="col">{{ _('Format') }}</th>
+                  <th scope="col" class="pe-3 text-end">{{ _('Actions') }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for cp in custom_parsers %}
+                <tr>
+                  <td class="ps-3 fw-semibold text-body fs-13">{{ cp.name }}</td>
+                  <td><span class="chip text-info fs-11">{{ cp.file_format|upper }}</span>{% if cp.schema_version == 2 %} <span class="chip fs-11" title="{{ _('Schema v2, revision %(n)s', n=cp.revision) }}">v2 · r{{ cp.revision }}</span>{% endif %}</td>
+                  <td class="pe-3 text-end">
+                    <div class="d-inline-flex align-items-center gap-1">
+                      <button class="btn btn-sm btn-light border py-0 px-2 text-info btn-xs-26" data-bs-toggle="modal" data-bs-target="#testModal-{{ cp.id }}" title="{{ _('Test Upload') }}">
+                        {{ icon('flask-conical', size=12, cls='me-1') }} {{ _('Test') }}
+                      </button>
+                      {% if current_user.role in ('admin', 'sec_admin') %}
+                      {% if cp.schema_version == 2 %}
+                      <a href="{{ url_for('config.parser_builder', definition=cp.id) }}" class="btn btn-sm btn-light border py-0 px-2 btn-xs-26" title="{{ _('Edit in the builder') }}">
+                        {{ icon('edit-3', size=12) }}
+                      </a>
+                      <a href="{{ url_for('config.parser_revisions', pid=cp.id) }}" class="btn btn-sm btn-light border py-0 px-2 btn-xs-26" title="{{ _('Revisions') }}">
+                        {{ icon('history', size=12) }}
+                      </a>
+                      {% else %}
+                      <a href="{{ url_for('config.edit_parser', pid=cp.id) }}" class="btn btn-sm btn-light border py-0 px-2 btn-xs-26" title="{{ _('Edit') }}">
+                        {{ icon('edit-3', size=12) }}
+                      </a>
+                      {% endif %}
+                      <form action="{{ url_for('config.delete_parser', pid=cp.id) }}" method="POST" data-confirm-message="{{ _('Are you sure you want to delete this custom parser?') }}" class="d-inline">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn btn-sm btn-light border py-0 px-2 text-danger btn-xs-26" title="{{ _('Delete') }}">
+                          {{ icon('trash', size=12) }}
+                        </button>
+                      </form>
+                      {% endif %}
+                    </div>
+
+                    <!-- Test Sample Modal -->
+                    <div class="modal fade text-start" id="testModal-{{ cp.id }}" tabindex="-1" aria-hidden="true">
+                      <div class="modal-dialog modal-lg modal-dialog-centered">
+                        <div class="modal-content border shadow-none border-line rounded-token-lg">
+                          <div class="modal-header px-4 py-3 bg-sunken border-bottom border-line-2">
+                            <h5 class="modal-title fw-bold text-body fs-15">{{ _('Test Parser: %(name)s', name=cp.name) }}</h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ _('Close') }}"></button>
+                          </div>
+                          <div class="modal-body p-4">
+                            <form id="test-form-{{ cp.id }}" enctype="multipart/form-data" data-parser-test="{{ cp.id }}"
+                                  data-parser-test-url="{{ url_for('config.test_parser', pid=cp.id) }}"
+                                  data-t-failed="{{ _('Parsing Failed: %(error)s', error='__ERROR__') }}"
+                                  data-t-missing="{{ _('Missing') }}"
+                                  data-t-unreachable="{{ _('Error connecting to server: %(error)s', error='__ERROR__') }}">
+                              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                              <div class="mb-3">
+                                <label class="form-label fw-semibold small">{{ _('Upload Sample %(format)s File', format=cp.file_format|upper) }}</label>
+                                <input type="file" class="form-control form-control-sm" name="sample_file" required>
+                              </div>
+                              <button type="submit" class="btn btn-primary btn-sm fw-semibold">
+                                {{ icon('search', size=12, cls='me-1') }} {{ _('Analyze File') }}
+                              </button>
+                            </form>
+                            
+                            <div id="test-results-{{ cp.id }}" class="mt-4 d-none">
+                              <div class="p-2.5 rounded border bg-sunken small mb-3 text-success border-line-2">
+                                {{ icon('circle-check', size=12, cls='me-1') }} {% trans cid=cp.id %}Successfully parsed <strong id="count-{{ cid }}">0</strong> findings!{% endtrans %}
+                              </div>
+                              <span class="u text-primary d-block mb-2">{{ _('Previewing First 10 Findings:') }}</span>
+                              <div class="table-responsive border rounded border-line-2">
+                                <table class="table table-sm align-middle mb-0 fs-11-5">
+                                  <thead class="bg-sunken">
+                                    <tr class="fs-10">
+                                      <th scope="col" class="ps-2">{{ _('Title') }}</th>
+                                      <th scope="col" class="w-80">{{ _('Severity') }}</th>
+                                      <th scope="col">{{ _('Component') }}</th>
+                                      <th scope="col" class="pe-2">CVE</th>
+                                    </tr>
+                                  </thead>
+                                  <tbody id="preview-tbody-{{ cp.id }}">
+                                    <!-- Inserted via JS -->
+                                  </tbody>
+                                </table>
+                              </div>
+                            </div>
+                            <div id="test-error-{{ cp.id }}" class="p-2.5 rounded border bg-sunken small text-danger d-none mt-3 border-line-2"></div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          {% else %}
+          <div class="text-center py-5 text-muted small">
+            {{ icon('sparkles', size=32, cls='mb-2 opacity-50 d-block mx-auto') }}
+            {{ _('No custom parsers defined yet.') }}<br>
+            <a href="{{ url_for('config.parser_builder') }}" class="text-primary text-decoration-none fw-semibold">{{ _('Create one now') }}</a>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Modals for Predefined Parsers -->
+{% for p in predefined %}
+<div class="modal fade" id="predefModal-{{ loop.index }}" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-content border shadow-none border-line rounded-token-lg">
+      <div class="modal-header px-4 py-3 bg-sunken border-bottom border-line-2">
+        <h5 class="modal-title fw-bold text-body fs-15">
+          {{ icon('box', size=14, cls='me-1.5 text-primary') }} {{ _('%(name)s Mapping Details', name=p.name) }}
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ _('Close') }}"></button>
+      </div>
+      <div class="modal-body p-4 fs-12-5">
+        <div class="mb-3">
+          <span class="u text-muted d-block mb-1">{{ _('Findings Array Path (JSONPath/XPath):') }}</span>
+          <code class="d-block p-2 rounded border bg-sunken text-body border-line-2 fs-12">{{ p.findings_path }}</code>
+        </div>
+        <div>
+          <span class="u text-muted d-block mb-2">{{ _('Field Path Definitions:') }}</span>
+          <div class="table-responsive border rounded border-line-2">
+            <table class="table table-hover align-middle mb-0 fs-12">
+              <thead class="bg-sunken">
+                <tr class="fs-10">
+                  <th scope="col" class="ps-3 w-35p">{{ _('SecOps Field') }}</th>
+                  <th scope="col" class="pe-3">{{ _('Internal Path Key') }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for k, v in p.mappings.items() %}
+                <tr>
+                  <td class="ps-3 fw-semibold text-body">{{ k|capitalize }}</td>
+                  <td class="pe-3 text-muted"><code>{{ v }}</code></td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endfor %}
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ asset_url('js/parsers_page.js') }}"></script>
+{% endblock %}

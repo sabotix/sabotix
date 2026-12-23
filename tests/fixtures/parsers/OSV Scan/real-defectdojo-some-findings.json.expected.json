@@ -1,0 +1,32 @@
+{
+  "parser": "OSV Scan",
+  "source": "DefectDojo unittests/scans/osv_scanner/some_findings.json@8b12d80ae30904fed44f5a84ff71f28da14bebaf (BSD-3-Clause)",
+  "checked_by_hand": "One malicious-package advisory (MAL-2023-1035, alias GHSA-8348-2q94-ffjx) on flot-axis; no CVE, so cve is empty.",
+  "format_valid": true,
+  "scan_complete": true,
+  "count": 1,
+  "severities": {
+    "Medium": 1
+  },
+  "findings": [
+    {
+      "unique_id_from_tool": "MAL-2023-1035:flot-axis:0.0.0:/tmp/components/yarn.lock",
+      "title": "Malicious code in flot-axis (npm)",
+      "severity": "Medium",
+      "cve": "",
+      "cwe": "",
+      "component_name": "flot-axis",
+      "component_version": "0.0.0",
+      "file_path": "/tmp/components/yarn.lock",
+      "line": null
+    }
+  ],
+  "defectdojo": {
+    "test": "unittests/tools/test_osv_scanner_parser.py::test_some_findings",
+    "count": 1,
+    "notes": [
+      "Count equal.",
+      "Severity differs: the report gives no severity at all; our OSV parser falls back to Medium, DefectDojo to Low."
+    ]
+  }
+}

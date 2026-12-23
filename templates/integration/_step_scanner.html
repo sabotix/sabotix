@@ -1,0 +1,93 @@
+{% import 'partials/components.html' as ui %}
+{% from 'partials/icons.html' import icon %}
+{% from 'integration/_macros.html' import hidden_fields, rail %}
+{% set chosen = result.scanner %}
+<div class="row g-3">
+  <div class="col-12 col-xl-8 d-flex flex-column gap-3">
+    <form method="get" action="{{ url_for('integration.wizard') }}" class="card border rounded-3 shadow-none bg-surface cig-card">
+      {#- A new scanner starts its own title, parameters and report: only the choices that stay true are carried. -#}
+      {{ hidden_fields(keep('ci', 'product_id', 'project', 'environment', 'project_id', 'environment_id', 'mode', 'severity', 'close', 'noreact', 'noblock', 'runner_tags')) }}
+      <input type="hidden" name="step" value="3">
+      <div class="cig-head">
+        <h2>{{ icon('shield', size=14, cls='text-primary') }} {{ _('2. Which scanner?') }}</h2>
+        <div class="input-group input-group-sm" style="width: 240px; max-width: 100%;">
+          <span class="input-group-text bg-light text-muted border-end-0">{{ icon('search', size=13) }}</span>
+          <input type="search" class="form-control bg-light border-start-0" id="scannerFilter" placeholder="{{ _('Filter scanners…') }}" autocomplete="off" aria-label="{{ _('Filter scanners') }}">
+        </div>
+      </div>
+      <fieldset class="card-body p-0 border-0 m-0">
+        <legend class="visually-hidden">{{ _('Scanner') }}</legend>
+        {% if result.target.key == 'curl' %}
+        <div class="cig-note m-3">{{ icon('info', size=14, cls='flex-shrink-0 mt-0.5') }}<span>{{ _('The curl command only uploads a report you already have, so no scanner is run, whichever you pick.') }}</span></div>
+        {% endif %}
+        {% for group in groups %}
+        <div class="scanner-group" data-scanner-group>
+          <div class="px-3 pt-3 pb-1 d-flex align-items-center justify-content-between">
+            <h3 class="u text-muted mb-0">{{ group.label }}</h3>
+            <span class="text-muted cig-xs">{{ group.rows|length }}</span>
+          </div>
+          <div class="list-group list-group-flush border-bottom" style="border-color: var(--line-2) !important;">
+            {% for row in group.rows %}
+            <label class="list-group-item list-group-item-action cig-row d-flex align-items-center gap-2 py-2 px-3" data-scanner-row data-search="{{ (row.name ~ ' ' ~ group.label ~ ' ' ~ (row.aliases|join(' ')))|lower }}" for="scanner-{{ row.slug }}">
+              <input class="form-check-input flex-shrink-0 m-0" type="radio" name="scanner" id="scanner-{{ row.slug }}" value="{{ row.name }}" required {% if chosen and chosen.name == row.name %}checked{% endif %}>
+              <span class="fw-semibold text-body flex-grow-1 text-truncate cig-sm" lang="en">{{ row.name }}</span>
+              <span class="d-none d-sm-flex align-items-center gap-1 flex-wrap justify-content-end">
+                {% if row.runs_in_ci %}{{ ui.chip('full'|enum_label('ci_mode'), tone='accent') }}{% else %}{{ ui.chip('upload'|enum_label('ci_mode')) }}{% endif %}
+                {{ ui.chip(row.closing|enum_label('scanner_closing'), dot=('var(--ok)' if row.closing == 'closes' else ('var(--sev-medium)' if row.closing == 'closes_unless_empty' else 'var(--ink-4)'))) }}
+              </span>
+              <a href="{{ url_for('integration.scanner_doc', slug=row.slug) }}" class="text-muted d-inline-flex flex-shrink-0" title="{{ _('Documentation: %(name)s', name=row.name) }}" aria-label="{{ _('Documentation: %(name)s', name=row.name) }}">{{ icon('circle-help', size=14) }}</a>
+            </label>
+            {% endfor %}
+          </div>
+        </div>
+        {% endfor %}
+        <div class="px-3 py-2 text-muted cig-xs border-top" style="border-color: var(--line-2) !important;">
+          {{ icon('info', size=12, cls='me-1') }}{{ _('Scanners an administrator added under Settings › Parsers are listed under Other, as upload only.') }}
+        </div>
+        <div id="noScannerMatch" class="d-none px-3 py-3 text-muted cig-sm" role="status">{{ _('No scanner matches the filter.') }}</div>
+      </fieldset>
+      <div class="cig-foot">
+        <a href="{{ links[1] }}" class="btn btn-sm btn-light border d-inline-flex align-items-center gap-1.5" style="height: 32px; font-size: 12px;">{{ icon('arrow-left', size=14) }} {{ _('Back') }}</a>
+        <button type="submit" class="btn btn-sm btn-primary d-inline-flex align-items-center gap-1.5" style="height: 32px; font-size: 12px;">{{ _('Continue') }} {{ icon('arrow-right', size=14) }}</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="col-12 col-xl-4 d-flex flex-column gap-3">
+    {#- ONB-01 K11: the other way in. No scanner is picked when the platform starts a saved definition. -#}
+    <div class="card border rounded-3 shadow-none bg-surface cig-card" data-platform-entry>
+      <div class="cig-head"><h2>{{ icon('server', size=14, cls='text-primary') }} {{ _('Or start a saved scan on the platform') }}</h2></div>
+      <div class="card-body p-3 d-flex flex-column gap-2 cig-sm">
+        <div>{{ _('Instead of running a scanner in your pipeline, the job can ask the platform to start the saved scan definitions of an existing Project. You pick no scanner here: each definition carries its own.') }}</div>
+        {% if platform_href %}
+        <a href="{{ platform_href }}" class="text-decoration-none d-inline-flex align-items-center gap-1.5 align-self-start" data-platform-entry-link>{{ _('Start a saved scan definition') }} {{ icon('arrow-right', size=12) }}</a>
+        {% else %}
+        <div class="text-muted cig-xs" data-platform-entry-off>{{ platform_reason }}</div>
+        {% endif %}
+      </div>
+    </div>
+    {{ rail([(_('CI tool'), result.target.label, links[1]), (_('Scanner'), chosen.name if chosen else None, None), (_('Project'), None, None), (_('Mode'), None, None)]) }}
+    <div class="card border rounded-3 shadow-none bg-surface cig-card">
+      <div class="cig-head"><h2>{{ icon('shield-check', size=14, cls='text-primary') }} {% if chosen %}<span lang="en">{{ chosen.name }}</span>{% else %}{{ _('The scanner you pick') }}{% endif %}</h2></div>
+      <div class="card-body p-3 d-flex flex-column gap-2 cig-sm">
+        {% if chosen %}
+        <div class="d-flex flex-wrap gap-1">
+          {{ ui.chip(chosen.category|enum_label('scanner_category')) }}
+          {% if chosen.runs_in_ci %}{{ ui.chip('full'|enum_label('ci_mode'), tone='accent') }}{% else %}{{ ui.chip('upload'|enum_label('ci_mode')) }}{% endif %}
+          {{ ui.chip(chosen.closing|enum_label('scanner_closing')) }}
+        </div>
+        <div>{{ summary }}</div>
+        <dl class="mb-0 d-flex flex-column gap-1 cig-xs">
+          {% if chosen.recipe.command %}<div class="d-flex gap-2"><dt class="text-muted fw-normal flex-shrink-0" style="width: 70px;">{{ _('Command') }}</dt><dd class="mb-0 m text-break" lang="en">{{ chosen.recipe.command }}</dd></div>{% endif %}
+          <div class="d-flex gap-2"><dt class="text-muted fw-normal flex-shrink-0" style="width: 70px;">{{ _('Report') }}</dt><dd class="mb-0" lang="en"><span class="m">{{ chosen.recipe.report_file }}</span> · {{ chosen.recipe.report_format }}</dd></div>
+          {% if chosen.recipe.image %}<div class="d-flex gap-2"><dt class="text-muted fw-normal flex-shrink-0" style="width: 70px;">{{ _('Image') }}</dt><dd class="mb-0 m text-break" style="font-size: 11px;" lang="en">{{ chosen.recipe.image }}</dd></div>{% endif %}
+          {% if chosen.recipe.source %}<div class="d-flex gap-2" data-scanner-source><dt class="text-muted fw-normal flex-shrink-0" style="width: 70px;">{{ _('Source') }}</dt><dd class="mb-0" lang="en">{{ chosen.recipe.source }}</dd></div>{% endif %}
+        </dl>
+        <a href="{{ url_for('integration.scanner_doc', slug=chosen.slug) }}" class="text-decoration-none d-inline-flex align-items-center gap-1 cig-xs">{{ _('Full documentation') }} {{ icon('arrow-right', size=12) }}</a>
+        {% else %}
+        <div class="text-muted">{{ _('Pick a scanner to see how the pipeline runs it, which report it uploads and whether it closes findings.') }}</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>

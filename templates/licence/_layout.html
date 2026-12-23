@@ -1,0 +1,64 @@
+{#- PROD-05 (K18 b): the standalone shell of the licence pages (page, info, unavailable). Like templates/login.html: no
+    base.html and no menu, local assets only (AIR-02), no inline script or style. Every name and image comes from the
+    branding context. The language buttons post to preferences.set_locale (allowed while the installation is locked)
+    and the sign-out posts to auth.logout; they are drawn for a signed-in person only. -#}
+{% from 'partials/icons.html' import icon %}
+<!DOCTYPE html>
+<html lang="{{ current_locale|default('en') }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex">
+    <title>{% block licence_title %}{{ _('Licence') }}{% endblock %} | {{ site_name }}</title>
+    {% if has_custom_favicon %}<link rel="icon" href="{{ url_for('branding.get_favicon') }}">{% endif %}
+    <script src="{{ asset_url('js/theme-boot.js') }}"></script>
+    <link rel="stylesheet" href="{{ asset_url('vendor/bootstrap-5.3.0/bootstrap.min.css') }}">
+    <link rel="stylesheet" href="{{ asset_url('vendor/ibm-plex/ibm-plex.css') }}">
+    <link rel="stylesheet" href="{{ asset_url('css/tokens.css') }}">
+    <link rel="stylesheet" href="{{ asset_url('css/components.css') }}">
+    <link rel="stylesheet" href="{{ asset_url('css/login.css') }}">
+    <link rel="stylesheet" href="{{ asset_url('css/licence.css') }}">
+</head>
+<body class="login-page">
+<main class="login-shell">
+    <section class="login-card licence-card" aria-labelledby="licence-title">
+        <header class="login-brand">
+            {% if has_custom_logo %}
+            <img src="{{ url_for('branding.get_logo') }}" alt="" class="login-logo">
+            {% else %}
+            <span class="brand-logo" aria-hidden="true">{{ icon('shield', size=15) }}</span>
+            {% endif %}
+            <span class="login-brand-name">{{ site_name }}</span>
+        </header>
+
+        {% for category, message in get_flashed_messages(with_categories=true) %}
+        <div class="alert alert-{{ 'danger' if category == 'danger' else category }} login-state" role="{{ 'alert' if category == 'danger' else 'status' }}">
+            <div>{{ message }}</div>
+        </div>
+        {% endfor %}
+
+        {% block licence_body %}{% endblock %}
+
+        {% if current_user.is_authenticated %}
+        <div class="licence-tools">
+            <form method="post" action="{{ url_for('preferences.set_locale') }}" class="licence-locales">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="next" value="{{ url_for('licence.page') }}">
+                {% for code in supported_locales %}
+                <button type="submit" name="locale" value="{{ code }}" lang="{{ code }}" class="licence-link{% if current_locale == code %} is-current{% endif %}"{% if current_locale == code %} aria-current="true"{% endif %}>{{ locale_names[code] }}</button>
+                {% endfor %}
+            </form>
+            <form method="post" action="{{ url_for('auth.logout') }}" class="licence-signout">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="licence-link">{{ _('Sign out') }}</button>
+            </form>
+        </div>
+        {% endif %}
+
+        {% if footer_html %}
+        <footer class="login-footer">{{ footer_html }}</footer>
+        {% endif %}
+    </section>
+</main>
+</body>
+</html>
