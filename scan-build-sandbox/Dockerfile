@@ -12,7 +12,7 @@
 # pulls by digest and ignores the tag while one is present; the tag is there for the reader. To move the base image, see
 # scan-build-sandbox/README.md, "Bumping the base image". There is deliberately no `# syntax=` directive, and nothing here
 # needs one (no heredocs, `RUN --mount`, `COPY --chmod`/`--link`/`--parents`).
-FROM debian:bookworm-slim@sha256:3783cc01769c7b2b1b83a5c5ad96c815348e28ed7da68e2e3687004faa906251
+FROM debian:bookworm-slim@sha256:8fc23199a66929a35c183c2592c022cd5a99f07fd512fc0e1b9cee4b7329fe2c
 
 # SEC-02: each tool version is followed by the SHA-256 of the exact file the build downloads for it. The build checks every
 # download with `sha256sum --check` before it unpacks it, and stops on a mismatch. The digests are those of the linux/amd64

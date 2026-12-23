@@ -1,5 +1,5 @@
 # Builder Stage
-FROM python:3.13.18-slim-trixie@sha256:608ead88b4be5e5f73e861b3fc7cc07076c9565a907051140a252e4d7be36534 as builder
+FROM python:3.15.3-slim-trixie@sha256:614f36057c9e5cc2d5e0f537d9e6986170e27bc010d05aefe969ab3e11da9f5f as builder
 
 WORKDIR /app
 
@@ -25,7 +25,7 @@ RUN --mount=type=cache,target=/root/.cache/pypoetry \
 
 # User guide (DOCS-INFRA-01): the static site under /docs/, built in a stage of its own so the final image gets the
 # HTML and the offline zip but none of the build tools (the `docs` dependency group stays here).
-FROM python:3.13.18-slim-trixie@sha256:608ead88b4be5e5f73e861b3fc7cc07076c9565a907051140a252e4d7be36534 as userdocs
+FROM python:3.15.3-slim-trixie@sha256:614f36057c9e5cc2d5e0f537d9e6986170e27bc010d05aefe969ab3e11da9f5f as userdocs
 
 WORKDIR /app
 
@@ -79,7 +79,7 @@ COPY . .
 RUN rm -rf keycloak-theme scripts/build_keycloak_theme.sh site .docker/install_poetry.sh .docker/poetry-requirements.txt
 
 # Final Stage
-FROM python:3.13.18-slim-trixie@sha256:608ead88b4be5e5f73e861b3fc7cc07076c9565a907051140a252e4d7be36534
+FROM python:3.15.3-slim-trixie@sha256:614f36057c9e5cc2d5e0f537d9e6986170e27bc010d05aefe969ab3e11da9f5f
 
 WORKDIR /app
 
