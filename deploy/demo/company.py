@@ -139,6 +139,8 @@ STORIES = {
     # Fixed ones.
     ('parcel-label-service', 'main', 'dependency-check'): [
         life('text4shell', 178, until=34), life('commons-io-dos', 76), life('jackson-nesting', 62),
+        # The scanner's mistakes: the advisory of each names another package.
+        life('log4shell-wrong-jar', 5), life('snakeyaml-wrong-jar', 20),
     ],
     ('parcel-api', 'main', 'trivy'): [
         life('log4shell', 178, until=150), life('snakeyaml-deserialise', 150, until=48), life('jackson-nesting', 62),

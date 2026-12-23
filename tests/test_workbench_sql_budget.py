@@ -41,7 +41,8 @@ ROLES = (('admin', 'wb-admin'), ('sec_admin', 'wb-secadmin'), ('scoped', 'wb-dev
 #: heaviest cases were findings 140, triage 140 and my_queue 112 on the grown dataset, and they grew with it (see
 #: internal plan PERF-03). Lower a ceiling when a tab gets cheaper; never raise one without
 #: saying in the plan what the page now does that it did not.
-CEILING = {'findings': 21, 'triage': 21, 'my_queue': 21}
+#: One more since 0.9.19: the page's newest AI verdicts, one query for all rows (`latest_assessments`).
+CEILING = {'findings': 22, 'triage': 22, 'my_queue': 22}
 
 
 def _today():

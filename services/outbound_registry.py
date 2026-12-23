@@ -788,7 +788,7 @@ PATHS = (
         # OUTSIDE (INT-09 part 6, organizer decision): the Trivy database's redistribution terms are the INT-07-F2
         # question. The feed's trivy-db section still records a reference that readiness compares with the database
         # in use; the data itself is not the feed's to carry.
-        feed=outside(lazy_gettext('The terms for redistributing the Trivy database are not settled (INT-07-F2), so the '
+        feed=outside(lazy_gettext('The terms for redistributing the Trivy database are not settled, so the '
                                   'feed does not carry it; a mirror or an offline volume replaces the download.'))),
     OutboundPath(
         'osv_scanner_db', 'scanner_data', lazy_gettext('OSV-Scanner database'),

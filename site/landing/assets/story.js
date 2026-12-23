@@ -235,7 +235,8 @@
     D.order.forEach(function (k) {
       if (k !== S.track) { h += '<button type="button" class="btn btn-small" data-act="start" data-t="' + k + '" data-fk="id:' + k + '">' + esc(D.tracks[k].nav.name) + '</button>'; }
     });
-    elScene.innerHTML = h + '</div>';
+    var ask = document.getElementById('story-ask');  // in the page only while the repository is linked
+    elScene.innerHTML = h + '</div>' + (ask ? '<p class="sx-ask">' + ask.innerHTML + '</p>' : '');
     var rc = elScene.querySelector('.sx-recap'); if (rc) { rc.scrollTop = 0; }
   }
 

@@ -228,11 +228,20 @@ class DemoSeed(unittest.TestCase):
 
     def test_the_reviews_made_beforehand_are_on_open_findings(self):
         rows = self.rows("SELECT r.verdict, f.active FROM ai_review r JOIN n_finding f ON f.id = r.finding_id")
-        self.assertGreaterEqual(len(rows), 25)
-        self.assertEqual({r[0] for r in rows}, {'confirmed', 'needs_review'})
+        self.assertGreaterEqual(len(rows), 35)
+        self.assertEqual({r[0] for r in rows}, {'confirmed', 'needs_review', 'flagged'})
         self.assertTrue(all(r[1] for r in rows))
 
     # -- threat intelligence ---------------------------------------------------------------------------------------
+
+    def test_language_packages_are_matched_with_their_advisory(self):
+        verdicts = dict(self.rows("SELECT v.verdict, count(*) FROM n_finding_advisory_verdict v "
+                                  "JOIN n_finding f ON f.id = v.finding_id WHERE f.active GROUP BY 1"))
+        self.assertGreater(verdicts.get('match', 0), 30, verdicts)
+        self.assertEqual(verdicts.get('mismatch', 0), 2, verdicts)
+        self.assertEqual(self.rows("SELECT f.component_name, f.cve FROM n_finding_advisory_verdict v JOIN n_finding f "
+                                   "ON f.id = v.finding_id WHERE v.verdict = 'mismatch' ORDER BY 1"),
+                         [('log4j-over-slf4j', 'CVE-2021-44228'), ('snakeyaml-engine', 'CVE-2022-1471')])
 
     def test_the_threat_intel_question_is_recorded_as_answered_and_nothing_is_downloaded(self):
         """INTEL-ON-01: both resets write the record, so no role is asked; the two switches stay off."""
@@ -258,7 +267,9 @@ class DemoSeed(unittest.TestCase):
                 link = next(part for part in markup.split('<a ')[1:] if f'href="{address}"' in part).split('>', 1)[0]
                 self.assertIn('target="_blank"', link)
                 self.assertIn('rel="noopener noreferrer"', link)
-        for key in ('AI_REVIEW_ENABLED', 'MANUAL_SCAN_ENABLED', 'HINTS_ENABLED', 'INTEGRATION_WEBHOOKS_ENABLED'):
+        # Scanning is on so its pages look alive; test_site_01_demo_operations.py has why it starts nothing.
+        for key in ('AI_REVIEW_ENABLED', 'MANUAL_SCAN_PUBLIC_CLONE_ENABLED', 'HINTS_ENABLED',
+                    'INTEGRATION_WEBHOOKS_ENABLED'):
             self.assertEqual(values[key], 'false', key)
         self.assertIn(guard.MARKER_KEY, values)
 
@@ -324,9 +335,12 @@ class DemoSeed(unittest.TestCase):
             'config.product_access': {'id': 'n_product'}, 'config.product_type_access': {'id': 'n_product_type'},
             'teams.team_detail': {'id': 'n_team'},
         }.get(rule.endpoint, {})
+        if rule.endpoint == 'profile.person_profile':
+            return {'user_id': 'demo-tansy.brambleworth'}
         tables = {'env_id': 'n_environment', 'product_type_id': 'n_product_type', 'test_id': None,
                   'ra_id': 'n_risk_acceptance', 'pid': 'n_parser_definition', 'internal_id': 'n_internal_advisory',
-                  'report_id': 'n_scan_report', 'schedule_id': 'n_scan_report_schedule', **own}
+                  'report_id': 'n_scan_report', 'job_id': 'manual_scan_job',
+                  'schedule_id': 'n_scan_report_schedule', **own}
         fixed = {'cve_id': 'CVE-2025-55182', 'n': 79, 'raw': 'CWE-79', 'tab': 'secops', 'user_id': 'kc-visitor',
                  'target': 'gitlab', 'slug': 'trivy-scan', 'version': '2025', 'code': 'A01', 'identifier': 'A01', 'lang': 'en',
                  'path': 'index.html', 'note_id': 1, **self.ids}

@@ -42,13 +42,13 @@ services:
       context: ../..
       dockerfile: .docker/keycloak.Dockerfile
       args:
-        IMAGE_RELEASE: "0.9.18"
+        IMAGE_RELEASE: "0.9.19"
 
   runner:
     build:
       context: ../../scan-runner
       args:
-        IMAGE_RELEASE: "0.9.18"
+        IMAGE_RELEASE: "0.9.19"
 
   # The application image, run by name.
   init: *built-here

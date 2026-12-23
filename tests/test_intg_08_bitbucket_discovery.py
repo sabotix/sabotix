@@ -1044,7 +1044,7 @@ class _CommonPageTests:
         self.assertIn('value="open-source-design-tokens"', html)
         self.assertIn('value="payments"', html)                     # Payments / payments: named once
         self.assertIn('data-cigen-note', html)
-        self.assertIn('INTG-11', html)
+        self.assertIn('its job carries these names as fixed values', html)
         self.assertIn('Public · issues are not opened here', html)
         self.assertIn(self.address('web.portal', 'WEB') if self.edition == 'dc' else self.address('web.portal'), html)
         self.assertIn('Project: Web Portal (WEB)', html)

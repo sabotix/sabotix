@@ -1,4 +1,4 @@
-Sabotix build sandbox 0.9.18: third-party notices
+Sabotix build sandbox 0.9.19: third-party notices
 =================================================
 Build sandbox image. Generated from scan-build-sandbox/Dockerfile, third_party/sandbox_jars.json and third_party/manifest.json.
 

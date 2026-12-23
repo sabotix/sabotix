@@ -126,7 +126,7 @@
                      product=row.ci.portfolio, project=row.ci.project, environment=row.ci.environment) }}
                 {% endif %}
             </div>
-            <div class="mt-1 small text-muted" data-cigen-note>{{ icon('info', size=13, cls='me-1') }}{% if row.provider == 'bitbucket' %}{{ _('Pick this Project in the CI integration wizard; a Bitbucket Pipelines template comes with INTG-11.') }}{% else %}{{ _('Pick this Project in the CI integration wizard; its job carries these names as fixed values.') }}{% endif %}</div>
+            <div class="mt-1 small text-muted" data-cigen-note>{{ icon('info', size=13, cls='me-1') }}{{ _('Pick this Project in the CI integration wizard; its job carries these names as fixed values.') }}</div>
             {% endif %}
 
             {#- UX-5 D7: a row's refusals and warnings use the status band, not hand-coloured lines. -#}

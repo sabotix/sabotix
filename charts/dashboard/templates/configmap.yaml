@@ -27,6 +27,9 @@ data:
   {{- with .Values.demo.requestUrl }}
   DEMO_REQUEST_URL: {{ . | quote }}
   {{- end }}
+  {{- with .Values.demo.linkedinUrl }}
+  DEMO_LINKEDIN_URL: {{ . | quote }}
+  {{- end }}
   {{- end }}
   {{- if .Values.extraCA.existingConfigMap }}
   REQUESTS_CA_BUNDLE: /etc/ca-bundle/ca-bundle.crt

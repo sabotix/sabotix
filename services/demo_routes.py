@@ -34,9 +34,13 @@ OPEN_PAGES = frozenset({
     'upgrade_plan.project_upgrade_plan', 'cve.cve_detail', 'cwe.cwe_alias', 'cwe.cwe_detail', 'relocated_risk.index',
     'performance.leaderboard_page', 'developer.developer_list', 'developer.developer_profile',
     'profile.index', 'preferences.index', 'scope.options',
+    'profile.person_profile',       # an invented person's only (INVENTED_PERSON)
     # Scans.
     'manual_scans.api_guide', 'manual_scans.list_jobs', 'manual_scans.run_dast_form', 'manual_scans.run_scan_form',
     'manual_scans.schedules',
+    # Every scan of a demo is sample data: none can run (deploy/demo/README.md).
+    'manual_scans.job_attempts_json', 'manual_scans.job_detail', 'manual_scans.job_live_json',
+    'manual_scans.job_logs_json',
     'scan_definitions.definition_history', 'scan_definitions.edit_definition', 'scan_definitions.edit_template',
     'scan_definitions.new_definition', 'scan_definitions.new_template', 'scan_definitions.product_templates',
     'scan_definitions.project_definitions', 'scan_definitions.template_history', 'scan_deletion.preview',
@@ -76,6 +80,10 @@ OPEN_PAGES = frozenset({
 #: server, the SIEM and the scan runner, or belong to an administrator.
 OPEN_SETTINGS = frozenset({'application', 'advisory', 'ai-review'})
 
+#: How the id of an invented person starts (deploy/demo/load.py). No Keycloak account has such an id, so a profile with
+#: it is never a real account's.
+INVENTED_PERSON = 'demo-'
+
 #: Query arguments that make an open page ask another host: the Run scan form resolves the branch it is given at the
 #: repository's host.
 CLOSED_ARGUMENTS = {'manual_scans.run_scan_form': frozenset({'ref'})}
@@ -85,7 +93,7 @@ _API = 'the API is for tokens; this account has none'
 _WRITES = 'opening it writes a row'
 _EXPORT = 'an export: writes an audit row and builds a file'
 _OUTBOUND = 'asks another host'
-_LOG = 'shows a scan job: its log, its errors and the machine it ran on'
+_LOG = 'a file or an API answer of a scan job; the job has its page'
 
 CLOSED_PAGES = {
     **dict.fromkeys((
@@ -104,7 +112,7 @@ CLOSED_PAGES = {
         'api_v3.scan_status'), _API),
     **dict.fromkeys((
         'auth.dev_login', 'config.config_findings', 'config.config_product_notifications',
-        'config.config_product_risk_approval', 'config_retro.index', 'onboarding.ci_file', 'profile.person_profile'),
+        'config.config_product_risk_approval', 'config_retro.index', 'onboarding.ci_file'),
         _WRITES),
     **dict.fromkeys((
         'ci_upload_health.uploads_csv', 'components.component_export', 'components.environment_sbom',
@@ -115,9 +123,7 @@ CLOSED_PAGES = {
         'config.discover_projects', 'config.index', 'manual_scans.scan_readiness_json', 'onboarding.repository',
         'renovate.renovate_dashboard'), _OUTBOUND),
     **dict.fromkeys((
-        'manual_scans.download_report', 'manual_scans.job_attempts_json', 'manual_scans.job_detail',
-        'manual_scans.job_live_json', 'manual_scans.job_logs_json', 'manual_scans.job_logs_text',
-        'manual_scans.job_status_json'), _LOG),
+        'manual_scans.download_report', 'manual_scans.job_logs_text', 'manual_scans.job_status_json'), _LOG),
     'config.api_tokens': 'names, prefixes and use of every token',
     'config.audit_log': 'who did what, with e-mail and client addresses',
     'config.export_audit_log': 'who did what, with e-mail and client addresses',

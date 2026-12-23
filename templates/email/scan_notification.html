@@ -135,7 +135,7 @@
     <div class="container">
         <div class="header">
             <h2>{{ _('New Security Scan Results') }}</h2>
-            <div class="product-info">{% trans %}Project: <strong>{{ product_name }}</strong>{% endtrans %}</div>
+            <div class="product-info"><a href="{{ dashboard_url }}/project/{{ product_id }}" style="color: inherit;">{% trans %}Project: <strong>{{ product_name }}</strong>{% endtrans %}</a></div>
         </div>
 
         <div class="content">
@@ -182,7 +182,7 @@
                 {% for f in scan.findings %}
                 <div class="finding-box">
                     <span class="severity-badge {{ f.severity }}">{{ f.severity|enum_label('severity')|upper_locale }}</span>
-                    <span style="font-size: 13px;">{{ f.title }}</span>
+                    <span style="font-size: 13px;">{% if f.id %}<a href="{{ dashboard_url }}/finding/{{ f.id }}" style="color: #ffffff;">{{ f.title }}</a>{% else %}{{ f.title }}{% endif %}</span>
                 </div>
                 {% endfor %}
                 {% else %}
@@ -194,7 +194,7 @@
                 {% for f in scan.closed_findings %}
                 <div class="finding-box" style="opacity: 0.6;">
                     <span class="severity-badge {{ f.severity }}">{{ f.severity|enum_label('severity')|upper_locale }}</span>
-                    <span style="font-size: 13px; text-decoration: line-through;">{{ f.title }}</span>
+                    <span style="font-size: 13px; text-decoration: line-through;">{% if f.id %}<a href="{{ dashboard_url }}/finding/{{ f.id }}" style="color: #ffffff;">{{ f.title }}</a>{% else %}{{ f.title }}{% endif %}</span>
                 </div>
                 {% endfor %}
                 {% endif %}
@@ -210,7 +210,7 @@
                     {% if f.severity %}
                     <span class="severity-badge {{ f.severity }}">{{ f.severity|enum_label('severity')|upper_locale }}</span>
                     {% endif %}
-                    <span style="font-size: 13px; font-weight: 500;">{{ f.title or f.package_name }}</span>
+                    <span style="font-size: 13px; font-weight: 500;">{% if f.finding_id %}<a href="{{ dashboard_url }}/finding/{{ f.finding_id }}" style="color: #ffffff;">{{ f.title or f.package_name }}</a>{% else %}{{ f.title or f.package_name }}{% endif %}</span>
                     {% if f.package_name %}
                     <span style="font-size: 12px; color: #888; margin-left: 6px;">({{ f.package_name }}{% if f.installed_version %} {{ f.installed_version }}{% endif %}{% if f.ecosystem %}, {{ f.ecosystem }}{% endif %})</span>
                     {% endif %}

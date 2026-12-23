@@ -289,6 +289,7 @@
             {% endif %}
         </footer>
     </main>
+    {% if demo_ask %}{% include 'partials/demo_ask.html' %}{% endif %}
 
     <script src="{{ asset_url('vendor/bootstrap-5.3.0/bootstrap.bundle.min.js') }}"></script>
     {# SecOps.t (secops.js, charts.js) reads its texts here; |tojson escapes </script>. #}

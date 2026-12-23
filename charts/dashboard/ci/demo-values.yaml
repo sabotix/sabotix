@@ -10,4 +10,5 @@ demo:
   database: dashboard
   sharedAccount: visitor@example.com
   requestUrl: https://www.example.com/#demo
+  linkedinUrl: https://www.linkedin.com/in/example
   existingSecret: demo-visitor

@@ -1,0 +1,23 @@
+{# SITE-01: the public demo's card asking for a star and a comment. base.html includes it for the shared account only
+   (services/demo_mode.ask_card); static/js/demo_ask.js decides when this browser sees it. It takes no focus. #}
+{% from 'partials/icons.html' import icon %}
+<section id="demoAsk" class="demo-ask no-print" aria-labelledby="demoAskTitle" hidden>
+    <div class="d-flex align-items-start justify-content-between gap-2">
+        <h2 class="h6 fw-semibold mb-1" id="demoAskTitle">{{ _('If you got this far, thank you.') }}</h2>
+        <button type="button" class="btn-close flex-shrink-0" data-demo-ask-close aria-label="{{ _('Close') }}"></button>
+    </div>
+    <p class="small text-muted mb-3">
+        {% if demo_ask.linkedin_url %}
+        {{ _('One person builds %(name)s. If it looks useful, a star on GitHub helps a lot, and so does a comment on LinkedIn. Criticism is welcome too.', name=site_name) }}
+        {% else %}
+        {{ _('One person builds %(name)s. If it looks useful, a star on GitHub helps a lot. Criticism is welcome too.', name=site_name) }}
+        {% endif %}
+    </p>
+    <div class="demo-ask-actions d-flex flex-wrap align-items-center gap-2">
+        <a class="btn btn-sm btn-primary d-inline-flex align-items-center justify-content-center gap-1" href="{{ demo_ask.repository_url|safe_href }}" target="_blank" rel="noopener noreferrer" data-demo-ask-link="repository">{{ icon('star', size=14) }}{{ _('Star on GitHub') }}</a>
+        {% if demo_ask.linkedin_url %}
+        <a class="btn btn-sm btn-light border d-inline-flex align-items-center justify-content-center gap-1" href="{{ demo_ask.linkedin_url|safe_href }}" target="_blank" rel="noopener noreferrer" data-demo-ask-link="linkedin">{{ icon('message-square-more', size=14) }}{{ _('Comment on LinkedIn') }}</a>
+        {% endif %}
+    </div>
+</section>
+<script src="{{ asset_url('js/demo_ask.js') }}"></script>

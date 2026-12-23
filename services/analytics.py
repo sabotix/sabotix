@@ -484,14 +484,17 @@ def check_stale_scans(dojo_service, excluded_types=None, included_projects=None)
             from models.native import NativeNotificationConfig
             config = db.session.query(NativeNotificationConfig).filter_by(product_id=p_id).first()
             if config and config.channels_enabled:
-                from services.chat_notification_service import (send_slack_notification, send_teams_notification,
-                                                                 stale_scan_message)
+                from services.chat_notification_service import (page_link, send_slack_notification,
+                                                                 send_teams_notification, stale_scan_message)
                 stale_title, stale_msg = stale_scan_message(p_name, last_scan_date)
+                link = page_link('project', p_id)
                 if config.slack_webhook_url:
-                    chat_sent = bool(send_slack_notification(config.slack_webhook_url, stale_title, stale_msg)) \
+                    chat_sent = bool(send_slack_notification(config.slack_webhook_url, stale_title, stale_msg,
+                                                             link=link)) \
                         or chat_sent
                 if config.teams_webhook_url:
-                    chat_sent = bool(send_teams_notification(config.teams_webhook_url, stale_title, stale_msg)) \
+                    chat_sent = bool(send_teams_notification(config.teams_webhook_url, stale_title, stale_msg,
+                                                             link=link)) \
                         or chat_sent
 
             if email_sent or chat_sent:
@@ -570,13 +573,14 @@ def check_sla_breaches(dojo_service):
         from models.native import NativeNotificationConfig
         config = db.session.query(NativeNotificationConfig).filter_by(product_id=p_id).first()
         if config and config.channels_enabled:
-            from services.chat_notification_service import (send_slack_notification, send_teams_notification,
-                                                             sla_breach_message)
+            from services.chat_notification_service import (page_link, send_slack_notification,
+                                                             send_teams_notification, sla_breach_message)
             breach_title, breach_msg = sla_breach_message(prod_data['name'], len(prod_data['findings']))
+            link = page_link('project', prod_data['id'])
             if config.slack_webhook_url:
-                send_slack_notification(config.slack_webhook_url, breach_title, breach_msg)
+                send_slack_notification(config.slack_webhook_url, breach_title, breach_msg, link=link)
             if config.teams_webhook_url:
-                send_teams_notification(config.teams_webhook_url, breach_title, breach_msg)
+                send_teams_notification(config.teams_webhook_url, breach_title, breach_msg, link=link)
 
         if not users:
             logger.info(f"No contacts assigned for {prod_data['name']}, skipping digest email.")

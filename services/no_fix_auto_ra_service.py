@@ -1477,7 +1477,7 @@ def _announce_retired_acceptance(session, tracking_row, finding, *, status, reas
 
         try:
             from models.native import NativeNotificationConfig
-            from services.chat_notification_service import (no_fix_reopened_message, no_fix_retired_message,
+            from services.chat_notification_service import (no_fix_reopened_message, no_fix_retired_message, page_link,
                                                              send_slack_notification, send_teams_notification)
             cfg = session.query(NativeNotificationConfig).filter_by(product_id=prod_id).first()
             if cfg and cfg.channels_enabled:
@@ -1488,12 +1488,15 @@ def _announce_retired_acceptance(session, tracking_row, finding, *, status, reas
                 else:
                     chat_title, chat_msg = no_fix_retired_message(
                         kind, package, tracking_row.ecosystem, version, finding.title, finding.severity, reason)
+                link = page_link('finding', finding.id)
                 # (webhook_url, title, message, severity=...): a call without the message raised TypeError into this
                 # except for a long time, and a caught exception is not a delivery.
                 if cfg.slack_webhook_url:
-                    send_slack_notification(cfg.slack_webhook_url, chat_title, chat_msg, severity=finding.severity)
+                    send_slack_notification(cfg.slack_webhook_url, chat_title, chat_msg, severity=finding.severity,
+                                            link=link)
                 if cfg.teams_webhook_url:
-                    send_teams_notification(cfg.teams_webhook_url, chat_title, chat_msg, severity=finding.severity)
+                    send_teams_notification(cfg.teams_webhook_url, chat_title, chat_msg, severity=finding.severity,
+                                            link=link)
         except Exception as chat_err:
             logger.warning(f"No-Fix: chat notification failed for finding #{finding_id}: {chat_err}")
     except Exception as notify_err:

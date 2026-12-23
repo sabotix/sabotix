@@ -50,8 +50,8 @@ def pinned(url, schema):
 
 
 def read_carried(connection, schema, environ):
-    """The accounts to keep (every one that is not an invented person or the shared demo account) and their trial
-    memberships."""
+    """The accounts to keep (every one that is not an invented person or the shared demo account), their trial
+    memberships, and which Keycloak account the shared one is (`shared`), so that work.py can give it Projects."""
     present = guard.tables(connection, schema)
     if 'dashboard_user' not in present:
         return {}
@@ -59,13 +59,14 @@ def read_carried(connection, schema, environ):
     shared = (environ.get('DEMO_SHARED_ACCOUNT') or '').strip().lower()
     users = [dict(row._mapping) for row in connection.execute(
         text(f"SELECT * FROM {prefix}.dashboard_user WHERE left(id, 5) <> 'demo-'"))]
-    users = [u for u in users if not shared or (u.get('email') or '').lower() != shared]
+    known = next((u for u in users if shared and (u.get('email') or '').lower() == shared), None)
+    users = [u for u in users if u is not known]
     memberships = []
     if 'n_product_member' in present:
         memberships = [tuple(row) for row in connection.execute(text(
             f'SELECT m.user_id, p.name, m.access_level FROM {prefix}.n_product_member m '
             f'JOIN {prefix}.n_product p ON p.id = m.product_id WHERE left(m.user_id, 5) <> \'demo-\''))]
-    return {'users': users, 'memberships': memberships}
+    return {'users': users, 'memberships': memberships, 'shared': known}
 
 
 def swap(engine, live, fresh, expected):

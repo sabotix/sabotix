@@ -408,7 +408,8 @@ class DemoAccess(unittest.TestCase):
         self.assertIn('demo:\n  enabled: false\n', values)
         image_filter = (ROOT / '.dockerignore').read_text(encoding='utf-8').splitlines()
         self.assertEqual([line for line in image_filter if line.startswith('!deploy/demo')],
-                         ['!deploy/demo/*.py', '!deploy/demo/ai_reviews.json'])
+                         ['!deploy/demo/*.py', '!deploy/demo/ai_reviews.json',
+                          '!deploy/demo/advisories.json'])
 
     def test_every_switch_the_seed_writes_is_one_the_application_reads(self):
         from deploy.demo import load

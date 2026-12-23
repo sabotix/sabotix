@@ -17,6 +17,9 @@ else:
   session (preferences.set_locale, locale_service.select_locale), and the what's-new window is not shown.
 
 `DEMO_REQUEST_URL` (optional) is where a refusal sends somebody who wants more.
+
+The shared account is also shown a small card asking for a star on the product's public repository (`ask_card`), with
+`DEMO_LINKEDIN_URL` (optional) for a comment.
 """
 import html
 import json
@@ -29,7 +32,8 @@ from flask import flash, g, has_request_context, jsonify, redirect, request
 from flask_babel import gettext
 from markupsafe import Markup
 
-from services.demo_routes import CLOSED_ARGUMENTS, OPEN_PAGES, OPEN_SETTINGS, OPEN_WRITES
+from services.demo_routes import CLOSED_ARGUMENTS, INVENTED_PERSON, OPEN_PAGES, OPEN_SETTINGS, OPEN_WRITES
+from services.product_identity import source_code_url
 
 logger = logging.getLogger(__name__)
 
@@ -67,6 +71,8 @@ def page_is_open(endpoint, view_args=None, arguments=()) -> bool:
     if endpoint not in OPEN_PAGES:
         return False
     if endpoint == 'config.settings' and (view_args or {}).get('category') not in OPEN_SETTINGS:
+        return False
+    if endpoint == 'profile.person_profile' and not str((view_args or {}).get('user_id')).startswith(INVENTED_PERSON):
         return False
     return not any(name in arguments for name in CLOSED_ARGUMENTS.get(endpoint, ()))
 
@@ -109,10 +115,15 @@ def account_for_request(user):
 
 # -- the refusal ------------------------------------------------------------------------------------------------------
 
+def _web_address(value) -> str:
+    """`value` when it is an http(s) address, else ''."""
+    address = (value or '').strip()
+    return address if address.lower().startswith(('https://', 'http://')) else ''
+
+
 def request_url() -> str:
     """Where to ask for a demo of one's own, or '' (only an http(s) address is one)."""
-    address = (os.environ.get('DEMO_REQUEST_URL') or '').strip()
-    return address if address.lower().startswith(('https://', 'http://')) else ''
+    return _web_address(os.environ.get('DEMO_REQUEST_URL'))
 
 
 def _with_link(sentence):
@@ -156,6 +167,20 @@ def refusal():
     from utils.safe_redirect import safe_referrer
     flash(_with_link(sentence), 'warning')
     return redirect(safe_referrer() or '/', code=303)
+
+
+# -- what it is asked for ---------------------------------------------------------------------------------------------
+
+def ask_card(user):
+    """What the card asking for a star and a comment links to (partials/demo_ask.html), or None for no card: it is the
+    shared account's alone, and only where the product names its public repository."""
+    if not is_shared_account(user):
+        return None
+    # The product's own repository, never the operator's SOURCE_CODE_URL: the card asks a star for the product.
+    repository = source_code_url()
+    if not repository:
+        return None
+    return {'repository_url': repository, 'linkedin_url': _web_address(os.environ.get('DEMO_LINKEDIN_URL'))}
 
 
 # -- what it is sent --------------------------------------------------------------------------------------------------

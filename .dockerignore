@@ -53,6 +53,7 @@
 # Only its Python files and the reviews load.py writes: nothing else in that directory is needed in the container.
 !deploy/demo/*.py
 !deploy/demo/ai_reviews.json
+!deploy/demo/advisories.json
 
 # The Keycloak login theme (COMPOSE-01 part K2): the keycloak-theme stage of .docker/Dockerfile builds its JAR from these
 # (and from static/), and the `tree` stage takes them out again, so the final image carries the JAR and no source.

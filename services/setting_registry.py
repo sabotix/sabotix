@@ -122,7 +122,7 @@ _SPECS = (
     SettingSpec('NO_FIX_TRUST_LOCAL_ADVISORY_RANGES', 'bool', False, NO_FIX_PAGE, lazy_gettext('Trust local advisory ranges'),
                 lazy_gettext('Accept "names no patched version" from the locally synced advisory ranges alone.'), edit_role=ADMIN, confirm=True,
                 warning=lazy_gettext('Relaxes risk acceptance: a finding can be accepted on the local feed\'s version ranges '
-                        'without a registry check. Off until ADV-10 has measured those ranges.')),
+                        'without a registry check. Off by default.')),
     SettingSpec('NO_FIX_LEGACY_REVALIDATION_ENABLED', 'bool', False, NO_FIX_PAGE, lazy_gettext('Revalidate legacy acceptances'),
                 lazy_gettext('Re-check, in small daily slices, the acceptances made under the old "no newer release" rule.')),
     SettingSpec('NO_FIX_BACKOFF_CAP_DAYS', 'int', 30, NO_FIX_PAGE, lazy_gettext('Backoff cap (days)'),

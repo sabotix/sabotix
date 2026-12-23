@@ -102,6 +102,12 @@
             </p>
             {% endif %}
 
+            {% if dashboard_url %}
+            <div class="btn-container">
+                <a href="{{ dashboard_url }}" class="btn">{{ _('View in Dashboard') }}</a>
+            </div>
+            {% endif %}
+
             <p style="font-size: 13px; color: #888; margin-top: 20px;">
                 {{ _('Please find the detailed report attached to this email in PDF format.') }}
             </p>

@@ -4528,8 +4528,8 @@
  },
  "format": 1,
  "generated_from": {
-  "at": "2026-12-23T11:08:47Z",
-  "head": "a3d70a5bd69091ad71ae1b910ab1f0a7c3ca59e5"
+  "at": "2026-12-23T17:38:12Z",
+  "head": "51814924b0f33f893ba3aaab642d353f2108d73a"
  },
  "highlight_keys": [
   "ai-review",
@@ -5974,6 +5974,22 @@
    "section": "General",
    "source": "meta",
    "type": "text"
+  },
+  "DEMO_LINKEDIN_URL": {
+   "advanced": false,
+   "confirm": false,
+   "default": null,
+   "editable_by": [],
+   "effect": "restart",
+   "help_en": "SITE-01: the post a public demo links to when it asks a visitor for a comment, set by the Helm chart (demo.linkedinUrl); read only together with DEMO_SHARED_ACCOUNT.",
+   "label_en": "",
+   "page": null,
+   "page_args": {},
+   "page_endpoint": null,
+   "secret": false,
+   "section": null,
+   "source": "env",
+   "type": "env"
   },
   "DEMO_REQUEST_URL": {
    "advanced": false,
@@ -10826,6 +10842,7 @@
   }
  },
  "whats_new_versions": [
+  "0.9.19",
   "0.9.18",
   "0.9.17",
   "0.9.16",

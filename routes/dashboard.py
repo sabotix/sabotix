@@ -1011,6 +1011,8 @@ def workbench_row(f, policy_cache=None):
         # INTG-09 part C: the finding's linked issue (`build_workbench_context` reads the page's in one query), for
         # `ui.tracker_chip` in the Finding cell; None without one.
         "issue_link": f.get('issue_link'),
+        # The AI review's verdict in words (`latest_assessments`), for `ui.ai_verdict_chip`; None without a review.
+        "ai_assessment": f.get('ai_assessment'),
     }
 
 
@@ -1226,6 +1228,11 @@ def build_workbench_context(scope, args, user, dojo_service):
     links = links_by_finding(db.session, page_ids)
     for f in raw:
         f['issue_link'] = links.get(f.get('id'))
+    # What the newest AI review of each row says, one query a page: the same words as on the finding's own page.
+    from services.fp_decision_service import latest_assessments
+    assessments = latest_assessments(db.session, page_ids)
+    for f in raw:
+        f['ai_assessment'] = assessments.get(f.get('id'))
 
     can_bulk = any(f.get('can_bulk', False) for f in raw)
     bulk_caps = {

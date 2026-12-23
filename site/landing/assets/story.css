@@ -136,6 +136,7 @@
 .sx-note { margin: 0; max-width: 72ch; font-size: 0.82rem; color: var(--ink-2); }
 
 /* ending */
+.sx-ask { margin: 0; font-size: 0.92rem; color: var(--ink-2); }
 .sx-verdict { font-size: clamp(1.7rem, 1.2rem + 1.6vw, 2.4rem); font-weight: 800; line-height: 1.08; }
 .sx-glabel { font-family: var(--font-mono); font-size: 0.68rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-2); }
 .sx-recap { display: flex; flex-direction: column; gap: 0.25rem; max-height: 14rem; overflow-y: auto; margin: 0; padding: 0; list-style: none; }

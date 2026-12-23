@@ -74,6 +74,20 @@ def latest_completed_review(session, finding_id):
             .first())
 
 
+def latest_assessments(session, finding_ids):
+    """{finding id: `describe_ai_assessment` of its newest completed AI review}, one statement for a page of findings
+    (an empty page asks too). Only the columns the label needs: a review's evidence is large."""
+    from models.dashboard import AIReview
+    from services.ai_review_service import describe_ai_assessment
+    rows = (session.query(AIReview.finding_id, AIReview.status_type, AIReview.verdict, AIReview.reverted)
+            .filter(AIReview.finding_id.in_(finding_ids), AIReview.verdict.in_(COMPLETED_REVIEW_VERDICTS))
+            .distinct(AIReview.finding_id)
+            .order_by(AIReview.finding_id, AIReview.created_at.desc(), AIReview.id.desc()))
+    described = ((fid, describe_ai_assessment(status_type, verdict, reverted))
+                 for fid, status_type, verdict, reverted in rows)
+    return {fid: assessment for fid, assessment in described if assessment}
+
+
 def verdict_row_for(session, finding_id):
     """The finding's stored advisory verdict row with its CPE columns loaded, or None."""
     from sqlalchemy.orm import undefer_group

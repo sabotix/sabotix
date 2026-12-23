@@ -646,9 +646,11 @@ class NotificationService:
                                                            scan_list, no_fix_accepted=no_fix_accepted),
                         ))
                     if config and config.channels_enabled:
-                        from services.chat_notification_service import (scan_import_message, send_slack_notification,
+                        from services.chat_notification_service import (page_link, scan_import_message,
+                                                                         send_slack_notification,
                                                                          send_teams_notification)
                         title, msg = scan_import_message(product.name, len(scan_list))
+                        link = page_link('project', product_id)
                         for channel, url, send in (
                             (CHANNEL_SLACK, config.slack_webhook_url, send_slack_notification),
                             (CHANNEL_TEAMS, config.teams_webhook_url, send_teams_notification),
@@ -656,7 +658,7 @@ class NotificationService:
                             if not url:
                                 continue
                             destinations.append(
-                                (channel, (lambda u=url, f=send: f(u, title, msg))))
+                                (channel, (lambda u=url, f=send: f(u, title, msg, link=link))))
 
                     if not destinations:
                         _settle_every_channel(db.session, pending.id, now,

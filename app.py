@@ -852,6 +852,8 @@ def create_app(embedded_scheduler=None):
 
         return dict(
             current_user=current_user,
+            # SITE-01: the public demo's card asking for a star; None for every account but the shared one.
+            demo_ask=demo_mode.ask_card(current_user) if _signed_in else None,
             reads_everything=bool(_signed_in and _reads_everything(current_user)),
             read_only_role=bool(_signed_in and _is_read_only(current_user)),
             # No dashboard_url here (SET-05): it was the boot value, so a URL set on the

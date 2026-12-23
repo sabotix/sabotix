@@ -5,6 +5,7 @@ from xhtml2pdf import pisa
 import reportlab.rl_config
 from flask import render_template
 from flask_babel import force_locale, gettext, ngettext
+from services import mail_logo
 from services.app_mode import current_mode
 from services.settings_service import get_dashboard_url, parse_bool, read_secret
 from services.locale_service import default_locale, group_emails_by_locale
@@ -738,6 +739,7 @@ class ReportService:
                     # TemplateNotFound even though the file exists in templates/.
                     email_html = render_template(
                         'email/report_notification.html',
+                        dashboard_url=get_dashboard_url(fallback=''),
                         intro_text=gettext('Hello %(name)s,', name=data['name']),
                         report_name=gettext('Weekly Security Action Items'),
                         body_text=ngettext(
@@ -751,6 +753,7 @@ class ReportService:
                     from services.email_service import subject_line
                     subject = subject_line(f"[{_site_name()}] "
                                            + gettext('Weekly Security Action Items — %(name)s', name=data['name']))
+                logo = mail_logo.prepare()
                 with temp_app.app_context():
                     msg = Message(
                         subject=subject,
@@ -759,6 +762,7 @@ class ReportService:
                     )
                     msg.html = email_html
                     msg.attach(filename, "application/pdf", pdf_data)
+                    mail_logo.add_logo(msg, logo)
                     
                     if is_production:
                         send_with_timeout(temp_mail, msg, timeout=30)
@@ -890,6 +894,7 @@ class ReportService:
                     # even though the file exists in templates/.
                     email_html = render_template(
                         'email/report_notification.html',
+                        dashboard_url=get_dashboard_url(fallback=''),
                         intro_text=gettext('Hello,'),
                         report_name=gettext('Weekly Manager Security Report'),
                         body_text=gettext('The weekly security aggregation report for %(date)s is now available. '
@@ -898,6 +903,7 @@ class ReportService:
                     )
                     from services.email_service import subject_line
                     subject = subject_line(f"[{_site_name()}] " + gettext('Weekly Manager Report'))
+                logo = mail_logo.prepare()
                 with temp_app.app_context():
                     msg = Message(
                         subject=subject,
@@ -906,6 +912,7 @@ class ReportService:
                     )
                     msg.html = email_html
                     msg.attach(filename, "application/pdf", pdf)
+                    mail_logo.add_logo(msg, logo)
 
                     if is_production:
                         send_with_timeout(temp_mail, msg, timeout=30)

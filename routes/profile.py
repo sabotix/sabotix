@@ -21,8 +21,8 @@ from flask import Blueprint, abort, current_app, redirect, render_template, url_
 from flask_login import current_user, login_required
 
 from models import User, db
-from services import (access_service, api_token_service, hints, notification_pref_service, profile_metrics_service,
-                      profile_scorecard_service, profile_service)
+from services import (access_service, api_token_service, demo_mode, hints, notification_pref_service,
+                      profile_metrics_service, profile_scorecard_service, profile_service)
 from utils.audit import human_actor, log_action
 from utils.safe_redirect import safe_local_path
 
@@ -115,7 +115,8 @@ def person_profile(user_id):
     subject = db.session.get(User, str(user_id))
     if subject is None:
         abort(404)
-    log_action('profile_viewed', target_type='user', target_id=subject.id,
-               detail='Opened the profile overview of another person', actor=human_actor(current_user))
+    if not demo_mode.is_shared_account(current_user):   # a demo's visitor opens invented people's only, and writes no row
+        log_action('profile_viewed', target_type='user', target_id=subject.id,
+                   detail='Opened the profile overview of another person', actor=human_actor(current_user))
     return render_template('profile_person.html', **_overview_context(subject, current_user),
                            **_scorecard_context(subject), own=False)

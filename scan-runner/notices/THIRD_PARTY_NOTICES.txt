@@ -1,4 +1,4 @@
-Sabotix scan runner 0.9.18: third-party notices
+Sabotix scan runner 0.9.19: third-party notices
 ===============================================
 Scan runner image. Generated from scan-runner/Dockerfile, scan-runner/semgrep-requirements.txt and third_party/manifest.json.
 

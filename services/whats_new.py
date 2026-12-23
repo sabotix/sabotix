@@ -46,6 +46,16 @@ class Entry:
 
 
 ENTRIES = (
+    # AI verdict in the findings lists, release 0.9.19.
+    Entry('0.9.19', lazy_gettext('See what AI review said in the findings list'),
+          lazy_gettext('A finding with an AI review now carries its result in the findings lists, with the same label '
+                       'as on its own page.'),
+          icon='sparkles'),
+    # Links and logo in notifications, release 0.9.19.
+    Entry('0.9.19', lazy_gettext('Notifications take you to the right page'),
+          lazy_gettext('In scan e-mails the Project and every listed finding are links, and Slack and Teams messages '
+                       'link to the Project or the finding. Every e-mail shows the logo of your installation.'),
+          icon='circle-check'),
     # Settings save guard, release 0.9.18. These two roles save settings.
     Entry('0.9.18', lazy_gettext('Settings no longer lose unsaved changes'),
           lazy_gettext('A settings page now asks before it drops changes you have not saved. Pressing Enter in a field '

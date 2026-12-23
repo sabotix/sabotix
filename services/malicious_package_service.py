@@ -738,15 +738,16 @@ def notify(session, finding_ids, *, dojo_service=None, today=None):
                          type(exc).__name__)
             result['failed'] += 1
         try:
-            from services.chat_notification_service import (malicious_package_message, send_slack_notification,
+            from services.chat_notification_service import (malicious_package_message, page_link, send_slack_notification,
                                                              send_teams_notification)
             cfg = session.query(NativeNotificationConfig).filter_by(product_id=project_id).first()
             if cfg and cfg.channels_enabled:
                 title, message = malicious_package_message(project_name, findings)
+                link = page_link('project', project_id)
                 if cfg.slack_webhook_url:
-                    send_slack_notification(cfg.slack_webhook_url, title, message, severity=_SEVERITY)
+                    send_slack_notification(cfg.slack_webhook_url, title, message, severity=_SEVERITY, link=link)
                 if cfg.teams_webhook_url:
-                    send_teams_notification(cfg.teams_webhook_url, title, message, severity=_SEVERITY)
+                    send_teams_notification(cfg.teams_webhook_url, title, message, severity=_SEVERITY, link=link)
         except Exception as exc:
             logger.error('Malicious package check: the chat message for project #%s failed (%s)', project_id,
                          type(exc).__name__)

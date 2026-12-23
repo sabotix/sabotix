@@ -34,11 +34,11 @@ include:
 # The application image: one image, three jobs (init, web, scheduler). The default is the version this file belongs to,
 # never `latest`; `localhost/` means it exists on this machine only (built with build.compose.yml) until the images are
 # published. Change the tag when the file is released.
-x-dashboard-image: &dashboard-image ${INSTALL_DASHBOARD_IMAGE:-localhost/dashboard:0.9.18}
+x-dashboard-image: &dashboard-image ${INSTALL_DASHBOARD_IMAGE:-localhost/dashboard:0.9.19}
 
 # The product's Keycloak image: the stock server, pinned by digest in .docker/keycloak.Dockerfile, with the sign-in theme
 # inside and already built for PostgreSQL. Tagged like the application image.
-x-keycloak-image: &keycloak-image ${INSTALL_KEYCLOAK_IMAGE:-localhost/keycloak:0.9.18}
+x-keycloak-image: &keycloak-image ${INSTALL_KEYCLOAK_IMAGE:-localhost/keycloak:0.9.19}
 
 # The two addresses a person's browser uses. Keycloak has one address, the same for the browser and for the dashboard's
 # own calls: `keycloak.localhost` resolves to 127.0.0.1 in a browser (most systems do this by themselves; where one does

@@ -202,6 +202,7 @@
                                 {% endif %}
                                 {% if f.state and f.state != 'open' %}<span data-finding-state="{{ f.state }}">{{ ui.chip(state_labels.get(f.state, f.state)) }}</span>{% endif %}
                                 {{ ui.intel_badges(f.kev_listed, f.epss_score) }}
+                                {% if f.ai_assessment %}{{ ui.ai_verdict_chip(f.ai_assessment) }}{% endif %}
                                 {% if f.licence_verdict %}{{ ui.oss_licence_verdict(f.licence_verdict, compact=True) }}{% endif %}
                                 {% if f.issue_link %}{{ ui.tracker_chip(f.issue_link, with_number=True, with_time=False) }}{% endif %}
                             </div>
@@ -300,6 +301,9 @@
                 {{ ui.intel_badges(f.kev_listed, f.epss_score, compact=True) }}
                 {% if f.licence_verdict %}{{ ui.oss_licence_verdict(f.licence_verdict, compact=True) }}{% endif %}
             </div>
+            {% endif %}
+            {% if f.ai_assessment %}
+            <div class="mb-2">{{ ui.ai_verdict_chip(f.ai_assessment) }}</div>
             {% endif %}
             {% if f.issue_link %}
             <div class="mb-2">{{ ui.tracker_chip(f.issue_link, with_number=True, with_time=False) }}</div>

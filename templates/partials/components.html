@@ -396,6 +396,13 @@
    üç ayrı biçim). Tek kaynak burası.
 
    compact=True: mobil kartlar için zeminsiz, satır içi biçim. #}
+{# What the newest AI review says (`describe_ai_assessment`), on a finding's own page and in the findings lists. #}
+{% macro ai_verdict_chip(assessment) %}
+<span class="chip fw-semibold {{ {'positive': 'text-success', 'caution': 'text-warning', 'negative': 'text-danger', 'neutral': 'text-muted'}[assessment.tone] }}" style="font-size: 11px;" data-ai-verdict>
+  {{- ic('bot', size=12, cls='me-1') }}{{ _('AI: %(verdict)s', verdict=assessment.label|enum_label('ai_assessment')) -}}
+</span>
+{% endmacro %}
+
 {% macro intel_badges(kev_listed=False, epss_score=None, compact=False) %}
 {% if compact %}
 {% if kev_listed %}<span class="u ms-1" lang="en" style="color: var(--sev-critical);" title="{{ _('CISA Known Exploited Vulnerabilities') }}">KEV</span>{% endif %}
@@ -1206,10 +1213,7 @@
       </span>
     {% else %}
       {% if completed_assessment %}
-        {% set tone_class = {'positive': 'text-success', 'caution': 'text-warning', 'negative': 'text-danger', 'neutral': 'text-muted'}[completed_assessment.tone] %}
-        <span class="chip fw-semibold {{ tone_class }}" style="font-size: 11px;">
-          {{ ic('bot', size=12, cls='me-1') }}{{ _('AI: %(verdict)s', verdict=completed_assessment.label|enum_label('ai_assessment')) }}
-        </span>
+        {{ ai_verdict_chip(completed_assessment) }}
       {% elif ai_reviews and ai_reviews[0].verdict == 'pending' %}
         <span class="chip text-primary" style="font-size: 11px;">
           {{ ic('loader-circle', size=12, cls='me-1') }}{{ _('AI In Progress') }}

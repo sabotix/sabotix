@@ -3,7 +3,8 @@
 Uploads go through `ImportService.reimport_scan`, decisions through the false positive and risk acceptance services,
 licence verdicts through their service, settings through `SettingsService`, priority through `priority_service`.
 Products, projects, teams, memberships and the invented people have no service (their routes write the models), so they
-are written through the models here. The dates are moved by backdate.py, and by nothing else.
+are written through the models here. The dates of uploads and decisions are moved by backdate.py; scans, reports,
+policies and rules, with their dates, are operations.py's.
 
 `load` refuses a schema that already holds a Product: it only ever fills an empty one (seed.py makes it one).
 """
@@ -14,7 +15,7 @@ import os
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
-from deploy.demo import backdate, catalog, company, guard
+from deploy.demo import backdate, catalog, company, guard, operations, work
 
 logger = logging.getLogger(__name__)
 
@@ -24,7 +25,12 @@ _DOMAIN = 'example.com'
 SETTINGS = {
     'DEFAULT_LOCALE': 'en',
     'HINTS_ENABLED': 'false',
-    'MANUAL_SCAN_ENABLED': 'false',
+    # Scanning looks switched on and can start nothing: see operations.py. No public address is cloned, and in `runner`
+    # mode the application only ever waits for a runner, of which the demo has none that could connect.
+    'MANUAL_SCAN_ENABLED': 'true',
+    'MANUAL_SCAN_DISPATCH_MODE': 'runner',
+    'MANUAL_SCAN_PUBLIC_CLONE_ENABLED': 'false',
+    'MANUAL_SCAN_SCANNERS': 'Trivy,Semgrep,Gitleaks',
     'MANUAL_SCAN_IMAGE_SCAN_ENABLED': 'false',
     'AI_REVIEW_ENABLED': 'false',
     'NO_FIX_AUTO_RA_ENABLED': 'false',
@@ -100,11 +106,15 @@ class _Loader:
         self.portfolio()
         self.teams_and_access()
         self.intel()
+        self.advisories()
         self.licence_policy()
+        operations.before_uploads(self)
         self.timeline()
         self.ai_reviews()
         self.first_views()
+        work.fill(self)
         self.recompute()
+        operations.after_uploads(self)
         backdate.snapshots(self.db.session, today=self.today)
         self.carried_accounts()
         self.mark_seeded()
@@ -207,6 +217,16 @@ class _Loader:
                 cve=vuln['cve'], epss_score=vuln['epss'], kev_listed=bool(vuln['kev']), updated_at=now,
                 kev_date_added=date.fromisoformat(vuln['kev']) if vuln['kev'] else None))
         self.db.session.commit()
+
+    def advisories(self):
+        """The GitHub advisories of the language packages the demo names (advisories.json: the affected ranges as OSV
+        published them on 2026-12-23, our own short titles), through the application's own ingest. Before the uploads,
+        so each finding is judged against them as it arrives. The Debian packages have none here: the application does
+        not match distribution packages against this source."""
+        from services.vuln_intel_service import ingest_advisory_file
+        content = Path(__file__).with_name('advisories.json').read_bytes()
+        if not ingest_advisory_file(content, self.db.session)['processed']:
+            raise LoadError('no advisory of advisories.json was stored')
 
     def licence_policy(self):
         from services import oss_licence_policy_service
@@ -387,9 +407,10 @@ def summary(app):
     from sqlalchemy import func
 
     from models import db
-    from models.dashboard import AIReview
-    from models.native import (NativeEnvironment, NativeFalsePositive, NativeFinding, NativeProduct, NativeProject,
-                               NativeRiskAcceptance, NativeTeam, NativeTest, NativeTestImport)
+    from models.dashboard import AIReview, IssueLink
+    from models.native import (NativeEnvironment, NativeFalsePositive, NativeFinding, NativeNote, NativeProduct,
+                               NativeProject, NativeReviewCase, NativeRiskAcceptance, NativeTeam, NativeTest,
+                               NativeTestImport)
     from services.findings_service import FindingsService
     with app.app_context():
         session = db.session
@@ -411,4 +432,6 @@ def summary(app):
             'false_positives': count(NativeFalsePositive),
             'risk_acceptances': count(NativeRiskAcceptance), 'ai_reviews': count(AIReview),
             'risk_acceptances_approved': count(NativeRiskAcceptance, NativeRiskAcceptance.status == 'approved'),
+            'notes': count(NativeNote), 'issues': count(IssueLink),
+            'review_cases': count(NativeReviewCase, NativeReviewCase.status == 'open'),
         }

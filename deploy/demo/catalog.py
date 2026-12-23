@@ -157,6 +157,13 @@ VULNERABILITIES = {
         6.5, ('CWE-178',), 0.01994, 'Cookie domain bypass in curl', 'A cookie can be set for an unrelated domain.'),
 }
 
+#: Wrong matches, the kind a scanner makes when it goes by a product's name: the vulnerability is real and the package is
+#: real, but the advisory names another package (OSV, 2026-12-23: neither advisory lists the one here).
+VULNERABILITIES['log4shell-wrong-jar'] = dict(
+    VULNERABILITIES['log4shell'], package='org.slf4j:log4j-over-slf4j', version='1.7.36')
+VULNERABILITIES['snakeyaml-wrong-jar'] = dict(
+    VULNERABILITIES['snakeyaml-deserialise'], package='org.snakeyaml:snakeyaml-engine', version='2.6')
+
 #: Packages the reports list beside the vulnerable ones, for the component inventory. No finding names them.
 CLEAN_PACKAGES = {
     'npm': (('react', '19.0.0'), ('uuid', '9.0.1'), ('zod', '3.23.8'), ('pino', '9.5.0')),

@@ -182,6 +182,7 @@
         "database": {"type": "string"},
         "sharedAccount": {"type": "string"},
         "requestUrl": {"type": "string", "pattern": "^(https?://.+)?$"},
+        "linkedinUrl": {"type": "string", "pattern": "^(https?://.+)?$"},
         "existingSecret": {"type": "string"},
         "trialProjects": {"type": "integer", "minimum": 0, "maximum": 20},
         "resources": {"type": "object"}

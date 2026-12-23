@@ -3825,11 +3825,13 @@ class FindingsService:
 
             if f_created and imp_created and abs((f_created - imp_created).total_seconds()) < 3600:
                 stats['new'] += 1
-                if start_active and f.severity in ['Critical', 'High']: new_findings.append({'title': f.title, 'severity': f.severity})
+                if start_active and f.severity in ['Critical', 'High']:
+                    new_findings.append({'id': f.id, 'title': f.title, 'severity': f.severity})
             
             if f_mitigated and imp_created and abs((f_mitigated - imp_created).total_seconds()) < 3600:
                 stats['closed'] += 1
-                if f.severity in ['Critical', 'High']: closed_findings.append({'title': f.title, 'severity': f.severity})
+                if f.severity in ['Critical', 'High']:
+                    closed_findings.append({'id': f.id, 'title': f.title, 'severity': f.severity})
 
         scan_info = {
             'date': latest_import.created,

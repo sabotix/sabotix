@@ -119,6 +119,8 @@ demo:
   sharedAccount: ""
   # Where a refused change sends a visitor who wants more: an https address. Empty: no link.
   requestUrl: ""
+  # The post the demo's card asks a visitor to comment on: an https address. Empty: the card does not mention it.
+  linkedinUrl: ""
   # A Secret you made whose entry `password` is that account's password. It is PRINTED ON THE SIGN-IN PAGE: never a
   # password used anywhere else. Empty: the page shows the demo banner without an account.
   existingSecret: ""

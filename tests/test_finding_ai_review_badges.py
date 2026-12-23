@@ -162,6 +162,22 @@ class FindingAiReviewBadgeTestCase(unittest.TestCase):
         self.assertIn(b"AI: Confirmed valid", resp.data)
         self.assertIn(b"Unverified", resp.data)
 
+    def test_the_findings_list_shows_the_newest_completed_verdict(self):
+        reviewed, plain = _make_finding(self.db, self.test_obj.id), _make_finding(self.db, self.test_obj.id)
+        self._add_ai_note_and_review(reviewed.id, "Looks wrong.", verdict='flagged', status_type='AUTO_TRIAGE',
+                                     reverted=False)
+        self._add_ai_note_and_review(reviewed.id, "Real.", verdict='confirmed', status_type='AUTO_TRIAGE',
+                                     reverted=False)
+        self._add_ai_note_and_review(reviewed.id, "No answer.", verdict='failed', status_type='AUTO_TRIAGE',
+                                     reverted=False)
+        self._login()
+
+        page = self.client.get("/findings").get_data(as_text=True)
+
+        self.assertIn(f'/finding/{plain.id}"', page)
+        self.assertEqual(page.count('data-ai-verdict'), 2, 'one row and one card, of the reviewed finding only')
+        self.assertEqual(page.count('AI: Confirmed valid'), 2)
+
     def test_flagged_verdict_shows_ai_assessment_badge_even_when_verified(self):
         """The contradictory case from production (finding #165253): CI
         marked the finding verified=True at import, AI later flagged it as

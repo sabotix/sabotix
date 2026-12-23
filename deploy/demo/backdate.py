@@ -1,16 +1,18 @@
-"""THE ONE PLACE where the demo seed writes rows by hand: moving what an upload or a decision just wrote into the past.
+"""Where the demo seed rewrites history by hand: moving what an upload or a decision just wrote into the past.
 
 The product's own paths stamp everything with now, and have no way to say "this happened in August". A demo with six
 months of history needs exactly that. So the seed runs the real path (the import service, the risk acceptance service,
 the false positive service) and then this module moves the dates of the rows that call created or changed, and of no
 others: `mark()` before the call, `move()` after it.
 
-Only dates change. No status, owner, severity or audit entry is rewritten: the audit log keeps the true time of every
-action, which is the night of the reset.
+Only dates change. No status, owner or severity is rewritten. In the audit log the rows of the invented people move with
+what they did, so a person's profile shows it on its day; the rows of the application itself keep the true time, which is
+the night of the reset.
 
 The second thing written by hand is the daily-snapshot history behind the trend charts (`snapshots`), computed from the
 moved findings.
 """
+from contextlib import contextmanager
 from datetime import date, datetime, time, timedelta
 
 from sqlalchemy import func
@@ -24,11 +26,12 @@ class Mark:
 
 def _models():
     from models import native
+    from models.dashboard import AuditLog
     return {
         'finding': native.NativeFinding, 'test': native.NativeTest, 'import': native.NativeTestImport,
         'observation': native.NativeFindingObservation, 'event': native.NativeFindingLifecycleEvent,
         'note': native.NativeNote, 'ra': native.NativeRiskAcceptance, 'revision': native.NativeRiskAcceptanceRevision,
-        'fp': native.NativeFalsePositive,
+        'fp': native.NativeFalsePositive, 'audit': AuditLog,
     }
 
 
@@ -89,6 +92,37 @@ def move(session, before, days_ago, hour=2, today=None):
         revision.requested_at = when
     for bundle in new('fp'):
         bundle.created_at = when
+    for entry in new('audit').filter(models['audit'].user_id.isnot(None)):      # only a person's row names a user
+        entry.timestamp = when
+    session.commit()
+
+
+@contextmanager
+def happened(session, when, finding=None, case=None):
+    """What one person did inside the block (a note, a decision on `finding`, a step on the review case `case`) is
+    moved to `when`. The small sibling of `mark` and `move`, which look at every finding."""
+    from models.dashboard import AuditLog
+    from models.native import NativeFindingLifecycleEvent, NativeNote, NativeReviewCase
+    dated = ((NativeNote, 'date'), (NativeFindingLifecycleEvent, 'created_at'), (NativeReviewCase, 'created_at'),
+             (AuditLog, 'timestamp'))
+    last = {model: session.query(func.max(model.id)).scalar() or 0 for model, _column in dated}
+    before = (finding.mitigated, finding.verified_at) if finding is not None else None
+    yield
+    session.commit()
+    for model, column in dated:
+        rows = session.query(model).filter(model.id > last[model])
+        if model is AuditLog:
+            rows = rows.filter(AuditLog.user_id.isnot(None))
+        rows.update({column: when}, synchronize_session=False)
+    if finding is not None:
+        if finding.mitigated and finding.mitigated != before[0]:
+            finding.mitigated = when
+        if finding.verified_at and finding.verified_at != before[1]:
+            finding.verified_at = when
+    if case is not None:
+        case.updated_at = when
+        if case.resolved_at:
+            case.resolved_at = when
     session.commit()
 
 
@@ -130,7 +164,7 @@ def snapshots(session, weeks=26, today=None):
             seen = [f for f in findings if f.created <= stamp]
             fixed = [f for f in seen if f.mitigated and f.mitigated.replace(tzinfo=None) <= stamp]
             open_ = [f for f in seen if not (f.mitigated and f.mitigated.replace(tzinfo=None) <= stamp)
-                     and not f.false_p and not f.duplicate
+                     and not f.false_p and not f.duplicate and not f.out_of_scope
                      and not (f.id in accepted and accepted[f.id] and accepted[f.id].replace(tzinfo=None) <= stamp)]
             critical = sum(1 for f in open_ if f.severity == 'Critical')
             high = sum(1 for f in open_ if f.severity == 'High')

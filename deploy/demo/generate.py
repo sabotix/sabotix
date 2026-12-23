@@ -41,7 +41,7 @@ PROJECT_ECOSYSTEM = {
 _STREAM_SECRETS = {'parcel-label-service': ('label-key',), 'office-hr-portal': ('hr-cloud-key',)}
 #: Findings the generator never picks by itself: a story decides where they appear.
 _STORY_ONLY = frozenset({'react2shell', 'next-middleware', 'log4shell', 'log4j-incomplete', 'spring4shell',
-                         'sql-format-test'})
+                         'sql-format-test', 'log4shell-wrong-jar', 'snakeyaml-wrong-jar'})
 
 
 def image_name(project):

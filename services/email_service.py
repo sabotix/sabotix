@@ -5,6 +5,7 @@ from flask import render_template, current_app
 from flask_babel import gettext, ngettext
 from flask_mail import Connection, Message
 from services.app_mode import current_mode
+from services.mail_logo import add_logo
 from services.settings_service import get_dashboard_url, parse_bool, read_secret
 
 logger = logging.getLogger(__name__)
@@ -40,8 +41,9 @@ def send_with_timeout(mail, message, timeout=MAIL_TIMEOUT_SECONDS):
     """Send `message` through the Flask-Mail client `mail`, bounded by `timeout`.
 
     Use it instead of `mail.send(message)` wherever a Flask-Mail client is built.
-    It connects through `mail`'s own settings, never `current_app`'s.
+    It connects through `mail`'s own settings, never `current_app`'s. Every mail leaves here, so the logo is added here.
     """
+    add_logo(message)
     with _TimedConnection(mail.state, timeout) as connection:
         message.send(connection)
 

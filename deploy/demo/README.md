@@ -12,7 +12,9 @@ their own and a trial Project.
 |---|---|
 | `catalog.py`, `company.py` | The vulnerabilities, and the company with its history and stories |
 | `generate.py` | Writes the scanner reports and `plan.json`: `python deploy/demo/generate.py --as-of 2026-12-23 --out <dir>` |
-| `load.py`, `backdate.py` | Loads them through the product's own import and services; `backdate.py` is the one place that writes dates directly |
+| `load.py`, `backdate.py` | Loads them through the product's own import and services; `backdate.py` moves the dates of uploads and decisions |
+| `work.py` | What the people did: notes, decisions, review cases, tracker issues; and the Projects of the shared account |
+| `operations.py` | What the company runs beside its findings: scans, schedules, reports, deadlines, rules, its own advisories; it dates its own rows |
 | `seed.py`, `guard.py` | The reset command and what it refuses |
 | `services/demo_mode.py`, `services/demo_routes.py` | What the shared account may open and send, in the product itself |
 | `keycloak-demo.sh` | The shared account and the Keycloak settings a public sign-in page needs |
@@ -28,6 +30,7 @@ demo:
   database: dashboard            # must be the name of the database DATABASE_URL points to
   sharedAccount: visitor@example.com
   requestUrl: https://www.example.com/#demo   # where a refused change sends a visitor who wants more; empty: no link
+  linkedinUrl: https://www.linkedin.com/...   # DEMO_LINKEDIN_URL: where the card asks for a comment; empty: not asked
   existingSecret: demo-visitor   # a Secret with the entry `password`; it is printed on the sign-in page
 ```
 
@@ -40,6 +43,8 @@ Then, in this order:
    switches off every required action.
 3. Seed once without waiting for the night:
    `kubectl -n <namespace> create job --from=cronjob/<release>-demo-reset first-seed`
+4. Sign in once as the shared account. The next reset (or step 3 again) then gives it its Projects, which fill My queue,
+   Home and Profile: which Keycloak account it is shows only after a sign-in.
 
 ## The nightly reset
 
@@ -49,10 +54,11 @@ The CronJob `<release>-demo-reset` runs `seed.py` at `demo.schedule` (default 04
   transaction. A reset took 17 s on the test VM; a small node will need longer, and the job log ends with the time it
   took (`demo reset done: ... seconds=`).
 - Dates are counted back from the day of the reset, so the newest upload is a few days old, the same deadlines are
-  missed by the same number of days and the trend ends today. The audit log keeps the real time of the reset.
+  missed by the same number of days and the trend ends today. In the audit log what the invented people did has its own
+  day; the rows of the application keep the real time of the reset.
 - Signed-in sessions end (the cache and the sessions of this installation are cleared).
-- **Kept:** accounts that are not part of the invented company, except the shared one, and their Project memberships,
-  matched by Project name. The accounts themselves live in Keycloak and are not touched.
+- **Kept:** accounts that are not part of the invented company and their Project memberships, matched by Project name.
+  The shared account keeps only its link to Keycloak. The accounts themselves live in Keycloak and are not touched.
 - **Gone:** everything else, including what was uploaded into a trial Project, API tokens and settings changed by an
   administrator.
 
@@ -98,13 +104,18 @@ Buttons and forms are shown on purpose. `CLOSED_PAGES` in the same file names ev
 | Audit log and its export | Who did what, with e-mail and client addresses |
 | Settings: authentication, mail, scans, SIEM; connected features; package registries; issue tracker targets | Internal addresses |
 | Setup checklist, licence | The state of the installation |
-| A scan job's page, its log and its report file | Raw logs and the machine it ran on |
+| A scan job's report file and its log as a file | Files; the job's page itself is open, since every scan here is sample data |
 | Repository discovery, project mappings, dependency updates, scan readiness, the repository step of onboarding, Run scan with a branch filled in | They ask another host |
 | CSV, JSON, SBOM and suppression exports, report files, the guide as a zip | They build a file and write an audit row |
-| Retroactive actions, a project's notification and approval pages, an environment's hand-made findings, another person's profile | Opening them writes a row |
+| Retroactive actions, a project's notification and approval pages, an environment's hand-made findings, a real person's profile | Opening them writes a row |
 | Preview and pending matches of an internal advisory | They work through the whole inventory |
 
 Job health is open without host names, process ids and error texts.
+
+After a visitor has opened five pages, a small card at the bottom right asks the shared account for a star on the
+product's public repository (and, when `demo.linkedinUrl` sets `DEMO_LINKEDIN_URL`, for a comment there). No other
+account is sent it, and a build that names no public repository has no card. Closing it or following a link keeps it
+away in that browser (localStorage); nothing is sent to the server.
 
 ## What stops a visitor from spoiling it
 
@@ -119,12 +130,33 @@ Job health is open without host names, process ids and error texts.
 | Page hints and the What's new window | Hints are off; the window is not shown to the shared account |
 | Theme | Kept by each browser |
 | Heavy exports | Closed, like PDF and report generation |
-| Sending mail, running scans, AI review, webhooks | No mail server or integration is configured; scans, AI review, automatic risk acceptance, issue rules, Renovate and webhooks are switched off by the seed |
+| Running a scan | Scanning is switched on, so its pages look alive, and can start nothing: see below |
+| Sending mail, AI review, webhooks | No mail server or integration is configured; AI review, automatic acceptance of findings without a fix, issue rules, Renovate and webhooks are switched off by the seed |
+
+### Scans, reports and rules that are only shown
+
+`MANUAL_SCAN_ENABLED` is `true` in the demo. No scan can be queued or run all the same:
+
+- the shared account's forms are refused (the guard above);
+- for a trial account or an administrator, a scan needs an integration connection, and the demo has none (`guard.py`
+  refuses a reset while one exists); cloning public addresses (`MANUAL_SCAN_PUBLIC_CLONE_ENABLED`) is written as off;
+- the dispatch mode is `runner`, so the application creates no Kubernetes job and waits for a runner. The two runners
+  on the list are rows: no token exists for them, so nothing can connect as one. The first reads as online because its
+  last contact is written two days ahead;
+- every scan in the history has ended, and every schedule is next due more than a day after the following reset. If
+  resets stop, a due schedule is refused for want of a connection and says so on its page.
+
+The PDF reports are drawn during the reset by the product itself, without an e-mail; the report schedules are next due
+after the following reset too. Issue rules are saved in dry run with the switch off. The active rules of automatic risk
+acceptance name packages no finding has, so the nightly job accepts nothing. "Awaiting-fix acceptances" stays empty: its
+job asks the package registries, and none of the demo's language packages lacks a fix.
+
+### Threat intelligence
 
 The threat intelligence downloads (EPSS and CISA KEV, and the advisories) are left at their default, off. The seed
 brings its own EPSS and KEV values and, on every reset, records the first-run question about these downloads as answered
 with `off` (`THREAT_INTEL_DOWNLOADS_DECISION` in `system_setting`), so no card asks a visitor and no real download
-replaces the demo's data.
+replaces the demo's data. The pages show the time of the reset as a manual load of the seed's own values.
 
 ## Not verified
 

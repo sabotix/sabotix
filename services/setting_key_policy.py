@@ -38,6 +38,8 @@ ENV_ONLY = {
     'DATABASE_URL': 'The database itself: read before there is a database to hold settings, and a credential.',
     'DEMO_SHARED_ACCOUNT': 'SITE-01: the shared account of a public demo, set by the Helm chart (demo.sharedAccount) and '
                            'nowhere else; deployment wiring, not something to change in a running demo.',
+    'DEMO_LINKEDIN_URL': 'SITE-01: the post a public demo links to when it asks a visitor for a comment, set by the Helm '
+                         'chart (demo.linkedinUrl); read only together with DEMO_SHARED_ACCOUNT.',
     'DEMO_REQUEST_URL': 'SITE-01: where a public demo sends somebody who asks for a demo of their own, set by the Helm '
                         'chart (demo.requestUrl); read only together with DEMO_SHARED_ACCOUNT.',
     'DB_MAX_OVERFLOW': 'Connection pool size, fixed when the engine is built at boot (OPS-01); pod sizing that nobody '

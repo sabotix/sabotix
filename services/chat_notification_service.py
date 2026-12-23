@@ -133,6 +133,14 @@ def sla_breach_message(product_name, count):
                          name=product_name))
 
 
+def page_link(kind, object_id):
+    """The address of a project's or a finding's page (`kind`: 'project' or 'finding') for `link=`; None when the
+    installation does not know its own address."""
+    from services.settings_service import get_dashboard_url
+    base = (get_dashboard_url(fallback='') or '').rstrip('/')
+    return f'{base}/{kind}/{int(object_id)}' if base else None
+
+
 def scan_import_message(product_name, scan_count):
     """(title, message) of the new-scan chat alert."""
     from flask_babel import gettext

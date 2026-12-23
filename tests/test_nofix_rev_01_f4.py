@@ -91,6 +91,7 @@ class NoFixAnnounceTestCase(unittest.TestCase):
         self.retired_mails = []  # (kind, reason, reopened_version) per other e-mail
         self.digests = []        # kwargs of every digest
         self.chat = []           # (title, message) per chat message
+        self.chat_links = []
         patches = [
             patch('services.no_fix_auto_ra_service._check_registry', new=lambda *a, **k: self.registry),
             patch('services.no_fix_auto_ra_service._publication_checker', new=lambda *a, **k: (lambda v: True)),
@@ -123,8 +124,9 @@ class NoFixAnnounceTestCase(unittest.TestCase):
         self.digests.append({'accepted': accepted, 'reopened': reopened, 'ended': ended or []})
         return True
 
-    def _slack(self, url, title, message, severity=None):
+    def _slack(self, url, title, message, severity=None, link=None):
         self.chat.append((title, message))
+        self.chat_links.append(link)
         return True
 
     def _advisory_for(self, cve, ecosystem, package_name, *args, **kwargs):
@@ -215,7 +217,8 @@ class NoFixAnnounceTestCase(unittest.TestCase):
         finding, ra, row = self._setup_held()
         self.patched_version = '1.0.1'
         self.registry = RegistryCheckResult(ok=True, latest_version='3.0.0')
-        row = self._night(row)
+        with patch('services.settings_service.get_dashboard_url', return_value='https://sec.example.com'):
+            row = self._night(row)
         self.assertEqual(row.status, 'reopened')
         self.assertEqual(row.reopened_version, '1.0.1')
         notes = self._notes()
@@ -226,6 +229,7 @@ class NoFixAnnounceTestCase(unittest.TestCase):
         self.assertEqual(len(self.chat), 1, self.chat)
         self.assertIn('1.0.1', self.chat[0][1])
         self.assertNotIn('3.0.0', self.chat[0][1])
+        self.assertEqual(self.chat_links, [f'https://sec.example.com/finding/{finding.id}'])
         self.assertEqual(len(self.digests), 1)
         digest = self.digests[0]
         self.assertEqual([d['new_version'] for d in digest['reopened']], ['1.0.1'])
