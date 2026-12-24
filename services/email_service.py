@@ -231,6 +231,14 @@ def _send_by_locale(mail, emails, build, what):
     return not failed
 
 
+def notification_settings_url(settings=None):
+    """The Profile section where a person chooses their project e-mails (NOTIF-01), or None while DASHBOARD_URL is unset:
+    the e-mail then has no such line (`templates/email/_manage_notifications.html`) rather than a link to nowhere."""
+    from utils.safe_links import safe_href
+    base = get_dashboard_url(settings, fallback=None)
+    return safe_href(f"{base.rstrip('/')}/profile/#email-notifications") if base else None
+
+
 def send_scan_notification(users, product_id, product_name, scan_list, no_fix_accepted=None):
     """
     Sends an email notification to the specified users about a new scan.
@@ -268,7 +276,8 @@ def send_scan_notification(users, product_id, product_name, scan_list, no_fix_ac
                 users=users,
                 scans=scan_list,
                 no_fix_accepted=no_fix_accepted or [],
-                dashboard_url=dashboard_url
+                dashboard_url=dashboard_url,
+                manage_url=notification_settings_url(settings)
             )
         )
 
@@ -313,7 +322,8 @@ def send_stale_notification(users, product_id, product_name, last_scan_date):
                 product_name=product_name,
                 users=users,
                 last_scan_date=last_scan_date,
-                dashboard_url=dashboard_url
+                dashboard_url=dashboard_url,
+                manage_url=notification_settings_url(settings)
             )
         )
 
@@ -356,7 +366,8 @@ def send_sla_breach_digest(users, product_name, product_id, breaches):
                 product_name=product_name,
                 users=users,
                 breaches=breaches,
-                dashboard_url=dashboard_url
+                dashboard_url=dashboard_url,
+                manage_url=notification_settings_url(settings)
             )
         )
 
@@ -483,7 +494,8 @@ def send_no_fix_reopened(users, finding_dict, tracking_row):
                 'email/no_fix_reopened.html',
                 finding=finding_dict,
                 tracking=tracking_row,
-                dashboard_url=dashboard_url
+                dashboard_url=dashboard_url,
+                manage_url=notification_settings_url(settings)
             )
         )
 
@@ -524,7 +536,8 @@ def send_malicious_package_alert(users, project_name, project_id, findings):
                                             project=project_name)),
             recipients=recipients,
             html=render_template('email/malicious_package_alert.html', project_name=project_name,
-                                 project_id=project_id, findings=findings, dashboard_url=dashboard_url))
+                                 project_id=project_id, findings=findings, dashboard_url=dashboard_url,
+                                 manage_url=notification_settings_url(settings)))
 
     return bool(_send_by_locale(mail, req_emails, build, f"malicious package alert for project #{project_id}"))
 
@@ -574,7 +587,8 @@ def send_no_fix_retired(users, finding_dict, tracking_row, kind, reason=None):
                 version=version,
                 finding=finding_dict,
                 tracking=tracking_row,
-                dashboard_url=dashboard_url
+                dashboard_url=dashboard_url,
+                manage_url=notification_settings_url(settings)
             )
         )
 
@@ -629,7 +643,8 @@ def send_no_fix_digest(users, product_name, product_id, accepted, reopened, ende
                 accepted=accepted or [],
                 reopened=reopened or [],
                 ended=ended_lines,
-                dashboard_url=dashboard_url
+                dashboard_url=dashboard_url,
+                manage_url=notification_settings_url(settings)
             )
         )
 
@@ -734,7 +749,9 @@ def send_upload_health_digest(recipients, late, rejections, *, reminder=False, d
             recipients=group,
             html=render_template('email/upload_health_digest.html', late=late, rejections=rejections,
                                  reminder=reminder, dashboard_url=dashboard_url, site_name=site_name,
-                                 ci_alerts=ci_alerts or [], owners_only=owners_only),
+                                 ci_alerts=ci_alerts or [], owners_only=owners_only,
+                                 # An administrator's digest is not a project e-mail: no setting stops it.
+                                 manage_url=notification_settings_url(settings) if owners_only else None),
         )
 
     return _send_by_locale(mail, emails, build, "upload health digest")
@@ -962,7 +979,8 @@ def send_scheduled_scan_report(report, emails, kind, previous=None):
             recipients=recipients,
             html=render_template('email/scan_report_scheduled.html', report=report, kind=kind, previous=previous,
                                  report_url=report_url, previous_url=previous_url,
-                                 schedule_text=_schedule_text(schedule), site_name=site_name),
+                                 schedule_text=_schedule_text(schedule), site_name=site_name,
+                                 manage_url=notification_settings_url(settings)),
         )
 
     return _send_by_locale(mail, emails, build, f"scheduled scan report notification for {report.report_no}")

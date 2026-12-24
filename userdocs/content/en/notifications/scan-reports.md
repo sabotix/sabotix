@@ -2,8 +2,8 @@
 title: Scan reports
 type: how-to
 audience: [owner, sec_admin, admin]
-verified: 0.9.13
-updated: 2026-12-22
+verified: 0.9.19
+updated: 2026-12-24
 endpoints: [reports.scan_reports, reports.scan_report_new, reports.scan_report_schedules, reports.scan_report_delta_new, reports.scan_report_verify]
 settings: [SCAN_REPORT_FILE_RETENTION_DAYS, SCAN_REPORT_KEEP_LATEST, SCAN_REPORT_TSA_URL]
 enabled_by:
@@ -74,7 +74,7 @@ Automate routine report generation for ongoing monitoring:
 1. Open **Analytics › Report schedules** from the navigation sidebar, or choose **Report** > **Schedule report** on a project page.
 2. Select the cadence: weekly on a chosen weekday, or monthly on a specific calendar day (days 1 through 28).
 3. Configure the scanner stream and reporting options. Scheduled reports always evaluate either the latest scanner runs or the environment current state.
-4. Review recipients. Scheduled delivery emails are sent only to project owners and the user who configured the schedule, provided their personal notification preference allows report emails.
+4. Review recipients. Scheduled delivery emails are sent only to project owners and the user who configured the schedule, unless their own setting for the project refuses **Reports**. See [E-mail notifications](../you/my-preferences.md#email-notifications).
 5. If the scan findings have not changed since the last scheduled run, the generation job marks the report as *Unchanged* and directs recipients to the existing document rather than duplicating files.
 6. Select **Run now** from the schedules list to immediately queue a run of a schedule without altering its next automated execution date.
 

@@ -114,6 +114,7 @@
         </div>
         <div class="footer">
             <p>{% trans site=site_name %}This is an automated security report from {{ site }}. Please do not reply to this email.{% endtrans %}</p>
+            {% include 'email/_manage_notifications.html' %}
         </div>
     </div>
 </body>

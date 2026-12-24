@@ -2,8 +2,8 @@
 title: Notifications and activity tracking
 type: how-to
 audience: [maintainer, owner, sec_admin, admin]
-verified: 0.9.10
-updated: 2026-12-10
+verified: 0.9.19
+updated: 2026-12-24
 endpoints: [config.config_product_notifications]
 settings: []
 enabled_by:
@@ -25,7 +25,7 @@ Choose what a project's scan e-mails list, add chat webhooks, and see what else 
 When a scan is imported (a CI upload or a manual scan):
 
 - Batching: the import waits 15 seconds in a pending queue. Imports of the same project that arrive in that window, for example several scanners finishing together, go out as one message.
-- Who gets it: the project's product manager and technical contact, everyone who holds access on the project (directly, through a team or through its product), and the **Extra Email Recipients (Optional)** you add.
+- Who gets it: the project's product manager and technical contact, everyone who holds access on the project (directly, through a team or through its product), and the **Extra Email Recipients (Optional)** you add. A person who turned scan e-mails off is left out; see [Your own preferences](#user-preferences). Extra recipients are always written to.
 - Language: each recipient gets the e-mail in the language of their account. An address with no account, or an account with no language chosen, gets the installation's default language.
 - Projects out of development: a project marked out of development gets no scan e-mail.
 
@@ -49,7 +49,7 @@ The save is written to the audit log.
 
 ## What the dashboard sends on a schedule {#scheduled-digests}
 
-These messages go to the project's contacts: the product manager, the technical contact, and people with developer access or higher. When chat is enabled for the project, the stale and SLA messages also go to its webhooks.
+These messages go to the project's contacts: the product manager, the technical contact, and people with developer access or higher, except those who turned the e-mail off for themselves. When chat is enabled for the project, the stale and SLA messages also go to its webhooks.
 
 - Stale scan warning: checked once an hour from 08:04 to 17:04 Turkey time (UTC+3). It warns when a project's last scan is more than 14 days old. A project that has never been scanned is not warned, and each project is warned at most once a day. It follows **Enable Stale Warnings**.
 - SLA breach digest: sent every day at 09:00 Turkey time, one message per project that has breached findings. See [SLA policies and breaches](sla.md).
@@ -72,7 +72,9 @@ The number on the bell counts the breaches listed plus the approvals you are eli
 
 ## Your own preferences {#user-preferences}
 
-- **Profile** (the person button at the bottom of the sidebar) has the **Report e-mails** section with the **E-mail me scheduled scan reports** switch, and the hint settings.
+- Each person chooses their own e-mails under **Profile › E-mail notifications**: all, only some kinds, or none, with an own setting for any project. The bell button on a project page (**My e-mail notifications**) and the link at the end of each project e-mail open it. See [E-mail notifications](../you/my-preferences.md#email-notifications).
+- The choice follows the person: it also counts when they are the project's product manager or technical contact, if the address there is the one of their account. It does not count for an address under **Extra Email Recipients (Optional)**.
+- Nobody can change another person's choice. A project's own switches (**Enable Scan Notifications**, **Enable Stale Warnings**) turn an e-mail off for everybody.
 - The globe button next to it sets your interface language. It is also the language of the e-mails you receive.
 
 ## See also

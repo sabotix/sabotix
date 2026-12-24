@@ -17,8 +17,7 @@ This module holds
 Recipients are the people who can open the report (RPT-01 K1), nobody else: a link to a report someone cannot open
 tells them it exists. So: the project's `owner` grantees (the four grant sources, highest level wins:
 `access_service.get_all_grantees_for_project`) and the person who created the schedule, minus whoever turned this off.
-A per-project notification preference wins over the global one; `disabled` leaves, and `custom` with the reports box
-unticked leaves (`NativeUserNotificationPref.custom_reports`, read for the first time here). The old product manager
+Whoever's own notification setting refuses reports leaves (`notification_pref_service`). The old product manager
 and technical contact fields are not read: without an owner grant they cannot open the report. Administrators without a
 grant are not recipients.
 """
@@ -32,10 +31,11 @@ from sqlalchemy.exc import IntegrityError
 from models import db
 from models.dashboard import User
 from models.native import (
-    NativeEnvironment, NativeScanReportSchedule, NativeScanTool, NativeUserNotificationPref,
+    NativeEnvironment, NativeScanReportSchedule, NativeScanTool,
 )
 from services import schedule as timetable
 from services.access_service import _rank, get_all_grantees_for_project
+from services.notification_pref_service import KIND_REPORTS, allows, effective_prefs
 from services.scan_report_service import RUN_IMPORT, ScanReportError, normalize_options, resolve_scope
 from utils.errors import AdminInputError, LocalizedError, N_, log_internal_error
 from utils.roles import is_read_only
@@ -353,21 +353,6 @@ def delete(row, user, *, session=None):
 
 # -- recipients -----------------------------------------------------------------------------------------------------
 
-def _preferences(s, user_ids, project_id):
-    """{user_id: the preference row that applies}: the project's own, else the global default."""
-    rows = (s.query(NativeUserNotificationPref)
-            .filter(NativeUserNotificationPref.user_id.in_(user_ids),
-                    (NativeUserNotificationPref.product_id == project_id)
-                    | NativeUserNotificationPref.product_id.is_(None))
-            .all())
-    chosen = {}
-    for pref in rows:
-        current = chosen.get(pref.user_id)
-        if current is None or (current.product_id is None and pref.product_id is not None):
-            chosen[pref.user_id] = pref
-    return chosen
-
-
 def recipients(session, schedule):
     """Who the schedule's report e-mail goes to now: `{'emails': [...], 'skipped': [{'email', 'reason'}]}`.
 
@@ -385,7 +370,7 @@ def recipients(session, schedule):
     if not user_ids:
         return {'emails': [], 'skipped': []}
     users = {u.id: u for u in s.query(User).filter(User.id.in_(user_ids)).all()}
-    prefs = _preferences(s, list(users), schedule.project_id)
+    prefs = effective_prefs(s, users, schedule.project_id)
     emails, seen, skipped = [], set(), []
     for user_id in sorted(users):
         user = users[user_id]
@@ -404,10 +389,10 @@ def recipients(session, schedule):
             skipped.append({'email': label, 'reason': SKIP_NO_EMAIL})
             continue
         pref = prefs.get(user_id)
-        if pref is not None and pref.level == 'disabled':
+        if not allows(pref):
             skipped.append({'email': address, 'reason': SKIP_DISABLED})
             continue
-        if pref is not None and pref.level == 'custom' and not pref.custom_reports:
+        if not allows(pref, KIND_REPORTS):
             skipped.append({'email': address, 'reason': SKIP_REPORTS_OFF})
             continue
         if address.lower() in seen:
@@ -431,8 +416,7 @@ def creator_email(session, schedule):
     address = (getattr(user, 'email', None) or '').strip()
     if not address:
         return None
-    pref = _preferences(s, [user.id], schedule.project_id).get(user.id)
-    if pref is not None and (pref.level == 'disabled' or (pref.level == 'custom' and not pref.custom_reports)):
+    if not allows(effective_prefs(s, [user.id], schedule.project_id).get(user.id), KIND_REPORTS):
         return None
     return address
 

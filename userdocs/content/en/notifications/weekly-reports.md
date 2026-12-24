@@ -2,8 +2,8 @@
 title: Weekly reports
 type: concept
 audience: [sec_admin, admin]
-verified: 0.9.13
-updated: 2026-12-22
+verified: 0.9.19
+updated: 2026-12-24
 endpoints:
   - config.test_manager_report
   - config.send_manager_report_now
@@ -26,7 +26,7 @@ Two weekly e-mails go out on a schedule: a PDF for managers and a PDF for each d
 
 The scheduler checks every five minutes whether a weekly report is due:
 
-- Manager report: one PDF, e-mailed to the addresses in **Weekly report recipients** (`MANAGER_REPORT_RECIPIENTS`) and to every account with the `manager` role. Deactivated accounts and people who turned report e-mails off on their profile are left out. Nothing is sent when no recipient remains.
+- Manager report: one PDF, e-mailed to the addresses in **Weekly report recipients** (`MANAGER_REPORT_RECIPIENTS`) and to every account with the `manager` role. Deactivated accounts and people whose general setting under **Profile › E-mail notifications** refuses reports are left out. Nothing is sent when no recipient remains.
 - Developer report: one PDF per person, e-mailed only while **Weekly developer reports** (`ENABLE_DEV_REPORTS`) is on. It is off by default. Everyone who holds developer access or higher on a project gets a report on their projects; projects marked out of development are left out. A `manager` account gets only the manager report.
 - Language: each recipient gets the report in the language of their account. An address with no account, or an account with no language chosen, gets the installation's default language.
 - Once a week: each report is sent once per week, in the hour after its time. If the scheduler was not running for that whole hour, the report waits for next week.

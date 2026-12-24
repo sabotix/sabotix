@@ -3060,6 +3060,15 @@
     "/preferences/hints/reset"
    ]
   },
+  "preferences.save_email_notifications": {
+   "api": false,
+   "methods": [
+    "POST"
+   ],
+   "rules": [
+    "/preferences/email-notifications"
+   ]
+  },
   "preferences.save_hints": {
    "api": false,
    "methods": [
@@ -3069,13 +3078,13 @@
     "/preferences/hints"
    ]
   },
-  "preferences.save_report_emails": {
+  "preferences.save_project_email_notifications": {
    "api": false,
    "methods": [
     "POST"
    ],
    "rules": [
-    "/preferences/report-emails"
+    "/preferences/email-notifications/project"
    ]
   },
   "preferences.set_locale": {
@@ -4528,8 +4537,8 @@
  },
  "format": 1,
  "generated_from": {
-  "at": "2026-12-23T17:38:12Z",
-  "head": "51814924b0f33f893ba3aaab642d353f2108d73a"
+  "at": "2026-12-24T10:12:56Z",
+  "head": "804016f25f65401078edd84a7d7f53e1914ec90f"
  },
  "highlight_keys": [
   "ai-review",
@@ -10842,6 +10851,7 @@
   }
  },
  "whats_new_versions": [
+  "0.9.20",
   "0.9.19",
   "0.9.18",
   "0.9.17",

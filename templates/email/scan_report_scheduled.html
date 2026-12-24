@@ -78,8 +78,9 @@
         {% if kind == 'failed' %}
         {% trans site=site_name %}You receive this because you set up this report schedule. This is an automated message from {{ site }}.{% endtrans %}
         {% else %}
-        {% trans site=site_name %}You receive this because you own this project or set up this report schedule. You can turn report e-mails off in your notification preferences. This is an automated message from {{ site }}.{% endtrans %}
+        {% trans site=site_name %}You receive this because you own this project or set up this report schedule. This is an automated message from {{ site }}.{% endtrans %}
         {% endif %}
+        {% include 'email/_manage_notifications.html' %}
     </div>
 </div>
 </body>

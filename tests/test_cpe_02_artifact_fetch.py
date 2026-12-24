@@ -17,6 +17,7 @@ os.environ.setdefault('FLASK_SECRET_KEY', 'test-secret')
 
 from services import advisory_content_service as acs  # noqa: E402
 from services import cpe_artifact_service as cas  # noqa: E402
+from services.integrations import netcheck  # noqa: E402
 from tests import pg_support  # noqa: E402
 from tests.test_cpe_02_artifact_digest import jar, module, pom, wheel  # noqa: E402
 
@@ -69,6 +70,11 @@ class _FetchCase(unittest.TestCase):
             run_migrations(cls.app)
 
     def setUp(self):
+        # Every name resolves to a public address, so no test depends on DNS.
+        resolver = mock.patch.object(netcheck.socket, 'getaddrinfo',
+                                     return_value=[(2, 1, 6, '', ('93.184.216.34', 443))])
+        resolver.start()
+        self.addCleanup(resolver.stop)
         self.ctx = self.app.app_context()
         self.ctx.push()
         self.addCleanup(self.ctx.pop)

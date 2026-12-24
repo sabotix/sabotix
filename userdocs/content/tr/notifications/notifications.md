@@ -2,8 +2,8 @@
 title: Bildirimler ve etkinlik takibi
 type: how-to
 audience: [maintainer, owner, sec_admin, admin]
-verified: 0.9.10
-updated: 2026-12-10
+verified: 0.9.19
+updated: 2026-12-24
 endpoints: [config.config_product_notifications]
 settings: []
 enabled_by:
@@ -25,7 +25,7 @@ Bir projenin tarama e-postalarında nelerin listeleneceğini seçin, chat webhoo
 Bir tarama içe aktarıldığında (CI yüklemesi ya da elle tarama):
 
 - Toplulaştırma: içe aktarma 15 saniye boyunca bekleyen kuyruğunda durur. Aynı projenin bu aralıkta gelen içe aktarmaları, örneğin birlikte biten birkaç tarayıcı, tek mesaj olarak gider.
-- Kimler alır: projenin ürün yöneticisi ve teknik sorumlusu, projede erişimi olan herkes (doğrudan, bir ekip üzerinden ya da ürünü üzerinden) ve sizin eklediğiniz **Ek e-posta alıcıları (isteğe bağlı)**.
+- Kimler alır: projenin ürün yöneticisi ve teknik sorumlusu, projede erişimi olan herkes (doğrudan, bir ekip üzerinden ya da ürünü üzerinden) ve sizin eklediğiniz **Ek e-posta alıcıları (isteğe bağlı)**. Tarama e-postalarını kapatan kişi listeden çıkar; bkz. [Kendi tercihleriniz](#user-preferences). Ek alıcılara her zaman yazılır.
 - Dil: her alıcı e-postayı hesabındaki dilde alır. Hesabı olmayan bir adres ya da dil seçmemiş bir hesap kurulumun varsayılan dilini alır.
 - Geliştirme dışı projeler: geliştirme dışı işaretli bir proje tarama e-postası almaz.
 
@@ -49,7 +49,7 @@ Kayıt denetim kaydına yazılır.
 
 ## Panelin zamanlanmış olarak gönderdikleri {#scheduled-digests}
 
-Bu mesajlar projenin iletişim kişilerine gider: ürün yöneticisi, teknik sorumlu ve geliştirici ya da daha yüksek erişimi olan kişiler. Proje için chat açıksa eskime ve SLA mesajları webhook'larına da gider.
+Bu mesajlar projenin iletişim kişilerine gider: ürün yöneticisi, teknik sorumlu ve geliştirici ya da daha yüksek erişimi olan kişiler; e-postayı kendisi için kapatanlar dışarıda kalır. Proje için chat açıksa eskime ve SLA mesajları webhook'larına da gider.
 
 - Eskime uyarısı: saatte bir, Türkiye saatiyle (UTC+3) 08:04 ile 17:04 arasında kontrol edilir. Projenin son taraması 14 günden eskiyse uyarır. Hiç taranmamış proje için uyarı gelmez; her proje günde en çok bir kez uyarılır. **Eskime uyarılarını etkinleştir** ayarını izler.
 - SLA ihlal özeti: her gün Türkiye saatiyle 09:00'da, ihlal edilmiş bulgusu olan her proje için bir mesaj olarak gönderilir. Bkz. [SLA politikaları ve ihlaller](sla.md).
@@ -72,7 +72,9 @@ Zildeki sayı, listelenen ihlaller ile karar vermeye yetkili olduğunuz onaylar�
 
 ## Kendi tercihleriniz {#user-preferences}
 
-- **Profil** sayfasında (kenar çubuğunun altındaki kişi düğmesi) **Zamanlanmış tarama raporlarını bana e-postayla gönder** anahtarının olduğu **Rapor e-postaları** bölümü ve **İpuçları** ayarları vardır.
+- Herkes kendi e-postalarını **Profil › E-posta bildirimleri** altında seçer: tümü, yalnızca bazı türler ya da hiçbiri; istediği projeye ayrı bir ayar da verebilir. Proje sayfasındaki zil düğmesi (**E-posta bildirimlerim**) ve her proje e-postasının sonundaki bağlantı orayı açar. Bkz. [E-posta bildirimleri](../you/my-preferences.md#email-notifications).
+- Seçim kişiyi izler: kişi projenin ürün yöneticisi ya da teknik sorumlusuysa ve oradaki adres hesabının adresiyse orada da geçerlidir. **Ek e-posta alıcıları (isteğe bağlı)** alanındaki bir adres için geçerli değildir.
+- Kimse bir başkasının seçimini değiştiremez. Projenin kendi anahtarları (**Tarama bildirimlerini etkinleştir**, **Eskime uyarılarını etkinleştir**) bir e-postayı herkes için kapatır.
 - Yanındaki küre düğmesi arayüz dilinizi belirler. Aldığınız e-postaların dili de odur.
 
 ## Ayrıca bakın {#see-also}

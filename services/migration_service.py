@@ -522,6 +522,8 @@ def _migration_list():
         ('273_dependency_check_titles', _migrate_273_dependency_check_titles),
         # 274 is RUNNER-01-P11: the runner registry table and the columns a runner lease will use.
         ('274_scan_runner', _migrate_274_scan_runner),
+        # 275 is NOTIF-01: the "SLA breaches" kind of a person's e-mail notification setting.
+        ('275_notification_pref_sla', _migrate_275_notification_pref_sla),
     ]
 
 
@@ -11667,3 +11669,36 @@ def _migrate_274_scan_runner(app):
         logger.info('[MIGRATE] 274: runner registry schema ready%s.',
                     f" (changed: {', '.join(changed)})" if changed else '')
     return bool(changed)
+
+
+def _migrate_275_notification_pref_sla(app):
+    """NOTIF-01: `n_user_notification_pref.custom_sla` BOOLEAN NOT NULL DEFAULT TRUE, and `custom_stale` set to true on
+    the `custom` rows that exist at that moment. Returns whether the column was added.
+
+    Nobody read `custom_stale` before this release, so a stored false never stopped a late-scan e-mail; honouring it now
+    would silently stop one. The UPDATE runs only in the transaction that adds the column: afterwards a false is a
+    person's own choice, and a re-run (or a schema `create_all()` built with the column) must not undo it. The catalog
+    is read first, so a re-run takes no lock; the ALTER waits at most 5 s (MIG-01: a timeout is not caught) and, with a
+    constant default, rewrites no table.
+
+    Safe under RollingUpdate: a pod of the previous release never names the column and its INSERT gets the default.
+    Rollback: DROP COLUMN custom_sla (the old `custom_stale` values are not kept; the previous release ignores them).
+    """
+    with app.app_context():
+        with db.engine.begin() as conn:
+            if conn.execute(text("SELECT to_regclass('n_user_notification_pref')")).scalar() is None:
+                logger.info('[MIGRATE] 275: n_user_notification_pref is missing; the schema build creates it.')
+                return False
+            present = conn.execute(text(
+                "SELECT 1 FROM pg_attribute WHERE attrelid = to_regclass('n_user_notification_pref') "
+                "AND attname = 'custom_sla' AND attnum > 0 AND NOT attisdropped")).scalar()
+            if present:
+                return False
+            conn.execute(text("SET LOCAL lock_timeout = '5s'"))
+            conn.execute(text(
+                'ALTER TABLE n_user_notification_pref ADD COLUMN custom_sla BOOLEAN NOT NULL DEFAULT TRUE'))
+            kept = conn.execute(text(
+                "UPDATE n_user_notification_pref SET custom_stale = TRUE "
+                "WHERE level = 'custom' AND custom_stale IS NOT TRUE")).rowcount
+        logger.info('[MIGRATE] 275: custom_sla added; late-scan e-mails kept on for %s custom row(s).', kept)
+    return True

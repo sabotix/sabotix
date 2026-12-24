@@ -15,7 +15,7 @@
 
 {# PROFILE-02: an identity card and five tabs. Every panel is drawn by the server in this one request; `initProfileTabs`
    (static/js/secops.js) shows one and opens the one that holds the URL's fragment, so the old anchors (#account,
-   #language, #report-emails, #hints, #api-tokens, #security) keep landing on their section. The API tokens tab exists
+   #language, #email-notifications, #report-emails, #hints, #api-tokens, #security) keep landing on their section. The API tokens tab exists
    only for who may have tokens (`my_tokens`). #}
 {% set tab_items = ['overview', 'scorecard', 'preferences'] + (['api-tokens'] if my_tokens else []) + ['security'] %}
 {% set tab_labels = {'overview': _('Overview'), 'scorecard': _('Scorecard'), 'preferences': _('Preferences'), 'api-tokens': _('API tokens'), 'security': _('Security')} %}
@@ -58,42 +58,8 @@
     </div>
 </div>
 
-<div class="card mb-3" id="report-emails" data-report-emails>
-    <div class="card-body preferences-body">
-        <h2 class="h6 fw-semibold d-flex align-items-center gap-2 mb-1">{{ icon('mail', size=16) }} {{ _('Report e-mails') }}</h2>
-        <p class="small text-muted">{{ _('When a scan report is made on a schedule, the project owners get an e-mail with a link to it. Here you choose whether you are one of them.') }}</p>
+{% include 'partials/profile_notifications.html' %}
 
-        {% if report_emails.global == 'all_off' %}
-        <div class="alert alert-secondary small" role="status" data-report-emails-all-off>
-            {{ _('You turned all notifications off, so you get no scheduled report e-mails either. This switch does not turn the other e-mails back on.') }}
-        </div>
-        {% endif %}
-
-        <form method="POST" action="{{ url_for('preferences.save_report_emails') }}" class="d-flex flex-wrap align-items-center gap-3">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <div class="form-check form-switch">
-                <input class="form-check-input" type="checkbox" role="switch" id="reportEmailsEnabled" name="enabled"{% if report_emails.global == 'on' %} checked{% endif %}{% if report_emails.global == 'all_off' %} disabled{% endif %}>
-                <label class="form-check-label fw-medium" for="reportEmailsEnabled">{{ _('E-mail me scheduled scan reports') }}</label>
-            </div>
-            {% if report_emails.global != 'all_off' %}<button type="submit" class="btn btn-primary btn-sm">{{ _('Save') }}</button>{% endif %}
-        </form>
-
-        {% if report_emails.projects %}
-        <h3 class="h6 fw-semibold mt-4 mb-1">{{ _('Projects with their own setting') }}</h3>
-        <p class="small text-muted mb-2">{{ _('For these projects the setting for the project applies, not the switch above. It is not changed on this page.') }}</p>
-        <ul class="list-unstyled small mb-0" data-report-emails-projects>
-            {% for p in report_emails.projects %}
-            <li class="d-flex align-items-center gap-2 mb-1">
-                <span>{{ p.name }}</span>
-                {% if p.all_off %}{{ ui.chip(_('All notifications off'), dot='var(--ink-4)') }}
-                {% elif p.reports %}{{ ui.chip(_('Report e-mails on'), dot='var(--ok)') }}
-                {% else %}{{ ui.chip(_('Report e-mails off'), dot='var(--ink-4)') }}{% endif %}
-            </li>
-            {% endfor %}
-        </ul>
-        {% endif %}
-    </div>
-</div>
 <div class="card mb-3" id="hints">
     <div class="card-body preferences-body">
         <h2 class="h6 fw-semibold d-flex align-items-center gap-2 mb-1">{{ icon('lightbulb', size=16) }} {{ _('Hints') }}</h2>

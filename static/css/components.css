@@ -1438,6 +1438,21 @@ body:has(.bulk-action-bar-floating.visible) .demo-ask { display: none; }
     max-width: 760px;
 }
 
+/* NOTIF-01: the kinds under Custom, and one row per project with its own e-mail setting. A row wraps on a phone. */
+.notify-kinds { padding-left: 24px; }
+.notify-kinds[hidden] { display: none; }
+.notify-project {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 12px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--line-2);
+}
+.notify-project-name { flex: 1 1 180px; min-width: 0; overflow-wrap: anywhere; font-weight: 500; }
+.notify-project-setting { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.notify-project-actions { display: flex; gap: 6px; margin-left: auto; }
+
 /* --- Tab bar (SET-06) ---------------------------------------------------------
    The segmented control's look for WAI-ARIA tabs (`ui.tab_bar`). The selected tab
    is marked by aria-selected, not a class, so markup and state cannot disagree.

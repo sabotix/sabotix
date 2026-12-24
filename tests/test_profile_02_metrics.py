@@ -232,7 +232,8 @@ class ProfileMetricsTestCase(unittest.TestCase):
     def test_noise_actions_are_not_in_the_calendar_or_the_feed(self):
         from services.profile_metrics_service import NOISE_ACTIONS, activity_calendar, recent_actions
         self.assertEqual(set(NOISE_ACTIONS), {'login', 'logout', 'login_blocked', 'user_locale_change',
-                                              'user_hint_preferences_change', 'profile_viewed'})
+                                              'user_hint_preferences_change', 'notification_pref_changed',
+                                              'profile_viewed'})
         when = self._recent()
         for action in NOISE_ACTIONS:
             self._log(action, when)

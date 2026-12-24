@@ -265,10 +265,12 @@ def _owner_audience(session, alerts, exclude_emails) -> list:
 
     An owner is an effective `owner` level on the project (a direct grant, the Product's, a team's: the same
     `access_service.get_all_grantees_bulk` answer the access panels use). Addresses in `exclude_emails` (the digest's
-    own audience, who already read every alert) are left out. Owners with the same alerts share one mail.
+    own audience, who already read every alert) are left out, and so is an owner whose own setting for the project is Off
+    (NOTIF-01; no kind covers this e-mail). Owners with the same alerts share one mail.
     """
     from models import User
     from services.access_service import get_all_grantees_bulk
+    from services.notification_pref_service import all_prefs, allows, pick
     if not alerts:
         return []
     project_ids = sorted({a['project_id'] for a in alerts})
@@ -280,11 +282,12 @@ def _owner_audience(session, alerts, exclude_emails) -> list:
     email_by_user = {uid: email.strip() for uid, email in session.query(User.id, User.email).filter(
         User.id.in_(owner_ids), User.email.isnot(None), User.email != '').all() if email and email.strip()}
     excluded = {e.strip().lower() for e in exclude_emails if e}
+    prefs = all_prefs(session)
     per_email = {}
     for alert in alerts:
         for uid in owners_by_project.get(alert['project_id'], ()):
             email = email_by_user.get(uid)
-            if email and email.lower() not in excluded:
+            if email and email.lower() not in excluded and allows(pick(prefs, uid, alert['project_id'])):
                 per_email.setdefault(email.lower(), (email, []))[1].append(alert)
     groups = {}
     for email, owned in per_email.values():

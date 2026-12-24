@@ -134,16 +134,15 @@ def manager_report_recipients(configured_raw):
     """KC-03 part 2: who the weekly manager report goes to.
 
     `MANAGER_REPORT_RECIPIENTS` (a comma-separated setting; outside addresses with no account stay as written) plus
-    every user whose role is `manager`, minus a deactivated account and a person who turned report e-mails off
-    (their global `reports_allowed` preference, the rule the scheduled scan reports apply). One address once,
+    every user whose role is `manager`, minus a deactivated account and a person whose general notification setting
+    refuses reports (the report is not about one project, so a project's own setting does not count). One address once,
     compared ignoring case; the setting's spelling wins, then the managers in e-mail order. A manager gets this
     report and no other mail (`user_identity.drop_read_only_role_emails` is the other half).
     """
     from sqlalchemy import func
     from models import db
     from models.dashboard import User
-    from models.native import NativeUserNotificationPref
-    from services.notification_pref_service import reports_allowed
+    from services.notification_pref_service import KIND_REPORTS, allows, effective_prefs
     from utils.roles import READ_ONLY_ROLES
 
     candidates, seen = [], set()
@@ -169,19 +168,13 @@ def manager_report_recipients(configured_raw):
     by_address = {}
     for row in rows:
         by_address.setdefault((row.email or '').strip().lower(), []).append(row)
-    prefs = {}
-    ids = [row.id for row in rows]
-    if ids:
-        for pref in (db.session.query(NativeUserNotificationPref)
-                     .filter(NativeUserNotificationPref.user_id.in_(ids),
-                             NativeUserNotificationPref.product_id.is_(None)).all()):
-            prefs.setdefault(pref.user_id, []).append(pref)
+    prefs = effective_prefs(db.session, [row.id for row in rows], None)
     kept = []
     for address in candidates:
         accounts = by_address.get(address.lower(), [])
         if any(account.role == 'deactivated' for account in accounts):
             continue
-        if any(not reports_allowed(pref) for account in accounts for pref in prefs.get(account.id, [])):
+        if any(not allows(prefs.get(account.id), KIND_REPORTS) for account in accounts):
             continue
         kept.append(address)
     return kept
@@ -593,7 +586,8 @@ class ReportService:
             MAIL_USERNAME=user,
             MAIL_PASSWORD=password
         )
-        from services.email_service import send_with_timeout  # Flask-Mail has no timeout of its own
+        # send_with_timeout: Flask-Mail has no timeout of its own.
+        from services.email_service import notification_settings_url, send_with_timeout
         temp_mail = Mail(temp_app)
         sender = user
         report_date = datetime.now(timezone.utc).strftime('%Y-%m-%d')
@@ -635,7 +629,12 @@ class ReportService:
         from models.dashboard import User
         from services.access_service import get_user_product_access_map, _rank
 
+        # NOTIF-01: a project where the person's own setting refuses reports is left out of theirs; with none left they
+        # get no report. Every preference in one query, not one per person.
+        from services.notification_pref_service import KIND_REPORTS, all_prefs, allows, pick
+
         min_rank = _rank('developer')
+        prefs = all_prefs(db.session)
         all_users = db.session.query(User).all()
         for u in all_users:
             if not u.email:
@@ -644,6 +643,7 @@ class ReportService:
             user_product_ids = [
                 pid for pid, level in access_map.items()
                 if pid in db_products_map and _rank(level) >= min_rank
+                and allows(pick(prefs, u.id, pid), KIND_REPORTS)
             ]
             if user_product_ids:
                 name = u.name or u.email.split('@')[0]
@@ -659,7 +659,7 @@ class ReportService:
         dev_map = {email: data for email, data in dev_map.items() if email in kept}
 
         if not dev_map:
-            logger.warning("No users with developer+ access found. Skipping developer reports.")
+            logger.warning("No users with developer+ access who take report e-mails. Skipping developer reports.")
             _report(skipped=1)
             return False
 
@@ -740,6 +740,7 @@ class ReportService:
                     email_html = render_template(
                         'email/report_notification.html',
                         dashboard_url=get_dashboard_url(fallback=''),
+                        manage_url=notification_settings_url(settings),
                         intro_text=gettext('Hello %(name)s,', name=data['name']),
                         report_name=gettext('Weekly Security Action Items'),
                         body_text=ngettext(

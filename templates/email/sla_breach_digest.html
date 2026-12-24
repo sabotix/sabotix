@@ -166,6 +166,7 @@
                 {% endfor %}
             </div>
             <p>{% trans site=site_name %}This is an automated security governance digest from {{ site }}.{% endtrans %}</p>
+            {% include 'email/_manage_notifications.html' %}
         </div>
     </div>
 </body>

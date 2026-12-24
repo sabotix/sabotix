@@ -25,7 +25,7 @@ os.environ.setdefault('FLASK_SECRET_KEY', 'test-secret')
 ROOT = Path(__file__).resolve().parent.parent
 DASHBOARD = 'https://dash.example.com'
 #: The bound for every timing here: far above what the fixed code needs, far below what the old code took.
-FAST = 1.0
+FAST = 1.0 * float(os.environ.get('TEST_TIME_FACTOR') or 1)
 
 
 def _timed(call, *args, **kwargs):

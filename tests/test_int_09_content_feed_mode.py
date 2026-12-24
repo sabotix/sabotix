@@ -20,6 +20,7 @@ import zipfile
 from datetime import datetime, timedelta, timezone
 from unittest import mock
 
+from services.integrations import netcheck
 from tests.test_adv_13_content_check import _DbCase, _Response, acs
 from tests.test_adv_15_content_index_package import _package
 
@@ -58,6 +59,11 @@ class _FeedCase(_DbCase):
 
     def setUp(self):
         super().setUp()
+        # Every name resolves to a public address, so no test depends on DNS.
+        resolver = mock.patch.object(netcheck.socket, 'getaddrinfo',
+                                     return_value=[(2, 1, 6, '', ('93.184.216.34', 443))])
+        resolver.start()
+        self.addCleanup(resolver.stop)
         # `_DbCase` replaces the fetchers with fixtures that never touch the HTTP layer; this file wants the real ones,
         # so that "no request left" means the real code path was asked.
         self.real_fetchers = mock.patch.dict(acs._FETCHERS, REAL_FETCHERS)

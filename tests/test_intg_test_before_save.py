@@ -122,7 +122,8 @@ class _Case(unittest.TestCase):
         self.resolver = patch('services.integrations.netcheck.socket.getaddrinfo',
                               side_effect=resolving_to(PUBLIC_ADDRESS))
         self.resolver.start()
-        self.addCleanup(self.resolver.stop)
+        # Looked up at the end: one test puts another resolver in its place, and that is the one to stop.
+        self.addCleanup(lambda: self.resolver.stop())
 
     def tearDown(self):
         self.db.session.rollback()

@@ -3,8 +3,8 @@ title: Sorun giderme ve sık sorulan sorular
 type: how-to
 audience:
   - everyone
-verified: 0.9.10
-updated: 2026-12-10
+verified: 0.9.19
+updated: 2026-12-24
 endpoints: []
 settings:
   - APP_MODE
@@ -102,9 +102,18 @@ Beklediğiniz bir e-posta gelmiyorsa:
 
 - Uygulama modu: `development` modunda (`APP_MODE`) panel e-posta göndermez, yerine bir günlük satırı yazar. Modu bir `admin` **Ayarlar** › **Uygulama** altında belirler; bkz. [E-posta sunucusu, SIEM iletimi ve uygulama modu](../administration/mail-siem-and-mode.md).
 - E-posta sunucusu: SMTP sunucusu girilmemişse (`MAIL_SERVER` boş) hiçbir şey gönderilmez ve günlük bunu söyler. Bir `admin` bunu **Entegrasyonlar** › **E-posta** altında **Bağlantıyı test et** ile kontrol edebilir; test kendi hesabının e-posta adresine bir deneme iletisi gönderir.
-- Zamanlanmış tarama raporları: bunları yalnızca **Profil** içinde **Zamanlanmış tarama raporlarını bana e-postayla gönder** açıksa alırsınız. Bir Projenin kendi bildirim ayarları da olabilir.
+- Kendi ayarınız: **Profil** › **E-posta bildirimleri** altında genel ayarın **Kapalı** olmadığını ve **Özel** seçiliyse o türün işaretli olduğunu kontrol edin. **Kendi ayarı olan projeler** altındaki bir Proje kendi ayarına uyar. Bkz. [E-posta bildirimleri](../you/my-preferences.md#email-notifications).
+- Projenin ayarı: bir proje bakımcısı, Projenin bildirim ayarlarında tarama e-postalarını ve eskime uyarılarını herkes için kapatabilir.
+- Erişiminiz: tarama e-postaları Projede erişimi olan herkese gider; geç kalan tarama, SLA ve düzeltme bekleyen kabul e-postaları geliştirici ya da daha yüksek erişim, zamanlanmış tarama raporları sahip erişimi ister.
 
 Bildirim ayarlarını [Bildirimler ve etkinlik takibi](../notifications/notifications.md) ve [Tarama raporları](../notifications/scan-reports.md) sayfalarında inceleyin.
+
+## Çok fazla e-posta alıyorum {#too-many-emails}
+
+- Ne alacağınızı seçin: bir proje e-postasının sonundaki **E-posta bildirimlerinizi yönetin** bağlantısını ya da **Profil** › **E-posta bildirimleri** bölümünü açın. **Özel** seçip gerekmeyen türlerin işaretini kaldırın ya da **Kapalı** seçin.
+- Çok ileti üreten tek bir Proje: Proje sayfasındaki zil düğmesini seçip o Projeye kendi ayarını verin. Diğer Projeler genel ayarınızda kalır.
+- **Kapalı** seçiliyken de tarama e-postası geliyorsa: adresiniz büyük olasılıkla Projenin bildirim ayarlarında **Ek e-posta alıcıları (isteğe bağlı)** alanındadır. Bir proje bakımcısından çıkarmasını isteyin.
+- Bazı e-postalar her zaman gönderilir, örneğin onay istekleri. Bkz. [Her zaman gönderilenler](../you/my-preferences.md#always-sent).
 
 ## Rapor dosyasını indiremiyorum {#cannot-download-report}
 

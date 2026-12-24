@@ -1,4 +1,5 @@
-"""Per-user preference actions: the interface language (I18N-01), hints (WN-06) and report e-mails (RPT-04-F1).
+"""Per-user preference actions: the interface language (I18N-01), hints (WN-06) and e-mail notifications
+(NOTIF-01).
 
 The forms are drawn on the Profile page (PROFILE-01, routes/profile.py); these endpoints keep their URLs and send the
 person back there."""
@@ -12,6 +13,7 @@ from models import db
 from services import demo_mode, hints, notification_pref_service
 from services.locale_service import normalize_locale
 from utils.audit import human_actor, log_action
+from utils.helpers import ascii_int
 from utils.safe_redirect import safe_local_path
 
 logger = logging.getLogger(__name__)
@@ -85,17 +87,46 @@ def reset_hints():
     return _back_to_hints()
 
 
-@preferences_bp.route('/report-emails', methods=['POST'])
+def _back_to_notifications():
+    return redirect(url_for('profile.index') + '#email-notifications')
+
+
+@preferences_bp.route('/email-notifications', methods=['POST'])
 @login_required
-def save_report_emails():
-    """The person's own switch for scheduled scan report e-mails (RPT-04-F1). It takes no user id: the row written is
-    always the signed-in person's."""
-    enabled = request.form.get('enabled') == 'on'
-    result = notification_pref_service.set_report_emails(current_user, enabled)
-    if result == notification_pref_service.RESULT_ALL_OFF:
-        flash(gettext('All your notifications are off, so nothing changed. Report e-mails stay off with them.'), 'info')
-    elif enabled:
-        flash(gettext('You will get scheduled scan report e-mails again.'), 'success')
+def save_email_notifications():
+    """The person's general e-mail notification setting (NOTIF-01). It takes no user id: the row written is always the
+    signed-in person's."""
+    try:
+        changed = notification_pref_service.set_global(current_user, request.form.get('level'),
+                                                       request.form.getlist('kinds'))
+    except ValueError:
+        abort(400)
+    if changed:
+        flash(gettext('Your e-mail notification setting is saved.'), 'success')
     else:
-        flash(gettext('You will not get scheduled scan report e-mails any more.'), 'success')
-    return redirect(url_for('profile.index') + '#report-emails')
+        flash(gettext('Nothing changed: this is already your setting.'), 'info')
+    return _back_to_notifications()
+
+
+@preferences_bp.route('/email-notifications/project', methods=['POST'])
+@login_required
+def save_project_email_notifications():
+    """The person's own setting for one project; the level `global` removes it, so the general one applies again."""
+    project_id = ascii_int(request.form.get('project_id'), minimum=1)
+    if project_id is None:
+        abort(404)
+    level = request.form.get('level')
+    try:
+        changed = notification_pref_service.set_project(current_user, project_id, level,
+                                                        request.form.getlist('kinds'))
+    except ValueError:
+        abort(400)
+    except notification_pref_service.UnknownProject:
+        abort(404)
+    if not changed:
+        flash(gettext('Nothing changed: this is already your setting.'), 'info')
+    elif level == notification_pref_service.LEVEL_ALL:
+        flash(gettext('Your general setting applies to this project again.'), 'success')
+    else:
+        flash(gettext('Your own setting for this project is saved.'), 'success')
+    return _back_to_notifications()

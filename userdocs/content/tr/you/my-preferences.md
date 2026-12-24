@@ -2,8 +2,8 @@
 title: Profil ve Yenilikler
 type: how-to
 audience: [everyone]
-verified: 0.9.13
-updated: 2026-12-22
+verified: 0.9.19
+updated: 2026-12-24
 endpoints:
   - profile.index
   - preferences.index
@@ -16,7 +16,7 @@ enabled_by:
 
 # Profil ve Yenilikler {#profile-and-whats-new}
 
-Dilinizi ve temanızı seçin, hangi sayfa ipuçlarını ve rapor e-postalarını alacağınıza karar verin, her sürümde nelerin değiştiğini okuyun.
+Dilinizi ve temanızı seçin, hangi sayfa ipuçlarını ve e-postaları alacağınıza karar verin, her sürümde nelerin değiştiğini okuyun.
 
 ## Başlamadan önce {#before-you-start}
 
@@ -49,7 +49,7 @@ Geliştirme dışı işaretli Projeler tabloda listelenir ama üstteki sayılara
 
 ### Tercihler, API anahtarları ve Güvenlik {#tabs}
 
-- **Tercihler** aşağıda anlatılan **Dil**, **Rapor e-postaları** ve **İpuçları** bölümlerini taşır. Eskiden ayrı bir Tercihlerim sayfasındaydılar; eski adres artık Profilinizi açar.
+- **Tercihler** aşağıda anlatılan **Dil**, **E-posta bildirimleri** ve **İpuçları** bölümlerini taşır. Eskiden ayrı bir Tercihlerim sayfasındaydılar; eski adres artık Profilinizi açar.
 - **API anahtarları** bir yönetici izin verdiğinde kendi anahtarlarınızı oluşturup iptal ettiğiniz yerdir.
 - **Güvenlik** tek bir düğme içerir: **Parolayı, iki adımlı doğrulamayı ve oturumları değiştir**. Düğme hesap konsolunuzu yeni sekmede açar. Panonun kendi parola ya da e-posta alanı yoktur. Kurumunuzun dizini ya da bir çoklu oturum açma hizmeti gibi başka bir sağlayıcıyla oturum açıyorsanız parolanız orada yönetilir.
 
@@ -95,18 +95,55 @@ Tema tercihi tarayıcınızın yerel depolama alanında saklanır ve sayfayı ye
 
 Daha önce gördüğünüz ipuçlarının yeniden görüntülenmesini isterseniz **Gördüğüm ipuçlarını sıfırla** seçeneğini kullanabilirsiniz. İpucu kartındaki **Bunu bir daha gösterme** düğmesiyle gizlediğiniz ipuçları sıfırlamadan sonra da gizli kalır.
 
-## Zamanlanmış rapor e-postaları {#scheduled-report-emails}
+## E-posta bildirimleri {#email-notifications}
 
-Zamanlanmış tarama raporlarının e-postasını alıp almayacağınızı seçin:
+Projeleriniz hakkında hangi e-postaları alacağınızı seçin. Siz değiştirene kadar hepsi açıktır.
 
-![Rapor e-postaları ve İpuçları kartlarıyla Profil sayfası (Hesap ve Oturum bölümleri eklenmeden önce alınmış görüntü)](../img/you/preferences.png#only-light)
-![Rapor e-postaları ve İpuçları kartlarıyla Profil sayfası (Hesap ve Oturum bölümleri eklenmeden önce alınmış görüntü)](../img/you/preferences-dark.png#only-dark)
+![Profil sayfasındaki E-posta bildirimleri bölümü](../img/you/preferences.png#only-light)
+![Profil sayfasındaki E-posta bildirimleri bölümü](../img/you/preferences-dark.png#only-dark)
 
-1. Kenar çubuğunun altındaki **Profil** düğmesini seçin.
-2. **Rapor e-postaları** bölümünde **Zamanlanmış tarama raporlarını bana e-postayla gönder** anahtarını açın ya da kapatın.
+1. Kenar çubuğunun altındaki **Profil** düğmesini seçin ve **Tercihler** sekmesini açın. Proje e-postalarının sonundaki **E-posta bildirimlerinizi yönetin** bağlantısı da aynı yeri açar.
+2. **Genel ayar** altında birini seçin:
+    - **Tümü**: projeleriniz hakkındaki her e-posta.
+    - **Özel**: yalnızca işaretlediğiniz türler.
+    - **Kapalı**: projeler hakkında e-posta gelmez.
 3. **Kaydet** düğmesini seçin.
 
-Zamanlanmış tarama raporunun e-postasını, **Sahip** erişiminiz olan projeler için alırsınız. **Kendi ayarı olan projeler** altındaki projelerde o ayar geçerlidir; bu sayfa onu değiştirmez. Tüm bildirimleri kapattıysanız bu anahtar hiçbir şeyi değiştirmez.
+**Özel** seçiliyken şu türler arasından seçersiniz:
+
+| Tür | E-postalar |
+|---|---|
+| **Tarama sonuçları** | Projenin bir taraması içe aktarıldıktan sonra gelen e-posta |
+| **Geç kalan taramalar** | Projenin bir süredir taranmadığını bildiren uyarı |
+| **SLA ihlalleri** | Son tarihi geçen bulguların günlük listesi |
+| **Raporlar** | Zamanlanmış tarama raporları, haftalık geliştirici raporu ve haftalık yönetici raporu |
+
+Düzeltme bekleyen kabuller, kötü amaçlı paketler, AI inceleme sonuçları ve yükleme sorunları hakkındaki iletilerin kendi türü yoktur: **Özel** seçiliyken de gelirler, onları yalnızca **Kapalı** durdurur.
+
+### Kendi ayarı olan proje {#project-notifications}
+
+Bir projenin, genel ayarın yerine geçen kendi ayarı olabilir:
+
+1. Proje sayfasında zil düğmesini (**E-posta bildirimlerim**) seçin ya da Profilinizin aynı bölümünde **Proje ekle** altından projeyi seçin.
+2. Bu proje için **Tümü**, **Özel** ya da **Kapalı** seçin. **Genel ayarımla aynı** projenin kendi ayarını kaldırır.
+3. **Bu proje için kaydet** düğmesini seçin.
+
+**Kendi ayarı olan projeler** bunları **Değiştir** ve **Kaldır** düğmeleriyle listeler. Örneğin yalnızca bir projeden haber almak için genel ayarı **Kapalı**, o projeyi **Tümü** yapın. Size erişim verilmiş projeleri seçebilirsiniz.
+
+### Raporlar {#scheduled-report-emails}
+
+- Zamanlanmış tarama raporları, projede **Sahip** erişimi olanlara ve zamanlamayı oluşturan kişiye gider. O projenin ayarı belirleyicidir.
+- Haftalık geliştirici raporu, ayarı raporları kabul etmeyen projeleri dışarıda bırakır. Hiç proje kalmazsa rapor gelmez.
+- Haftalık yönetici raporu genel ayara uyar. `manager` rolündeki bir hesap yalnızca bu e-postayı alır; bu yüzden Profilinde tek tür olarak **Raporlar** görünür.
+
+### Her zaman gönderilenler {#always-sent}
+
+Bu ayar şunları durdurmaz:
+
+- sizden karar isteyen ya da size yanıt veren e-postalar: onay istekleri ve kararları, sizin verdiğiniz bir kararın AI incelemesi, istediğiniz bir rapor, kendi API token'ınızın süresinin dolması;
+- yöneticilere giden e-postalar ve güvenlik yöneticilerine giden kötü amaçlı paket uyarısı.
+
+Bir proje bakımcısı adresinizi projenin bildirim ayarlarında **Ek e-posta alıcıları (isteğe bağlı)** alanına yazdıysa tarama e-postaları gelmeye devam eder. Adresin çıkarılmasını ondan isteyin.
 
 ## Yenilikler penceresi ve sayfası {#whats-new}
 

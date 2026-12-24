@@ -27,7 +27,8 @@ WRITE_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
 #: The guard's allow-list, copied on purpose: a new endpoint joins it in both places, in the same change.
 EXPECTED_ALLOW_LIST = {
     "auth.start", "auth.logout",
-    "preferences.set_locale", "preferences.save_hints", "preferences.reset_hints", "preferences.save_report_emails",
+    "preferences.set_locale", "preferences.save_hints", "preferences.reset_hints", "preferences.save_email_notifications",
+    "preferences.save_project_email_notifications",
     "whats_new.dismiss", "hints.next_hint", "hints.dismiss", "hints.turn_off",
 }
 
@@ -169,7 +170,8 @@ class GuardTestCase(_ManagerApp):
     def test_the_allow_list_passes_the_guard(self):
         self.login("mgr")
         for path, data in (("/preferences/locale", {"locale": "en"}), ("/preferences/hints", {}),
-                           ("/preferences/hints/reset", {}), ("/preferences/report-emails", {"enabled": "1"}),
+                           ("/preferences/hints/reset", {}), ("/preferences/email-notifications", {"level": "global"}),
+                           ("/preferences/email-notifications/project", {"level": "global"}),
                            ("/whats-new/dismiss", {}), ("/hints/next", {"page": "nowhere"}), ("/hints/x/dismiss", {}),
                            ("/hints/off", {}), ("/auth/logout", {})):
             with self.subTest(path=path):

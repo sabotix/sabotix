@@ -2,8 +2,8 @@
 title: Tarama raporları
 type: how-to
 audience: [owner, sec_admin, admin]
-verified: 0.9.13
-updated: 2026-12-22
+verified: 0.9.19
+updated: 2026-12-24
 endpoints: [reports.scan_reports, reports.scan_report_new, reports.scan_report_schedules, reports.scan_report_delta_new, reports.scan_report_verify]
 settings: [SCAN_REPORT_FILE_RETENTION_DAYS, SCAN_REPORT_KEEP_LATEST, SCAN_REPORT_TSA_URL]
 enabled_by:
@@ -74,7 +74,7 @@ Düzenli güvenlik takibi için rapor üretimini otomatikleştirin:
 1. Kenar çubuğundan **Analitik › Rapor zamanlamaları** sayfasını açın ya da bir proje sayfasında **Rapor** > **Raporu zamanla** seçeneğini belirleyin.
 2. Çalışma sıklığını seçin: her hafta belirli bir iş gününde ya da her ay belirli bir günde (1 ile 28 arası günler).
 3. Tarama akışını ve rapor seçeneklerini yapılandırın. Zamanlanmış raporlar her zaman tarayıcıların en son koşularını ya da ortamın geçerli durumunu değerlendirir.
-4. Alıcıları gözden geçirin. Zamanlanmış bildirim e-postaları yalnızca proje sahiplerine ve zamanlamayı oluşturan kullanıcıya gider; rapor e-postalarını kapatmış olanlar listeden çıkar.
+4. Alıcıları gözden geçirin. Zamanlanmış bildirim e-postaları yalnızca proje sahiplerine ve zamanlamayı oluşturan kullanıcıya gider; bu proje için kendi ayarı **Raporlar** türünü kabul etmeyenler listeden çıkar. Bkz. [E-posta bildirimleri](../you/my-preferences.md#email-notifications).
 5. Son çalıştırmadan bu yana bulgularda değişiklik olmamışsa, sistem raporu *Değişmedi* olarak işaretler ve mükerrer dosya üretmek yerine mevcut rapora yönlendirir.
 6. Bir zamanlamayı otomatik çalışma tarihini beklemeden hemen çalıştırmak için zamanlama listesindeki **Şimdi çalıştır** düğmesini kullanın.
 

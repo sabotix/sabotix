@@ -3,8 +3,8 @@ title: Troubleshooting and FAQ
 type: how-to
 audience:
   - everyone
-verified: 0.9.10
-updated: 2026-12-10
+verified: 0.9.19
+updated: 2026-12-24
 endpoints: []
 settings:
   - APP_MODE
@@ -102,9 +102,18 @@ If an expected e-mail does not arrive:
 
 - Application mode: in `development` mode (`APP_MODE`) the dashboard sends no e-mail and writes a log line instead. An `admin` sets the mode under **Settings** › **Application**; see [Mail server, SIEM forwarding, and application mode](../administration/mail-siem-and-mode.md).
 - Mail server: with no SMTP server set (`MAIL_SERVER` empty), nothing is sent, and the log says so. An `admin` can check it under **Integrations** › **Mail** with **Test Connection**, which sends a test message to the e-mail address of their own account.
-- Scheduled scan reports: you get them only when **E-mail me scheduled scan reports** is on in **Profile**. A Project can also have its own notification settings.
+- Your own setting: under **Profile** › **E-mail notifications**, check that the general setting is not **Off** and that **Custom** has the kind ticked. A Project listed under **Projects with their own setting** follows its own setting. See [E-mail notifications](../you/my-preferences.md#email-notifications).
+- The Project's setting: a maintainer can turn scan e-mails and stale warnings off for everybody in the Project's notification settings.
+- Your access: scan e-mails go to everyone with access on the Project; late scan, SLA and awaiting-fix e-mails need developer access or higher, and scheduled scan reports owner access.
 
 Review notification settings in [Notifications](../notifications/notifications.md) and [Scan reports](../notifications/scan-reports.md).
+
+## I get too many e-mails {#too-many-emails}
+
+- Choose what you get: open the link **Manage your e-mail notifications** at the end of a project e-mail, or **Profile** › **E-mail notifications**. Choose **Custom** and untick the kinds you do not need, or **Off**.
+- One noisy Project: select the bell button on the Project page and give the Project its own setting. The other Projects keep your general setting.
+- Scan e-mails still arrive with **Off**: your address is probably under **Extra Email Recipients (Optional)** in the Project's notification settings. Ask a maintainer of the Project to remove it.
+- Some e-mails are always sent, approval requests for example. See [What is always sent](../you/my-preferences.md#always-sent).
 
 ## I cannot download the report file {#cannot-download-report}
 

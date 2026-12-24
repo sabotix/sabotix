@@ -2,11 +2,12 @@
 
 One page, GitLab-like: an identity card on the left and five tabs on the right. Overview is the person's own
 numbers (open work, contributions, a 12-month calendar, the last 20 actions, the Account lists); Preferences holds
-the language, report e-mail and hint forms that used to live on `/preferences/`; API tokens is TOK-SELF-01's section;
+the language, e-mail notification and hint forms that used to live on `/preferences/`; API tokens is TOK-SELF-01's section;
 Security links to Keycloak's account console (no identity input of ours). Every panel is rendered by the server in one
 request (the tab bar only shows one of them), and each old section keeps its id so `/profile/#hints` and the
 redirects of `routes/preferences.py` still land on the right place. The numbers come from
-`services/profile_metrics_service.py`; the page reads nothing from the request but the signed-in person.
+`services/profile_metrics_service.py`; the page reads nothing from the request but the signed-in person and
+`notify_project`, the project whose e-mail notification form opens filled in.
 
 PROFILE-02 part 3: `/profile/<user_id>` shows another person's identity card and Overview to an administrator or a
 security administrator, and to no one else (see `person_profile`).
@@ -17,13 +18,16 @@ admin and sec_admin anyone's, a 404 for everyone else.
 """
 from datetime import datetime, timedelta, timezone
 
-from flask import Blueprint, abort, current_app, redirect, render_template, url_for
+from flask import Blueprint, abort, current_app, redirect, render_template, request, url_for
+from flask_babel import gettext
 from flask_login import current_user, login_required
 
 from models import User, db
 from services import (access_service, api_token_service, demo_mode, hints, notification_pref_service,
-                      profile_metrics_service, profile_scorecard_service, profile_service)
+                      profile_metrics_service, profile_scorecard_service, profile_service, scope_options_service)
 from utils.audit import human_actor, log_action
+from utils.helpers import ascii_int
+from utils.roles import is_read_only
 from utils.safe_redirect import safe_local_path
 
 profile_bp = Blueprint('profile', __name__, url_prefix='/profile')
@@ -72,6 +76,21 @@ def _scorecard_context(subject):
     return {'scorecard': profile_scorecard_service.scorecard(subject, findings_service, gitlab_url=gitlab_url)}
 
 
+def _notification_context(user):
+    """What the E-mail notifications card draws (NOTIF-01). A read-only role gets the weekly manager report and nothing
+    about projects, so it has no project part. `notify_project` of a project the person holds no grant on is ignored."""
+    settings = notification_pref_service.settings_of(user)
+    context = {'settings': settings, 'reports_only': is_read_only(user), 'projects': None, 'chosen': None}
+    if not context['reports_only']:
+        context['projects'] = scope_options_service.options_for(user, 'view')
+        wanted = ascii_int(request.args.get('notify_project'), minimum=1)
+        context['marked'] = {p.project_id: {'suffix': gettext('has its own setting')} for p in settings.projects}
+        name = next((p.name for p in context['projects'].projects if p.id == wanted), None)
+        if name is not None:
+            context['chosen'] = {'id': wanted, 'name': name, 'setting': settings.project(wanted)}
+    return context
+
+
 #: Who may open another person's profile (owner decision PROFILE-02 Q1: nobody else, a manager included).
 ADMIN_VIEW_ROLES = ('admin', 'sec_admin')
 
@@ -93,7 +112,7 @@ def index():
                            frequencies=hints.FREQUENCIES, frequency_labels=hints.FREQUENCY_LABELS,
                            kinds=hints.KINDS, kind_labels=hints.KIND_LABELS,
                            hints_seen=seen, hints_dismissed=dismissed,
-                           report_emails=notification_pref_service.report_emails_state(current_user))
+                           notifications=_notification_context(current_user))
 
 
 @profile_bp.route('/<string:user_id>', methods=['GET'])

@@ -6,7 +6,7 @@ PostgreSQL (`pg_support`), the real app. What is checked:
   person's Products, Projects, teams, name or e-mail); long lists are capped with "and N more".
 * No input named password, e-mail, username or login_hint (the sign-in rule); the Keycloak link is the account
   console of the realm the app signs in with, and absent when the Keycloak client is not configured.
-* `/preferences/` redirects to the page; the language, hint and report e-mail forms still save and come back to it.
+* `/preferences/` redirects to the page; the language, hint and e-mail notification forms still save and come back to it.
 * The sidebar's user block links to it.
 """
 import os
@@ -186,7 +186,7 @@ class ProfilePageTestCase(unittest.TestCase):
         from models import User
         self.assertEqual(self.db.session.get(User, 'pf-dev').locale, 'tr')
 
-    def test_hint_and_report_email_forms_save_and_return(self):
+    def test_hint_and_notification_forms_save_and_return(self):
         client = self._client('pf-dev')
         response = client.post('/preferences/hints', data={'enabled': 'on', 'frequency': 'weekly',
                                                            'kinds': ['use_case'], 'next': 'https://evil.test/'})
@@ -194,9 +194,9 @@ class ProfilePageTestCase(unittest.TestCase):
         self.assertTrue(response.headers['Location'].endswith('/profile/#hints'))
         response = client.post('/preferences/hints/reset')
         self.assertTrue(response.headers['Location'].endswith('/profile/#hints'))
-        response = client.post('/preferences/report-emails', data={})
+        response = client.post('/preferences/email-notifications', data={'level': 'disabled'})
         self.assertEqual(response.status_code, 302)
-        self.assertTrue(response.headers['Location'].endswith('/profile/#report-emails'))
+        self.assertTrue(response.headers['Location'].endswith('/profile/#email-notifications'))
         from services import hints
         from models import User
         self.assertEqual(hints.preferences(self.db.session.get(User, 'pf-dev')).frequency, 'weekly')

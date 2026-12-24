@@ -5058,7 +5058,7 @@ document.addEventListener('DOMContentLoaded', () => {
 // --- Profile page tabs (PROFILE-02) ---
 // The page draws every panel on the server; `initTabBar` shows one. This adds what the Profile page needs on top:
 // the URL's fragment opens the tab that holds it (a tab's own name, `#security`, or any id inside a panel, so the old
-// anchors `#language`, `#report-emails`, `#hints`, `#api-tokens`, `#account` keep working, also after a preference form
+// anchors `#language`, `#report-emails` (now inside the E-mail notifications card), `#hints`, `#api-tokens`, `#account` keep working, also after a preference form
 // sends the person back to `/profile/#hints`), the target is scrolled to once its panel is visible, a click on a tab
 // keeps the fragment in step, and the activity calendar opens on today (its right edge). Arrow, Home and End keys come
 // from `initTabBar`. Does nothing on another page.
@@ -5099,6 +5099,26 @@ function initProfileTabs(root = document.querySelector('[data-profile-tabs]')) {
 }
 window.initProfileTabs = initProfileTabs;
 document.addEventListener('DOMContentLoaded', () => { initProfileTabs(); });
+
+// --- E-mail notification forms (NOTIF-01) ---
+// The kinds of a notification form are shown while its level is Custom. The server draws them open, so without this
+// script both forms still save; a kind sent with another level is ignored there. Does nothing on another page.
+function initNotificationForms(root = document) {
+    root.querySelectorAll('[data-notification-form]').forEach((form) => {
+        const kinds = form.querySelector('[data-notification-kinds]');
+        if (!kinds) return;
+        const sync = () => {
+            const level = form.querySelector('input[name="level"]:checked');
+            kinds.hidden = !level || level.value !== 'custom';
+        };
+        form.addEventListener('change', (event) => { if (event.target.name === 'level') sync(); });
+        // A browser may put the radios of an earlier visit back after this ran; `pageshow` comes after that.
+        window.addEventListener('pageshow', sync);
+        sync();
+    });
+}
+window.initNotificationForms = initNotificationForms;
+document.addEventListener('DOMContentLoaded', () => { initNotificationForms(); });
 
 // --- Profile Scorecard trend (PROFILE-02 follow-up) ---
 // The 12-week Critical / High / Active lines of the Scorecard. The series and the three series names come from the JSON

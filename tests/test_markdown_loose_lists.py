@@ -19,7 +19,7 @@ os.environ.setdefault('FLASK_SECRET_KEY', 'test-secret')
 
 #: Linear work on 100k lines; a quadratic reader takes minutes there. 10 s leaves room for a loaded test VM (the
 #: full suite measured 3.9 s at -n 6), and still fails the old per-line rescan by a wide margin.
-FAST = 10.0
+FAST = 10.0 * float(os.environ.get('TEST_TIME_FACTOR') or 1)
 
 
 def _types(blocks):

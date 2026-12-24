@@ -1,16 +1,18 @@
-"""RPT-04-F1: a person turns scheduled scan report e-mails off and on themselves (`/preferences/`).
+"""RPT-04-F1, on the forms of NOTIF-01: a person turns scheduled scan report e-mails off and on themselves.
 
-PostgreSQL (`pg_support`), the real app. What is checked:
+The switch became the kind "Reports" of the E-mail notifications card (`POST /preferences/email-notifications`). These
+are the guarantees of the old switch that still hold; the new behaviour is in `test_notif_01_preferences.py` and
+`test_notif_01_recipients.py`. PostgreSQL (`pg_support`), the real app. What is checked:
 
-* The switch writes the person's global `n_user_notification_pref` row so that `recipients` leaves them out, and the
-  other two readers (`NotificationService._is_notified` for scan e-mails, `analytics._get_product_contacts` for the
-  digests) answer exactly as before; on again restores; a `disabled` row stays `disabled` (nothing written, nothing
-  audited, the page says all notifications are off).
-* The person's project-level rows are listed under the switch and are never written.
-* CSRF; the route has no user-id parameter (another person's preference cannot be changed); the audit row.
+* Unticking Reports leaves the person out of `recipients` and `creator_email`, and the scan, late-scan and SLA
+  recipients answer exactly as before; ticking it again restores them.
+* The general setting never writes a project's own row, and that row wins.
+* CSRF; the route has no user-id parameter (another person's setting cannot be changed); the audit row.
+
+Not true any more, on purpose: a `disabled` row can now be changed on the page (Off is one of its three choices), and
+a project's own setting is changed there too.
 """
 import os
-import re
 import sys
 import unittest
 
@@ -20,7 +22,9 @@ os.environ.setdefault('DISABLE_SCHEDULER', '1')
 
 from tests import pg_support  # noqa: E402
 
-URL = '/preferences/report-emails'
+URL = '/preferences/email-notifications'
+EVERYTHING = ('scan', 'stale', 'sla', 'reports')
+NO_REPORTS = ('scan', 'stale', 'sla')
 
 
 class ReportEmailOptOutTestCase(unittest.TestCase):
@@ -81,11 +85,8 @@ class ReportEmailOptOutTestCase(unittest.TestCase):
             sess['_fresh'] = True
         return client
 
-    def _post(self, uid, enabled, **extra):
-        data = dict(extra)
-        if enabled:
-            data['enabled'] = 'on'
-        return self._client(uid).post(URL, data=data)
+    def _post(self, uid, kinds, level='custom', **extra):
+        return self._client(uid).post(URL, data=dict(extra, level=level, kinds=list(kinds)))
 
     def _page(self, uid):
         return self._client(uid).get('/profile/').get_data(as_text=True)
@@ -98,7 +99,8 @@ class ReportEmailOptOutTestCase(unittest.TestCase):
             q = q.filter(Pref.product_id.is_(None))
         elif project_id != 'any':
             q = q.filter(Pref.product_id == project_id)
-        return [(r.product_id, r.level, r.custom_scan, r.custom_stale, r.custom_reports) for r in q.order_by(Pref.id)]
+        return [(r.product_id, r.level, r.custom_scan, r.custom_stale, r.custom_sla, r.custom_reports)
+                for r in q.order_by(Pref.id)]
 
     def _add_pref(self, uid, project_id=None, **values):
         from models.native import NativeUserNotificationPref as Pref
@@ -114,45 +116,32 @@ class ReportEmailOptOutTestCase(unittest.TestCase):
         return self._recipients()['emails']
 
     def _readers(self, uid):
-        """What the other two readers answer for `uid` on the project: scan e-mails, digest/stale contacts."""
+        """Whether `uid` is on the scan, late-scan and SLA recipient lists of the project."""
         from models import User
         from services.analytics import _get_product_contacts
         from services.notification_service import NotificationService
         self.db.session.expire_all()
         email = self.db.session.get(User, uid).email
-        scan = NotificationService._is_notified(self.db.session, uid, self.project.id)
-        digest = email in [c['email'] for c in _get_product_contacts(None, self.project.id)]
-        return scan, digest
+        lists = (NotificationService._resolve_recipients(self.db.session, self.project),
+                 _get_product_contacts(None, self.project.id, kind='stale'),
+                 _get_product_contacts(None, self.project.id, kind='sla'))
+        return tuple(email in [person['email'] for person in people] for people in lists)
 
     def _audit(self, action='notification_pref_changed'):
         from models.dashboard import AuditLog
         self.db.session.expire_all()
         return self.db.session.query(AuditLog).filter_by(action=action).order_by(AuditLog.id).all()
 
-    # -- the page ----------------------------------------------------------------------------------------------
-
-    def test_the_page_shows_the_switch_on_by_default_and_no_project_list(self):
-        page = self._page('pref-a')
-        self.assertIn('E-mail me scheduled scan reports', page)
-        self.assertRegex(page, r'id="reportEmailsEnabled"[^>]*\bchecked\b')
-        self.assertNotIn('data-report-emails-projects', page)
-        self.assertNotIn('data-report-emails-all-off', page)
-
-    def test_the_page_after_turning_off_shows_the_switch_off(self):
-        self._post('pref-a', False)
-        page = self._page('pref-a')
-        self.assertNotRegex(page, r'id="reportEmailsEnabled"[^>]*\bchecked\b')
-
     # -- off and on --------------------------------------------------------------------------------------------
 
     def test_off_without_a_row_creates_one_and_the_other_readers_do_not_change(self):
         before = self._readers('pref-a')
-        self.assertEqual(before, (True, True))
+        self.assertEqual(before, (True, True, True))
         self.assertIn('pref-a@example.invalid', self._emails())
-        response = self._post('pref-a', False)
+        response = self._post('pref-a', NO_REPORTS)
         self.assertEqual(response.status_code, 302)
-        self.assertTrue(response.headers['Location'].endswith('/profile/#report-emails'))
-        self.assertEqual(self._rows('pref-a'), [(None, 'custom', True, True, False)])
+        self.assertTrue(response.headers['Location'].endswith('/profile/#email-notifications'))
+        self.assertEqual(self._rows('pref-a'), [(None, 'custom', True, True, True, False)])
         recipients = self._recipients()
         self.assertNotIn('pref-a@example.invalid', recipients['emails'])
         self.assertIn({'email': 'pref-a@example.invalid', 'reason': 'reports_off'}, recipients['skipped'])
@@ -161,46 +150,35 @@ class ReportEmailOptOutTestCase(unittest.TestCase):
         self.assertIn('pref-b@example.invalid', recipients['emails'])
         self.assertEqual(self._rows('pref-b'), [])
 
-    def test_off_on_a_global_or_watch_row_keeps_the_scan_and_stale_decisions(self):
+    def test_off_on_a_global_or_watch_row_keeps_the_other_kinds(self):
         for level in ('global', 'watch'):
             with self.subTest(level=level):
-                self.db.session.rollback()
                 from models.native import NativeUserNotificationPref as Pref
                 self.db.session.query(Pref).delete()
                 self.db.session.commit()
                 self._add_pref('pref-a', None, level=level)
                 before = self._readers('pref-a')
-                self._post('pref-a', False)
-                self.assertEqual(self._rows('pref-a'), [(None, 'custom', True, True, False)])
+                self._post('pref-a', NO_REPORTS)
+                self.assertEqual(self._rows('pref-a'), [(None, 'custom', True, True, True, False)])
                 self.assertNotIn('pref-a@example.invalid', self._emails())
                 self.assertEqual(self._readers('pref-a'), before)
-                self.assertEqual(before, (True, True))
+                self.assertEqual(before, (True, True, True))
 
     def test_off_and_on_on_a_custom_row_change_only_reports(self):
         self._add_pref('pref-a', None, level='custom', custom_scan=False, custom_stale=False, custom_reports=True)
         before = self._readers('pref-a')
-        self.assertEqual(before[0], False)
-        self._post('pref-a', False)
-        self.assertEqual(self._rows('pref-a'), [(None, 'custom', False, False, False)])
+        self.assertEqual(before, (False, False, True))
+        self._post('pref-a', ['sla'])
+        self.assertEqual(self._rows('pref-a'), [(None, 'custom', False, False, True, False)])
         self.assertNotIn('pref-a@example.invalid', self._emails())
         self.assertEqual(self._readers('pref-a'), before)
-        self._post('pref-a', True)
-        self.assertEqual(self._rows('pref-a'), [(None, 'custom', False, False, True)])
+        self._post('pref-a', ['sla', 'reports'])
+        self.assertEqual(self._rows('pref-a'), [(None, 'custom', False, False, True, True)])
         self.assertIn('pref-a@example.invalid', self._emails())
         self.assertEqual(self._readers('pref-a'), before)
-
-    def test_on_again_restores_the_recipient(self):
-        self._post('pref-a', False)
-        self.assertNotIn('pref-a@example.invalid', self._emails())
-        response = self._post('pref-a', True)
-        self.assertEqual(response.status_code, 302)
-        self.assertEqual(self._rows('pref-a'), [(None, 'custom', True, True, True)])
-        self.assertIn('pref-a@example.invalid', self._emails())
-        self.assertEqual(self._readers('pref-a'), (True, True))
-        self.assertRegex(self._page('pref-a'), r'id="reportEmailsEnabled"[^>]*\bchecked\b')
 
     def test_on_with_no_row_writes_nothing(self):
-        self._post('pref-a', True)
+        self._post('pref-a', (), level='global')
         self.assertEqual(self._rows('pref-a'), [])
         self.assertEqual(self._audit(), [])
 
@@ -208,147 +186,67 @@ class ReportEmailOptOutTestCase(unittest.TestCase):
         """`creator_email` reads the same rule (the creator is pref-a)."""
         from services import scan_report_schedule_service as service
         self.assertEqual(service.creator_email(self.db.session, self.schedule), 'pref-a@example.invalid')
-        self._post('pref-a', False)
+        self._post('pref-a', NO_REPORTS)
         self.db.session.expire_all()
         self.assertIsNone(service.creator_email(self.db.session, self.schedule))
 
-    # -- disabled ----------------------------------------------------------------------------------------------
-
-    def test_a_disabled_row_stays_disabled_and_the_page_says_all_notifications_are_off(self):
-        self._add_pref('pref-a', None, level='disabled', custom_scan=False, custom_stale=False, custom_reports=False)
-        before = self._readers('pref-a')
-        self.assertEqual(before, (False, False))
-        page = self._page('pref-a')
-        self.assertIn('data-report-emails-all-off', page)
-        self.assertRegex(page, r'id="reportEmailsEnabled"[^>]*\bdisabled\b')
-        self.assertNotRegex(page, r'id="reportEmailsEnabled"[^>]*\bchecked\b')
-        for enabled in (True, False):
-            response = self._post('pref-a', enabled)
-            self.assertEqual(response.status_code, 302)
-            self.assertEqual(self._rows('pref-a'),
-                             [(None, 'disabled', False, False, False)], enabled)
-            self.assertEqual(self._readers('pref-a'), before)
-        self.assertEqual(self._audit(), [])
-        self.assertNotIn('pref-a@example.invalid', self._emails())
-
-    def test_the_flash_after_a_refused_on_says_nothing_changed(self):
-        self._add_pref('pref-a', None, level='disabled')
-        client = self._client('pref-a')
-        page = client.post(URL, data={'enabled': 'on'}, follow_redirects=True).get_data(as_text=True)
-        self.assertIn('All your notifications are off, so nothing changed.', page)
-
     # -- project rows ------------------------------------------------------------------------------------------
 
-    def _grant(self, uid, project, level='developer'):
-        from models.native import NativeProjectMember
-        self.db.session.add(NativeProjectMember(product_id=project.id, user_id=uid, access_level=level))
-        self.db.session.commit()
-
-    def test_project_rows_are_listed_and_never_written(self):
-        self._grant('pref-a', self.project2)
+    def test_the_general_setting_never_writes_a_projects_own_row_and_that_row_wins(self):
         self._add_pref('pref-a', self.project.id, level='custom', custom_reports=False)
         self._add_pref('pref-a', self.project2.id, level='disabled')
-        page = self._page('pref-a')
-        self.assertIn('data-report-emails-projects', page)
-        listed = re.search(r'data-report-emails-projects>(.*?)</ul>', page, re.S).group(1)
-        self.assertIn('pref-app', listed)
-        self.assertIn('Report e-mails off', listed)
-        self.assertIn('pref-other', listed)
-        self.assertIn('All notifications off', listed)
-        project_rows = self._rows('pref-a', self.project.id) + self._rows('pref-a', self.project2.id)
-        self._post('pref-a', False)
-        self._post('pref-a', True)
-        self.assertEqual(self._rows('pref-a', self.project.id) + self._rows('pref-a', self.project2.id), project_rows)
-
-    def test_a_project_row_still_wins_over_the_switch(self):
-        self._add_pref('pref-a', self.project.id, level='custom', custom_reports=False)
+        project_rows = self._rows('pref-a')
         self.assertNotIn('pref-a@example.invalid', self._emails())
-        self._post('pref-a', True)       # nothing to switch on globally; the project row still wins
+        self._post('pref-a', NO_REPORTS)
+        self._post('pref-a', EVERYTHING)
+        self.assertEqual([row for row in self._rows('pref-a') if row[0] is not None], project_rows)
         self.assertNotIn('pref-a@example.invalid', self._emails())
 
-    def test_a_project_row_that_turns_reports_on_is_listed_as_on(self):
+    def test_a_project_row_that_turns_reports_on_wins_too(self):
         self._add_pref('pref-a', self.project.id, level='custom', custom_reports=True)
-        self._post('pref-a', False)
-        page = self._page('pref-a')
-        listed = re.search(r'data-report-emails-projects>(.*?)</ul>', page, re.S).group(1)
-        self.assertIn('Report e-mails on', listed)
+        self._post('pref-a', NO_REPORTS)
         self.assertIn('pref-a@example.invalid', self._emails())
-
-    def test_a_project_the_person_has_no_grant_on_is_not_named(self):
-        self._add_pref('pref-a', self.project.id, level='custom', custom_reports=False)
-        self._add_pref('pref-a', self.project2.id, level='disabled')      # no grant on pref-other
-        page = self._page('pref-a')
-        listed = re.search(r'data-report-emails-projects>(.*?)</ul>', page, re.S).group(1)
-        self.assertIn('pref-app', listed)
-        self.assertNotIn('pref-other', page)
-        # A grant given later makes it appear; taking it away hides it again.
-        self._grant('pref-a', self.project2)
-        self.assertIn('pref-other', self._page('pref-a'))
-        from models.native import NativeProjectMember
-        self.db.session.query(NativeProjectMember).filter_by(user_id='pref-a', product_id=self.project2.id).delete()
-        self.db.session.commit()
-        self.assertNotIn('pref-other', self._page('pref-a'))
-        # With no visible project row the list is not drawn at all.
-        self.db.session.query(NativeProjectMember).filter_by(user_id='pref-a').delete()
-        self.db.session.commit()
-        self.assertNotIn('data-report-emails-projects', self._page('pref-a'))
-        # The hidden rows are still read by the recipient rule (the project row wins): nothing is written here.
-        self.assertEqual(len(self._rows('pref-a')), 2)
-
-    def test_an_admin_sees_every_project_row_they_have(self):
-        from models import User
-        self.db.session.get(User, 'pref-b').role = 'admin'
-        self.db.session.commit()
-        self._add_pref('pref-b', self.project2.id, level='disabled')      # no grant, but admin
-        listed = re.search(r'data-report-emails-projects>(.*?)</ul>', self._page('pref-b'), re.S).group(1)
-        self.assertIn('pref-other', listed)
-
-    def test_another_persons_project_rows_are_not_listed(self):
-        self._add_pref('pref-b', self.project2.id, level='disabled')
-        self.assertNotIn('pref-other', self._page('pref-a'))
 
     # -- who, CSRF, audit --------------------------------------------------------------------------------------
 
     def test_no_user_id_parameter_exists_so_another_persons_preference_cannot_change(self):
         self._add_pref('pref-b', None, level='global')
         before = self._rows('pref-b')
-        self._post('pref-a', False, user_id='pref-b', user='pref-b', id='pref-b', target='pref-b')
+        self._post('pref-a', NO_REPORTS, user_id='pref-b', user='pref-b', id='pref-b', target='pref-b')
         self.assertEqual(self._rows('pref-b'), before)
-        self.assertEqual(self._rows('pref-a'), [(None, 'custom', True, True, False)])
+        self.assertEqual(self._rows('pref-a'), [(None, 'custom', True, True, True, False)])
         import inspect
         from routes import preferences
-        self.assertEqual(list(inspect.signature(preferences.save_report_emails).parameters), [])
+        self.assertEqual(list(inspect.signature(preferences.save_email_notifications).parameters), [])
 
     def test_a_signed_out_request_changes_nothing(self):
-        response = self.app.test_client().post(URL, data={})
+        response = self.app.test_client().post(URL, data={'level': 'disabled'})
         self.assertIn(response.status_code, (301, 302, 401, 403))
         self.assertEqual(self._rows('pref-a'), [])
 
     def test_the_write_needs_a_csrf_token(self):
         self.app.config['WTF_CSRF_ENABLED'] = True
         client = self._client('pref-a')
-        self.assertEqual(client.post(URL, data={}).status_code, 400)
+        self.assertEqual(client.post(URL, data={'level': 'disabled'}).status_code, 400)
         self.assertEqual(self._rows('pref-a'), [])
         self.assertEqual(self._audit(), [])
 
     def test_the_audit_row_names_the_person_and_no_address(self):
-        self._post('pref-a', False)
+        self._post('pref-a', NO_REPORTS)
         rows = self._audit()
         self.assertEqual(len(rows), 1)
         row = rows[0]
         self.assertEqual((row.user_id, row.actor_type, row.target_type, row.target_id),
                          ('pref-a', 'human', 'user', 'pref-a'))
-        self.assertIn('reports=off', row.detail)
-        self.assertNotIn('@', row.detail)
-        self._post('pref-a', True)
+        self.assertEqual(row.detail, 'scope=global level=custom kinds=scan,stale,sla')
+        self._post('pref-a', EVERYTHING)
         rows = self._audit()
         self.assertEqual(len(rows), 2)
-        self.assertIn('reports=on', rows[1].detail)
-        self.assertNotIn('@', rows[1].detail)
+        self.assertEqual(rows[1].detail, 'scope=global level=custom kinds=scan,stale,sla,reports')
 
     def test_repeating_the_same_choice_writes_no_second_audit_row(self):
-        self._post('pref-a', False)
-        self._post('pref-a', False)
+        self._post('pref-a', NO_REPORTS)
+        self._post('pref-a', NO_REPORTS)
         self.assertEqual(len(self._audit()), 1)
 
     def test_the_audit_row_and_the_preference_commit_together(self):
@@ -359,7 +257,7 @@ class ReportEmailOptOutTestCase(unittest.TestCase):
         user = self.db.session.get(User, 'pref-a')
         with patch('utils.audit.log_action', side_effect=RuntimeError('audit down')):
             with self.assertRaises(RuntimeError):
-                service.set_report_emails(user, False)
+                service.set_global(user, 'custom', NO_REPORTS)
         self.assertEqual(self._rows('pref-a'), [])
 
     # -- the pointers ------------------------------------------------------------------------------------------

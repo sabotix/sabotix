@@ -1,0 +1,117 @@
+{# NOTIF-01: the person's own e-mail notification settings, a card of the Profile page's Preferences tab. `notifications`
+   is `routes/profile.py:_notification_context`: `settings` (services/notification_pref_service.settings_of), `projects`
+   (options_for(user, 'view'), None for a read-only role), `chosen` (the project the form opens with),
+   `marked` (the projects that already have their own setting, for the picker) and `reports_only`. Both forms save without JavaScript; `initNotificationForms` (static/js/secops.js) only folds the
+   kinds away while the level is not Custom. The old `#report-emails` address lands here through the empty span. #}
+{% set kind_names = {'scan': _('Scan results'), 'stale': _('Late scans'), 'sla': _('SLA breaches'), 'reports': _('Reports')} %}
+{% set kind_help = {
+    'scan': _('A scan of the project was imported.'),
+    'stale': _('The project has not been scanned for a while.'),
+    'sla': _('The daily list of findings past their deadline.'),
+    'reports': _('Scheduled scan reports and the weekly report.')} %}
+{% set level_names = {'global': _('All'), 'watch': _('All'), 'custom': _('Custom'), 'disabled': _('Off')} %}
+
+{% macro level_radio(prefix, value, label, help, checked) %}
+<div class="form-check">
+    <input class="form-check-input" type="radio" name="level" id="{{ prefix }}Level-{{ value }}" value="{{ value }}" required aria-describedby="{{ prefix }}Level-{{ value }}-help"{% if checked %} checked{% endif %}>
+    <label class="form-check-label fw-medium" for="{{ prefix }}Level-{{ value }}">{{ label }}</label>
+    <div class="small text-muted" id="{{ prefix }}Level-{{ value }}-help">{{ help }}</div>
+</div>
+{% endmacro %}
+
+{% macro kind_boxes(prefix, setting, only=none) %}
+<div class="notify-kinds" role="group" aria-labelledby="{{ prefix }}KindsLabel" data-notification-kinds>
+    <div class="small fw-semibold mb-1" id="{{ prefix }}KindsLabel">{{ _('With Custom, send me') }}</div>
+    {% for kind, name in kind_names.items() %}
+    {% if only and kind != only %}
+    {% if kind in setting.kinds %}<input type="hidden" name="kinds" value="{{ kind }}">{% endif %}
+    {% else %}
+    <div class="form-check">
+        <input class="form-check-input" type="checkbox" name="kinds" id="{{ prefix }}Kind-{{ kind }}" value="{{ kind }}" aria-describedby="{{ prefix }}Kind-{{ kind }}-help"{% if kind in setting.kinds %} checked{% endif %}>
+        <label class="form-check-label" for="{{ prefix }}Kind-{{ kind }}">{{ name }}</label>
+        <span class="small text-muted" id="{{ prefix }}Kind-{{ kind }}-help">{{ kind_help[kind] }}</span>
+    </div>
+    {% endif %}
+    {% endfor %}
+</div>
+{% endmacro %}
+
+{% set general = notifications.settings.general %}
+<div class="card mb-3" id="email-notifications" data-email-notifications>
+    <div class="card-body preferences-body">
+        <span id="report-emails"></span>
+        <h2 class="h6 fw-semibold d-flex align-items-center gap-2 mb-1">{{ icon('mail', size=16) }} {{ _('E-mail notifications') }}</h2>
+        {% if notifications.reports_only %}
+        <p class="small text-muted" data-notifications-reports-only>{{ _('With your role the weekly manager report is the only e-mail you get, so Reports is the only choice here.') }}</p>
+        {% else %}
+        <p class="small text-muted">{{ _('Which e-mails about your projects you get. The setting is yours alone and changes nothing for anybody else.') }}</p>
+        {% endif %}
+
+        <form method="POST" action="{{ url_for('preferences.save_email_notifications') }}" class="d-flex flex-column gap-2" data-notification-form="general">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="d-flex flex-column gap-2" role="radiogroup" aria-labelledby="notifyGeneralLabel">
+                <h3 class="small fw-semibold mb-0" id="notifyGeneralLabel">{{ _('General setting') }}</h3>
+                {{ level_radio('notify', 'global', _('All'), _('The weekly manager report.') if notifications.reports_only else _('Every e-mail about your projects.'), general.level == 'global') }}
+                {{ level_radio('notify', 'custom', _('Custom'), _('Only the kinds you tick.'), general.level == 'custom') }}
+                {{ kind_boxes('notify', general, only='reports' if notifications.reports_only else none) }}
+                {{ level_radio('notify', 'disabled', _('Off'), _('No weekly manager report.') if notifications.reports_only else _('No e-mail about projects.'), general.level == 'disabled') }}
+            </div>
+            <div><button type="submit" class="btn btn-primary btn-sm">{{ _('Save') }}</button></div>
+        </form>
+
+        {% if not notifications.reports_only %}
+        <p class="small text-muted mt-3 mb-0" data-notifications-always>{{ _('Only Off stops the messages about awaiting fixes, malicious packages, AI review results and upload problems. Always sent: what asks you for a decision or answers you (approval requests and decisions, the AI review of a decision you made, a report you asked for, the expiry of your API token) and the e-mails to administrators.') }}</p>
+
+        <h3 class="h6 fw-semibold mt-4 mb-1">{{ _('Projects with their own setting') }}</h3>
+        <p class="small text-muted mb-2">{{ _('For these projects their own setting applies instead of the general one.') }}</p>
+        {% if notifications.settings.projects %}
+        <ul class="list-unstyled small mb-3" data-notification-projects>
+            {% for p in notifications.settings.projects %}
+            <li class="notify-project" data-notification-project="{{ p.project_id }}">
+                <span class="notify-project-name">{% if p.name is not none %}{{ p.name }}{% else %}{{ _('A project you no longer have access to (#%(id)s)', id=p.project_id) }}{% endif %}</span>
+                <span class="notify-project-setting">
+                    {{ ui.chip(level_names[p.level], dot='var(--ink-4)' if p.level == 'disabled' else 'var(--ok)') }}
+                    {% if p.level == 'custom' %}<span class="text-muted">{% for kind in p.kinds %}{{ kind_names[kind] }}{% if not loop.last %}, {% endif %}{% else %}{{ _('nothing ticked') }}{% endfor %}</span>{% endif %}
+                </span>
+                <span class="notify-project-actions">
+                    {% if p.name is not none %}<a class="btn btn-outline-secondary btn-sm" href="{{ url_for('profile.index', notify_project=p.project_id, _anchor='notify-project') }}" aria-label="{{ _('Change the setting of %(project)s', project=p.name) }}">{{ _('Change') }}</a>{% endif %}
+                    <form method="POST" action="{{ url_for('preferences.save_project_email_notifications') }}" class="d-inline">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="hidden" name="project_id" value="{{ p.project_id }}">
+                        <input type="hidden" name="level" value="global">
+                        <button type="submit" class="btn btn-outline-secondary btn-sm" aria-label="{% if p.name is not none %}{{ _('Remove the setting of %(project)s', project=p.name) }}{% else %}{{ _('Remove the setting of project #%(id)s', id=p.project_id) }}{% endif %}">{{ _('Remove') }}</button>
+                    </form>
+                </span>
+            </li>
+            {% endfor %}
+        </ul>
+        {% else %}
+        <p class="small mb-3" data-notification-no-projects>{{ _('None. The general setting applies to every project.') }}</p>
+        {% endif %}
+
+        {% set chosen = notifications.chosen %}
+        <div id="notify-project">
+            <h3 class="h6 fw-semibold mb-1">{% if chosen %}{{ _('Setting for %(project)s', project=chosen.name) }}{% else %}{{ _('Add a project') }}{% endif %}</h3>
+            {% if notifications.projects.empty %}
+            <p class="small mb-0" data-notification-no-access>{{ _('You have no access of your own to a project yet, so there is none to choose.') }}</p>
+            {% else %}
+            {% set setting = chosen.setting if chosen else {'level': none, 'kinds': kind_names.keys()|list} %}
+            <form method="POST" action="{{ url_for('preferences.save_project_email_notifications') }}" class="d-flex flex-column gap-2" data-notification-form="project">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                {#- SELECTOR-STD-01: ui.scope_select over options_for(user, 'view'), the grants set_project asks. -#}
+                {{ ui.scope_select(notifications.projects, mode='project', kind='action', name='project_id', id='notifyProject',
+                                   value=chosen.id if chosen else none, option_state=notifications.marked) }}
+                <div class="d-flex flex-column gap-2" role="radiogroup" aria-label="{{ _('Setting for this project') }}">
+                    {{ level_radio('notifyProject', 'global', _('Same as my general setting'), _('No setting of its own.'), setting.level == 'global') }}
+                    {{ level_radio('notifyProject', 'watch', _('All'), _('Every e-mail about this project.'), setting.level == 'watch') }}
+                    {{ level_radio('notifyProject', 'custom', _('Custom'), _('Only the kinds you tick.'), setting.level == 'custom') }}
+                    {{ kind_boxes('notifyProject', setting) }}
+                    {{ level_radio('notifyProject', 'disabled', _('Off'), _('No e-mail about this project.'), setting.level == 'disabled') }}
+                </div>
+                <div><button type="submit" class="btn btn-primary btn-sm">{{ _('Save for this project') }}</button></div>
+            </form>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+</div>

@@ -911,7 +911,9 @@ file names and code blocks are not translated. Rows marked "in use" were already
 | Now (today's data), the target that is not a stored point | Şimdi (bugünkü veriler) | RPT-06 part 4. |
 | Report SR-… of <date> / Scan run #… of <date> (a point) | <tarih> tarihli SR-… raporu / <tarih> tarihli #… tarama koşusu | RPT-06 part 4; the date comes first in Turkish. |
 
-| Report e-mails (My preferences section; the scheduled report's e-mail) | Rapor e-postaları | The switch reads "Zamanlanmış tarama raporlarını bana e-postayla gönder". |
+| Report e-mails (the scheduled report's e-mail) | Rapor e-postaları | The kind "Reports" (Raporlar) of E-mail notifications since 0.9.20. |
+| E-mail notifications (Profile section) | E-posta bildirimleri | NOTIF-01, 0.9.20. Levels: All "Tümü", Custom "Özel", Off "Kapalı"; "general setting" is "genel ayar", a project's "own setting" is "kendi ayarı". |
+| Late scans (the kind of the late-scan warning) | Geç kalan taramalar | NOTIF-01; the project's own switch stays "Eskime uyarıları". |
 
 
 ## Added during RPT-02 part 1 (report formats)

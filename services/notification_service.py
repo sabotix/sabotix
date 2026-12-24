@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 from models import (
     db, NativePendingNotification, NativeNotificationConfig, 
     NativeProject, NativeTestImport, NativeProjectMember,
-    NativeProjectTeam, NativeTeamMember, NativeUserNotificationPref
+    NativeProjectTeam, NativeTeamMember
 )
 from services.email_service import send_scan_notification
 
@@ -726,12 +726,23 @@ class NotificationService:
         Single source of truth shared by `_resolve_recipients` (which consumes all
         candidates to deduplicate by email and merge dual PM/TC roles) and
         `has_recipients` (which stops at the first resolved recipient). Read-only.
+
+        Everyone but the extra addresses is asked for their own setting (NOTIF-01): an address whose account refuses
+        scan e-mails is left out whether it comes from the contact fields or from a grant.
         """
+        from services.access_service import get_all_grantees_for_product
+        from services.notification_pref_service import KIND_SCAN, address_key, mail_audience
+        pm = getattr(product, 'product_manager', None)
+        tc = getattr(product, 'technical_contact', None)
+        grantees = get_all_grantees_for_product(product.id)
+        # `users` also keeps the accounts loaded, so `_get_user_details` below reads them without a query each.
+        users, refused = mail_audience(db_session, product.id, KIND_SCAN, user_ids=[uid for uid, _ in grantees],
+                                       contact_addresses=[person.email for person in (pm, tc) if person])
+
         # 1. Resolve Product Manager and Technical Contact from product itself. (These are n_app_user rows, which carry
         # no role; a deactivated person among them, or among the extra addresses, is dropped by the sender,
         # `email_service._send_by_locale`.)
-        if getattr(product, 'product_manager', None) and product.product_manager.email:
-            pm = product.product_manager
+        if pm and pm.email and address_key(pm.email) not in refused:
             name = f"{pm.first_name or ''} {pm.last_name or ''}".strip() or pm.username or pm.email.split('@')[0]
             yield {
                 'name': name,
@@ -739,8 +750,7 @@ class NotificationService:
                 'role': 'Product Manager',
             }
 
-        if getattr(product, 'technical_contact', None) and product.technical_contact.email:
-            tc = product.technical_contact
+        if tc and tc.email and address_key(tc.email) not in refused:
             name = f"{tc.first_name or ''} {tc.last_name or ''}".strip() or tc.username or tc.email.split('@')[0]
             yield {
                 'name': name,
@@ -749,10 +759,9 @@ class NotificationService:
             }
 
         # 2. Resolve product & product-type members and teams (direct + team grants)
-        from services.access_service import get_all_grantees_for_product
-        for user_id, level in get_all_grantees_for_product(product.id):
-            user = NotificationService._get_user_details(db_session, user_id)
-            if user and NotificationService._is_notified(db_session, user_id, product.id):
+        for user_id, level in grantees:
+            user = NotificationService._get_user_details(db_session, user_id) if user_id in users else None
+            if user and address_key(user['email']) not in refused:
                 yield {
                     'name': user['name'],
                     'email': user['email'],
@@ -774,8 +783,8 @@ class NotificationService:
     def _resolve_recipients(db_session: Session, product):
         """
         Resolves email recipients based on Product Manager/Technical Contact,
-        Product/ProductType members and teams, and extra recipients, filtered
-        by each user's notification preference.
+        Product/ProductType members and teams, filtered by each person's own
+        notification setting, and extra recipients, which are not filtered.
         """
         # Use a dictionary mapping email -> {name, email, role} to prevent duplicate sends
         recipients_dict = {}
@@ -816,26 +825,6 @@ class NotificationService:
         if user and user.email and not is_deactivated(user):
             return {'name': user.name or user.email.split('@')[0], 'email': user.email}
         return None
-
-    @staticmethod
-    def _is_notified(db_session: Session, user_id: str, product_id: int) -> bool:
-        """Checks NativeUserNotificationPref to see if the user opted out."""
-        # Project-specific row wins over the global default (product_id IS NULL); read both in one SELECT.
-        prefs = db_session.query(NativeUserNotificationPref).filter(
-            NativeUserNotificationPref.user_id == user_id,
-            db.or_(
-                NativeUserNotificationPref.product_id == product_id,
-                NativeUserNotificationPref.product_id.is_(None),
-            ),
-        ).all()
-        pref = next((p for p in prefs if p.product_id == product_id), None) or (prefs[0] if prefs else None)
-
-        if pref:
-            if pref.level == 'disabled':
-                return False
-            if pref.level == 'custom':
-                return pref.custom_scan
-        return True
 
     @staticmethod
     def _tool_severity_stats(db_session: Session, product_id: int, scan_tool_id) -> dict:

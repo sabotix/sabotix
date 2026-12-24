@@ -6851,14 +6851,16 @@ def _send_result_email(app, finding, status_type, verdict, reasoning, user_email
         product = finding.test.environment.product
     if product:
         from services.access_service import get_all_grantees_for_product, is_deactivated, _rank
-        from models import db, User
+        from models import db
+        from services.notification_pref_service import address_key, mail_audience
         min_rank = _rank('developer')
-        for user_id, level in get_all_grantees_for_product(product.id):
-            if _rank(level) >= min_rank:
-                u = db.session.get(User, user_id)
-                # ACCESS-R2: a deactivated account gets no mail.
-                if u and u.email and not is_deactivated(u):
-                    recipients.add(u.email)
+        grantees = [user_id for user_id, level in get_all_grantees_for_product(product.id) if _rank(level) >= min_rank]
+        # NOTIF-01: no kind covers this e-mail, so only Off stops it. Whoever made the decision always gets the answer.
+        users, refused = mail_audience(db.session, product.id, None, user_ids=grantees)
+        for u in users.values():
+            # ACCESS-R2: a deactivated account gets no mail.
+            if u.email and address_key(u.email) not in refused and not is_deactivated(u):
+                recipients.add(u.email)
 
     recipients = [r for r in recipients if r]
     if not recipients:
@@ -6870,7 +6872,7 @@ def _send_result_email(app, finding, status_type, verdict, reasoning, user_email
     def build(group):
         # Built in each recipient group's language (I18N-07): this runs in a background job.
         from flask_babel import gettext
-        from services.email_service import _site_prefixed
+        from services.email_service import _site_prefixed, notification_settings_url
         action_label = gettext('False Positive') if status_type == 'false_p' else gettext('Risk Accepted')
         if verdict == 'needs_review':
             subject_status = gettext('Needs Manual Review')
@@ -6894,6 +6896,7 @@ def _send_result_email(app, finding, status_type, verdict, reasoning, user_email
                 product_name=product_name,
                 dashboard_url=dashboard_url,
                 is_sec_admin=is_sec_admin,
+                manage_url=notification_settings_url(settings),
             )
         )
 

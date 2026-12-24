@@ -231,6 +231,7 @@
                 <li>{{ u.name }} ({{ u.role|enum_label('recipient_role') }})</li>
                 {% endfor %}
             </ul>
+            {% include 'email/_manage_notifications.html' %}
         </div>
     </div>
 </body>

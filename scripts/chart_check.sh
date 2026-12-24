@@ -41,7 +41,7 @@ expect_error "config.dashboardUrl is required" "$D" -f "$DV" --set config.dashbo
 expect_error "extraEnv" "$D" -f "$DV" --set config.extraEnv.FLASK_SECRET_KEY=x
 expect_error "networkPolicy.ingressFrom is required" "$D" -f "$DV" --set networkPolicy.enabled=true
 expect_error "httpRoute.parentRefs is required" "$D" -f "$DV" --set httpRoute.enabled=true
-expect_error "keycloak.url is required" "$P" --set dashboard.url=https://dashboard.example.com --set keycloak.image=registry.example.com/keycloak:0.9.19
+expect_error "keycloak.url is required" "$P" --set dashboard.url=https://dashboard.example.com --set keycloak.image=registry.example.com/keycloak:0.9.20
 expect_error "keycloak.image is required" "$P" -f "$PV" --set keycloak.image=
 expect_error "keycloak.image" "$P" -f "$PV" --set keycloak.image=registry.example.com/keycloak
 expect_error "tunnel.internalClusterIP is required" "$P" -f "$PV" --set tunnel.internalClusterIP=

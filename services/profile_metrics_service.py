@@ -44,7 +44,7 @@ logger = logging.getLogger(__name__)
 #: the viewer's own calendar, counters or feed). Excluded from the calendar and the feed. `login` is read on its own by
 #: `first_sign_in`.
 NOISE_ACTIONS = ('login', 'logout', 'login_blocked', 'user_locale_change', 'user_hint_preferences_change',
-                 'profile_viewed')
+                 'notification_pref_changed', 'profile_viewed')
 
 #: The windows of the contribution counters, in calendar days ending today.
 WINDOW_DAYS = (30, 90)

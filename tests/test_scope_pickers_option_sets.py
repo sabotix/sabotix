@@ -141,6 +141,9 @@ class HarnessBase(unittest.TestCase):
                                          self._token_rule),
             'my-tokens-product': Adapter(('manager', 'po', 'nobody'), self._tokens_render('portfolio:', 'product'),
                                          self._token_rule),
+            # NOTIF-01: my e-mail setting for a Project. A manager gets no project e-mail, so has no such form.
+            'notification-project': Adapter(
+                ('admin', 'po', 'nobody'), self._page_render('/profile/', 'project_id', 'project'), self._view_rule),
             # P5: the real page, as the macro draws it (target mode: the Environment select is the only one that names the field)
             'run-scan-environment': Adapter(
                 FOUR_ROLES, self._page_render('/scans/run', 'environment_id', 'environment'), self._scan_rule,

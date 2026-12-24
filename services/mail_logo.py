@@ -22,6 +22,9 @@ CONTENT_ID = 'site-logo'
 #: Shown at half this size, so that it stays sharp on a high-density screen.
 PIXELS = (320, 80)
 _BODY = re.compile(r'<body\b[^>]*>', re.IGNORECASE)
+#: The width of the mail's own card; the header is as wide, so that their edges are in one line.
+_CARD_WIDTH = re.compile(r'max-width:\s*(\d{3})px')
+_DEFAULT_WIDTH = 600
 
 
 def _picture():
@@ -53,7 +56,7 @@ def prepare():
         if url:
             inner = f'<a href="{escape(url)}" style="text-decoration:none;color:#333333;">{inner}</a>'
         # Its own background: some mails are dark.
-        return (f'<div style="max-width:600px;margin:0 auto 12px;padding:12px 20px;box-sizing:border-box;'
+        return (f'<div style="max-width:{_DEFAULT_WIDTH}px;margin:0 auto 12px;padding:12px 20px;box-sizing:border-box;'
                 f'background:#ffffff;border-radius:8px;">{inner}</div>'), png
     except Exception:
         logger.warning('The logo of a mail could not be made; the mail is sent without one.', exc_info=True)
@@ -69,6 +72,9 @@ def add_logo(message, prepared=None):
     if not prepared:
         return
     header, png = prepared
+    card = _CARD_WIDTH.search(html)
+    if card:
+        header = header.replace(f'max-width:{_DEFAULT_WIDTH}px', f'max-width:{card[1]}px', 1)
     body = _BODY.search(html)
     at = body.end() if body else 0
     message.html = html[:at] + header + html[at:]

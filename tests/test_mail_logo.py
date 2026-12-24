@@ -62,6 +62,15 @@ def test_an_uploaded_logo_becomes_a_small_png(app):
     assert 'width="160" height="40"' in mail.html
 
 
+def test_the_header_is_as_wide_as_the_card_of_the_mail(app):
+    with app.app_context(), branding():
+        for html, width in (('<html><style>.container { max-width: 650px; }</style><body><p>Hi</p></body></html>', 650),
+                            ('<html><body><p>Hi</p></body></html>', 600)):
+            mail = message(html=html)
+            mail_logo.add_logo(mail)
+            assert f'max-width:{width}px;margin:0 auto 12px' in mail.html
+
+
 def test_no_address_no_link(app):
     with app.app_context(), branding(url=''):
         mail = message()

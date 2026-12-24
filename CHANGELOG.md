@@ -2,6 +2,26 @@
 
 ## [Unreleased]
 
+## [0.9.20] - 2026-12-24
+
+### Added
+- Profile has an "E-mail notifications" section in place of "Report e-mails". Everyone chooses which e-mails about their
+  projects they get: all, only the kinds they tick (scan results, late scans, SLA breaches, reports), or none. Any project
+  can have its own setting, which wins over the general one. Everything stays on until somebody changes it.
+  None also stops AI review results (except of the person's own decision) and the upload problem e-mail to owners.
+- The project page has a bell button that opens this setting with the project filled in, and every project e-mail ends
+  with a link to it.
+
+### Changed
+- Turning report e-mails off now also stops the weekly developer report. This includes people who had turned off the
+  scheduled scan report e-mails before; ticking "Reports" on the Profile page brings both back.
+- A person's setting also counts when they are the project's product manager or technical contact, matched by e-mail
+  address. Before, those two got the e-mails whatever they had chosen. Extra e-mail recipients of a project are not
+  affected.
+
+### Fixed
+- The logo header of an e-mail is as wide as the card below it.
+
 ## [0.9.19] - 2026-12-23
 
 ### Added

@@ -28,7 +28,7 @@ ROOT = Path(__file__).resolve().parent.parent
 DASHBOARD = 'https://dash.example.com'
 MARKER = 'secops-finding:41'
 #: The bound for every timing here: far above what the fixed code needs, far below what the old code took.
-FAST = 1.0
+FAST = 1.0 * float(os.environ.get('TEST_TIME_FACTOR') or 1)
 #: A call still running after this many seconds is stopped with `TimeoutError` (the old code took minutes).
 GUARD = 10
 

@@ -1,0 +1,3 @@
+{#- NOTIF-01: the last line of every e-mail a person's own notification setting can stop. `manage_url` is
+    `email_service.notification_settings_url()`, which has been through `safe_href`; without a dashboard address there is no line. -#}
+{% if manage_url %}<p style="margin: 12px 0 0 0;" data-manage-notifications><a href="{{ manage_url }}" style="color: #888888; text-decoration: underline;">{{ _('Manage your e-mail notifications') }}</a></p>{% endif %}

@@ -680,7 +680,7 @@ def _security_admins(session):
 
 def recipients_for(session, project_id, dojo_service=None):
     """The project's contacts (`analytics._get_product_contacts`: owner fields and developer+ grantees who did not turn
-    mail off) and the security admins, one entry per address (case ignored)."""
+    project e-mails off; no kind covers this alert) and the security admins, one entry per address (case ignored)."""
     from services.analytics import _get_product_contacts
     seen, out = set(), []
     for person in list(_get_product_contacts(dojo_service, project_id)) + _security_admins(session):

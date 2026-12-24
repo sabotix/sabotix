@@ -260,6 +260,8 @@ shots:
   - name: you/preferences
     url: /profile/
     role: user_viewer
+    before: [{click: "#tab-preferences"}, {wait: "#email-notifications"}, {click: "#notifyLevel-custom"}]
+    clip: "#email-notifications"
   - name: you/whats-new
     url: /whats-new
   - name: findings/status-menu

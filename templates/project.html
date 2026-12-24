@@ -135,6 +135,14 @@
                 </ul>
             </div>
             {% endif %}
+            {#- NOTIF-01: the person's own e-mail setting, with this project filled in. A manager gets no project e-mail. -#}
+            {% if current_user.role != 'manager' %}
+            <a href="{{ url_for('profile.index', notify_project=project.info.id, _anchor='email-notifications') }}"
+               class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center" data-project-notifications-link
+               title="{{ _('My e-mail notifications') }}" aria-label="{{ _('My e-mail notifications') }}">
+                {{ icon('bell', 14) }}
+            </a>
+            {% endif %}
             {# The secondary actions live in one "More" menu (a Bootstrap dropdown: Tab to the button, Enter or Down opens
                it, arrows move, Escape closes). Each item keeps the condition it had as a button. #}
             <div class="dropdown" data-project-more-actions>

@@ -67,13 +67,10 @@ owner grant who did not set it up. Someone whose notification preference for the
 global preference) is *disabled*, or *custom* with reports unticked, is left out. The list is read again for every
 report; the schedule form shows who is on it now and who is left out, and why.
 
-**Turning the e-mails off (RPT-04-F1).** Each person decides for themselves, on `Profile › Report e-mails`: the
-switch *E-mail me scheduled scan reports* is their global preference. Off writes their global row as *custom* with
-reports unticked, keeping their scan and stale-digest choices as they were; on only ticks reports again. Someone who
-turned **all** notifications off (level *disabled*) sees the switch off and locked, with a sentence saying so: it never
-turns the other e-mails back on. Projects where the person has a preference of their own, and that they have a grant on now (an administrator: all), are listed under the switch
-(that row wins for the project; this page does not change it). Nobody can change another
-person's preference. Every change is in the audit log as `notification_pref_changed`, with the person as actor.
+**Turning the e-mails off (NOTIF-01).** Each person decides for themselves, on `Profile › E-mail notifications`: the
+kind *Reports* of their general setting, or of the project's own setting, which wins. The same kind covers the weekly
+developer and manager reports. Nobody can change another person's setting. Every change is in the audit log as
+`notification_pref_changed`, with the person as actor. The rules are in `services/notification_pref_service.py`.
 
 **Language.** The PDF's language is the schedule's choice (default: the language of the person who set it up); one
 PDF per run. Each recipient's e-mail is in their own language.

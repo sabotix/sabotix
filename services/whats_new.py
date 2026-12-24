@@ -46,6 +46,12 @@ class Entry:
 
 
 ENTRIES = (
+    # NOTIF-01, release 0.9.20.
+    Entry('0.9.20', lazy_gettext('Choose which e-mails about your projects you get'),
+          lazy_gettext('Your Profile now has an E-mail notifications section: all of them, only the kinds you tick '
+                       '(scan results, late scans, SLA breaches, reports) or none, with a setting of its own for any '
+                       'project. Everything stays on until you change it.'),
+          icon='mail', link_endpoint='profile.index', doc='you/my-preferences#email-notifications'),
     # AI verdict in the findings lists, release 0.9.19.
     Entry('0.9.19', lazy_gettext('See what AI review said in the findings list'),
           lazy_gettext('A finding with an AI review now carries its result in the findings lists, with the same label '

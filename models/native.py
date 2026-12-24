@@ -1434,7 +1434,8 @@ class NativeProjectTeam(db.Model):
 
 
 class NativeUserNotificationPref(db.Model):
-    """Per-user per-product notification preference. product_id=NULL row = global default."""
+    """A person's e-mail setting for one project; product_id NULL is their general one. Read and written only through
+    services/notification_pref_service.py."""
 
     __tablename__ = 'n_user_notification_pref'
     id = db.Column(db.Integer, primary_key=True)
@@ -1445,6 +1446,8 @@ class NativeUserNotificationPref(db.Model):
     # Used only when level='custom'
     custom_scan = db.Column(db.Boolean, default=True, nullable=False)
     custom_stale = db.Column(db.Boolean, default=True, nullable=False)
+    # Migration 275. The server default covers an INSERT by a pod of the previous release.
+    custom_sla = db.Column(db.Boolean, default=True, server_default=db.text('true'), nullable=False)
     custom_reports = db.Column(db.Boolean, default=True, nullable=False)
     updated_at = db.Column(db.DateTime, default=_now, onupdate=_now)
 

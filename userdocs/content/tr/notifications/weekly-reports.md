@@ -2,8 +2,8 @@
 title: Haftalık raporlar
 type: concept
 audience: [sec_admin, admin]
-verified: 0.9.13
-updated: 2026-12-22
+verified: 0.9.19
+updated: 2026-12-24
 endpoints:
   - config.test_manager_report
   - config.send_manager_report_now
@@ -26,7 +26,7 @@ Zamanlanmış olarak iki haftalık e-posta gider: yöneticiler için bir PDF ve 
 
 Zamanlayıcı her beş dakikada bir haftalık rapor vaktinin gelip gelmediğine bakar:
 
-- Yönetici raporu: tek bir PDF; **Haftalık rapor alıcıları** (`MANAGER_REPORT_RECIPIENTS`) listesindeki adreslere ve `manager` rolündeki her hesaba e-postayla gönderilir. Devre dışı bırakılmış hesaplar ve profilinde rapor e-postalarını kapatmış kişiler listeden çıkar. Alıcı kalmazsa hiçbir şey gönderilmez.
+- Yönetici raporu: tek bir PDF; **Haftalık rapor alıcıları** (`MANAGER_REPORT_RECIPIENTS`) listesindeki adreslere ve `manager` rolündeki her hesaba e-postayla gönderilir. Devre dışı bırakılmış hesaplar ve **Profil › E-posta bildirimleri** altındaki genel ayarı raporları kabul etmeyen kişiler listeden çıkar. Alıcı kalmazsa hiçbir şey gönderilmez.
 - Geliştirici raporu: kişi başına bir PDF; yalnızca **Haftalık geliştirici raporları** (`ENABLE_DEV_REPORTS`) açıkken gönderilir. Varsayılan olarak kapalıdır. Bir projede geliştirici ya da daha yüksek erişimi olan herkes kendi projeleri için rapor alır; geliştirme dışı işaretli projeler kapsam dışıdır. `manager` hesabı yalnız yönetici raporunu alır.
 - Dil: her alıcı raporu hesabındaki dilde alır. Hesabı olmayan bir adres ya da dil seçmemiş bir hesap kurulumun varsayılan dilini alır.
 - Haftada bir: her rapor haftada bir kez, vaktinden sonraki saat içinde gönderilir. Zamanlayıcı o saatin tamamında çalışmıyorsa rapor gelecek haftayı bekler.

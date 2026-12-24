@@ -3,5 +3,5 @@ dashboard: {url: https://dashboard.example.com}
 postgresql: {maxConnections: 100}
 keycloak:
   url: https://auth.example.com
-  image: registry.example.com/keycloak:0.9.19
+  image: registry.example.com/keycloak:0.9.20
 tunnel: {enabled: true, internalClusterIP: 10.43.0.60}

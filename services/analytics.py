@@ -4,6 +4,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 from models import db, SyncSnapshot, ProductSnapshot, ScanNotification, StaleNotification, SlaDigestNotification
 from services.email_service import send_scan_notification, send_stale_notification
+from services.notification_pref_service import KIND_SLA, KIND_STALE
 from utils.helpers import calculate_age, to_utc_aware, calculate_sla_status
 
 logger = logging.getLogger(__name__)
@@ -101,55 +102,49 @@ def _release_sla_digest_claim(p_id):
     )
     db.session.commit()
 
-def _get_product_contacts(dojo_service, product_id):
-    """Fetch product contacts via RBAC (developer+ grantees) and product PM/TC."""
+def _get_product_contacts(dojo_service, product_id, kind=None):
+    """A project's contacts: the product manager and technical contact, and the RBAC grantees at developer level or
+    above. `kind` (`notification_pref_service.KINDS`) leaves out whoever refuses that kind of e-mail; None is for an
+    e-mail no kind covers and leaves out only those who turned project e-mails off. The setting is the person's: an
+    address that refuses is out whether it comes from a contact field or from a grant (NOTIF-01)."""
     from services.access_service import get_all_grantees_for_product, is_deactivated, _rank
-    from models.dashboard import User
-    from models.native import NativeUserNotificationPref
+    from services.notification_pref_service import address_key, mail_audience
+
+    prod_obj = dojo_service.get_product_by_id(product_id) if dojo_service else None
+    pm = getattr(prod_obj, 'product_manager', None)
+    tc = getattr(prod_obj, 'technical_contact', None)
+    min_rank = _rank('developer')
+    grantees = [(user_id, level) for user_id, level in get_all_grantees_for_product(product_id)
+                if _rank(level) >= min_rank]
+    users, refused = mail_audience(db.session, product_id, kind, user_ids=[uid for uid, _ in grantees],
+                                   contact_addresses=[getattr(person, 'email', None) for person in (pm, tc)])
 
     recipients_dict = {}
 
     # 1. Product Manager & Technical Contact on the product object (for compat)
-    prod_obj = dojo_service.get_product_by_id(product_id) if dojo_service else None
-    if prod_obj:
-        pm = getattr(prod_obj, 'product_manager', None)
-        if pm and getattr(pm, 'email', None):
-            name = f"{getattr(pm, 'first_name', '') or ''} {getattr(pm, 'last_name', '') or ''}".strip() or getattr(pm, 'username', '') or pm.email.split('@')[0]
-            recipients_dict[pm.email] = {
-                'name': name,
-                'email': pm.email,
-                'role': 'Product Manager'
-            }
-        tc = getattr(prod_obj, 'technical_contact', None)
-        if tc and getattr(tc, 'email', None):
-            name = f"{getattr(tc, 'first_name', '') or ''} {getattr(tc, 'last_name', '') or ''}".strip() or getattr(tc, 'username', '') or tc.email.split('@')[0]
-            role = 'Product Manager & Technical Contact' if tc.email in recipients_dict else 'Technical Contact'
-            recipients_dict[tc.email] = {
-                'name': name,
-                'email': tc.email,
-                'role': role
-            }
+    if pm and getattr(pm, 'email', None) and address_key(pm.email) not in refused:
+        name = f"{getattr(pm, 'first_name', '') or ''} {getattr(pm, 'last_name', '') or ''}".strip() or getattr(pm, 'username', '') or pm.email.split('@')[0]
+        recipients_dict[pm.email] = {
+            'name': name,
+            'email': pm.email,
+            'role': 'Product Manager'
+        }
+    if tc and getattr(tc, 'email', None) and address_key(tc.email) not in refused:
+        name = f"{getattr(tc, 'first_name', '') or ''} {getattr(tc, 'last_name', '') or ''}".strip() or getattr(tc, 'username', '') or tc.email.split('@')[0]
+        role = 'Product Manager & Technical Contact' if tc.email in recipients_dict else 'Technical Contact'
+        recipients_dict[tc.email] = {
+            'name': name,
+            'email': tc.email,
+            'role': role
+        }
 
     # 2. RBAC grantees (developer+)
-    min_rank = _rank('developer')
-    for user_id, level in get_all_grantees_for_product(product_id):
-        if _rank(level) < min_rank:
-            continue
-
-        user = db.session.get(User, user_id)
+    for user_id, level in grantees:
+        user = users.get(user_id)
         # ACCESS-R2: a deactivated account keeps its grant rows but gets no mail.
         if not user or not user.email or user.email in recipients_dict or is_deactivated(user):
             continue
-
-        pref = db.session.query(NativeUserNotificationPref).filter_by(
-            user_id=user_id, product_id=product_id
-        ).first()
-        if not pref:
-            pref = db.session.query(NativeUserNotificationPref).filter(
-                NativeUserNotificationPref.user_id == user_id,
-                NativeUserNotificationPref.product_id.is_(None)
-            ).first()
-        if pref and pref.level == 'disabled':
+        if address_key(user.email) in refused:
             continue
 
         recipients_dict[user.email] = {
@@ -474,7 +469,7 @@ def check_stale_scans(dojo_service, excluded_types=None, included_projects=None)
             logger.info(f"Product {p_name} is stale (Last scan: {last_scan_date}). Sending notification.")
 
             # Fetch users
-            users = _get_product_contacts(dojo_service, p_id)
+            users = _get_product_contacts(dojo_service, p_id, kind=KIND_STALE)
 
             # Send Email
             email_sent = bool(send_stale_notification(users, p_id, p_name, last_scan_date))
@@ -567,7 +562,7 @@ def check_sla_breaches(dojo_service):
         if not _claim_sla_digest_slot(p_id, today):
             continue  # already sent today, or another worker just claimed it
 
-        users = _get_product_contacts(dojo_service, p_id)
+        users = _get_product_contacts(dojo_service, p_id, kind=KIND_SLA)
 
         # Dispatch Slack / Teams Chat Notification if enabled
         from models.native import NativeNotificationConfig

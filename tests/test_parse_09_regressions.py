@@ -633,7 +633,7 @@ class UndecodableBytesInTheOtherLegacyParsersTest(unittest.TestCase):
 # ===========================================================================
 
 #: 100 KB of the input each rewritten function used to be quadratic (or exponential) on must take less than this.
-TIME_LIMIT = 0.5
+TIME_LIMIT = 0.5 * float(os.environ.get('TEST_TIME_FACTOR') or 1)
 HUNDRED_KB = 100 * 1024
 
 

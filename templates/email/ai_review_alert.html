@@ -193,6 +193,7 @@
             <p style="color: #999; font-size: 0.8em;">
                 {% trans site=site_name %}This review was performed automatically by the {{ site }} AI Review system. If you believe this is incorrect, please re-evaluate the finding and contact the DevSecOps Team.{% endtrans %}
             </p>
+            {% include 'email/_manage_notifications.html' %}
         </div>
     </div>
 </body>
