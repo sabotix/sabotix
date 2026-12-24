@@ -459,17 +459,17 @@ class DiscoveryPageTest(_State):
 
     def test_two_connections_offer_a_picker_starting_on_the_legacy_gitlab(self):
         os.environ['GITLAB_URL'] = GITLAB
-        self.app.config['GITLAB_SERVICE'] = FakeGitLab([gl_detail(41, 'contoso/httpcap')])
+        self.app.config['GITLAB_SERVICE'] = FakeGitLab([gl_detail(41, 'contoso/recorder')])
         with patch('utils.auth.get_gitlab_token', return_value='glpat-test'):
             html = self.client().get('/config/discover-projects').data.decode()
         self.assertIn('data-discovery-connection', html)
         self.assertIn('legacy settings', html)
         self.assertRegex(html, r'<option value="legacy:gitlab"\s+selected>')
-        self.assertIn('contoso/httpcap', html)
+        self.assertIn('contoso/recorder', html)
         self.assertEqual(self.gh.seen, [])
         html = self.client().get(f'/config/discover-projects?connection={self.conn.id}').data.decode()
         self.assertIn('octo-corp/design-tokens', html)
-        self.assertNotIn('contoso/httpcap', html)
+        self.assertNotIn('contoso/recorder', html)
         self.assertRegex(html, rf'<option value="{self.conn.id}"\s+selected>')
 
     def test_a_connection_that_is_off_or_unknown_is_refused(self):

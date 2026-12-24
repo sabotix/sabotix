@@ -220,8 +220,8 @@ class AuditPageTest(_AppCase):
         finding = NativeFinding(test_id=test.id, title='libbrotli1', severity='Medium')
         self.db.session.add(finding)
         self.db.session.commit()
-        url = 'https://gitlab.example/discovery/data-discovery/-/issues/156'
-        detail = (f'Created gitlab issue #156 in discovery/data-discovery for finding #{finding.id} '
+        url = 'https://gitlab.example/northwind/catalog/-/issues/156'
+        detail = (f'Created gitlab issue #156 in northwind/catalog for finding #{finding.id} '
                   f'"libbrotli1 1.1.0-2build2 {DOT} CVE-2026-111497" (Medium; discovery-data-discovery / Development) '
                   f'by rule #2 "Node2Shell" {DOT} {url}')
         row = self.row('issue_create', 'finding', finding.id, detail)

@@ -3,7 +3,7 @@ title: Troubleshooting and FAQ
 type: how-to
 audience:
   - everyone
-verified: 0.9.19
+verified: 0.9.20
 updated: 2026-12-24
 endpoints: []
 settings:

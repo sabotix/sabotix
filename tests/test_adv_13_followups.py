@@ -7,10 +7,10 @@
    decision to the gate's other conditions.
 3. Untracked risk: the content check does not close a finding when the advisory's own package is in the finding's
    project (any environment or test), in its vulnerable range (or with a version that cannot be compared), and
-   nothing in that project reports this CVE for it. The production cases: llmfort-backend has litellm 1.61.15,
-   CVE-2026-12773 covers litellm < 1.84.0, and the scanner reported that CVE only for litellm-enterprise and
-   litellm-proxy-extras; a spring-core finding's advisory names spring-expression, which the project carries in
-   another stream at a vulnerable version with no finding of that CVE.
+   nothing in that project reports this CVE for it. The two shapes: the scanner reports the CVE only for add-on
+   packages (`x-enterprise`, `x-extras`) while the package the advisory names, `x`, is in the project at a version in
+   the range; and the advisory of a spring-core finding names spring-expression, which the project carries in another
+   stream at a vulnerable version with no finding of that CVE.
 """
 import os
 import sys
@@ -193,10 +193,10 @@ class RiskUntrackedTest(_DbCase):
         super().setUp()
         from models.native import NativeEnvironment, NativeProduct, NativeProject, NativeScanTool, NativeTest
         db = self.db
-        product = NativeProduct(name='llmfort')
+        product = NativeProduct(name='fabrikam')
         db.session.add(product)
         db.session.flush()
-        project = NativeProject(name='llmfort-backend', prod_type_id=product.id)
+        project = NativeProject(name='fabrikam-backend', prod_type_id=product.id)
         db.session.add(project)
         db.session.flush()
         env = NativeEnvironment(name='Tag Release', product_id=project.id)
@@ -430,7 +430,7 @@ class PackageNameExtrasTest(unittest.TestCase):
     def test_a_component_with_extras_names_the_advisory_package(self):
         from services import advisory_content_service as acs
         self.assertEqual(acs.normalized_package_name('googleapis-common-protos[grpc]'), 'googleapis-common-protos')
-        self.assertEqual(acs.normalized_package_name('Konngro[smb,s3,azure-blob] '), 'konngro')
+        self.assertEqual(acs.normalized_package_name('Examplepkg[smb,s3,azure-blob] '), 'examplepkg')
         self.assertTrue(acs._names_package('pypi', 'googleapis-common-protos', ['googleapis-common-protos[grpc]']))
         self.assertFalse(acs._names_package('pypi', 'googleapis-common-protos', ['googleapis-common-protos-grpc']))
         # Nothing else changes: a Maven artifact id, PEP 503 folding.

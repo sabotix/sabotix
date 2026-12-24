@@ -36,7 +36,7 @@ MAVEN = {'id': 7, 'name': 'Corp Maven', 'base_url': 'https://nexus.corp.example/
          'auth_type': 'none', 'auth_header': None, 'username': None, 'secret_setting_key': None, 'verify_tls': True}
 SECRET_NAME = 'secops-build-registry-41-2'          # golden._job: id 41, attempt 2
 DOTNET_SCOPE = {'supported': [], 'build_required': [
-    {'path': 'Dataskope.sln', 'ecosystem': 'nuget', 'profile': 'build-required'}]}
+    {'path': 'Example.sln', 'ecosystem': 'nuget', 'profile': 'build-required'}]}
 
 
 def _settings(feed=False, **values):

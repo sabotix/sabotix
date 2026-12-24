@@ -2,7 +2,7 @@
 title: Weekly reports
 type: concept
 audience: [sec_admin, admin]
-verified: 0.9.19
+verified: 0.9.20
 updated: 2026-12-24
 endpoints:
   - config.test_manager_report

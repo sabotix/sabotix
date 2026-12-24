@@ -2,7 +2,7 @@
 title: Tarama raporları
 type: how-to
 audience: [owner, sec_admin, admin]
-verified: 0.9.19
+verified: 0.9.20
 updated: 2026-12-24
 endpoints: [reports.scan_reports, reports.scan_report_new, reports.scan_report_schedules, reports.scan_report_delta_new, reports.scan_report_verify]
 settings: [SCAN_REPORT_FILE_RETENTION_DAYS, SCAN_REPORT_KEEP_LATEST, SCAN_REPORT_TSA_URL]

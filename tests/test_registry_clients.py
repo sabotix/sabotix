@@ -35,7 +35,7 @@ class TestInternalHelpers(unittest.TestCase):
         # PEP 508 extras (`name[extra,extra]`) select optional dependencies; they are not part of the project name
         # PyPI knows (finding 239336: `googleapis-common-protos[grpc]`, the registry URL must name the project).
         self.assertEqual(_pep503_normalize("googleapis-common-protos[grpc]"), "googleapis-common-protos")
-        self.assertEqual(_pep503_normalize("Konngro[smb,s3,azure-blob]"), "konngro")
+        self.assertEqual(_pep503_normalize("Examplepkg[smb,s3,azure-blob]"), "examplepkg")
         self.assertEqual(_pep503_normalize("PyJWT[crypto] "), "pyjwt")
 
     def test_compare_dotted_numeric(self):

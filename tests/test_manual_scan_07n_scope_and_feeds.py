@@ -48,7 +48,7 @@ ROOT_CONFIG = """<?xml version="1.0" encoding="utf-8"?>
 
 # -- the scope rule ------------------------------------------------------------------------------------------------------
 
-@pytest.mark.parametrize('paths', [['App/App.csproj'], ['Dataskope.sln'], ['lib/Lib.fsproj'], ['vb/App.vbproj']])
+@pytest.mark.parametrize('paths', [['App/App.csproj'], ['Example.sln'], ['lib/Lib.fsproj'], ['vb/App.vbproj']])
 def test_a_dotnet_scope_is_dispatchable_with_build_sca_and_trivy_only(paths):
     snapshot = scm.detect_manifests(paths)
     assert scm.assert_dispatchable_scope(snapshot, ['Trivy'], build_sca_enabled=True) is True
@@ -227,7 +227,7 @@ def _resolve(**overrides):
         'sdk': {'used': '10.0.100', 'pinned': '9.0.100', 'pin_honoured': False},
         'nuget_sources': [{'host': 'api.nuget.org', 'profile_id': 'public', 'status': 'mapped'},
                           {'host': 'pkgs.dev.azure.com', 'profile_id': 12, 'status': 'mapped'}],
-        'restore_roots': [{'path': 'Dataskope.sln', 'projects': 103, 'exit_code': 0}],
+        'restore_roots': [{'path': 'Example.sln', 'projects': 103, 'exit_code': 0}],
         'removed_response_files': ['Directory.Build.rsp'],
         'modules': [
             {'path': 'src/Api', 'tool': 'dotnet', 'status': 'resolved', 'artifacts': 212, 'duration_s': 41.2,
@@ -252,7 +252,7 @@ def test_the_summary_reads_the_dotnet_keys():
     assert summary['sdk'] == {'used': '10.0.100', 'pinned': '9.0.100', 'pin_honoured': False}
     assert summary['nuget_sources'] == [{'host': 'api.nuget.org', 'profile': 'public', 'status': 'mapped'},
                                         {'host': 'pkgs.dev.azure.com', 'profile': '12', 'status': 'mapped'}]
-    assert summary['restore_roots'] == [{'path': 'Dataskope.sln', 'projects': 103, 'exit_code': 0}]
+    assert summary['restore_roots'] == [{'path': 'Example.sln', 'projects': 103, 'exit_code': 0}]
     assert summary['removed_response_files'] == 1 and summary['nuget_unknown'] == 0
 
 

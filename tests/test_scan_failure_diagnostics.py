@@ -1,6 +1,6 @@
 """A failed scan Job explains itself: which container, which exit code, and what it means.
 
-Production job 15 (2026-09-30): Semgrep on contoso/httpcap with only the bundled open rules selected exited 7 (its
+Production job 15 (2026-09-30): Semgrep on contoso/recorder with only the bundled open rules selected exited 7 (its
 rules could not be loaded: the runner image, built before 0.8.0, has no /opt/scan-runner/rules/bundled), and the
 scan page said "Job has reached the specified backoff limit". Checked here:
 

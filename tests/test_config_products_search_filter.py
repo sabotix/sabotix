@@ -49,8 +49,8 @@ class ConfigProductsSearchFilterTestCase(unittest.TestCase):
         self.type_b = NativeProduct(name="Type B")
         self.db.session.add_all([self.type_a, self.type_b]); self.db.session.flush()
         self.db.session.add_all([
-            NativeProject(name="apistrike-backend", prod_type_id=self.type_a.id),
-            NativeProject(name="apistrike-frontend", prod_type_id=self.type_a.id),
+            NativeProject(name="tailspin-backend", prod_type_id=self.type_a.id),
+            NativeProject(name="tailspin-frontend", prod_type_id=self.type_a.id),
             NativeProject(name="fabrikam-backend", prod_type_id=self.type_b.id),
         ])
         self.db.session.commit()
@@ -68,16 +68,16 @@ class ConfigProductsSearchFilterTestCase(unittest.TestCase):
         self._login_as_admin()
         resp = self.client.get("/config/products")
         body = resp.data.decode()
-        self.assertIn("apistrike-backend", body)
-        self.assertIn("apistrike-frontend", body)
+        self.assertIn("tailspin-backend", body)
+        self.assertIn("tailspin-frontend", body)
         self.assertIn("fabrikam-backend", body)
 
     def test_search_by_name_filters_products(self):
         self._login_as_admin()
-        resp = self.client.get("/config/products?q=apistrike")
+        resp = self.client.get("/config/products?q=tailspin")
         body = resp.data.decode()
-        self.assertIn("apistrike-backend", body)
-        self.assertIn("apistrike-frontend", body)
+        self.assertIn("tailspin-backend", body)
+        self.assertIn("tailspin-frontend", body)
         self.assertNotIn("fabrikam-backend", body)
 
     def test_filter_by_product_type(self):
@@ -85,15 +85,15 @@ class ConfigProductsSearchFilterTestCase(unittest.TestCase):
         resp = self.client.get(f"/config/products?type_id={self.type_b.id}")
         body = resp.data.decode()
         self.assertIn("fabrikam-backend", body)
-        self.assertNotIn("apistrike-backend", body)
-        self.assertNotIn("apistrike-frontend", body)
+        self.assertNotIn("tailspin-backend", body)
+        self.assertNotIn("tailspin-frontend", body)
 
     def test_search_and_type_filter_combine(self):
         self._login_as_admin()
-        resp = self.client.get(f"/config/products?q=apistrike&type_id={self.type_a.id}")
+        resp = self.client.get(f"/config/products?q=tailspin&type_id={self.type_a.id}")
         body = resp.data.decode()
-        self.assertIn("apistrike-backend", body)
-        self.assertIn("apistrike-frontend", body)
+        self.assertIn("tailspin-backend", body)
+        self.assertIn("tailspin-frontend", body)
         self.assertNotIn("fabrikam-backend", body)
 
     def test_search_box_and_type_dropdown_render(self):

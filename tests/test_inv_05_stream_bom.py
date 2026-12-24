@@ -304,8 +304,8 @@ class StreamNamesTest(StreamBomBase):
     def test_file_name(self):
         from services.cyclonedx_export_service import file_name_for_stream
         when = datetime(2026, 10, 23, tzinfo=timezone.utc)
-        self.assertEqual(file_name_for_stream('konngro-gateway', 'main', 'Trivy', 'trivy fs', 'payments', when),
-                         'konngro-gateway--main--trivy-trivy-fs-payments-20261023.cdx.json')
+        self.assertEqual(file_name_for_stream('examplepkg-gateway', 'main', 'Trivy', 'trivy fs', 'payments', when),
+                         'examplepkg-gateway--main--trivy-trivy-fs-payments-20261023.cdx.json')
         self.assertEqual(file_name_for_stream('P', 'E', 'Trivy', 'Trivy', '', when), 'p--e--trivy-20261023.cdx.json')
         self.assertEqual(file_name_for_stream('P', 'E', '', '', '', when), 'p--e--scan-20261023.cdx.json')
 

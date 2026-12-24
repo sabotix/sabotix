@@ -53,8 +53,8 @@ class SlugTestCase(unittest.TestCase):
 
     def test_ci_slug_rule(self):
         from services.gitlab_discovery_service import gitlab_slug, ci_identity
-        self.assertEqual(ci_identity(detail(1, "contoso/httpcap")),
-                         {"portfolio": "contoso", "project": "contoso-httpcap", "environment": "Development"})
+        self.assertEqual(ci_identity(detail(1, "contoso/recorder")),
+                         {"portfolio": "contoso", "project": "contoso-recorder", "environment": "Development"})
         self.assertEqual(ci_identity(detail(2, "a/b/c")),
                          {"portfolio": "a-b", "project": "a-b-c", "environment": "Development"})
         self.assertEqual(gitlab_slug("DevOps_Team/Web.App"), "devops-team-web-app")
@@ -200,27 +200,27 @@ class DiscoveryImportTestCase(unittest.TestCase):
     def test_self_hosted_address_is_the_scm_uri_and_manual_scan_accepts_it(self):
         from models.native import NativeEnvironment, NativeProject
         from services.manual_scan_service import resolve_scm_target
-        self._gitlab(detail(41, "contoso/httpcap"))
+        self._gitlab(detail(41, "contoso/recorder"))
         resp = self._import([41])
         self.assertEqual(resp.status_code, 200, resp.data[:600])
-        project = NativeProject.query.filter_by(name="contoso-httpcap").one()
+        project = NativeProject.query.filter_by(name="contoso-recorder").one()
         env = NativeEnvironment.query.filter_by(product_id=project.id).one()
-        self.assertEqual((env.name, env.source_code_management_uri), ("Development", f"{HOST}/contoso/httpcap"))
+        self.assertEqual((env.name, env.source_code_management_uri), ("Development", f"{HOST}/contoso/recorder"))
         self.assertIsNone(env.project_id)  # no Engagement row
         target = resolve_scm_target(env, gitlab_host=HOST)
-        self.assertEqual((target["host"], target["project_path"]), ("gitlab.example.com", "contoso/httpcap"))
+        self.assertEqual((target["host"], target["project_path"]), ("gitlab.example.com", "contoso/recorder"))
         html = resp.data.decode()
-        self.assertIn("contoso-httpcap", html)
+        self.assertIn("contoso-recorder", html)
         self.assertNotIn("gitlab.com", html)
 
     def test_default_names_are_what_v3_preflight_finds(self):
-        self._gitlab(detail(42, "contoso/httpcap"))
+        self._gitlab(detail(42, "contoso/recorder"))
         self.assertEqual(self._import([42]).status_code, 200)
         resp = self.client.post("/api/v3/import-scan/preflight/", content_type="multipart/form-data",
                                 headers={"Authorization": f"Token {TOKEN}"}, data={
-                                    "product_name": "contoso", "project_name": "contoso-httpcap",
+                                    "product_name": "contoso", "project_name": "contoso-recorder",
                                     "environment": "Development", "scan_type": "Trivy Scan",
-                                    "test_title": "Trivy", "service": "httpcap", "close_old_findings": "true",
+                                    "test_title": "Trivy", "service": "recorder", "close_old_findings": "true",
                                     "scan_scope": "vuln"})
         self.assertEqual(resp.status_code, 200, resp.get_json())
         self.assertEqual(resp.get_json()["would_create"]["project"], False)
@@ -229,9 +229,9 @@ class DiscoveryImportTestCase(unittest.TestCase):
     def test_exact_portfolio_wins_and_a_case_variant_is_found(self):
         from models.native import NativeProject
         exact = self._portfolio("contoso")
-        self._gitlab(detail(43, "contoso/httpcap"))
+        self._gitlab(detail(43, "contoso/recorder"))
         self.assertEqual(self._import([43]).status_code, 200)
-        self.assertEqual(NativeProject.query.filter_by(name="contoso-httpcap").one().prod_type_id, exact.id)
+        self.assertEqual(NativeProject.query.filter_by(name="contoso-recorder").one().prod_type_id, exact.id)
         # Only a case variant: it is used, and the screen warns that CI sends another name.
         self._portfolio("Driftwood")
         self._gitlab(detail(44, "driftwood/etl"))
@@ -244,7 +244,7 @@ class DiscoveryImportTestCase(unittest.TestCase):
         # "several case variants" cannot exist; a "new" Product named like an existing one is refused, naming it.
         from models.native import NativeProduct
         self._portfolio("Contoso")
-        self._gitlab(detail(45, "contoso/httpcap"))
+        self._gitlab(detail(45, "contoso/recorder"))
         before = self._counts()
         resp = self._import([45], **{"portfolio_45": "new", "portfolio_name_45": "CONTOSO"})
         self.assertEqual(resp.status_code, 400)
@@ -273,8 +273,8 @@ class DiscoveryImportTestCase(unittest.TestCase):
     def test_existing_project_in_the_same_portfolio_is_extended(self):
         from models.native import NativeEnvironment, NativeProject
         contoso = self._portfolio("contoso")
-        project = self._project("contoso-httpcap", contoso)
-        self._gitlab(detail(47, "contoso/httpcap"))
+        project = self._project("contoso-recorder", contoso)
+        self._gitlab(detail(47, "contoso/recorder"))
         self.assertIn("Will be added to the existing project", self._review(47).data.decode())
         self.assertEqual(self._import([47]).status_code, 200)
         self.assertEqual(NativeProject.query.count(), 1)
@@ -307,7 +307,7 @@ class DiscoveryImportTestCase(unittest.TestCase):
 
     def test_gitlab_failures_show_a_correlation_id_not_the_exception(self):
         internal = "HTTPSConnectionPool(host='gitlab.internal.corp', port=443): Max retries exceeded"
-        fake = FakeGitLab([detail(57, "contoso/httpcap")])
+        fake = FakeGitLab([detail(57, "contoso/recorder")])
         self.app.config["GITLAB_SERVICE"] = fake
         self._login(self.admin)
         with mock.patch.object(fake, "list_project_details", side_effect=RuntimeError(internal)):
@@ -321,10 +321,10 @@ class DiscoveryImportTestCase(unittest.TestCase):
         self.assertIn("correlation ID", resp.data.decode())
 
     def test_a_project_gitlab_no_longer_returns_is_named(self):
-        self._gitlab(detail(58, "contoso/httpcap"))
+        self._gitlab(detail(58, "contoso/recorder"))
         before = self._counts()
         form = {"step": "import", "project_ids": ["58", "59"], "portfolio_58": "new",
-                "portfolio_name_58": "contoso", "project_58": "contoso-httpcap", "environment_58": "Development"}
+                "portfolio_name_58": "contoso", "project_58": "contoso-recorder", "environment_58": "Development"}
         self._login(self.admin)
         resp = self.client.post("/config/discover-projects", data=form)
         self.assertEqual(resp.status_code, 400)
@@ -333,11 +333,11 @@ class DiscoveryImportTestCase(unittest.TestCase):
 
     def test_import_and_its_audit_row_commit_together(self):
         from models.dashboard import AuditLog
-        self._gitlab(detail(50, "contoso/httpcap"))
+        self._gitlab(detail(50, "contoso/recorder"))
         self.assertEqual(self._import([50]).status_code, 200)
         row = AuditLog.query.filter_by(action="gitlab_discovery_import").one()
         self.assertEqual(row.target_id, "50")
-        self.assertIn("contoso/httpcap -> contoso / contoso-httpcap / Development", row.detail)
+        self.assertIn("contoso/recorder -> contoso / contoso-recorder / Development", row.detail)
         # A failed audit write takes the data with it.
         from models.native import NativeProject
         self._gitlab(detail(51, "contoso/other"))
@@ -351,39 +351,39 @@ class DiscoveryImportTestCase(unittest.TestCase):
         from models.dashboard import AuditLog
         from models.native import NativeEnvironment
         contoso = self._portfolio("contoso")
-        project = self._project("contoso-httpcap", contoso)
+        project = self._project("contoso-recorder", contoso)
         env = NativeEnvironment(product_id=project.id, name="Development",
-                                source_code_management_uri="https://gitlab.com/contoso/httpcap")
+                                source_code_management_uri="https://gitlab.com/contoso/recorder")
         self.db.session.add(env)
         self.db.session.commit()
-        self._gitlab(detail(52, "contoso/httpcap"))
+        self._gitlab(detail(52, "contoso/recorder"))
         html = self._review(52).data.decode()
-        self.assertIn("Current SCM URI: https://gitlab.com/contoso/httpcap", html)
+        self.assertIn("Current SCM URI: https://gitlab.com/contoso/recorder", html)
         self.assertRegex(html, r'name="update_scm_52" value="1" checked')
         # Unticked: left alone.
         form_off = {"update_scm_52": ""}
         self.assertEqual(self._import([52], **form_off).status_code, 200)
         self.db.session.expire_all()
         self.assertEqual(self.db.session.get(NativeEnvironment, env.id).source_code_management_uri,
-                         "https://gitlab.com/contoso/httpcap")
+                         "https://gitlab.com/contoso/recorder")
         # Ticked: replaced, and the audit keeps both.
         self.assertEqual(self._import([52]).status_code, 200)
         self.db.session.expire_all()
         self.assertEqual(self.db.session.get(NativeEnvironment, env.id).source_code_management_uri,
-                         f"{HOST}/contoso/httpcap")
+                         f"{HOST}/contoso/recorder")
         last = AuditLog.query.filter_by(action="gitlab_discovery_import").order_by(AuditLog.id.desc()).first()
-        self.assertIn(f"https://gitlab.com/contoso/httpcap -> {HOST}/contoso/httpcap", last.detail)
+        self.assertIn(f"https://gitlab.com/contoso/recorder -> {HOST}/contoso/recorder", last.detail)
 
     def test_list_matches_imported_projects_on_the_path(self):
         from models.native import NativeEnvironment
         contoso = self._portfolio("Contoso")
-        project = self._project("httpcap", contoso)
+        project = self._project("recorder", contoso)
         self.db.session.add_all([
-            NativeEnvironment(product_id=project.id, name="httpcap",
-                              source_code_management_uri="https://gitlab.com/contoso/httpcap"),
+            NativeEnvironment(product_id=project.id, name="recorder",
+                              source_code_management_uri="https://gitlab.com/contoso/recorder"),
             NativeEnvironment(product_id=project.id, name="same", source_code_management_uri=f"{HOST}/contoso/same")])
         self.db.session.commit()
-        self._gitlab(detail(53, "contoso/httpcap"), detail(54, "contoso/same"), detail(55, "contoso/new"),
+        self._gitlab(detail(53, "contoso/recorder"), detail(54, "contoso/same"), detail(55, "contoso/new"),
                      truncated=True)
         self._login(self.admin)
         html = self.client.get("/config/discover-projects").data.decode()
@@ -394,11 +394,11 @@ class DiscoveryImportTestCase(unittest.TestCase):
 
     def test_only_security_configuration_roles(self):
         from models.native import NativeProject
-        self._gitlab(detail(56, "contoso/httpcap"))
+        self._gitlab(detail(56, "contoso/recorder"))
         self._login(self.dev)
         resp = self.client.post("/config/discover-projects",
                                 data={"step": "import", "project_ids": ["56"], "portfolio_56": "new",
-                                      "portfolio_name_56": "contoso", "project_56": "contoso-httpcap",
+                                      "portfolio_name_56": "contoso", "project_56": "contoso-recorder",
                                       "environment_56": "Development"})
         self.assertEqual(resp.status_code, 302)
         self.assertEqual(NativeProject.query.count(), 0)

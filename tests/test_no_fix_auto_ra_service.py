@@ -658,15 +658,15 @@ class TestNoFixAutoRAService(unittest.TestCase):
             self.assertNotIn("%2540", called_url)
 
     def test_resolve_pypi_extras_syntax(self):
-        f1 = self._create_finding(component_name='konngro[smb,s3,azure-blob]', file_path='requirements.txt')
+        f1 = self._create_finding(component_name='examplepkg[smb,s3,azure-blob]', file_path='requirements.txt')
         eco1, pkg1, _ = resolve_ecosystem_and_package(f1)
         self.assertEqual(eco1, 'pypi')
-        self.assertEqual(pkg1, 'konngro')
+        self.assertEqual(pkg1, 'examplepkg')
 
-        f2 = self._create_finding(component_name='konngro%5Bsmb%2Cs3%2Cazure-blob%5D', file_path='requirements.txt')
+        f2 = self._create_finding(component_name='examplepkg%5Bsmb%2Cs3%2Cazure-blob%5D', file_path='requirements.txt')
         eco2, pkg2, _ = resolve_ecosystem_and_package(f2)
         self.assertEqual(eco2, 'pypi')
-        self.assertEqual(pkg2, 'konngro')
+        self.assertEqual(pkg2, 'examplepkg')
 
         f3 = self._create_finding(component_name='celery[redis]')
         eco3, pkg3, _ = resolve_ecosystem_and_package(f3, purl_ecosystem='pypi')

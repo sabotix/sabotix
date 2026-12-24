@@ -278,7 +278,7 @@ def _extras_key(text):
 def extras_made_products(evidence, component_name, component_version):
     """CPE-EXTRAS-01: the `vendor:product` keys of the Dependency-Check CPEs that were made up from a pip extras name.
 
-    A `requirements.txt` line `konngro[google-drive,elasticsearch]==0.2.24` makes Dependency-Check build the CPEs
+    A `requirements.txt` line `examplepkg[google-drive,elasticsearch]==0.2.24` makes Dependency-Check build the CPEs
     `google:drive:0.2.24` and `elasticsearch:elasticsearch:0.2.24`, the extras names with the requirement's own
     version; NVD then matches them to CVEs of those other products. A dependency CPE is one of them when the component
     name carries extras, the CPE's version is the component's version, and its product (or `vendor-product` /

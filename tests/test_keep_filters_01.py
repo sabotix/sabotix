@@ -66,7 +66,7 @@ class ProjectListFiltersTestCase(_App):
         self.db.session.flush()
         # Plain ints: an ORM object read after a commit, a delete and expire_all() can raise ObjectDeletedError.
         self.type_a_id, self.type_b_id = self.type_a.id, self.type_b.id
-        keep = NativeProject(name='apistrike-backend', prod_type_id=self.type_a_id)
+        keep = NativeProject(name='tailspin-backend', prod_type_id=self.type_a_id)
         drop = NativeProject(name='fabrikam-backend', prod_type_id=self.type_b_id)
         self.db.session.add_all([keep, drop])
         self.db.session.commit()
@@ -85,17 +85,17 @@ class ProjectListFiltersTestCase(_App):
 
     def test_create_goes_to_the_bare_list_and_creates(self):
         from models.native import NativeProject
-        res = self.post(action='create', name='apistrike-worker', prod_type_id=self.type_a_id)
+        res = self.post(action='create', name='tailspin-worker', prod_type_id=self.type_a_id)
         self.assertEqual(self.location(res), '/config/products')
-        self.assertIsNotNone(self.db.session.query(NativeProject).filter_by(name='apistrike-worker').first())
+        self.assertIsNotNone(self.db.session.query(NativeProject).filter_by(name='tailspin-worker').first())
 
     def test_edit_keeps_the_filters(self):
         from models.native import NativeProject
-        res = self.post(action='edit', id=self.keep_id, name='apistrike-backend-2', prod_type_id=self.type_a_id,
-                        q='apistrike', type_id=self.type_a_id)
-        self.assertLocation(res, q='apistrike', type_id=self.type_a_id)
+        res = self.post(action='edit', id=self.keep_id, name='tailspin-backend-2', prod_type_id=self.type_a_id,
+                        q='tailspin', type_id=self.type_a_id)
+        self.assertLocation(res, q='tailspin', type_id=self.type_a_id)
         self.db.session.expire_all()
-        self.assertEqual(self.db.session.get(NativeProject, self.keep_id).name, 'apistrike-backend-2')
+        self.assertEqual(self.db.session.get(NativeProject, self.keep_id).name, 'tailspin-backend-2')
 
     def test_delete_keeps_the_filters(self):
         from models.native import NativeProject
@@ -106,12 +106,12 @@ class ProjectListFiltersTestCase(_App):
 
     def test_a_refused_action_keeps_the_filters_too(self):
         from models.native import NativeProject
-        self.assertLocation(self.post(action='edit', id=self.keep_id, name='', q='apistrike', type_id=self.type_a_id),
-                            q='apistrike', type_id=self.type_a_id)                       # form error
-        self.assertLocation(self.post(action='edit', id=999999, name='x', q='apistrike'), q='apistrike')   # not found
+        self.assertLocation(self.post(action='edit', id=self.keep_id, name='', q='tailspin', type_id=self.type_a_id),
+                            q='tailspin', type_id=self.type_a_id)                       # form error
+        self.assertLocation(self.post(action='edit', id=999999, name='x', q='tailspin'), q='tailspin')   # not found
         self.login('plain')
-        self.assertLocation(self.post(action='delete', id=self.keep_id, q='apistrike', type_id=self.type_a_id),
-                            q='apistrike', type_id=self.type_a_id)                       # not an administrator
+        self.assertLocation(self.post(action='delete', id=self.keep_id, q='tailspin', type_id=self.type_a_id),
+                            q='tailspin', type_id=self.type_a_id)                       # not an administrator
         self.db.session.expire_all()
         self.assertIsNotNone(self.db.session.get(NativeProject, self.keep_id))
 
@@ -123,8 +123,8 @@ class ProjectListFiltersTestCase(_App):
     def test_type_id_is_a_positive_whole_number_or_nothing(self):
         for bad in ('abc', '0', '-5', '1.5', '１２', '1e3', ' '):
             with self.subTest(type_id=bad):
-                res = self.post(action='edit', id=999999, name='x', q='apistrike', type_id=bad)
-                self.assertLocation(res, q='apistrike')
+                res = self.post(action='edit', id=999999, name='x', q='tailspin', type_id=bad)
+                self.assertLocation(res, q='tailspin')
 
     def test_the_query_is_encoded_not_spliced_into_the_address(self):
         res = self.post(action='edit', id=999999, name='x', q='a&type_id=7#frag /\\evil.com')
@@ -137,7 +137,7 @@ class ProjectListFiltersTestCase(_App):
     # -- the page ------------------------------------------------------------------------------------------------
 
     def test_the_delete_and_edit_forms_carry_the_filters_and_create_does_not(self):
-        res = self.client.get(f'/config/products?q=apistrike&type_id={self.type_a_id}')
+        res = self.client.get(f'/config/products?q=tailspin&type_id={self.type_a_id}')
         self.assertEqual(res.status_code, 200)
         body = res.get_data(as_text=True)
         forms = re.findall(r'<form action="/config/products" method="POST"[^>]*>(.*?)</form>', body, re.S)
@@ -146,7 +146,7 @@ class ProjectListFiltersTestCase(_App):
             by_action.setdefault(re.search(r'name="action" value="(\w+)"', form).group(1), []).append(form)
         self.assertEqual(set(by_action), {'delete', 'create', 'edit'})
         for form in by_action['delete'] + by_action['edit']:
-            self.assertIn('<input type="hidden" name="q" value="apistrike">', form)
+            self.assertIn('<input type="hidden" name="q" value="tailspin">', form)
             self.assertIn(f'<input type="hidden" name="type_id" value="{self.type_a_id}">', form)
         # a new Project must be visible in the list it returns to: create goes back to the bare list
         self.assertNotIn('name="q"', by_action['create'][0])
@@ -158,7 +158,7 @@ class ProjectListFiltersTestCase(_App):
                 res = self.client.get(f'/config/products?type_id={bad}')
                 self.assertEqual(res.status_code, 200)
                 body = res.get_data(as_text=True)
-                self.assertIn('apistrike-backend', body)
+                self.assertIn('tailspin-backend', body)
                 self.assertIn('fabrikam-backend', body)
 
     def test_the_hidden_fields_are_empty_without_a_filter_and_escaped_with_one(self):

@@ -1,8 +1,7 @@
 """AI-NONREPO-01: a finding path that is no repository file is never asked of the source host.
 
-Production, 2026-10-24: secrets found in a container image layer or a package cache
-(`/root/.cache/uv/archive-v0/<hash>/litellm/proxy/.../live_sse_roster.py`, llmfort-backend) made GitLab answer 404 and
-opened a `missing_source` review case per finding that a person cannot resolve.
+Secrets found in a container image layer or a package cache (`/root/.cache/uv/archive-v0/<hash>/<package>/x.py`) made
+GitLab answer 404 and opened a `missing_source` review case per finding that a person cannot resolve.
 
 Pinned here: the classifier table (`services.source_path_service`), AI Review's two source paths (no SCM call, no case,
 the prompt says the file is not in the repository; a repository path is still fetched and its 404 still opens a
@@ -23,7 +22,7 @@ from tests import test_intg_04_blob_links as blob_links  # noqa: E402
 from tests.test_ai_review_service import _make_finding, _make_hierarchy, _openrouter_response  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-UV_CACHE = '/root/.cache/uv/archive-v0/KT0MpU9ZyOKdYIS0LjM2-/litellm/proxy/dlp_icap/runtime/live_sse_roster.py'
+UV_CACHE = '/root/.cache/uv/archive-v0/AbCdEfGhIjKlMnOpQrSt-/examplepkg/server/runtime/handlers.py'
 REPO = 'group/proj-a'
 
 
@@ -45,13 +44,13 @@ class SourcePathClassifierTestCase(unittest.TestCase):
             ('./workspace/src/src/app.py', None, 'src/app.py'),
             ('/workspace/src/requirements.txt:litellm/1.83.14', None, 'requirements.txt'),
             # GitLab CI checkout: needs the repository path.
-            ('/builds/llmfort/backend/src/app.py', 'llmfort/backend', 'src/app.py'),
-            ('/builds/LLMFort/Backend/src/app.py', 'llmfort/backend', 'src/app.py'),
-            ('/builds/llmfort/backend/requirements.txt:litellm/1.83.14', 'llmfort/backend', 'requirements.txt'),
-            ('/builds/llmfort/team/backend/pom.xml', 'llmfort/team/backend', 'pom.xml'),
-            ('/builds/xYz123/0/llmfort/backend/src/app.py', 'llmfort/backend', 'src/app.py'),
+            ('/builds/fabrikam/backend/src/app.py', 'fabrikam/backend', 'src/app.py'),
+            ('/builds/Fabrikam/Backend/src/app.py', 'fabrikam/backend', 'src/app.py'),
+            ('/builds/fabrikam/backend/requirements.txt:litellm/1.83.14', 'fabrikam/backend', 'requirements.txt'),
+            ('/builds/fabrikam/team/backend/pom.xml', 'fabrikam/team/backend', 'pom.xml'),
+            ('/builds/xYz123/0/fabrikam/backend/src/app.py', 'fabrikam/backend', 'src/app.py'),
             # Without the repository a /builds path cannot be read, so it is not called non-repository.
-            ('/builds/llmfort/backend/src/app.py', None, 'builds/llmfort/backend/src/app.py'),
+            ('/builds/fabrikam/backend/src/app.py', None, 'builds/fabrikam/backend/src/app.py'),
             # Ordinary repository directories that look like system ones stay repository paths.
             ('lib/util.rb', None, 'lib/util.rb'),
             ('etc/settings.yml', None, 'etc/settings.yml'),

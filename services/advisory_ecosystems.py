@@ -85,7 +85,7 @@ def without_extras(name):
     A requirement's extras (`name[extra,extra]`) select optional dependencies of the project; they are not part of
     the project's name on PyPI, in an advisory or in a registry URL. Dependency-Check keeps them in the purl of a
     `requirements.txt` line, so they reach `component_name` (production 2026-10-04: `googleapis-common-protos[grpc]`,
-    `konngro[smb,s3,…]`, `pyjwt[crypto]`). Every package identity comparison and registry lookup reads the name
+    `examplepkg[smb,s3,…]`, `pyjwt[crypto]`). Every package identity comparison and registry lookup reads the name
     through this; the stored name, title and uid stay as the scanner wrote them (PARSE-10). No other ecosystem allows
     `[` in a package name, so applying it everywhere changes nothing else.
     """
@@ -96,7 +96,7 @@ def without_extras(name):
 
 
 def extras_of(name):
-    """The extras names of a PEP 508 requirement name, in written order: `konngro[smb,s3]` -> `['smb', 's3']`; `[]` when
+    """The extras names of a PEP 508 requirement name, in written order: `examplepkg[smb,s3]` -> `['smb', 's3']`; `[]` when
     there is no extras suffix. The counterpart of `without_extras` (CPE-EXTRAS-01 reads it to tell a CPE that
     Dependency-Check made up from an extras name)."""
     value = (name or '').strip()

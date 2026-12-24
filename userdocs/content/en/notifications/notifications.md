@@ -2,7 +2,7 @@
 title: Notifications and activity tracking
 type: how-to
 audience: [maintainer, owner, sec_admin, admin]
-verified: 0.9.19
+verified: 0.9.20
 updated: 2026-12-24
 endpoints: [config.config_product_notifications]
 settings: []

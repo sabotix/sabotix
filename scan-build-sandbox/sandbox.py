@@ -2165,7 +2165,7 @@ class DotnetRun:
                                        shared, whole_root=False)
                 if record is not None:
                     records[project] = record
-        # Pass 2: every project no solution resolved, on its own (dataskopex: the two outside Dataskope.sln).
+        # Pass 2: every project no solution resolved, on its own (such as projects no .sln file lists).
         for project in pending:
             if project in records:
                 continue

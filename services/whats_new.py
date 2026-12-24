@@ -1323,7 +1323,7 @@ ENTRIES = (
           icon='history', enabled_by='CPE_CHECK_ENABLED'),
     # CPE-EXTRAS-01, release 0.8.15. For admin and sec_admin: they read the CPE check's verdicts. Follows the switch.
     Entry('0.8.15', lazy_gettext('CPE matches made from pip extras names are shown as such'),
-          lazy_gettext("For a requirement such as konngro[elasticsearch,google-drive], Dependency-Check builds CPEs from "
+          lazy_gettext("For a requirement such as examplepkg[elasticsearch,google-drive], Dependency-Check builds CPEs from "
                        "the extras names and NVD then matches them to other products' CVEs. The CPE check card now "
                        "says when a match came from an extras name, and such a match no longer counts as the "
                        "dependency's own CPE."),

@@ -763,7 +763,7 @@ def _no_fix_identity(finding, purl_ecosystem=None, purl_namespace=None):
 
 
 def _clean_pypi_name(name: str) -> str:
-    """Strip pip extras syntax like 'konngro[smb,s3]' -> 'konngro' (the one rule: `advisory_ecosystems.without_extras`)."""
+    """Strip pip extras syntax like 'examplepkg[smb,s3]' -> 'examplepkg' (the one rule: `advisory_ecosystems.without_extras`)."""
     from services.advisory_ecosystems import without_extras
     return without_extras(name)
 
