@@ -6,7 +6,7 @@
 # There is deliberately no `# syntax=` directive: it would pull a BuildKit frontend from Docker Hub by tag at build time,
 # and this file uses nothing the frontend built into BuildKit lacks (no heredocs, `RUN --mount`, `COPY --chmod`/`--link`/
 # `--parents`). If a change ever needs one, pin it by digest (docker/dockerfile:<version>@sha256:...).
-FROM debian:bookworm-slim@sha256:3783cc01769c7b2b1b83a5c5ad96c815348e28ed7da68e2e3687004faa906251
+FROM debian:bookworm-slim@sha256:8fc23199a66929a35c183c2592c022cd5a99f07fd512fc0e1b9cee4b7329fe2c
 
 # SEC-02: each scanner version is followed by the SHA-256 of the exact file the build downloads for it. The build
 # checks every download with `sha256sum --check` before it unpacks or installs it, and stops on a mismatch. The
