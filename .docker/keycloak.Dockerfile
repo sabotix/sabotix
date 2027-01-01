@@ -7,10 +7,10 @@
 # and the digest here (the digest of the multi-architecture index: `docker buildx imagetools inspect <image>:<tag>`), then
 # follow docs/keycloak-theme.md, "A new Keycloak version".
 
-FROM quay.io/keycloak/keycloak:26.8.4@sha256:2fb894a2f22d48cecaf538fa7c552e6cbd8958dbd4f39f5c2718fbdf37778b17 AS keycloak
+FROM quay.io/keycloak/keycloak:26.8.4@sha256:d6fa62cdbf02f731d58ecc23d26dc90d3696a7bd839d6452189ad19b454bb165 AS keycloak
 
 # The theme JAR and the notices. The same Python image as the published application image; nothing of it is kept.
-FROM --platform=$BUILDPLATFORM python:3.13.18-slim-trixie@sha256:608ead88b4be5e5f73e861b3fc7cc07076c9565a907051140a252e4d7be36534 AS parts
+FROM --platform=$BUILDPLATFORM python:3.15.3-slim-trixie@sha256:0f67aa500f18586fe4e9bb124c4431661e28e5254fddab76027fc8b8fc751b8a AS parts
 WORKDIR /src
 COPY . .
 # A whole second as the JAR's time: `kc.sh build` records it to the millisecond and a layer may not keep the fraction, and
